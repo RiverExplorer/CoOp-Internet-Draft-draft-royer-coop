@@ -84,22 +84,9 @@
         </section>
         <section anchor="ArchOverview">
             <name>Architecture Overview</name>
-            <t>A CO-OP session proceeds in these phases:</t>
-            <ol>
-                <li>Hello phase: Each participant introduces itself, supplies its byte order, CO-OP version, and application protocol version, and, where applicable, receives a participant identifier (<xref target="HelloByteOrder">HELLO</xref>).</li>
-                <li>Join and snapshot phase:  A participant that joins an existing session obtains the current shared state, so it does not start from an empty state (<xref target="JoinAndSnapshot">Join</xref>).</li>
-                <li>Steady state phase: Participants act locally. Changes to shared values are synchronized automatically, with the reliability and correction behavior that each value's care factor calls for (<xref target="Synchronization">Sync</xref> and <xref target="TheCareFactor">Care</xref>).</li>
-                <li>Leave phase:  Leave is an application specification issue, not a CO-OP issue, except that CO-OP defines a method. CO-OP defines a graceful Leave method, a participant <bcp14>MAY</bcp14> send a Leave message on leaving, and remaining participants <bcp14>MUST</bcp14> tolerate a participant that just stops sending, with no Leave message, as a silent stop. Whether an application uses the Leave method, how it detects a silent stop, and what it does with the leaving participant's per-participant state on detection, are defined in the application specification, not in CO-OP, and CO-OP does not define application policy for leaving. An application that does not use the Leave method is still CO-OP compliant, it simply does not use that method.</li>
-            </ol>
-            <t>Implementations of this protocol simplify application development as the CO-OP layer handles explicit sending of shared values. Synchronization is automatic. This is a deliberate design choice: it removes a whole class of errors in which a developer forgets to send a change, sends it twice, or sends it in the wrong order. Data priority and congestion control are then a protocol design issue, and the application implementation is about function and not congestion control.
-</t>
-            <t>Within a protocol all entities are assigned a number, a protocol identifier (PID). Each record type is assigned a PID. Each member in a record is assigned a PID. Each enum is assigned a PID, each member of an enum is assigned a PID. A PID is unique within a protocol. A PID is not a global value across multiple protocols.</t>
-            <t>If a protocol has multiple versions, existing PID values are not altered. Those that existed in
-the first version are preserved. A compatible protocol version is one in which newer versions
-can still process older versions of the protocol. See <xref target="VersioningAndCompatability">Versioning and Compatibility</xref>.</t>
+            <t>In CO-OP data is synchronized between clients, host or light-host. When one or more endpoints wishes to change a shared records data where it is not the authority, it changes its copy, then sends the change to the records authority on the next SYNC command that is sent. The authority then can accept the change, or refuse the change to the record.  If the authority rejects the change, it sends out the unaltered value only to the endpoint that proposed a change. If the authority accepts the change, the authority sends out the updated value to all endpoints. When the endpoint that made the request to change receives the update, it knows it does not own the record, and that it came from the records authority, so it accepts the record with whatever it contains.</t>
             <section anchor="ownership">
                 <name>Ownership</name>
-                <t>In CO-OP data is synchronized between clients, host or light-host. When one or more endpoints wishes to change a shared records data where it is not the authority, it changes its copy, then sends the change to the records authority on the next SYNC command that is sent. The authority then can accept the change, or refuse the change to the record.  If the authority rejects the change, it sends out the unaltered value only to the endpoint that proposed a change. If the authority accepts the change, the authority sends out the updated value to all endpoints. When the endpoint that made the request to change receives the update, it knows it does not own the record, and that it came from the records authority, so it accepts the record with whatever it contains.</t>
                 <t>Records can designated to be Client owned, Host owned, or Object owned. Assignment is done at the protocol design phase.</t>
                 <ol>
                     <li>Client Ownership - Clients are the authority for their own client records. A Client is where the application runs, with or without human interaction. Only the client that created the client owned record is its authority. No other client or host is the objects authority .</li>
@@ -108,7 +95,7 @@ can still process older versions of the protocol. See <xref target="VersioningAn
                 </ol>
                 <t>Host and Client owned records CAN NOT be transferred to other clients or the host.</t>
                 <t>A Light-Host is a host that only breaks ties between shared objects. In a scenario that uses a Light-Host, there MUST NOT be host owned records.</t>
-                <t>A relay can be used to relay packets between endpoints that can not directly communicate. A relay never acts on Client, Host, or Object owned objects. A relay is never an authority.
+                <t>A relay can be used to relay packets between endpoints that can not directly communicate. A relay never acts on Client, Host, or Object owned authority. A relay is never an authority.
 </t>
                 <t>A Host is responsible for  host owned records. A host may be a function on one of the clients, or may be a separate local or remote system.
 </t>
@@ -128,7 +115,7 @@ CBOR, as defined in <xref target="RFC8949"/>, encodes all multi-byte values in n
             </section>
             <section anchor="HELLO">
                 <name>The HELLO message</name>
-                <t>HELLO is a Coop command. The host or light-host sends the first HELLO message to a participant when it sees that participant join the transport session, and the participant replies with its HELLO message. The HELLO message <bcp14>MUST</bcp14> contain:</t>
+                <t>HELLO is a CO-OP command. The host or light-host sends the first HELLO message to a participant when it sees that participant join the transport session, and the participant replies with its HELLO message. The HELLO message <bcp14>MUST</bcp14> contain:</t>
                 <ul>
                     <li>a predefined constant 64-bit integer, whose eight bytes are all distinct, which <bcp14>MUST</bcp14> be 0x0102030405060708 (the prefix 0x indicates this value is represented in base 16 - Hex format).</li>
                     <li>the CO-OP version, that is, the version of this protocol specification, for wire compatibility of HELLO, records, and dictionary handling itself;</li>
@@ -140,8 +127,8 @@ CBOR, as defined in <xref target="RFC8949"/>, encodes all multi-byte values in n
                 <t>Communications can be Client to Client also known as Peer to Peer (P2P), or can be between Client to Host.</t>
                 <t>When one of the endpoints is a Host.</t>
                 <ul>
-                    <li>The acting as the client, the client sends the data to the host, in host byte order.</li>
-                    <li>The acting as the host, the host sends the data to the client, in host byte order.</li>
+                    <li>The client sends the data to the host, in host byte order.</li>
+                    <li>The host sends the data to the client, in host byte order.</li>
                 </ul>
                 <t>When both of the endpoints are a client:</t>
                 <ul>
@@ -158,13 +145,14 @@ CBOR, as defined in <xref target="RFC8949"/>, encodes all multi-byte values in n
             <section anchor="DataTypes">
                 <name>Data Types</name>
                 <t>This section defines the data types that may be used as record fields. A field type is defined by:</t>
-                <t>Note: a COOP-CBOR value is sent in the byte order negotiated at HELLO, host byte order or network byte order, as defined in <xref target="ByteOrder"/>, not always network byte order as in <xref target="RFC8949"/>.</t>
                 <ul>
                     <li>Its data type (int, float, string, float, ...)</li>
                     <li>Its size in bits on the wire (int8, int32, ...)</li>
                     <li>For integers, whether it is signed or unsigned. (uint vs int)</li>
                 </ul>
-                <t>Data types are XML 'Field'' elements with XML attributes:</t>
+                <t><em><strong>Note</strong></em>: a COOP-CBOR value is sent in the byte order negotiated at HELLO, host byte order or network byte order, as defined in [ByteOrder], not always network byte order as in [RFC8949].
+</t>
+                <t>Data types in the protocol definition language<xref target="CoOpLang"/> are XML 'Field'' elements with XML attributes:</t>
                 <t>&lt;Field name="Age" type="uint8" minInclusive="0" maxInclusive="130" default="0" /&gt;</t>
                 <t>&lt;Field name="SirName" type="string" default=""/&gt;</t>
                 <section anchor="Arrays">
@@ -173,7 +161,7 @@ CBOR, as defined in <xref target="RFC8949"/>, encodes all multi-byte values in n
                     <t>For example, char[10] means 10 UTF-8 characters, not 10 octets. Each of those 10 chars is variable, 1 to 4 octets, self-delimiting by its leading octet, so a char[10] on the wire is 10 to 40 octets in total, depending on the characters, not a fixed 10 octets. A fixed-size char array needs no extra length prefix and no null terminator to find its end: read exactly 10 chars, each self-delimiting, and the array ends after the 10th char. It is not 10 bytes with a null taking one of them. It holds 10 characters, full stop.</t>
                     <t>Fixed-size arrays are filled with binary zeros. If an application puts fewer elements into a fixed-size array than the declared count, the remaining slots, up to the declared count, are filled with binary zeros, and are transmitted as such, so the wire size stays fixed at the declared count. A receiver always reads exactly the declared count, and <bcp14>MUST</bcp14> treat binary-zero filled slots as padding, not as meaningful data, except that a zero value itself is a valid value for numeric types. For a char array, binary zero means a zero octet, U+0000, as padding, not a terminator that shortens the array, and not a character that takes the place of a data character.</t>
                     <t>The sender therefore has a choice, and must make it knowingly. If the sender wants to send fewer elements without padding, it <bcp14>MUST</bcp14> use a variable-size array, &lt;min,max&gt;, &lt;max&gt;, or &lt;&gt;, where the length prefix gives the exact element count, with no padding. If the sender uses a fixed-size array, it <bcp14>MUST</bcp14> be okay with padding: binary zeros will be transmitted for the remaining slots, wire size will stay fixed, and the receiver will treat those slots as padding.</t>
-                    <t>Variable-size arrays use a different notation, stolen from Sun XDR: angle brackets, &lt;min,max&gt; or &lt;max&gt;, instead of square brackets. Square brackets mean fixed size, with no length prefix. Angle brackets mean variable size, with a length prefix on the wire, giving the element count, and a receiver <bcp14>MUST</bcp14> validate that count against the declared range.</t>
+                    <t>Variable-size arrays use a different notation, originally described in Sun XDR:<xref target="RFC4506"/> angle brackets, &lt;min,max&gt; or &lt;max&gt;, instead of square brackets. Square brackets mean fixed size, with no length prefix. Angle brackets mean variable size, with a length prefix on the wire, giving the element count, and a receiver <bcp14>MUST</bcp14> validate that count against the declared range.</t>
                     <ul>
                         <li>Char X&lt;3,8&gt; is a variable-length array of 3 to 8 Char, inclusive.</li>
                         <li>Char X&lt;8&gt; is the same as Char X&lt;0,8&gt;, a variable-length array of 0 to 8 Char, inclusive.</li>
@@ -1102,6 +1090,16 @@ Version V2 {..., new field} = 4; };</sourcecode>
                     <seriesInfo name="Internet-Draft" value="draft-royer-coop-quic-00"/>
                     <annotation>Work in progress. Defines the QUIC transport mapping for CO-OP: connection establishment, the stream mapping, the HELLO handshake over QUIC, and datagrams.</annotation>
                 </reference>
+                <reference anchor="CoOpLang">
+                    <stream>independent</stream>
+                    <front>
+                        <title>Internet Coordination Protocol (CO-OP) Protocol Definition Language</title>
+                        <author fullname="Doug Royer" initials="D." surname="Royer">
+                            <organization>RiverExplorer LLC</organization>
+                        </author>
+                        <date month="November" year="2026"/>
+                    </front>
+                </reference>
                 <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.2119.xml"/>
                 <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.8949.xml"/>
             </references>
@@ -1114,6 +1112,7 @@ Version V2 {..., new field} = 4; };</sourcecode>
                         <date month="September" year="1981"/>
                     </front>
                 </reference>
+                <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.4506.xml"/>
             </references>
         </references>
         <section anchor="appendix-a">
