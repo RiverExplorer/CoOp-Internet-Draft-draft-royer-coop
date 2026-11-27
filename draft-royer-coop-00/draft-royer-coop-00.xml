@@ -1,6 +1,5 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<!-- InternetDraftEditor 1.1.0 was used as an aid to create this document. https://github.com/RiverExplorer/InternetDraftEditor -->
-<rfc xmlns:xi="http://www.w3.org/2001/XInclude" docName="draft-royer-coop-00" category="std" ipr="trust200902" submissionType="IETF" consensus="true">
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- InternetDraftEditor 1.1.0 was used as an aid to create this document. https://github.com/RiverExplorer/InternetDraftEditor --><rfc xmlns:xi="http://www.w3.org/2001/XInclude" docName="draft-royer-coop-00" category="std" ipr="trust200902" submissionType="IETF" consensus="true">
     <front>
         <title abbrev="CO-OP">Internet Coordination Protocol (CO-OP)</title>
         <seriesInfo name="Internet-Draft" value="draft-royer-coop-00"/>
@@ -36,7 +35,7 @@
                 <t>CO-OP is a coordination layer. It defines:</t>
                 <ul>
                     <li>how a participant introduces itself and negotiates byte order, CO-OP version, and application protocol version. [<xref target="HelloByteOrder">Greetings</xref>]</li>
-                    <li>Shared state is declared as records. [<xref target="Records">Records</xref>]</li>
+                    <li>Shared state is declared as records. [<xref target="CoOpLang">Records</xref>]</li>
                     <li>A record is synchronized, and who may write it. [<xref target="Synchronization">Sync</xref>]</li>
                     <li>Care is declared and honored. [<xref target="TheCareFactor">Care</xref>]</li>
                     <li>A late-joining participant obtains current state. [<xref target="JoinAndSnapshot">Join</xref>]</li>
@@ -61,9 +60,9 @@
                 <dt>Client Authority</dt>
                 <dd>A record with Client authority: The originating peer for the record has the final say when the value of a Field in a record has a conflict with any other Client or Host.</dd>
                 <dt>Data dictionary</dt>
-                <dd>The compile-time mapping from record and field names to the numbers sent on the wire (<xref target="TheDataDictionary">Dictionary</xref>).</dd>
+                <dd>The compile-time mapping from record and field names to the numbers sent on the wire (<xref target="CoOpLang">Dictionary</xref>).</dd>
                 <dt>Field</dt>
-                <dd>A single named member of a record. A field has a type, a name, and, once published, a stable field number (<xref target="FieldNumbers">Field</xref>).</dd>
+                <dd>A single named member of a record. A field has a type, a name, and, once published, a stable field number (<xref target="CoOpLang">Field</xref>).</dd>
                 <dt>Host</dt>
                 <dd>In a session with a distinguished coordinator, the participant that coordinates ordering and authoritative correction. In a pure peer-to-peer session, there may be no host, or the host role may be held by agreement among peers. Where this document says "host", and the session has no host, the requirement applies to the participant or participants that perform that function.</dd>
                 <dt>Host Authority</dt>
@@ -120,7 +119,7 @@ CBOR, as defined in <xref target="RFC8949"/>, encodes all multi-byte values in n
                     <li>a predefined constant 64-bit integer, whose eight bytes are all distinct, which <bcp14>MUST</bcp14> be 0x0102030405060708 (the prefix 0x indicates this value is represented in base 16 - Hex format).</li>
                     <li>the CO-OP version, that is, the version of this protocol specification, for wire compatibility of HELLO, records, and dictionary handling itself;</li>
                     <li>the application identity;</li>
-                    <li>the application protocol version, that is, the version of that application's shared-state definition, meaning its records, fields, and dictionary, not the CO-OP version (Section 10xxxxxxxx).</li>
+                    <li>the application protocol version, that is, the version of that application's shared-state definition, meaning its records, fields, and dictionary, not the CO-OP version (<xref target="VersioningAndCompatability"/>).</li>
                     <li>the participant identifier, as defined in <xref target="PID"/>.</li>
                 </ul>
                 <t>The recipient of the HELLO message compares the received byte pattern with the expected pattern. From the comparison, the receiver determines whether the sender's byte order is the same as its own, reversed, word-swapped, or half-word-swapped.</t>
@@ -142,374 +141,7 @@ CBOR, as defined in <xref target="RFC8949"/>, encodes all multi-byte values in n
                 <t>In Host centric communications, the host assigns an unused participant ID to the client. The host includes that PID in its first HELLO to the client and sends it to the client. A Host participant id is always 0. Clients get ids starting at 1, assigned by the Host. The Host may have a dual identity: a Host sends Host-owned records as participant 0. When the host is also a Client, it sends its own per-client records under its own client participant id.</t>
                 <t>In a pure peer-to-peer session with no host, identifiers are assigned without collision by agreement among peers, using the Light-Host and version tie detection <xref target="host-and-light-host">method</xref>.</t>
             </section>
-            <section anchor="DataTypes">
-                <name>Data Types</name>
-                <t>This section defines the data types that may be used as record fields. A field type is defined by:</t>
-                <ul>
-                    <li>Its data type (int, float, string, float, ...)</li>
-                    <li>Its size in bits on the wire (int8, int32, ...)</li>
-                    <li>For integers, whether it is signed or unsigned. (uint vs int)</li>
-                </ul>
-                <t><em><strong>Note</strong></em>: a COOP-CBOR value is sent in the byte order negotiated at HELLO, host byte order or network byte order, as defined in [ByteOrder], not always network byte order as in [RFC8949].
-</t>
-                <t>Data types in the protocol definition language<xref target="CoOpLang"/> are XML 'Field'' elements with XML attributes:</t>
-                <t>&lt;Field name="Age" type="uint8" minInclusive="0" maxInclusive="130" default="0" /&gt;</t>
-                <t>&lt;Field name="SirName" type="string" default=""/&gt;</t>
-                <section anchor="Arrays">
-                    <name>Arrays</name>
-                    <t>An array size in a declaration is an element count, not an octet count, for every element type. For fixed-size element types, such as int16 or float32, that distinction does not change the wire size, because count times element size is fixed. For variable-size element types, such as char, it does: the wire size is variable, and the element count, not an octet count, is what the declaration gives.</t>
-                    <t>For example, char[10] means 10 UTF-8 characters, not 10 octets. Each of those 10 chars is variable, 1 to 4 octets, self-delimiting by its leading octet, so a char[10] on the wire is 10 to 40 octets in total, depending on the characters, not a fixed 10 octets. A fixed-size char array needs no extra length prefix and no null terminator to find its end: read exactly 10 chars, each self-delimiting, and the array ends after the 10th char. It is not 10 bytes with a null taking one of them. It holds 10 characters, full stop.</t>
-                    <t>Fixed-size arrays are filled with binary zeros. If an application puts fewer elements into a fixed-size array than the declared count, the remaining slots, up to the declared count, are filled with binary zeros, and are transmitted as such, so the wire size stays fixed at the declared count. A receiver always reads exactly the declared count, and <bcp14>MUST</bcp14> treat binary-zero filled slots as padding, not as meaningful data, except that a zero value itself is a valid value for numeric types. For a char array, binary zero means a zero octet, U+0000, as padding, not a terminator that shortens the array, and not a character that takes the place of a data character.</t>
-                    <t>The sender therefore has a choice, and must make it knowingly. If the sender wants to send fewer elements without padding, it <bcp14>MUST</bcp14> use a variable-size array, &lt;min,max&gt;, &lt;max&gt;, or &lt;&gt;, where the length prefix gives the exact element count, with no padding. If the sender uses a fixed-size array, it <bcp14>MUST</bcp14> be okay with padding: binary zeros will be transmitted for the remaining slots, wire size will stay fixed, and the receiver will treat those slots as padding.</t>
-                    <t>Variable-size arrays use a different notation, originally described in Sun XDR:<xref target="RFC4506"/> angle brackets, &lt;min,max&gt; or &lt;max&gt;, instead of square brackets. Square brackets mean fixed size, with no length prefix. Angle brackets mean variable size, with a length prefix on the wire, giving the element count, and a receiver <bcp14>MUST</bcp14> validate that count against the declared range.</t>
-                    <ul>
-                        <li>Char X&lt;3,8&gt; is a variable-length array of 3 to 8 Char, inclusive.</li>
-                        <li>Char X&lt;8&gt; is the same as Char X&lt;0,8&gt;, a variable-length array of 0 to 8 Char, inclusive.</li>
-                        <li>Char X&lt;&gt; is a variable-length array of unspecified length, with a length prefix on the wire, using the same COOP-CBOR unsigned integer encoding as string length in Section 4.4.4, up to the 4-octet form, not the 8-octet very-long form, for a maximum element count of 4,294,967,295.</li>
-                    </ul>
-                    <t>For all variable-size forms, the length prefix is an element count, not an octet count, consistent with fixed arrays above. A Char X&lt;3,8&gt; therefore carries a length prefix of 3 to 8, elements, each Char variable 1 to 4 octets, so total wire octets vary beyond the element count.</t>
-                    <t>All variable arrays are preceded with their length on the wire. That length prefix, for &lt;min,max&gt;, &lt;max&gt;, and &lt;&gt;, alike, uses the same COOP-CBOR unsigned integer encoding as string length in Section 4.4.4, up to the 4-octet form, not the 8-octet very-long form. For a bounded array, for example &lt;3,8&gt;, the COOP-CBOR element-count prefix is still sent, and a count outside the declared range is a protocol error.</t>
-                    <t>Note: a COOP-CBOR value is sent in the byte order negotiated at HELLO, host byte order or network byte order, as defined in <xref target="ByteOrder"/>, not always network byte order as in <xref target="RFC8949"/>.</t>
-                </section>
-                <section anchor="Blobs">
-                    <name>Blob</name>
-                    <t>Blob is a variable-length array of uint8, defined as uint8&lt;&gt;, using the variable-size array notation in Section 4.4.5. Blob is not a separate wire format, it is a type name for uint8&lt;&gt;, for readability, when a field is an opaque byte sequence, not a string, not a character array, and not a structured record.</t>
-                    <t>On the wire, a Blob is a COOP-CBOR byte string, major type 2, with a COOP-CBOR length, giving the element count, followed by that many uint8 octets, in order. Because a uint8 element is exactly 1 octet, the element count for a Blob is also the octet count, unlike a char array, where element count and octet count differ. A Blob carries no extra header, no MIME type, and no encoding marker on the wire, unless the application protocol defines one as a separate field.</t>
-                    <t>Note: a COOP-CBOR value is sent in the byte order negotiated at HELLO, host byte order or network byte order, as defined in <xref target="ByteOrder"/>, not always network byte order as in <xref target="RFC8949"/>.</t>
-                </section>
-                <section anchor="BoolBitPacked">
-                    <name>Bool, 1 bit, packed</name>
-                    <t>A Bool has only two states (0) false, and (1) true.</t>
-                    <t>Bool is 1 bit, not 8 bits, and bools are packed, 8 bools per octet.</t>
-                    <t>Within a record, all bool fields are packed together as one group, at the start of that record's wire form, before the non-bool fields, and follow in data dictionary order. A non-bool field between two bools in dictionary order does not interrupt bool packing.</t>
-                    <t>Within that group, bools are packed in data dictionary order, lower numbers first, filtered to bool fields only. A new bool, in a compatible change, always gets a larger dictionary number than any existing bool, so it always packs after existing bools, never in the middle, and old receivers can ignore trailing bits beyond the bools they know. Inserting a bool with a smaller dictionary number, or reusing a dictionary number, would shift packing and break compatibility, and is forbidden by the field number rule for compatible changes, and by the breaking-change rule for incompatible changes.</t>
-                    <t>Bit direction follows session order, as defined in Section 4.2. In host-centric usage, wire order is host order, both ways, and the host never converts. In peer-to-peer usage, the sender sends in the receiver's order. In host-centric usage, the first bool in dictionary order goes to the first bit in host order, and subsequent bools follow in that direction. In peer-to-peer usage, the first bool goes to the first bit in the receiver's order, and subsequent bools follow in that direction.</t>
-                    <t>If the number of bools in a group is not a multiple of 8, the final octet is padded with zero bits to fill it, and receivers <bcp14>MUST</bcp14> ignore padding bits. Old receivers <bcp14>MUST</bcp14> also ignore trailing bits beyond the bools they know.</t>
-                    <t>An optional bool that is absent still reserves its bit position in the packed group, sent as zero and ignored on receive, rather than being skipped and shifting later bools. Packing positions therefore do not move with presence.</t>
-                    <t>Each nested record packs its bools separately, within that nested record, in that record's dictionary order, not globally across the outer record.</t>
-                </section>
-                <section anchor="Chars">
-                    <name>Char</name>
-                    <t>Char is a single Unicode scalar value, encoded in UTF-8. It is not signed or unsigned, and it is not a fixed number of bits. Its encoding is variable, 8, 16, 24, or 32 bits, that is, 1, 2, 3, or 4 octets.</t>
-                    <t>A Char field is sent with a COOP-CBOR length, as a COOP-CBOR text string, major type 3, in the same form as a String in Section 4.4.4, with the COOP-CBOR length in octets, followed by the UTF-8 octets of the single character. The length is the octet length of that character, 1 to 4, not a character count. A Char is therefore not sent as raw self-delimiting UTF-8 bytes alone, with no length.</t>
-                    <t>Note: a COOP-CBOR value is sent in the byte order negotiated at HELLO, host byte order or network byte order, as defined in <xref target="ByteOrder"/>, not always network byte order as in <xref target="RFC8949"/>.</t>
-                    <t>Leading octet patterns, in full:</t>
-                    <ul>
-                        <li>0xxxxxxx, 0x00 to 0x7F: 1 octet.</li>
-                        <li>110xxxxx, 0xC2 to 0xDF: 2 octets. 0xC0 and 0xC1 are invalid leaders, as overlong forms, and <bcp14>MUST</bcp14> be rejected, not treated as 2-octet leaders.</li>
-                        <li>1110xxxx, 0xE0 to 0xEF: 3 octets.</li>
-                        <li>11110xxx, 0xF0 to 0xF4: 4 octets. 0xF5 to 0xFF are invalid leaders, and <bcp14>MUST</bcp14> be rejected.</li>
-                    </ul>
-                    <t>Continuation octets are always 10xxxxxx, and a receiver <bcp14>MUST</bcp14> validate them, and <bcp14>MUST</bcp14> reject overlong forms, UTF-16 surrogates, and values above U+10FFFF, otherwise the length of a char is ambiguous. Char is not one byte, and it is not one UTF-16 code unit.</t>
-                </section>
-                <section anchor="DataTimeDuration">
-                    <name>Date, time, date-time, and duration</name>
-                    <t>Date, time, date-time, and duration are defined here, with an epoch that is NOT 1970, and with date-time NOT as a time_t. BC and AD are era labels, not an epoch, but the BC/AD boundary, 0001-01-01, is the epoch for date and date-time in CO-OP.</t>
-                    <ul>
-                        <li>Date: a COOP-CBOR signed int, in days since 0001-01-01, proleptic Gregorian calendar, UTC. Day 0 is 0001-01-01, positive days are AD dates after that, negative days are BC dates before that. Proleptic Gregorian means Gregorian leap year rules, divisible by 4, except divisible by 100, unless divisible by 400, applied to all dates, even before 1582.</li>
-                        <li>Date-time: a COOP-CBOR int, with the same epoch, in seconds since 0001-01-01 00:00:00 UTC. Second 0 is 0001-01-01 00:00:00 UTC, positive seconds are after that, negative seconds are before that. Date-time is NOT a 64-bit time_t, and its epoch is NOT 1970.</li>
-                        <li>Time: a COOP-CBOR unsigned int, in seconds since midnight UTC, 0 is 00:00:00, 86399 is 23:59:59.</li>
-                        <li>Duration: both a single seconds int, COOP-CBOR encoded, for example an event told to happen for so many seconds, and a structured weeks, days, hours, minutes, seconds record, modeled after RFC 5545 duration components, for example 2 weeks, 3 days, 4 hours, which are user concepts, more relevant for human scheduling. Weeks, days, hours, and minutes are fixed amounts in CO-OP, in UTC: a week is 7 days, a day is 86400 seconds, an hour is 3600 seconds, a minute is 60 seconds, with no daylight saving variation, because CO-OP is UTC only.</li>
-                    </ul>
-                    <t>A Date field is sent as a COOP-CBOR signed integer, days since 0001-01-01, with no extra type marker, because the compiled protocol already tells the receiver that field is a Date. A Date-time field is sent as a COOP-CBOR signed integer, seconds since 0001-01-01, with no extra type marker, for the same reason. A Time field is sent as a COOP-CBOR unsigned integer, seconds since midnight, 0 to 86399, with no extra type marker, for the same reason.</t>
-                    <t>Note: a COOP-CBOR value is sent in the byte order negotiated at HELLO, host byte order or network byte order, as defined in <xref target="ByteOrder"/>, not always network byte order as in <xref target="RFC8949"/>.</t>
-                    <t>The first year is 1, not 0. There is no year 0. -1 would be the first year before 1. A Date before 0001-01-01 is therefore a negative day count, with -1 as the first year before 1, not year 0.</t>
-                    <t>Calendar conversion, and leap second handling, are application responsibilities, not CO-OP responsibilities. CO-OP transports epoch ints and fixed amounts, the application worries about converting an epoch int to its own calendar, year, month, day, hour, minute, second, for display or for its own logic, and about how it handles leap seconds, time zones, and daylight saving, if it needs to at all. CO-OP does not try to define a perfect leap second algorithm, because there have been endless discussions of a perfect leap second, with no perfect answer that all applications agree on, and forcing one in CO-OP would start that endless debate inside CO-OP's review. We use seconds, the application cares, we just define how to transport it. If they supply it, we send it. That applies to a negative Date-time, and to a Time value outside 0 to 86399: CO-OP does not care, and sends what the application supplies. Participants in the same application protocol <bcp14>MUST</bcp14> agree on calendar conversion and leap second handling for that protocol, otherwise they are incompatible, as in Section 10, in the same way as they must agree on what a NaN means for a given field.</t>
-                    <t>Duration is sent in both forms. A Duration can be a single seconds integer or a structured RFC 5545 record, and the Duration needs a prefix for what type is sent, 's' for second, 'd' for duration broken down. That prefix is sent as 1 raw byte.</t>
-                </section>
-                <section anchor="FloatingPoint">
-                    <name>Floating-point numbers</name>
-                    <t>Floating-point types are IEEE 754 binary formats, as defined in <xref target="IEEE754"/>, named by bits, consistent with integer naming, with infinity, NaN, signed zero, and subnormals as defined by IEEE 754.</t>
-                    <t>A float field is sent as a COOP-CBOR float, major type 7, with 16, 32, or 64 bit forms, as defined in <xref target="RFC8949"/>, not as raw IEEE 754 bytes with no COOP-CBOR header. The canonical NaN patterns below are the bit patterns of those COOP-CBOR float values.</t>
-                    <t>Note: a COOP-CBOR value is sent in the byte order negotiated at HELLO, host byte order or network byte order, as defined in <xref target="ByteOrder"/>, not always network byte order as in <xref target="RFC8949"/>.</t>
-                    <t>NaN handling, settled in this draft: both kinds of NaN <bcp14>MAY</bcp14> be sent on the wire, and a receiver <bcp14>MUST NOT</bcp14> reject a record because a floating-point field contains a NaN. CO-OP documents both kinds, with canonical bit patterns, and the sender sends whichever kind it has, canonicalized to one of those patterns, and the application developer worries about, and defines, which kind they care about and how they use it, for a given field in a given application protocol.</t>
-                    <t>Canonical qNaN, quiet NaN: exponent all 1s, mantissa most significant bit 1, rest 0. For float16, 0x7E00, for float32, 0x7FC00000, for float64, 0x7FF8000000000000.</t>
-                    <t>Canonical sNaN, signaling NaN: exponent all 1s, mantissa most significant bit 0, rest non-zero, with the smallest non-zero payload, 1 in the lowest mantissa bit, rest 0. For float16, 0x7C01, for float32, 0x7F800001, for float64, 0x7FF0000000000001.</t>
-                    <t>The sender, if a value IsNaN, and it is a qNaN internally, <bcp14>MUST</bcp14> send the canonical qNaN pattern for that type, and if it is an sNaN internally, <bcp14>MUST</bcp14> send the canonical sNaN pattern for that type, discarding any other payload bits, so there are only two NaN patterns on the wire, not an infinite variety of payloads. A receiver that cares about the distinction <bcp14>MUST</bcp14> check the raw bits before using the value as a float, because if it loads an sNaN into a normal float variable, its platform may convert it to a qNaN on first use, losing the distinction. A receiver that does not care about the distinction <bcp14>MAY</bcp14> treat both as NaN, with an IsNaN test, not with equality, because in IEEE 754, NaN is not equal to anything, including itself.</t>
-                    <t>CO-OP does not define what a qNaN or an sNaN means, in general, and does not treat a NaN as an error in itself. The application developer defines, for a given field in a given application protocol, which kind they care about and how they use it, for example a qNaN as a sentinel for missing, unknown, or not applicable, and an sNaN as an error signal, or vice versa, or both as simply NaN, and all participants in a session with that application protocol <bcp14>MUST</bcp14> use that definition, otherwise they are incompatible, as in Section 10. NaN payloads beyond the canonical patterns above are NOT portable, and <bcp14>MUST NOT</bcp14> be relied upon for meaning.</t>
-                    <ul>
-                        <li>float16: 16 bits, half precision, IEEE 754 binary16, as defined in <xref target="IEEE754"/>, 1 sign bit, 5 exponent bits, 10 mantissa bits. This means IEEE 754 binary16, NOT bfloat16, which is also 16 bits but with 1 sign, 8 exponent, and 7 mantissa bits. Bfloat16, if ever needed, is a separate type with its own name, not a variant of float16. Half precision is commonly used in graphics, shader, mobile, and machine learning work, where wire size and memory size matter more than last-bit precision, and where values are commonly converted to float32 for computation.</li>
-                        <li>float32: 32 bits, single precision, IEEE 754 binary32, as defined in <xref target="IEEE754"/>, 1 sign bit, 8 exponent bits, 23 mantissa bits.</li>
-                        <li>float64: 64 bits, double precision, IEEE 754 binary64, as defined in <xref target="IEEE754"/>, 1 sign bit, 11 exponent bits, 52 mantissa bits.</li>
-                    </ul>
-                    <t>TODO, and NOT included normatively in this draft: float8, float128, bfloat16, and decimal floating-point types. Float8 is tossed, as too little data, and its name is ambiguous in any case. Float128, bfloat16, and decimal types may be added in a future version, IF the community demonstrates a need for them, with portable formats defined at that time, and they <bcp14>MUST NOT</bcp14> be used until then. Including them now, just to be complete, would mandate implementation and testing for types no application uses, and float128 in particular is not portable across platforms in its native long double form.</t>
-                    <t>floating-point types names are by bits, not by bytes: float16 means 16 bits, not 16 octets, and so on for every floating-point type in this section.</t>
-                </section>
-                <section anchor="Integers">
-                    <name>Integers</name>
-                    <t>Integers are fixed size,except over the wire. Integers are in two's complement form for signed types, and in binary form for unsigned types. Over the wire integers are sent in COOP-CBOR integer, or COOP-CBOR unsigned integer format, as defined in <xref target="RFC8949"/>.</t>
-                    <t>Note: a COOP-CBOR value is sent in the byte order negotiated at HELLO, host byte order or network byte order, as defined in <xref target="ByteOrder"/>, not always network byte order as in <xref target="RFC8949"/>.</t>
-                    <table>
-                        <name>Integer Types</name>
-                        <thead>
-                            <tr>
-                                <th align="center" colspan="4">Integer Data Types</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td>Type</td>
-                                <td>Bit Count</td>
-                                <td/>
-                                <td>Range</td>
-                            </tr>
-                            <tr>
-                                <td>int8</td>
-                                <td>8 bits</td>
-                                <td>signed</td>
-                                <td>-128 to 127</td>
-                            </tr>
-                            <tr>
-                                <td>uint8</td>
-                                <td>8 bits</td>
-                                <td>unsigned</td>
-                                <td>0 to 255</td>
-                            </tr>
-                            <tr>
-                                <td>int16</td>
-                                <td>16 bits</td>
-                                <td>signed</td>
-                                <td>-32,768 to 32,76</td>
-                            </tr>
-                            <tr>
-                                <td>uint16</td>
-                                <td>16 bits</td>
-                                <td>unsigned</td>
-                                <td>0 to 65,535</td>
-                            </tr>
-                            <tr>
-                                <td>int32</td>
-                                <td>32 bits</td>
-                                <td>signed</td>
-                                <td>-2,147,483,648 to 2,147,483,647</td>
-                            </tr>
-                            <tr>
-                                <td>uint32</td>
-                                <td>32 bits</td>
-                                <td>unsigned</td>
-                                <td>0 to 4,294,967,295</td>
-                            </tr>
-                            <tr>
-                                <td>int64</td>
-                                <td>64 bits</td>
-                                <td>signed</td>
-                                <td>-9,223,372,036,854,775,808 to 9,223,372,036,854,775,807</td>
-                            </tr>
-                            <tr>
-                                <td>uint64</td>
-                                <td>64 bits</td>
-                                <td>unsigned</td>
-                                <td>0 to 18,446,744,073,709,551,615</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                    <t>Integer names are by bits, not by bytes: int8 means 8 bits, not 8 bytes, and so on for every integer in this section.</t>
-                </section>
-                <section anchor="Strings">
-                    <name>String</name>
-                    <t>String is a sequence of Unicode scalar values, encoded in UTF-8, in order. It is not signed or unsigned, and it is not a fixed number of bits. Its length on the wire is in octets, not in characters, otherwise sender and receiver will disagree on length whenever a non-ASCII character appears. Invalid UTF-8 handling, settled in this draft, follows Postel's Law, the Robustness Principle in RFC 793, Section 2.10: "TCP implementations will follow a general principle of robustness: be conservative in what you do, be liberal in what you accept from others." <xref target="RFC793"/> The commonly shortened form, "be liberal in what you accept, and conservative in what you send", is a paraphrase of that principle, not the exact wording in RFC 793, and is NOT quoted here as Postel's exact words. A receiver <bcp14>MUST</bcp14> accept invalid UTF-8, it <bcp14>MUST NOT</bcp14> reject a session or a record because a string contains invalid UTF-8, and the application decides what invalid UTF-8 means, for a given field in a given application protocol. A sender <bcp14>MUST</bcp14> be conservative in what it sends, sending only valid UTF-8, unless the application protocol explicitly allows invalid UTF-8 for a given field. When a participant is acting as a relay, it <bcp14>MUST</bcp14> send invalid UTF-8 as-is, preserving the exact octets, not fixing, replacing, or rejecting them. When a participant is acting as the host authority, it <bcp14>MUST</bcp14> respond as defined in the application specification for that field, for example rejecting the value, replacing it, ignoring it, or reporting an error, as that application specification defines, not as CO-OP defines, because CO-OP does not define it.</t>
-                    <t>A String field is sent as a COOP-CBOR text string, major type 3, with a COOP-CBOR length in octets. String length is encoded as a COOP-CBOR unsigned integer, as defined in <xref target="RFC8949"/>, but NOT the very long form. COOP-CBOR unsigned integer encoding is: values 0 to 23 directly in the initial byte, 24 followed by 1 octet, 25 followed by 2 octets, 26 followed by 4 octets, and 27 followed by 8 octets, the very long form. For CO-OP string length, only up to 26, the 4-octet form, is used, for a maximum string length of 4,294,967,295 octets. A string length that would need the 8-octet form, 27, is out of scope, and <bcp14>MUST</bcp14> be treated as an error. The string octets themselves follow the length prefix, in UTF-8 order, with no byte order swapping.</t>
-                    <t>Note: a COOP-CBOR value is sent in the byte order negotiated at HELLO, host byte order or network byte order, as defined in <xref target="ByteOrder"/>, not always network byte order as in <xref target="RFC8949"/>.</t>
-                </section>
-                <section anchor="VectorsComplexData">
-                    <name>Vectors, transforms, Euler, and Quaternion</name>
-                    <t>A vector is a 1-dimensional array of its component type, with size equal to the number of components. A Vector2 is the same as X[2], components X[0], X[1], and a Vector3 is the same as X[3], components X[0], X[1], X[2]. A Vector2 is a 2-element array, not a 2-dimensional array, and a Vector3 is a 3-element array, not a 3-dimensional array.</t>
-                    <t>A transform of a position vector plus a rotation vector, where rotation is Euler, is a 2-dimensional array, X[2][3], first index selecting which vector, position first, rotation second, second index selecting the component. A transform where rotation is Quaternion cannot be a single rectangular array, because position has 3 components and Quaternion has 4, so it is a record with two fields, a position Vector3 and a Quaternion, not a single X[ ][ ].</t>
-                    <t>There are 3 rotation types in CO-OP:</t>
-                    <ul>
-                        <li>EulerR: Euler angles in radians, components X, Y, Z, as a Vector3, wrap modulo 2 pi, applied Z, then Y, then X, intrinsic, as settled below.</li>
-                        <li>EulerD: Euler angles in degrees, components X, Y, Z, as a Vector3, wrap modulo 360, applied Z, then Y, then X, intrinsic, as settled below. EulerD is the most compatible with Unity and Unreal, both of which use degrees for Euler angles, while EulerR is for applications that work in radians, so a receiver knows from the type name itself which unit it is getting.</li>
-                        <li>Quaternion: a rotation defined by four components, in X, Y, Z, W order, scalar last, as a Vector4, with unit length, W squared plus X squared plus Y squared plus Z squared equals 1. X, Y, Z, W is the most compatible order with Unity and Unreal, both of which use Quaternion(x, y, z, w) and FQuat(X, Y, Z, W), scalar last. There is no QuaternionR and no QuaternionD, because Quaternion components are not angles, they are dimensionless numbers, -1 to 1, so a radians or degrees suffix would be misleading. Precision, for example float32 versus float64 components, is the useful distinction for Quaternion, not units.</li>
-                    </ul>
-                    <t>On the wire, a Vector field, for example Vector2 as X[2] and Vector3 as X[3], is sent as a fixed array, with no length prefix, elements in order, with its values sent as COOP-CBOR values. A Transform field is sent in the same way, as a fixed array or nested record, elements in order, values as COOP-CBOR values, in the order defined in this section, with no change to the draft order.</t>
-                    <t>Note: a COOP-CBOR value is sent in the byte order negotiated at HELLO, host byte order or network byte order, as defined in <xref target="ByteOrder"/>, not always network byte order as in <xref target="RFC8949"/>.</t>
-                    <t>Euler application order, settled in this draft: Euler angles are applied Z, then Y, then X, intrinsic, that is, first rotate about Z, then about Y in its new orientation, then about X in its new orientation. This is yaw, pitch, roll order. It is stated here as settled for this draft, not as TODO, and not as a proposal for debate. After submission, experts may debate it and consensus may change it in a later revision, as with any part of this draft, but for this draft, Z, then Y, then X, intrinsic, is the order.</t>
-                    <t>Quaternion handling, settled in this draft: the sender <bcp14>MUST</bcp14> send a unit Quaternion. The receiver normalizes on receive, with tolerance, and rejects if far off. If a received Quaternion has a length that is non-zero and within tolerance of 1, for example within 1e-6 for float64 and within 1e-4 for float32, to allow for rounding, the receiver normalizes it, dividing all four components by its length, and uses the normalized version. If the length is zero, or if it is far from 1, outside that tolerance, the receiver rejects it as an error, it does not normalize it, because normalizing a zero Quaternion would divide by zero, and normalizing a far-off Quaternion would hide a sender bug. For interpolation, the receiver checks the dot product of the two Quaternions first, and if it is negative, negates the second Quaternion before interpolating, so it always takes the shortest path. For comparison and change detection, Q and minus Q <bcp14>MUST</bcp14> be treated as equal, because they represent the same rotation.</t>
-                </section>
-                <section anchor="Todo-1">
-                    <name>TODO: other types</name>
-                    <t>The following types are TODO, and <bcp14>MUST NOT</bcp14> be used until they are defined in a later revision of this draft:</t>
-                    <ul indent="6" anchor="Junk1">
-                        <li>Predefined record types for common data, such as a location reference, an audio sample reference, or a media reference, in a reserved, stable namespace, as mentioned in Section 5.1. Their definitions, and their wire forms, are not yet defined. All Coop commands are Coop commands, defined in the Coop namespace (Section 6.3.1). Applications define their own records and commands.</li>
-                        <li>Any other primitive types not listed in Sections 4.4.1 through 4.4.9, if the community demonstrates a need for them.</li>
-                    </ul>
-                    <ol start="3" anchor="NumberList3">
-                        <li>one</li>
-                        <li>two</li>
-                        <li>three</li>
-                    </ol>
-                </section>
             </section>
-        </section>
-        <section anchor="Records">
-            <name>Records</name>
-            <t>The section describes the xxx</t>
-            <section anchor="DeclaringARecord">
-                <name>Declaring a record</name>
-                <t>There is no application language in ordinary use that allows a record to be declared with the markings CO-OP requires: shared marking, care factor, and the other declaration-time properties in this section. A record therefore is NOT declared in the application's own language, in the form that language provides.</t>
-                <t>Instead, a record is declared as an XML object in a CO-OP schema, defined in this section. A record declaration in that language names the record, names each field, and gives each field a type. Field types are primitives (integers, floating-point numbers, strings, booleans, and the other types in the data types section) and nested records.</t>
-                <t>A CO-OP compiler makes a new file in the application language the developer is using, from that definition. A sample implementation of the compiler will be provided. The target language depends on how the compiler is called: for example, the same definition may be compiled to C, to C#, to Python, and to other languages, as the invocation directs. The new file provides the record in the application's own language, with the runtime hooks that automatic synchronization requires. The compiler does not edit an existing application file in place; its output is a new, generated file. For reach record, the compiler <bcp14>MUST</bcp14> generate a constructor, a serializer, a deserializer, and a destructor (Section 5.1.10).</t>
-                <t>A record declaration <bcp14>MAY</bcp14> mark a record, or a field, as shared. The marking is part of the declaration, not part of every reference to the value. A reference to a shared value in application code, as generated by the compiler, is written exactly as a reference to a local value would be written. The runtime, not the developer, decides when a change to that value is sent.</t>
-                <section anchor="Record-Syntax">
-                    <name>Syntax</name>
-                    <sourcecode type="c++" name="Sample Struct 1" markers="true">  &lt;Record name="Int32Sample" 
-            xml:id="Int32Sample"
-            dictid="10"
-            Authority="Host"
-            Sealed="false"&gt;
-      &lt;Field name="File.Offset" type="int32" dictid="11"/&gt;
-    &lt;/Record&gt;
-  </sourcecode>
-                    <t>The same form applies to enums (Section 5.1.5):</t>
-                    <sourcecode type="c++"> &lt;enum name="Status" type="uint8"&gt;
-      &lt;Member name="Offline" value="0"/&gt;
-      &lt;Member name="Online" value="1"/&gt;
-      &lt;Member name="Away" value="2"/&gt;
-   &lt;/enum&gt;
-</sourcecode>
-                    <t>Comments are XML comments: &lt;!-- This is a comment --&gt;</t>
-                    <t>A Record definition with no fields is a compiler error.
-An empty enum, with no members, is a compiler error.</t>
-                    <sourcecode src="Examples/TestFile.cpp"/>
-                </section>
-                <section anchor="RecordIncludesNamespaces">
-                    <name>Includes, namespaces, and using</name>
-                    <t>An include is NOT C-style #include, because developers might think the C preprocessor can be used, which would introduce new symbols. It is a no-# include, keeping the C meanings of "" and &lt;&gt;: "" means the including file's directory first, then include paths, and &lt;&gt; means include paths only, for example:</t>
-                    <sourcecode>include "Vector3.coop";</sourcecode>
-                    <t>The file extension is .coop. The compiler includes a file once, and ignores duplicate includes; no pragma once or ifdef is needed.</t>
-                    <t>Namespaces are developer-created, C++ and C# style, dotted:</t>
-                    <sourcecode>namespace ItsName.subname... {}</sourcecode>
-                    <t>Nested namespace blocks are also allowed, and are equivalent to the dotted form:</t>
-                    <sourcecode>namespace ItsName { namespace subname {}}</sourcecode>
-                    <t>All namespaces starting with Coop are reserved for CO-OP housekeeping; developers <bcp14>MUST NOT</bcp14> use them for application types. The wire is unaffected by namespaces: dictionary numbers are global and unique, and namespaces are name-resolution only. Types from another namespace <bcp14>MUST</bcp14> be written fully qualified, for example RiverStudio.World.PlayerPos.</t>
-                    <t>A namespace block can contain a field directly, outside any Struct, as a namespace-level global, for example:</t>
-                    <sourcecode>Sync int8 SuperDuperValue;</sourcecode>
-                    <t>A namespace with a direct field has its own presence mask and bool header, per the {...} rule in Section 5.3. It is sent the same way a 1-member Struct would be sent. A namespace-level field gets its own ID, and the namespace, for example Foo, also has its own dictionary ID, recorded in the dictionary exported, so that future versions reference the same namespace. A namespace alone is never sent; the item's ID is sent, and the namespace is identified via the dictionary and the compiled protocol.</t>
-                    <t>A using statement is written with the word namespace:</t>
-                    <sourcecode>using namespace MyNamespace;</sourcecode>
-                    <t>Types still <bcp14>MUST</bcp14> be fully qualified. A using statement is a notice to the implementor, and a way to find the correct included file when it is not included. The compiler has a default location for system namespaces and one for the developer, for a library outside the current project; using a namespace makes the compiler include {UsersNamesSpaceLocation}/&lt;Namespace&gt;.coop. A dot is a folder: using namespace RiverStudio.World; includes {Location}/RiverStudio/World.coop.</t>
-                    <t>The developer location is set with -I, like C compilers, NOT with an environment variable, which can get messy when working on unrelated projects. The system location is the same as in C, searched like C system includes, after the -I paths. Multiple -I paths are searched in the order given, first to last, and the first match wins. A duplicate using namespace generates a warning, and is otherwise ignored.</t>
-                </section>
-                <section anchor="RecordIdentifiers">
-                    <name>Identifiers and reserved words</name>
-                    <t>Identifiers are letters, digits, and underscores, starting with a letter or underscore, case-sensitive, like C. All identifiers <bcp14>MUST</bcp14> be unique in a namespace; a collision is an error. Member, enum, and struct names share the same naming rules, and Version identifiers are unquoted identifiers with those same rules, for example Version V1.</t>
-                    <t>The following are reserved words to the compiler, and <bcp14>MUST NOT</bcp14> be used as identifiers: Struct, enum, namespace, Version, Switch, Case, Default, optional, Care, Deprecated, Sync, Host, Client, and Object. CO-OP type names are also reserved, and <bcp14>MUST NOT</bcp14> be used as identifiers: int8, uint8, float32, string, Char, Bool, Vector2, Vector3, Transform, Date, Date-time, Time, Duration, and Blob, and the other type names in Section 4.4.</t>
-                    <t>Duplicate-name errors, all compiler errors: a duplicate member name in the same Struct or Version block; a duplicate Struct name in the same namespace (the same name in different namespaces is allowed, and the fully qualified name differs); a Struct and enum name collision in the same namespace; a duplicate enum member name in the same enum; a member named the same as its own Struct; and a member named the same as its field type.</t>
-                </section>
-                <section anchor="RecordSyncCare">
-                    <name>Sync, Care, prefixes, defaults, and null</name>
-                    <t>Sync and Care are NOT the same thing. Sync, or shared, is yes or no, whether a value is synchronized at all. Care, 0 to 100, is how promptly, exactly, and reliably a synced value is synchronized. Care 0 is still synced, as an impulse, with no correction.</t>
-                    <t>Sync goes on the record, with a record DefaultCare. A Host, Client, or Object tag implies Sync; Sync is never needed without a tag (Section 5.1.8).</t>
-                    <t>Prefixes on a field are optional and care. Care is written with curly braces, to keep it distinct from the default value in parentheses after the member name, for example:</t>
-                    <sourcecode>Care{50} float32 Health(0) = 2;</sourcecode>
-                    <t>DefaultCare is likewise written with braces, for example Client Struct PlayerPos DefaultCare{50} {...};. The compiler accepts both optional Care{50}... and Care{50} optional..., and writes optional first on write-back. With Deprecated, the canonical prefix order on write-back is Deprecated optional Care{50}..., for example Deprecated optional Care{50} float32 Health(0) = 2;. Deprecated goes first; the compiler accepts it in any place among the prefixes, and writes it first.</t>
-                    <t>Care{101} and Care{-1}, out of 0 to 100, are a compiler error, not clamped.</t>
-                    <t>A field default is in parentheses after the member name, before the dictionary id, for example int8 Count(0) = 2;. An enum field default is the enum member name in parentheses. A string field default is a quoted string, and an empty string default is allowed, for example string Name("") = 2;. An array field default is zero-fill, as memset(ptr, 0, sizeof(ptr)), with no explicit list default syntax. Array-of-records elements are filled with binary 0, as memset(ptr, 0, sizeof(*ptr)).</t>
-                    <t>In C, an embedded record is a pointer, not a wire-form duplicate. Record pointer fields are null allowed by default. Nonnull replaces the default in the parentheses slot, for example Vector3 Post(nonnull) = 4;, meaning it <bcp14>MUST</bcp14> be filled before serialization, and still-null at serializer time cannot be sent as absent. Null-allowed fields transmit null-status on the wire. Care and null are independent. Optional plus nonnull on one field is impossible; that combination is a compiler error.</t>
-                    <t>Care resolution, child overrides parent, in order: (1) the member's own Care{}; (2) its Version block's DefaultCare; (3) its Struct's DefaultCare; (4) the Struct containing the record's Care{}; (5) 100. A tagged Struct with no DefaultCare{} gives fields without their own Care{} a care of 100. A Version block can have its own DefaultCare, overriding the Struct's for that version's fields only.</t>
-                    <t>Array bounds carry over unchanged from Section 4.4.5: fixed [10], variable &lt;&gt;, bounded &lt;3,8&gt;, and &lt;8&gt; = &lt;0,8&gt;.</t>
-                </section>
-                <section anchor="Enums">
-                    <name>Enums</name>
-                    <t>An enum is written:</t>
-                    <sourcecode>enum EName:Uint8 {...}</sourcecode>
-                    <t>The underlying type is any CO-OP type, including strings, for example enum Status:String {...}, and including Bool (Section 5.3.2). The underlying type cannot be an array. String is shorthand for Char&lt;&gt;.</t>
-                    <t>Enum member values are assigned by the developer, NOT by the compiler, because they may need to match Unreal, Unity, RGB, or other outside meanings. Enum members are scoped to their enum, for example EName.Red.</t>
-                    <t>An enum value has its own dictionary id. On the wire, an enum value is sent as its dictionary id, not as a string (Section 5.3.2).</t>
-                </section>
-                <section anchor="SwitchAndCase">
-                    <name>Switch and Case</name>
-                    <t>A Switch is written:</t>
-                    <sourcecode type="abnf">Switch(Kind) { Case 3: {...} Case 4: {...}... Default: {...}}</sourcecode>
-                    <t>Kind, in parentheses, <bcp14>MUST</bcp14> be a member name of that record. A Switch is only in a Struct. A Version block inside a Struct is still inside that Struct, so a Switch inside a Version counts as in a Struct, and Kind is a member of that version's record. Kind need not be defined before the Switch, as long as it is defined when compiled, in that Struct. Kind is limited to non-arrays and non-records, a scalar discriminator.</t>
-                    <t>If no Case matches and no Default is provided, it is a protocol error, and the packet is NOT sent. If Default is provided and none match, Default is used. Only one Default is allowed per Switch. A Switch with only Default, and no Cases, is a compiler error, because it would mean nothing; the record or item <bcp14>SHOULD</bcp14> be included directly instead.</t>
-                    <t>A Case block cannot contain a Struct or enum definition; define it outside, and use it by name inside. Case values can be enum names, not only numbers. A single Case can handle multiple discriminator values, for example Case 3, 4: {...}. A duplicate Case value in a Switch is a compiler error. An empty Case block is accepted; it means mark it as skipped, with no variant fields for that discriminator value, only common fields sent.</t>
-                </section>
-                <section anchor="RecordVersions">
-                    <name>Versions inside records</name>
-                    <t>A Version block is written, with identifiers unquoted, for example:</t>
-                    <sourcecode>Sync struct PlayerPos { Version V1 {...} = 2;
-Version V2 {..., new field} = 4; };</sourcecode>
-                    <t>The number after a Version block is that version's own dictionary id, added by the compiler.</t>
-                    <t>Version names are NOT scoped per Struct. V1 is unique in a protocol. Several blocks may use V1, and it means the same version. A V1 in one struct is not a different version than a V1 in another struct. A duplicate Version V1 block within the same Struct is still a compiler error.</t>
-                    <t>If a field in a new version has the same name AND the same type as an earlier field, the compiler gives it the same id automatically. The developer is NOT responsible for correct numbers. The same name with a different type does NOT get the same id.</t>
-                    <t>Structs <bcp14>MAY</bcp14> mix direct fields and Version blocks. Direct fields are common to all versions, and Version blocks hold version-specific fields. Field wire order is definition order, as the fields appear in the Struct, direct and version-specific.</t>
-                    <t>Version is negotiated at HELLO (Section 4.2): each endpoint sends its highest version, and the lowest is chosen. The sender with the highest version sends records in the lower version number order, so there is no confusion as to what is sent. The version order is the order they were defined in the original compile or export of their dictionary. The oldest version has the lowest number, because it was defined first. No per-record Version ID is sent.</t>
-                </section>
-                <section anchor="Ownership">
-                    <name>Ownership kinds, tags, and instances</name>
-                    <t>Records need host-owned, player-owned, and housekeeping kinds. The kinds are "Host", "Client", and "Object". Client is used because the spec <bcp14>MUST NOT</bcp14> say Player; Object is for things, for example a ray gun.</t>
-                    <t>Housekeeping needs no special tag: Coop itself does what it needs, and code ensures it. Coop records are in effect sealed and immutable to clients.</t>
-                    <t>The syntax is a tag before Struct:</t>
-                    <sourcecode>Host Struct... , Client Struct... , Object Struct...</sourcecode>
-                    <t>A tag implies Sync. An untagged Struct can only be used within a tagged record; it takes ownership from the enclosing tagged record, for example Vector3 inside PlayerPos.</t>
-                    <t>Instances: all Host records are owned by the host. Client records are per-client records; the Client tag IS the per-participant marking. A client id is its player id, assigned at HELLO time; no implied object-style member is needed for a Client record.</t>
-                    <t>An Object instance is identified by an implied member ID, not developer-written. That ID is assigned by the host, or by the light host in peer-to-peer usage. Objects also need an owner id. The Object ID identifies the object, and never changes; the owner id identifies the current owning client, and changes on transfer. Implied IDs are dynamic. A client ID is assigned by the host, as is an object id. Implied IDs are NOT compiler-assigned dictionary ids.</t>
-                    <t>The implied ID and owner-id member names are ID and OwnerID. Applications get them by member name ID, and OwnerID.</t>
-                    <t>Ownership transfer is a CO-OP mechanism, with operations GIVEOWNERSHIP, REQUESTOWNERSHIP, OWNERSHIPGRANTED, and OWNERSHIPDENIED. See <xref target="wire-protocol-command-enum"/> for the command Enum and <xref target="OwnershipTransfer"/> for the wire form.</t>
-                </section>
-                <section anchor="Deprecation">
-                    <name>Deprecation</name>
-                    <t>Deprecation in ALL places, field, Version, Struct, enum, and single enum member, is the keyword Deprecated in front of the item, with its original dictionary id or value preserved, NOT set to 0. A deprecated item is not sent, and its id or value is not reused. 0 <bcp14>MUST NOT</bcp14> be used for deprecation, because 0 may be a valid value.</t>
-                    <t>A field is deprecated in a version. If the developer still supports an older version, using a Deprecated field is not an error. If the older version is NOT supported, using it is an error.</t>
-                    <t>How the compiler knows what version is supported is by a compiler directive, defined in Section 5.1.12. If it is older than the version directive, it is an error.</t>
-                </section>
-                <section anchor="GeneratedCode">
-                    <name>Generated code</name>
-                    <t>Per Struct, the compiler <bcp14>MUST</bcp14> generate a constructor, a serializer, a deserializer, and a destructor.</t>
-                    <t>Generated names use a uniform scheme, with a desire to make them look the same, for readability, across languages. In C the form is &lt;Type&gt;_Create, &lt;Type&gt;_Serialize, &lt;Type&gt;_Deserialize, and &lt;Type&gt;_Destroy, for example PlayerPos_Create, and the same pattern is adapted per target language.</t>
-                    <t>Native namespace generation is determined by the implementation of the target language compiler, and is not specified in this draft. Names <bcp14>SHOULD</bcp14> be preserved in the same order, for example RiverStudio.World keeps RiverStudio then World.</t>
-                </section>
-                <section anchor="CompilerErrorsWarnings">
-                    <name>Compiler errors and warnings</name>
-                    <t>At compile time, all dictionary ids <bcp14>MUST</bcp14> be unique, unique per compiled protocol, a protocol being a collection of records and files. No person could keep them coordinated by hand, so the compiler <bcp14>MUST</bcp14> enforce it.</t>
-                    <t>The compiler continues for as long as it can. If things get messy, like missing closing '" ; } )', then the compiler implementation <bcp14>MAY</bcp14> stop at those.</t>
-                    <t>A duplicate using namespace generates a warning, and is otherwise ignored (Section 5.1.2).</t>
-                </section>
-                <section anchor="VirsionDirective">
-                    <name>Versions directive</name>
-                    <t>The supported versions are declared with a versions directive, at the top of the file, before any Struct, namespace, or include:</t>
-                    <sourcecode>versions v1, v3, v12; // The supported versions.</sourcecode>
-                    <t>The directive is both in the file and on the command line, with the command line overriding it, with a warning.</t>
-                    <t>Each included file needs one, for the versions it supported. A conflict is an error.</t>
-                </section>
-                <section anchor="DictionaryInFile">
-                    <name>Dictionary numbers in the file</name>
-                    <t>See Section 5.2. Dictionary numbers go into the definition file itself, not only into a separate dictionary file. The compiler adds them on first compile, and preserves them on later compiles.</t>
-                </section>
-            </section>
-            <section anchor="TheDataDictionary">
-                <name>The data dictionary</name>
-                <t>At application compile time, each record and each field in the application's shared state is assigned a unique number. The collection of those numbers is the data dictionary for that application version.</t>
-                <t>On the wire, a record is identified by its dictionary number, and each field by its dictionary number, not by a name, a path, or a platform-specific address. This keeps the wire small, and keeps it independent of the application platform: the same dictionary numbers are used whether the application runs on one engine, one operating system, or another.</t>
-                <t>Both sides of a session <bcp14>MUST</bcp14> hold the same, or a compatible, data dictionary (<xref target="VersioningAndCompatability">Compatibility</xref>). A participant that receives a dictionary number it does not recognize <bcp14>MUST NOT</bcp14> guess at its meaning; it <bcp14>MUST</bcp14> treat the message as incompatible.</t>
-                <t>The compiler, or other means, will also generate a CO-OP readable dictionary file, that is also human readable. That file is an annotated version of the original record definition file, with the dictionary numbers filled in as annotations. A developer reading it sees the original definition, plus the numbers assigned at compile and publish time, right there in the file, and a later CO-OP compiler importing it reads those annotations and uses those numbers, instead of assigning new numbers to existing fields.</t>
-                <t>The dictionary number goes into the definition file itself, to keep the definition file and the dictionary file together, as in Care{50} float32 Health = 12;. The first time there are no numbers: the developer writes the definition without = number, and the compiler adds the numbers, writing them into the file. Later compiles preserve existing numbers, and assign new larger numbers only to new fields. The same applies to Version ids and to struct and enum ids. Uniqueness is global across the whole dictionary, not per record. The same field in two versions of the same record keeps the same number. Preserving numbers is handled by a comment to the developer, not to delete or change enum values, in all C-style definition files generated by the compiler. An untagged Struct gets its own dictionary id, as it could be used multiple times.</t>
-                <t>This matters because, on the Internet, new applications may be written that did not exist when the application protocol was designed and first implemented. Such a new application can import the annotated dictionary file, compile it to its own target language, and thereby comply with a protocol that was implemented before that new application was designed, with the same dictionary numbers, so its wire data interoperates with the original implementations. A new application importing an annotated dictionary file <bcp14>MUST NOT</bcp14> reassign numbers to existing records or fields, and <bcp14>MUST</bcp14> only assign new, larger numbers to new records or fields it adds, if it extends the protocol compatibly.</t>
-            </section>
-            <section anchor="FieldNumbers">
-                <name>Field numbers</name>
-                <t>Field numbers are assigned by the development tooling, in the background, as hidden markers, and are frozen at publish time. The developer does not set field numbers by hand.</t>
-                <t>The tooling <bcp14>MUST</bcp14> separate display order from wire order: fields <bcp14>MAY</bcp14> be displayed in any order, for example alphabetically, without changing their wire numbers. A later compile of the same application <bcp14>MUST</bcp14> load the previous published dictionary, carry field numbers forward by name and stable identity, and assign new numbers only to new fields. Optional fields <bcp14>MUST</bcp14> be marked as present or absent, by a presence bitmask, so that a receiver can tell a missing optional field from a field whose value is zero. That presence bitmask covers ALL fields in a record, not only optional fields, even when some bits are always 1 for required fields. The mask precedes each record instance on the wire, before any field values, with one bit per field, in data dictionary order, lower numbers first, 1 meaning present, 0 meaning absent, packed 8 per octet, padded with zero bits to fill the final octet. The mask is raw bit-packed bytes, and is NOT COOP-CBOR encoded. No COOP-CBOR is used for any bit mask, or for bools. The mask bit order is the order agreed to in the HELLO ordering; no separate most-significant or least-significant bit rule is settled in this draft. The receiver reads the mask first, then reads only the fields whose bit is set, in dictionary order, skipping absent fields. A presence bit of 0 means no value follows, and a presence bit of 1 means a value follows; the receiver knows which value from the mask order and the compiled protocol.</t>
-                <t>Including all fields, even always-1 required fields, is deliberate: unpacking is in CO-OP code, and just looking at the bits in a full mask takes less time and code than figuring out, from the dictionary, which fields are optional and mapping an optional-only mask to those fields.</t>
-                <t>A field number, once published, <bcp14>MUST NOT</bcp14> be reused for a different field, and <bcp14>MUST NOT</bcp14> change its meaning.</t>
-                <section anchor="WireCoopRecord">
-                    <name>Wire form of a Coop record</name>
-                    <t>A Coop record is the outer envelope, with ids first, and the user record as the payload inside. The user record is the payload for the Coop record. A Coop record starts with a COOP-CBOR length, of what follows, then the record dictionary ID, then the record.</t>
-                    <t>The COOP-CBOR length is a COOP-CBOR unsigned integer, in the same forms as String length, 0 to 23, 24, 25, and 26, with form 27 an error, and a maximum of 4,294,967,295. The record dictionary ID is the same COOP-CBOR unsigned form, with form 27 an error, and a maximum of 4,294,967,295. All ints and int enums use that COOP-CBOR integer encoding, and COOP-CBOR handles negative ints. ALL ids that are integers are COOP-CBOR encoded.</t>
-                    <t>The record body starts with the presence mask, then only present fields in dictionary order, with no per-field dictionary IDs sent. The compiled protocol has the order in it, and the Coop HELLO has determined that the endpoints are compatible.</t>
-                    <t>For an Object record, the header order is owner first, then object id, then the user record payload. For a Client record, the Coop header contains only the Client ID, with no separate Owner ID, unless we later define more data that must be sent in the header.</t>
-                </section>
-                <section anchor="PresenceMasks">
-                    <name>Presence masks, bool groups, and nested records</name>
-                    <t>A record has a present mask for all its members, one mask per record. Each {...} block, Struct, Version, Case, Default, nested record, and namespace with members, has its own presence mask and bool group for its members. Each record sends its own mask. Each block sends its own mask.</t>
-                    <t>All bool values in a record are packed together first, in dictionary order, before the non-bool fields, per record. A nested record has its own bool group up front, after its own mask, and before its non-bool fields.</t>
-                    <t>A nested record is inlined in wire form, with its own presence mask then its fields, and no separate dictionary ID or COOP-CBOR length, because the outer compiled protocol tells the receiver its type.</t>
-                    <t>A Switch itself has no presence mask, because each Case and Default has its own, so a Switch mask would have no meaning. A Switch has a presence bit marked in its block or container, and Kind is a normal field in the enclosing mask. Kind is sent as a normal field in dictionary order, then the matching Case block's fields are sent in place of the Switch, in definition order, after Kind, with no extra Case-chosen marker, because Kind tells the receiver. A Case block has its own presence mask, and its own bool group after its own mask. A Version block has its own presence mask and bool group.</t>
-                    <t>An enum field is sent just like any other member's value would be sent. Each enum value has its own dictionary id, so an enum value is sent as its ID and not as a string. That ID is sent as a COOP-CBOR unsigned integer, in the same forms as a record dictionary ID, with form 27 an error, and a maximum of 4,294,967,295. An enum with a Bool underlying type is sent in the bool bit, in the bool group, not as COOP-CBOR true or false.</t>
-                </section>
-            </section>
-        </section>
         <section anchor="Synchronization">
             <name>Synchronization</name>
             <section anchor="AutoSynchronization">
@@ -519,9 +151,9 @@ Version V2 {..., new field} = 4; };</sourcecode>
             </section>
             <section anchor="PerParticipantRecords">
                 <name>Per-participant records</name>
-                <t>Many shared values belong to one participant: that participant's position, its current selection, its status, and so on. Such values <bcp14>SHOULD</bcp14> be declared as per-participant records, carrying the participant identifier assigned at HELLO time (Section 4.3).</t>
-                <t>Per-participant records solve, for the common case, the problem of several participants writing to the same value at the same time: each participant writes only its own record, and other participants read it. A global shared value, by contrast, may be written by several participants, and its ordering is a host function (Section 6.3).</t>
-                <t>Application code <bcp14>SHOULD</bcp14> always use index 0, or the local participant alias provided by the application language, for the local participant's own per-participant record, so that the same code works for every participant. Host is 0, and player[0] is Self. See Section 4.3.</t>
+                <t>Many shared values belong to one participant: that participant's position, its current selection, its status, and so on. Such values <bcp14>SHOULD</bcp14> be declared as per-participant records, carrying the participant identifier assigned at HELLO time (<xref target="PID"/>).</t>
+                <t>Per-participant records solve, for the common case, the problem of several participants writing to the same value at the same time: each participant writes only its own record, and other participants read it. A global shared value, by contrast, may be written by several participants, and its ordering is a host function (<xref target="OwnershipAndOrdering"/>).</t>
+                <t>Application code <bcp14>SHOULD</bcp14> always use index 0, or the local participant alias provided by the application language, for the local participant's own per-participant record, so that the same code works for every participant. Host is 0, and player[0] is Self. See <xref target="PID"/>.</t>
             </section>
             <section anchor="OwnershipAndOrdering">
                 <name>Ownership and ordering</name>
@@ -546,7 +178,7 @@ Version V2 {..., new field} = 4; };</sourcecode>
                 </section>
                 <section anchor="TieReportsAndDecisions">
                     <name>Tie reports and decisions</name>
-                    <t>When a participant detects a tie as defined in Section 6.3
+                    <t>When a participant detects a tie as defined in <xref target="OwnershipAndOrdering"/>
         that the deterministic local tie-break cannot settle, it notifies the host or light-host with a TIEREPORT packet. TODO: confirm the packet name; TIEREPORT is a working name.</t>
                     <t>A TIEREPORT contains, in order: the TIEREPORT command from the command Enum, value 9, sent as a COOP-CBOR integer; the dictionary ID of the tied record; the base version the conflicting writes were based on;
         the new version claimed, which is the same for all of them, base
@@ -591,21 +223,18 @@ Version V2 {..., new field} = 4; };</sourcecode>
         claims; and the record envelope. The base version and the new
         version are fixed uint32s. The record envelope is the COOP-CBOR
         length of the record, the dictionary ID of the record type, and
-        the record body as defined in Section 5.3: presence mask, then
+        the record body as defined in <xref target="wire-protocol-record"/>: presence mask, then
         only the present fields, in dictionary order.</t>
                     <t>The version counter is per record, starting at 0,
-        incrementing by 1 on each accepted write, as defined in
-        Section 6.3. A receiver applies a SYNC whose base version
+        incrementing by 1 on each accepted write, as defined in <xref target="OwnershipAndOrdering"/>. A receiver applies a SYNC whose base version
         matches the version it holds; a SYNC whose base version is
         older is stale, and a SYNC whose base version equals another
-        write's base version with the same new version is a tie, as
-        defined in Section 6.3.</t>
+        write's base version with the same new version is a tie, as defined in <xref target="OwnershipAndOrdering"/>.</t>
                 </section>
                 <section anchor="TheChangedMask">
                     <name>The changed mask</name>
                     <t>A SYNC that carries only the fields that changed, a delta,
-        includes a changed mask in addition to the presence mask
-        defined in Section 5.3. The changed mask has one bit per field,
+        includes a changed mask in addition to the presence mask defined in <xref target="wire-protocol-record"/>. The changed mask has one bit per field,
         in the same field order as the presence mask. A changed bit of
         1 means the field is in this update; a changed bit of 0 means
         the field is unchanged, and the receiver keeps its old value
@@ -618,10 +247,7 @@ Version V2 {..., new field} = 4; };</sourcecode>
         clears the field, rather than keeping the old value.</t>
                     <t>The changed mask uses the same encoding as the presence
         mask: a COOP-CBOR unsigned integer, expanded by the receiver to
-        the known field count, padding with leading zeros. NOTE:
-        Section 5.3 still says the masks are raw bit-packed bytes
-        and are NOT COOP-CBOR encoded; that text is wrong and needs
-        correcting to match this ruling.</t>
+        the known field count, padding with leading zeros.</t>
                 </section>
             </section>
         </section>
@@ -674,13 +300,13 @@ Version V2 {..., new field} = 4; };</sourcecode>
             <name>Versioning and Compatibility</name>
             <section anchor="ApplicationIdentityAndVersion">
                 <name>Application identity and version</name>
-                <t>A shared-state definition carries an application identity and an application protocol version. The HELLO message carries those, plus the CO-OP version (Section 4.2). "Application protocol version" in this document means the version of that application's shared-state protocol, not the CO-OP version. A participant <bcp14>MUST NOT</bcp14> coordinate with another participant whose application identity differs, or whose application protocol version is incompatible with its own, as defined in Section 10.2, and <bcp14>MUST NOT</bcp14> coordinate with another participant whose CO-OP version is incompatible with its own.</t>
+                <t>A shared-state definition carries an application identity and an application protocol version. The HELLO message carries those, plus the CO-OP version (<xref target="HELLO"/>). "Application protocol version" in this document means the version of that application's shared-state protocol, not the CO-OP version. A participant <bcp14>MUST NOT</bcp14> coordinate with another participant whose application identity differs, or whose application protocol version is incompatible with its own, as defined in <xref target="WhatIsIncompatible"/>, and <bcp14>MUST NOT</bcp14> coordinate with another participant whose CO-OP version is incompatible with its own.</t>
             </section>
             <section anchor="WhatIsIncompatible">
                 <name>Compatible and incompatible changes</name>
                 <t>Updates to shared state <bcp14>MUST</bcp14> be backward compatible, in the following sense:</t>
                 <ul>
-                    <li>Adding a new record, a new field, or a new predefined type, without changing existing field numbers or meanings, is a compatible change. An older participant that does not know the new number <bcp14>MUST</bcp14> ignore it, as described in Section 5.2, and <bcp14>MUST NOT</bcp14> fail the session on that account alone.</li>
+                    <li>Adding a new record, a new field, or a new predefined type, without changing existing field numbers or meanings, is a compatible change. An older participant that does not know the new number <bcp14>MUST</bcp14> ignore it, as described in the Protocol Definition Language <xref target="CoOpLang"/>, and <bcp14>MUST NOT</bcp14> fail the session on that account alone.</li>
                     <li>Removing a record or field, changing a field's type, or changing a field number's meaning, is an incompatible change.</li>
                 </ul>
                 <t>An incompatible change <bcp14>MUST NOT</bcp14> be shipped as a new version of the same application. At compile time, the tooling <bcp14>SHOULD</bcp14> warn the developer, in words to the effect that a value used in previous versions has been deleted or changed, and ask whether that incompatibility is intended. At run time, a HELLO from a participant with an incompatible version <bcp14>MUST</bcp14> be refused cleanly, with a message to the effect that an update is required, not with a silent failure or a corrupt session.</t>
@@ -703,8 +329,7 @@ Version V2 {..., new field} = 4; };</sourcecode>
     that an implementer can write a sender and a receiver from the
     diagrams alone. The command Enum is defined in <xref target="wire-protocol-command-enum"/>. The other definitions live in the sections the diagrams point to; this section does not redefine them. The
     SYNC packet is defined in <xref target="TheSyncPacket"/>, the TIEREPORT in <xref target="TieReportsAndDecisions"/>, the
-    HELLO message in <xref target="HELLO"/>, and the Coop record
-    in <xref target="WireCoopRecord"/>.</t>
+    HELLO message in <xref target="HELLO"/>, and the Coop record in <xref target="wire-protocol-record"/>. The wire encodings of the data types are in <xref target="wire-encodings-data-types"/>.</t>
             <t>The diagrams are box diagrams in the style of the TCP
     header in <xref target="RFC793"/>. Each box is one field, in
     wire order, top to bottom. A box labelled COOP-CBOR is one COOP-CBOR
@@ -794,9 +419,91 @@ Version V2 {..., new field} = 4; };</sourcecode>
                 </table>
                 <t>Applications define their own commands. Those commands are outside the Coop namespace, and their values are defined by the application specification.  Application specific commands must be transferred in a SYNC in the payload.</t>
             </section>
-            <section anchor="wire-protocol-record">
+            <section anchor="wire-encodings-data-types">
+<name>Wire Encodings of Data Types</name>
+<t>This section gives the wire encoding of each data type. The types themselves - what a type is, how it is declared, and the values it may take - are defined in the Protocol Definition Language <xref target="CoOpLang"/>; this section defines only how a value of each type is sent on the wire. The byte order of COOP-CBOR values in this section is the order negotiated at HELLO, as defined in <xref target="ByteOrder"/>.</t>
+<t>Predefined record types for common data, such as a location reference, an audio sample reference, or a media reference, and any other primitive types not listed in this section, have no wire form defined in this draft and <bcp14>MUST NOT</bcp14> be used until defined.</t>
+<section anchor="Arrays">
+<name>Arrays</name>
+<t>An array's wire size follows its element count. For fixed-size element types, such as int16 or float32, that distinction does not change the wire size, because count times element size is fixed. For variable-size element types, such as char, it does: the wire size is variable, and the element count, not an octet count, is what the declaration gives.</t>
+<t>For example, char[10] means 10 UTF-8 characters, not 10 octets. Each of those 10 chars is variable, 1 to 4 octets, self-delimiting by its leading octet, so a char[10] on the wire is 10 to 40 octets in total, depending on the characters, not a fixed 10 octets. A fixed-size char array needs no extra length prefix and no null terminator to find its end: read exactly 10 chars, each self-delimiting, and the array ends after the 10th char. It is not 10 bytes with a null taking one of them.</t>
+<t>Fixed-size arrays are filled with binary zeros. If an application puts fewer elements into a fixed-size array than the declared count, the remaining slots, up to the declared count, are filled with binary zeros, and are transmitted as such, so the wire size stays fixed at the declared count. A receiver always reads exactly the declared count, and <bcp14>MUST</bcp14> treat binary-zero filled slots as padding, not as meaningful data, except that a zero value itself is a valid value for numeric types. For a char array, binary zero means a zero octet, U+0000, as padding, not a terminator that shortens the array, and not a character that takes the place of a data character.</t>
+<t>The sender therefore has a choice, and must make it knowingly. If the sender wants to send fewer elements without padding, it <bcp14>MUST</bcp14> use a variable-size array, &lt;min,max&gt;, &lt;max&gt;, or &lt;&gt;, where the length prefix gives the exact element count, with no padding. If the sender uses a fixed-size array, it <bcp14>MUST</bcp14> be okay with padding: binary zeros will be transmitted for the remaining slots, wire size will stay fixed, and the receiver will treat those slots as padding.</t>
+<t>Variable-size arrays use a different notation, originally described in Sun XDR:<xref target="RFC4506"/> angle brackets, &lt;min,max&gt; or &lt;max&gt;, instead of square brackets. Square brackets mean fixed size, with no length prefix. Angle brackets mean variable size, with a length prefix on the wire, giving the element count, and a receiver <bcp14>MUST</bcp14> validate that count against the declared range.</t>
+<t>A variable-length array of unspecified length, X&lt;&gt;, carries a length prefix on the wire, using the same COOP-CBOR unsigned integer encoding as string length in <xref target="Strings"/>, up to the 4-octet form, not the 8-octet very-long form, for a maximum element count of 4,294,967,295.</t>
+<t>For all variable-size forms, the length prefix is an element count, not an octet count, consistent with fixed arrays above. A Char X&lt;3,8&gt; therefore carries a length prefix of 3 to 8, elements, each Char variable 1 to 4 octets, so total wire octets vary beyond the element count.</t>
+<t>All variable arrays are preceded with their length on the wire. That length prefix, for &lt;min,max&gt;, &lt;max&gt;, and &lt;&gt;, alike, uses the same COOP-CBOR unsigned integer encoding as string length in <xref target="Strings"/>, up to the 4-octet form, not the 8-octet very-long form. For a bounded array, for example &lt;3,8&gt;, the COOP-CBOR element-count prefix is still sent, and a count outside the declared range is a protocol error.</t>
+</section>
+<section anchor="Blobs">
+<name>Blob</name>
+<t>Blob is a variable-length array of uint8, defined as uint8&lt;&gt; in the Protocol Definition Language <xref target="CoOpLang"/>, using the variable-size array notation in <xref target="Arrays"/>. Blob is not a separate wire format.</t>
+<t>On the wire, a Blob is a COOP-CBOR byte string, major type 2, with a COOP-CBOR length, giving the element count, followed by that many uint8 octets, in order. Because a uint8 element is exactly 1 octet, the element count for a Blob is also the octet count, unlike a char array, where element count and octet count differ. A Blob carries no extra header, no MIME type, and no encoding marker on the wire, unless the application protocol defines one as a separate field.</t>
+</section>
+<section anchor="BoolBitPacked">
+<name>Bool, 1 bit, packed</name>
+<t>Bool is 1 bit, not 8 bits, and bools are packed, 8 bools per octet.</t>
+<t>Within a record, all bool fields are packed together as one group, at the start of that record's wire form, before the non-bool fields, and follow in data dictionary order. A non-bool field between two bools in dictionary order does not interrupt bool packing.</t>
+<t>Within that group, bools are packed in data dictionary order, lower numbers first, filtered to bool fields only. A new bool, in a compatible change, always gets a larger dictionary number than any existing bool, as defined in the Protocol Definition Language <xref target="CoOpLang"/>, so it always packs after existing bools, never in the middle, and old receivers can ignore trailing bits beyond the bools they know.</t>
+<t>Bit direction follows session order, as defined in <xref target="HELLO"/>. In host-centric usage, wire order is host order, both ways, and the host never converts. In peer-to-peer usage, the sender sends in the receiver's order. In host-centric usage, the first bool in dictionary order goes to the first bit in host order, and subsequent bools follow in that direction. In peer-to-peer usage, the first bool goes to the first bit in the receiver's order, and subsequent bools follow in that direction.</t>
+<t>If the number of bools in a group is not a multiple of 8, the final octet is padded with zero bits to fill it, and receivers <bcp14>MUST</bcp14> ignore padding bits. Old receivers <bcp14>MUST</bcp14> also ignore trailing bits beyond the bools they know.</t>
+<t>An optional bool that is absent still reserves its bit position in the packed group, sent as zero and ignored on receive, rather than being skipped and shifting later bools. Packing positions therefore do not move with presence.</t>
+<t>Each nested record packs its bools separately, within that nested record, in that record's dictionary order, not globally across the outer record.</t>
+</section>
+<section anchor="Chars">
+<name>Char</name>
+<t>Char is encoded in UTF-8. Its encoding is variable, 8, 16, 24, or 32 bits, that is, 1, 2, 3, or 4 octets.</t>
+<t>A Char field is sent with a COOP-CBOR length, as a COOP-CBOR text string, major type 3, in the same form as a String in <xref target="Strings"/>, with the COOP-CBOR length in octets, followed by the UTF-8 octets of the single character. The length is the octet length of that character, 1 to 4, not a character count. A Char is therefore not sent as raw self-delimiting UTF-8 bytes alone, with no length.</t>
+<t>Leading octet patterns, in full:</t>
+<ul>
+<li>0xxxxxxx, 0x00 to 0x7F: 1 octet.</li>
+<li>110xxxxx, 0xC2 to 0xDF: 2 octets. 0xC0 and 0xC1 are invalid leaders, as overlong forms, and <bcp14>MUST</bcp14> be rejected, not treated as 2-octet leaders.</li>
+<li>1110xxxx, 0xE0 to 0xEF: 3 octets.</li>
+<li>11110xxx, 0xF0 to 0xF4: 4 octets. 0xF5 to 0xFF are invalid leaders, and <bcp14>MUST</bcp14> be rejected.</li>
+</ul>
+<t>Continuation octets are always 10xxxxxx, and a receiver <bcp14>MUST</bcp14> validate them, and <bcp14>MUST</bcp14> reject overlong forms, UTF-16 surrogates, and values above U+10FFFF, otherwise the length of a char is ambiguous. Char is not one byte, and it is not one UTF-16 code unit.</t>
+</section>
+<section anchor="DataTimeDuration">
+<name>Date, time, date-time, and duration</name>
+<t>Date, time, date-time, and duration are sent with an epoch that is NOT 1970, and with date-time NOT as a time_t.</t>
+<ul>
+<li>Date: a COOP-CBOR signed int, in days since 0001-01-01.</li>
+<li>Date-time: a COOP-CBOR int, in seconds since 0001-01-01 00:00:00 UTC. Date-time is NOT a 64-bit time_t, and its epoch is NOT 1970.</li>
+<li>Time: a COOP-CBOR unsigned int, in seconds since midnight UTC, 0 is 00:00:00, 86399 is 23:59:59.</li>
+<li>Duration: both a single seconds int, COOP-CBOR encoded, for example an event told to happen for so many seconds, and a structured weeks, days, hours, minutes, seconds record, modeled after RFC 5545 duration components, for example 2 weeks, 3 days, 4 hours.</li>
+</ul>
+<t>A Date field is sent as a COOP-CBOR signed integer, days since 0001-01-01, with no extra type marker, because the compiled protocol already tells the receiver that field is a Date. A Date-time field is sent as a COOP-CBOR signed integer, seconds since 0001-01-01, with no extra type marker, for the same reason. A Time field is sent as a COOP-CBOR unsigned integer, seconds since midnight, 0 to 86399, with no extra type marker, for the same reason.</t>
+<t>Calendar conversion, and leap second handling, are application responsibilities, not CO-OP responsibilities. CO-OP transports epoch ints and fixed amounts, the application worries about converting an epoch int to its own calendar, year, month, day, hour, minute, second, for display or for its own logic, and about how it handles leap seconds, time zones, and daylight saving, if it needs to at all. CO-OP does not try to define a perfect leap second algorithm, because there have been endless discussions of a perfect leap second, with no perfect answer that all applications agree on, and forcing one in CO-OP would start that endless debate inside CO-OP's review. We use seconds, the application cares, we just define how to transport it. If they supply it, we send it. That applies to a negative Date-time, and to a Time value outside 0 to 86399: CO-OP does not care, and sends what the application supplies.</t>
+<t>Duration is sent in both forms. A Duration can be a single seconds integer or a structured RFC 5545 record, and the Duration needs a prefix for what type is sent, 's' for second, 'd' for duration broken down. That prefix is sent as 1 raw byte.</t>
+</section>
+<section anchor="FloatingPoint">
+<name>Floating-point numbers</name>
+<t>A float field is sent as a COOP-CBOR float, major type 7, with 16, 32, 64, or 128 bit forms, as defined in <xref target="RFC8949"/>, not as raw IEEE 754 bytes with no COOP-CBOR header. The canonical NaN patterns below are the bit patterns of those COOP-CBOR float values.</t>
+<t>A float128 field is sent as a COOP-CBOR float, major type 7, additional information 28, header byte 0xFC, followed by 16 bytes of IEEE 754 binary128, as defined in <xref target="IEEE754"/>: 1 sign bit, 15 exponent bits, and 112 significand bits, with a bias of 16383. The 16 value bytes are sent in the byte order negotiated at HELLO, host byte order or network byte order, as defined in <xref target="ByteOrder"/>, like any other COOP-CBOR value; they are not byte-swapped to conform to standard CBOR. TODO: the canonical qNaN and sNaN bit patterns for float128 are not yet defined in this draft.</t>
+<t>Note: a COOP-CBOR value is sent in the byte order negotiated at HELLO, host byte order or network byte order, as defined in <xref target="ByteOrder"/>, not always network byte order as in <xref target="RFC8949"/>.</t>
+<t>NaN handling, settled in this draft: both kinds of NaN <bcp14>MAY</bcp14> be sent on the wire, and a receiver <bcp14>MUST NOT</bcp14> reject a record because a floating-point field contains a NaN. CO-OP documents both kinds, with canonical bit patterns, and the sender sends whichever kind it has, canonicalized to one of those patterns. Which kind of NaN an application cares about, and how it uses it, for a given field in a given application protocol, is defined by that application protocol, as defined in the Protocol Definition Language <xref target="CoOpLang"/>.</t>
+<t>Canonical qNaN, quiet NaN: exponent all 1s, mantissa most significant bit 1, rest 0. For float16, 0x7E00, for float32, 0x7FC00000, for float64, 0x7FF8000000000000.</t>
+<t>Canonical sNaN, signaling NaN: exponent all 1s, mantissa most significant bit 0, rest non-zero, with the smallest non-zero payload, 1 in the lowest mantissa bit, rest 0. For float16, 0x7C01, for float32, 0x7F800001, for float64, 0x7FF0000000000001.</t>
+<t>The sender, if a value IsNaN, and it is a qNaN internally, <bcp14>MUST</bcp14> send the canonical qNaN pattern for that type, and if it is an sNaN internally, <bcp14>MUST</bcp14> send the canonical sNaN pattern for that type, discarding any other payload bits, so there are only two NaN patterns on the wire, not an infinite variety of payloads. A receiver that cares about the distinction <bcp14>MUST</bcp14> check the raw bits before using the value as a float, because if it loads an sNaN into a normal float variable, its platform may convert it to a qNaN on first use, losing the distinction. A receiver that does not care about the distinction <bcp14>MAY</bcp14> treat both as NaN, with an IsNaN test, not with equality, because in IEEE 754, NaN is not equal to anything, including itself.</t>
+<t>NaN payloads beyond the canonical patterns above are NOT portable, and <bcp14>MUST NOT</bcp14> be relied upon for meaning. What a qNaN or an sNaN means for a given field is defined by the application protocol, as defined in the Protocol Definition Language <xref target="CoOpLang"/>.</t>
+<t>Half precision is commonly used in graphics, shader, mobile, and machine learning work, where wire size and memory size matter more than last-bit precision, and where values are commonly converted to float32 for computation.</t>
+</section>
+<section anchor="Integers">
+<name>Integers</name>
+<t>Over the wire integers are sent in COOP-CBOR integer, or COOP-CBOR unsigned integer format, as defined in <xref target="RFC8949"/>.</t>
+</section>
+<section anchor="Strings">
+<name>String</name>
+<t>String is encoded in UTF-8, in order. Its length on the wire is in octets, not in characters, otherwise sender and receiver will disagree on length whenever a non-ASCII character appears. Invalid UTF-8 handling, settled in this draft, follows Postel's Law, the Robustness Principle in RFC 793, Section 2.10: "TCP implementations will follow a general principle of robustness: be conservative in what you do, be liberal in what you accept from others." <xref target="RFC793"/> The commonly shortened form, "be liberal in what you accept, and conservative in what you send", is a paraphrase of that principle, not the exact wording in RFC 793, and is NOT quoted here as Postel's exact words. A receiver <bcp14>MUST</bcp14> accept invalid UTF-8, it <bcp14>MUST NOT</bcp14> reject a session or a record because a string contains invalid UTF-8. A sender <bcp14>MUST</bcp14> be conservative in what it sends, sending only valid UTF-8, unless the application protocol explicitly allows invalid UTF-8 for a given field. When a participant is acting as a relay, it <bcp14>MUST</bcp14> send invalid UTF-8 as-is, preserving the exact octets, not fixing, replacing, or rejecting them. When a participant is acting as the host authority, it <bcp14>MUST</bcp14> respond as defined in the application specification for that field, for example rejecting the value, replacing it, ignoring it, or reporting an error, as that application specification defines, not as CO-OP defines, because CO-OP does not define it.</t>
+<t>A String field is sent as a COOP-CBOR text string, major type 3, with a COOP-CBOR length in octets. String length is encoded as a COOP-CBOR unsigned integer, as defined in <xref target="RFC8949"/>, but NOT the very long form. COOP-CBOR unsigned integer encoding is: values 0 to 23 directly in the initial byte, 24 followed by 1 octet, 25 followed by 2 octets, 26 followed by 4 octets, and 27 followed by 8 octets, the very long form. For CO-OP string length, only up to 26, the 4-octet form, is used, for a maximum string length of 4,294,967,295 octets. A string length that would need the 8-octet form, 27, is out of scope, and <bcp14>MUST</bcp14> be treated as an error. The string octets themselves follow the length prefix, in UTF-8 order, with no byte order swapping.</t>
+</section>
+<section anchor="VectorsComplexData">
+<name>Vectors, transforms, Euler, and Quaternion</name>
+<t>On the wire, a Vector field, for example Vector2 as X[2] and Vector3 as X[3], is sent as a fixed array, with no length prefix, elements in order, with its values sent as COOP-CBOR values. A Transform field is sent in the same way, as a fixed array or nested record, elements in order, values as COOP-CBOR values, in the order defined in this section, with no change to the draft order.</t>
+<t>Quaternion handling, settled in this draft: the sender <bcp14>MUST</bcp14> send a unit Quaternion. The receiver normalizes on receive, with tolerance, and rejects if far off. If a received Quaternion has a length that is non-zero and within tolerance of 1, for example within 1e-6 for float64 and within 1e-4 for float32, to allow for rounding, the receiver normalizes it, dividing all four components by its length, and uses the normalized version. If the length is zero, or if it is far from 1, outside that tolerance, the receiver rejects it as an error, it does not normalize it, because normalizing a zero Quaternion would divide by zero, and normalizing a far-off Quaternion would hide a sender bug. For interpolation, the receiver checks the dot product of the two Quaternions first, and if it is negative, negates the second Quaternion before interpolating, so it always takes the shortest path. For comparison and change detection, Q and minus Q are treated as equal, as defined in the Protocol Definition Language <xref target="CoOpLang"/>, because they represent the same rotation.</t>
+</section>
+</section><section anchor="wire-protocol-record">
                 <name>The Coop record</name>
-                <t>A Coop record is the outer envelope, with ids first, and the user record as the payload inside, as defined in <xref target="WireCoopRecord"/>. The envelope is the same for every record; only the header differs by record kind. The diagrams below show each kind, with its header, in wire order.</t>
+                <t>A Coop record is the outer envelope, with ids first, and the user record as the payload inside, as defined in <xref target="wire-protocol-record"/>. The envelope is the same for every record; only the header differs by record kind. The diagrams below show each kind, with its header, in wire order.</t>
                 <figure anchor="fig-coop-record-object">
                     <name>The Coop record: Object record</name>
                     <artwork>
@@ -835,15 +542,15 @@ Version V2 {..., new field} = 4; };</sourcecode>
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 </artwork>
                 </figure>
-                <t>The COOP-CBOR length is a COOP-CBOR unsigned integer, in the same forms as String length, 0 to 23, 24, 25, and 26, with form 27 an error, and a maximum of 4,294,967,295, as defined in <xref target="WireCoopRecord"/>. It is the length in octets of what follows: the dictionary ID, the header, the presence mask, the bool group, and the field values.</t>
+                <t>The COOP-CBOR length is a COOP-CBOR unsigned integer, in the same forms as String length, 0 to 23, 24, 25, and 26, with form 27 an error, and a maximum of 4,294,967,295, as defined in <xref target="wire-protocol-record"/>. It is the length in octets of what follows: the dictionary ID, the header, the presence mask, the bool group, and the field values.</t>
                 <t>The dictionary ID is the same COOP-CBOR unsigned form. It identifies the record type, and so the field count and the width of the presence mask.</t>
-                <t>For an Object record, the header is the Owner ID first, then the Object ID, as defined in <xref target="WireCoopRecord"/>. For a Client record, the header is only the Client ID, with no separate Owner ID, unless more data is later defined for the header, as defined in <xref target="WireCoopRecord"/>. All ids that are integers are COOP-CBOR encoded. TODO: the draft mentions a Host tag for Coop namespace records in <xref target="OwnershipTransfer"/>, but <xref target="WireCoopRecord"/> defines a header only for Object and Client records. If a Host record can be sent, define its header; if not, say so.</t>
-                <t>The presence mask has one bit per field, in dictionary order, 1 meaning present, 0 meaning absent, as defined in <xref target="FieldNumbers"/>. It is sent as a COOP-CBOR unsigned integer, expanded by the receiver to the known field count, padding with leading zeros. TODO: <xref target="FieldNumbers"/> still says the mask is raw bit-packed bytes and is NOT COOP-CBOR encoded; that text is wrong and needs correcting to match the COOP-CBOR ruling.</t>
-                <t>The bool group packs all bool values in the record together, in dictionary order, after the presence mask and before the non-bool fields, as defined in <xref target="PresenceMasks"/>. TODO: confirm the bool group is a COOP-CBOR unsigned integer like the masks, or stays raw bit-packed bytes (<xref target="FieldNumbers"/> says no COOP-CBOR is used for bools); and whether a record with no bool fields sends an empty bool group or none.</t>
-                <t>The field values follow, present fields only, in dictionary order, with no per-field dictionary IDs sent, as defined in <xref target="WireCoopRecord"/>.</t>
+                <t>For an Object record, the header is the Owner ID first, then the Object ID, as defined in <xref target="wire-protocol-record"/>. For a Client record, the header is only the Client ID, with no separate Owner ID, unless more data is later defined for the header, as defined in <xref target="wire-protocol-record"/>. All ids that are integers are COOP-CBOR encoded. TODO: the draft mentions a Host tag for Coop namespace records in <xref target="OwnershipTransfer"/>, but <xref target="wire-protocol-record"/> defines a header only for Object and Client records. If a Host record can be sent, define its header; if not, say so.</t>
+                <t>The presence mask has one bit per field, in dictionary order, 1 meaning present, 0 meaning absent, as defined in <xref target="wire-protocol-record"/>. It is sent as a COOP-CBOR unsigned integer, expanded by the receiver to the known field count, padding with leading zeros. This COOP-CBOR form supersedes the raw bit-packed form formerly stated in Section 5.3; that text has been removed from this draft, and the Protocol Definition Language draft carries no mask encoding.</t>
+                <t>The bool group packs all bool values in the record together, in dictionary order, after the presence mask and before the non-bool fields, as defined in <xref target="wire-protocol-record"/>. TODO: confirm the bool group is a COOP-CBOR unsigned integer like the masks, or stays raw bit-packed bytes (the former Section 5.3 text said no COOP-CBOR is used for bools; that text has been removed from this draft); and whether a record with no bool fields sends an empty bool group or none.</t>
+                <t>The field values follow, present fields only, in dictionary order, with no per-field dictionary IDs sent, as defined in <xref target="wire-protocol-record"/>.</t>
                 <t>TODO: the String, Char, and Blob wire forms, in <xref target="Strings"/>, <xref target="Chars"/>, and <xref target="Blobs"/>, read as if a length is sent and then a COOP-CBOR string that carries its own length, the length twice. Confirm the length is the COOP-CBOR string's own length argument, with no separate length prefix, and rewrite those paragraphs to say so.</t>
-                <t>A nested record is inlined, with its own presence mask then its fields, and no separate dictionary ID or COOP-CBOR length, as defined in <xref target="PresenceMasks"/>.</t>
-            </section>
+                <t>A nested record is inlined, with its own presence mask then its fields, and no separate dictionary ID or COOP-CBOR length, as defined in <xref target="wire-protocol-record"/>.</t>
+            <t>On the wire, a record is identified by its dictionary number, and each field by its dictionary number, not by a name, a path, or a platform-specific address. This keeps the wire small, and keeps it independent of the application platform: the same dictionary numbers are used whether the application runs on one engine, one operating system, or another.</t><t>Both sides of a session <bcp14>MUST</bcp14> hold the same, or a compatible, data dictionary (<xref target="VersioningAndCompatability">Compatibility</xref>). A participant that receives a dictionary number it does not recognize <bcp14>MUST NOT</bcp14> guess at its meaning; it <bcp14>MUST</bcp14> treat the message as incompatible.</t><t>Including all fields, even always-1 required fields, is deliberate: unpacking is in CO-OP code, and just looking at the bits in a full mask takes less time and code than figuring out, from the dictionary, which fields are optional and mapping an optional-only mask to those fields.</t><t>Field wire order is definition order, as the fields appear in the Struct, direct and version-specific. No per-record Version ID is sent.</t><t>Each {...} block, Struct, Version, Case, Default, nested record, and namespace with members, has its own presence mask and bool group for its members. A Switch itself has no presence mask, because each Case and Default has its own, so a Switch mask would have no meaning. A Switch has a presence bit marked in its block or container, and Kind is a normal field in the enclosing mask. Kind is sent as a normal field in dictionary order, then the matching Case block's fields are sent in place of the Switch, in definition order, after Kind, with no extra Case-chosen marker, because Kind tells the receiver. A Case block has its own presence mask, and its own bool group after its own mask. A Version block has its own presence mask and bool group. If no Case matches and no Default is provided, it is a protocol error, and the packet is NOT sent. If Default is provided and none match, Default is used. An empty Case block is accepted; it means mark it as skipped, with no variant fields for that discriminator value, only common fields sent. A namespace block with a direct field has its own presence mask and bool group, and is sent the same way a 1-member Struct would be sent.</t><t>An enum field is sent just like any other member's value would be sent. An enum value is sent as its ID and not as a string. That ID is sent as a COOP-CBOR unsigned integer, in the same forms as a record dictionary ID, with form 27 an error, and a maximum of 4,294,967,295. An enum with a Bool underlying type is sent in the bool bit, in the bool group, not as COOP-CBOR true or false.</t><t>Null-allowed fields transmit null-status on the wire. A field that is nonnull <bcp14>MUST</bcp14> be filled before serialization, and still-null at serializer time cannot be sent as absent. A deprecated item is not sent, and its id or value is not reused.</t></section>
             <section anchor="wire-protocol-hello">
                 <name>HELLO</name>
                 <t>A HELLO message is the first CO-OP command after
@@ -882,7 +589,7 @@ Version V2 {..., new field} = 4; };</sourcecode>
         that application's shared-state definition. All ints and
         int enums use the COOP-CBOR integer encoding, and all ids that
         are integers are COOP-CBOR encoded, as defined in
-        <xref target="WireCoopRecord"/>.</t>
+        <xref target="wire-protocol-record"/>.</t>
                 <t>The client-id is a COOP-CBOR unsigned integer. It is present
         in every HELLO: in a HELLO from the host or light-host
         it is the new participant's assigned identifier, and
@@ -1052,7 +759,7 @@ Version V2 {..., new field} = 4; };</sourcecode>
         </section>
         <section anchor="SecurityConsiderations">
             <name>Security Considerations</name>
-            <t>Synchronization without ownership enforcement would let a participant forge another participant's state. Section 6.3 therefore requires that a participant synchronize only its own per-participant records, and that a host enforce that rule where a host exists. An implementation <bcp14>MUST NOT</bcp14> trust a participant identifier carried in a record without checking it against the transport's authenticated identity for that participant, where such authentication exists.</t>
+            <t>Synchronization without ownership enforcement would let a participant forge another participant's state. <xref target="OwnershipAndOrdering"/> therefore requires that a participant synchronize only its own per-participant records, and that a host enforce that rule where a host exists. An implementation <bcp14>MUST NOT</bcp14> trust a participant identifier carried in a record without checking it against the transport's authenticated identity for that participant, where such authentication exists.</t>
             <t>A participant that receives a dictionary number it does not recognize <bcp14>MUST NOT</bcp14> act on the associated value. Unknown numbers are a compatibility signal, not data to be guessed at.</t>
             <t>Care 0 traffic, because it is unreliable and frequent, is a natural target for spoofing and amplification attacks if it is sent peer-to-peer without authentication. A peer-to-peer deployment <bcp14>MUST</bcp14> consider authentication, rate limiting, and amplification protection for low-care traffic, even though the traffic itself is low value.</t>
             <t>This section is not a complete security analysis. A future revision of this draft <bcp14>SHOULD</bcp14> include a fuller analysis, covering authentication of participants, confidentiality of shared state, and denial-of-service resistance of the HELLO and snapshot mechanisms.</t>
@@ -1131,9 +838,9 @@ Version V2 {..., new field} = 4; };</sourcecode>
             <name>Open Questions</name>
             <t>The following questions are explicitly left open in this draft, for discussion, and <bcp14>MUST NOT</bcp14> be treated as settled by an implementer reading this draft alone:</t>
             <ol>
-                <li>The Security section (Section 11). It stays open; see Section 11 for the position on TLS, DTLS, and unencrypted transport. 2. Whether Coop namespace records need a Host, Client, or Object tag (Sections 5.1.8 and 6.3.1). Yes, for now. Maybe later if we find out we do not need them. 3. Whether the breaking-change rule applies to unpublished drafts as well as published applications (Section 10.2). 4. Whether CO-OP names the whole protocol, or only the coordination layer described here, with transport and application layers named separately. 5. The exact tolerance, if any, for approximate comparison of shared values, and whether such comparison belongs in CO-OP at all, or in the application language that uses CO-OP. 6. The content of the first Coop command to be nailed down, planned for discussion on 2026-11-05. The HELLO command payload contains the HELLO constant and the items in Section 4.2, and <bcp14>MAY</bcp14> contain more; that "more" is not yet fully defined.</li>
+                <li>The Security section (<xref target="SecurityConsiderations"/>). It stays open; see <xref target="SecurityConsiderations"/> for the position on TLS, DTLS, and unencrypted transport. 2. Whether Coop namespace records need a Host, Client, or Object tag (the Protocol Definition Language <xref target="CoOpLang"/> and <xref target="OwnershipTransfer"/>). Yes, for now. Maybe later if we find out we do not need them. 3. Whether the breaking-change rule applies to unpublished drafts as well as published applications (<xref target="WhatIsIncompatible"/>). 4. Whether CO-OP names the whole protocol, or only the coordination layer described here, with transport and application layers named separately. 5. The exact tolerance, if any, for approximate comparison of shared values, and whether such comparison belongs in CO-OP at all, or in the application language that uses CO-OP. 6. The content of the first Coop command to be nailed down, planned for discussion on 2026-11-05. The HELLO command payload contains the HELLO constant and the items in <xref target="HELLO"/>, and <bcp14>MAY</bcp14> contain more; that "more" is not yet fully defined.</li>
             </ol>
-            <t>Settled since the previous -00 revision, and therefore removed from this open list: the middle care bands are up to the application (Section 7.3), identifier 0 is the host, with player[0] as Self (Sections 4.3 and 6.2), the TRANSFERHOST packet structure, and the light-host election default (lowest participant id, first in session; the application specification may override it), and the host or light-host sending the first HELLO when it sees a transport session join (<xref target="HELLO"/>).</t>
+            <t>Settled since the previous -00 revision, and therefore removed from this open list: the middle care bands are up to the application (<xref target="CareMiddle"/>), identifier 0 is the host, with player[0] as Self (<xref target="PID"/> and <xref target="PerParticipantRecords"/>), the TRANSFERHOST packet structure, and the light-host election default (lowest participant id, first in session; the application specification may override it), and the host or light-host sending the first HELLO when it sees a transport session join (<xref target="HELLO"/>).</t>
         </section>
     </back>
 </rfc>
