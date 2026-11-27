@@ -116,8 +116,7 @@ can still process older versions of the protocol. See <xref target="VersioningAn
         </section>
         <section anchor="HelloByteOrder">
             <name>HELLO and Byte Order Negotiation</name>
-            <t>To start a CO-OP session the participant sends a HELLO packet to the host. When a host receives a HELLO, it records the client information and replies back to the client with the hosts HELLO packet. The hosts HELLO packet has an additional field, the clients participant ID. Then the client participant uses that ID in all future packets.
-</t>
+            <t>To start a CO-OP session, the host or light-host sends the first HELLO packet to a participant when it sees that participant join the transport session. The host's HELLO packet identifies the host and carries an additional field, the new participant's assigned participant ID. The participant replies with its HELLO packet, including the assigned participant ID, and uses that ID in all future packets.</t>
             <section anchor="ByteOrder">
                 <name>Why byte order is negotiated, not assumed</name>
                 <t>Network byte order vs host byte order. Most computers on the net are little-endian. So this protocols initial connection determines if the bytes will be swapped or not.</t>
@@ -129,12 +128,13 @@ CBOR, as defined in <xref target="RFC8949"/>, encodes all multi-byte values in n
             </section>
             <section anchor="HELLO">
                 <name>The HELLO message</name>
-                <t>HELLO is a Coop command.  A participant joining a session sends a HELLO message. The HELLO message <bcp14>MUST</bcp14> contain:</t>
+                <t>HELLO is a Coop command. The host or light-host sends the first HELLO message to a participant when it sees that participant join the transport session, and the participant replies with its HELLO message. The HELLO message <bcp14>MUST</bcp14> contain:</t>
                 <ul>
                     <li>a predefined constant 64-bit integer, whose eight bytes are all distinct, which <bcp14>MUST</bcp14> be 0x0102030405060708 (the prefix 0x indicates this value is represented in base 16 - Hex format).</li>
                     <li>the CO-OP version, that is, the version of this protocol specification, for wire compatibility of HELLO, records, and dictionary handling itself;</li>
                     <li>the application identity;</li>
                     <li>the application protocol version, that is, the version of that application's shared-state definition, meaning its records, fields, and dictionary, not the CO-OP version (Section 10xxxxxxxx).</li>
+                    <li>the participant identifier, as defined in <xref target="PID"/>.</li>
                 </ul>
                 <t>The recipient of the HELLO message compares the received byte pattern with the expected pattern. From the comparison, the receiver determines whether the sender's byte order is the same as its own, reversed, word-swapped, or half-word-swapped.</t>
                 <t>Communications can be Client to Client also known as Peer to Peer (P2P), or can be between Client to Host.</t>
@@ -147,16 +147,12 @@ CBOR, as defined in <xref target="RFC8949"/>, encodes all multi-byte values in n
                 <ul>
                     <li>Each client sends the data to the other client in the recipients byte order.</li>
                 </ul>
-                <t>
-When a client receives a HELLO message, it responds with its HELLO message.
-
-When a host  receives a HELLO message, it responds with its HELLO message that also contains the clients new participant identifier. The client then uses this participant identifier in all subsequent packets to identify itself</t>
+                <t>When the host or light-host sees a participant join the transport session, it sends the first HELLO message to that participant. That HELLO message contains the new participant's assigned participant identifier. When a participant receives a HELLO message, it responds with its HELLO message, including its assigned participant identifier. The participant then uses this participant identifier in all subsequent packets to identify itself.</t>
+                <t>If the host or light-host receives no HELLO reply to its first HELLO, it re-sends the HELLO. A suggested starting point is a 2 second wait between sends, jittered by plus or minus 20 percent (1.6 to 2.4 seconds), with up to 3 retries, so about 6 seconds with no reply before the host or light-host gives up on that participant and drops it from the session. This is a suggested starting point, not a requirement: the delivery mechanism can be slow, for example over satellite or a slow network, so an implementation or application on a slow link uses longer values. The timeout also covers a participant that does not reply because it is the wrong application or an incompatible version.</t>
             </section>
             <section anchor="PID">
                 <name>Participant identifiers</name>
-                <t>In Host centric communications,the host assigns an unused participant ID to the client. The host includes that PID in a HELLO reply and sends it to the client.
-
-A Host participant id is always 0. Clients get ids starting at 1, assigned by the Host. The Host may have a dual identity: a Host sends Host-owned records as participant 0. When the host is also a Client, it sends its own per-client records under its own client participant id.</t>
+                <t>In Host centric communications, the host assigns an unused participant ID to the client. The host includes that PID in its first HELLO to the client and sends it to the client. A Host participant id is always 0. Clients get ids starting at 1, assigned by the Host. The Host may have a dual identity: a Host sends Host-owned records as participant 0. When the host is also a Client, it sends its own per-client records under its own client participant id.</t>
                 <t>In a pure peer-to-peer session with no host, identifiers are assigned without collision by agreement among peers, using the Light-Host and version tie detection <xref target="host-and-light-host">method</xref>.</t>
             </section>
             <section anchor="DataTypes">
@@ -864,8 +860,11 @@ Version V2 {..., new field} = 4; };</sourcecode>
                 <name>HELLO</name>
                 <t>A HELLO message is the first CO-OP command after
         connect, as defined in <xref target="HELLO"/>. The host
-        replies with a HELLO that also carries the client's
-        participant identifier.</t>
+        or light-host sends the first HELLO when it sees a
+        transport session join, and that HELLO carries the new
+        participant's assigned participant identifier. The
+        participant replies with its HELLO, including its
+        assigned participant identifier.</t>
                 <figure anchor="fig-hello">
                     <name>HELLO</name>
                     <artwork>
@@ -878,7 +877,7 @@ Version V2 {..., new field} = 4; };</sourcecode>
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Application protocol version list (COOP-CBOR uints)           |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Client-id (COOP-CBOR uint; host reply only)                   |
+| Client-id (COOP-CBOR uint)                                    |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 </artwork>
                 </figure>
@@ -897,10 +896,11 @@ Version V2 {..., new field} = 4; };</sourcecode>
         are integers are COOP-CBOR encoded, as defined in
         <xref target="WireCoopRecord"/>.</t>
                 <t>The client-id is a COOP-CBOR unsigned integer. It is present
-        only in the host's reply, which assigns the joining
-        participant its identifier; the host's own id is 0, and
-        clients get ids starting at 1, as defined in
-        <xref target="PID"/>.</t>
+        in every HELLO: in a HELLO from the host or light-host
+        it is the new participant's assigned identifier, and
+        in a HELLO from a participant it is that participant's
+        own identifier. The host's own id is 0, and clients get
+        ids starting at 1, as defined in <xref target="PID"/>.</t>
                 <t>A HELLO command payload <bcp14>MAY</bcp14> contain more
         information depending on the application protocol, as
         defined in <xref target="HELLO"/>. TODO: where additional
@@ -1134,7 +1134,7 @@ Version V2 {..., new field} = 4; };</sourcecode>
             <ol>
                 <li>The Security section (Section 11). It stays open; see Section 11 for the position on TLS, DTLS, and unencrypted transport. 2. Whether Coop namespace records need a Host, Client, or Object tag (Sections 5.1.8 and 6.3.1). Yes, for now. Maybe later if we find out we do not need them. 3. Whether the breaking-change rule applies to unpublished drafts as well as published applications (Section 10.2). 4. Whether CO-OP names the whole protocol, or only the coordination layer described here, with transport and application layers named separately. 5. The exact tolerance, if any, for approximate comparison of shared values, and whether such comparison belongs in CO-OP at all, or in the application language that uses CO-OP. 6. The content of the first Coop command to be nailed down, planned for discussion on 2026-11-05. The HELLO command payload contains the HELLO constant and the items in Section 4.2, and <bcp14>MAY</bcp14> contain more; that "more" is not yet fully defined.</li>
             </ol>
-            <t>Settled since the previous -00 revision, and therefore removed from this open list: the middle care bands are up to the application (Section 7.3), identifier 0 is the host, with player[0] as Self (Sections 4.3 and 6.2), the TRANSFERHOST packet structure, and the light-host election default (lowest participant id, first in session; the application specification may override it).</t>
+            <t>Settled since the previous -00 revision, and therefore removed from this open list: the middle care bands are up to the application (Section 7.3), identifier 0 is the host, with player[0] as Self (Sections 4.3 and 6.2), the TRANSFERHOST packet structure, and the light-host election default (lowest participant id, first in session; the application specification may override it), and the host or light-host sending the first HELLO when it sees a transport session join (<xref target="HELLO"/>).</t>
         </section>
     </back>
 </rfc>
