@@ -27,13 +27,13 @@
             <name>Data Types</name>
             <t>Data types are one of:</t>
             <ul>
-                <li>Primitive types: int8, flot32, strings ...</li>
+                <li>Primitive types: int8, float32, strings ...</li>
                 <li>Record - a set of one or more primitive types.</li>
                 <li>Typedef - a shorthand for a more complex type: typedef uint8[1024] GifHeader</li>
             </ul>
-            <t>And they can be fixed or variable sizes arrays of the data types.</t>
-            <t>A record my contain references to other records.</t>
-            <t>Data types in the protocol definition language are XML 'Field'' elements with XML attributes. Record examples:</t>
+            <t>And they can be fixed-size or variable-size arrays of the data types.</t>
+            <t>A record may contain references to other records.</t>
+            <t>Data types in the protocol definition language are XML 'Field' elements with XML attributes. Record examples:</t>
             <sourcecode>&lt;Field name="Age" type="uint8" minInclusive="0" maxInclusive="130" 
  default="0"/&gt; 
 
@@ -42,14 +42,14 @@
 
 &lt;Field name="DataPoints" type="float32" arraysize="100"/&gt;
 
-&lt;Field name="DailyTemperature type="float16" minInclususive="-200" 
+&lt;Field name="DailyTemperature" type="float16" minInclusive="-200" 
   maxInclusive="200" minArraySize="1"/&gt;
 
 &lt;Field name="LastName" type="string"/&gt;
 </sourcecode>
             <t>This section defines the data types that may be used as record fields. A field type is defined by:</t>
             <ul>
-                <li>Its data type (int, float, string, float, ...)</li>
+                <li>Its data type (int, float, string, ...)</li>
                 <li>Its name</li>
                 <li>Its size in bits (int8, int32, ...)</li>
                 <li>For integers, whether it is signed or unsigned. (uint vs int)</li>
@@ -57,20 +57,20 @@
                 <li>Optional array size.</li>
                 <li>Importance value (care value)</li>
             </ul>
-            <t>A  Typedef is a shorthand for a declaration.</t>
+            <t>A Typedef is a shorthand for a declaration.</t>
             <sourcecode>&lt;Typedef name="TemperatureReading" type="float16"
   minInclusive="-200" maxInclusive="200"/&gt;
 
 &lt;Field name="DailyTemperature" type="TemperatureReading" 
   minArraySize="1"/&gt;
 
-A Record is a colliction of types:
+A Record is a collection of types:
 
-&lt;Record name="TemperatureRecordings&gt;
-    &lt;Field name="DailyHigh" type="TemperatrureReading"/&gt;
-    &lt;Field name="NightlyLow" type="TemperatrureReading"/&gt;
+&lt;Record name="TemperatureRecordings"&gt;
+    &lt;Field name="DailyHigh" type="TemperatureReading"/&gt;
+    &lt;Field name="NightlyLow" type="TemperatureReading"/&gt;
     &lt;Field name="HighTime" type="datetime"/&gt;
-    &lt;Field name="LowTme" type="datatime"/&gt;
+    &lt;Field name="LowTime" type="datetime"/&gt;
 &lt;/Record&gt;
 </sourcecode>
             <t>Records may contain records:</t>
@@ -88,7 +88,7 @@ A Record is a colliction of types:
 </sourcecode>
             <section anchor="Arrays">
                 <name>Arrays</name>
-                <t>And array has a fixed number of elements, or a variable number of elements.</t>
+                <t>An array has a fixed number of elements, or a variable number of elements.</t>
                 <t>&lt;Array size="10"/&gt; for fixed arrays.</t>
                 <t>&lt;Array min="3" max="10"/&gt;</t>
                 <t>An array type is declared as T[N] for a fixed-size array of N elements, or as T&lt;min,max&gt;, T&lt;max&gt;, or T&lt;&gt; for a variable-size array. In every form, the size is an element count, not an octet count.</t>
