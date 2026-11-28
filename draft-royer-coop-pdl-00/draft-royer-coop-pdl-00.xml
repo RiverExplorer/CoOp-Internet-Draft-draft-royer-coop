@@ -157,50 +157,72 @@ All CO-OP strings are made from UTF-8 char.
             </section>
             <section anchor="DataTimeDuration">
                 <name>Date, time, date-time, and duration</name>
-                <t>Date, time, date-time, and duration are defined here. BC and AD are era labels, not an epoch, but the BC/AD boundary, 0001-01-01, is the epoch for date and date-time in CO-OP.</t>
-                <t>The CO-OP protocol facilitates the transfer date, date-time, and time. It does not do any comparisons or calculates leap year, leap seconds. It is based on iCalendar <xref target="RFC5545"/> date time. Except in binary format. And always in  UTC (also known as Z time).</t>
+                <t>Date, time, date-time, and duration are defined here. The CO-OP protocol facilitates the transfer date, date-time, and time.  It is based on iCalendar <xref target="RFC5545"/> date time. Except CO-OP is in binary format. And always in  UTC (also known as Z time).</t>
                 <t>The year, month, day, hour, minutes, second, are all an unsigned CBOR integer.</t>
-                <t>A date is sent in this order:</t>
-                <ul>
-                    <li>Year - with negative numbers for B.C.</li>
-                    <li>Month</li>
-                    <li>Day</li>
-                </ul>
-                <t>Time is sent in this order:</t>
-                <ul>
-                    <li>Hour - 24 hour format.</li>
-                    <li>Minute</li>
-                    <li>Second</li>
-                </ul>
-                <sourcecode>&lt;Record name="DateRecord"&gt;
+                <t>Calendar conversion, and leap second handling, are application responsibilities, not CO-OP responsibilities. Participants in the same application protocol <bcp14>MUST</bcp14> agree on calendar conversion and leap second and leap year handling. The application is also responsible for converting any local times to and from UTC.</t>
+                <section>
+                    <name>Date</name>
+                    <t>Date is sent in this order:</t>
+                    <ul>
+                        <li>Year - with negative numbers for B.C. (CBOR signed int)</li>
+                        <li>Month (CBOR unsigned int)</li>
+                        <li>Day (CBOR unsigned int)</li>
+                    </ul>
+                    <sourcecode type="xml" name="PDL Date" anchor="PDL_Date">
+&lt;Record name="DateRecord"&gt;
  &lt;Field name="Year" type="int32"/&gt;
  &lt;Field name="Month" type="uint8" minInclusive="1"
     maxInclusive="12"/&gt;
  &lt;Field name="Day" type="uint8" minInclusive="1" maxInclusive="31"/&gt;
 &lt;/Record&gt;
 
+&lt;Typedef name="Date" type="DateRecord"/&gt;</sourcecode>
+                </section>
+                <section>
+                    <name>Time</name>
+                    <t>Time is sent in this order:</t>
+                    <ul>
+                        <li>Hour - 24 hour format. (CBOR unsigned int)</li>
+                        <li>Minute (CBOR unsigned int)</li>
+                        <li>Second (CBOR unsigned int)</li>
+                    </ul>
+                    <sourcecode>
 &lt;Record name="TimeRecord"&gt;
  &lt;Field name="Hour" type="uint8" maxInclusive="23"/&gt;
  &lt;Field name="Minute" type="uint8" maxInclusive="59"/&gt;
  &lt;Field name="Second" type="uint8" maxInclusive="60"/&gt;
 &lt;/Record&gt;
+&lt;Typedef name="Time" type="TimeRecord"/&gt;</sourcecode>
+                </section>
+                <section>
+                    <name>Date Time</name>
+                    <t>DateTime is sent in this order.:</t>
+                    <ul>
+                        <li>Year - with negative numbers for B.C. (CBOR signed int)</li>
+                        <li>Month (CBOR unsigned int)</li>
+                        <li>Day (CBOR unsigned int)</li>
+                        <li>Hour (CBOR unsigned int)</li>
+                        <li>Minute (CBOR unsigned int)</li>
+                        <li>Seconds (CBOR unsigned int)</li>
+                    </ul>
+                    <sourcecode>
 
 &lt;Record name="DateTimeRecord"&gt;
   &lt;Field name="Year" type="int32"/&gt;
- &lt;Field name="Month" type="uint8" minInclusive="1"
+  &lt;Field name="Month" type="uint8" minInclusive="1"
    maxInclusive="12"/&gt;
- &lt;Field name="Day" type="uint8" minInclusive="1" maxInclusive="31"/&gt;
- &lt;Field name="Hour" type="uint8" maxInclusive="23"/&gt;
- &lt;Field name="Minute" type="uint8" maxInclusive="59"/&gt;
- &lt;Field name="Second" type="uint8" maxInclusive="60"/&gt;
+  &lt;Field name="Day" type="uint8" minInclusive="1" maxInclusive="31"/&gt;
+  &lt;Field name="Hour" type="uint8" maxInclusive="23"/&gt;
+  &lt;Field name="Minute" type="uint8" maxInclusive="59"/&gt;
+  &lt;Field name="Second" type="uint8" maxInclusive="60"/&gt;
 &lt;/Record&gt;
 
-&lt;Typedef name="Date" type="DateRecord"/&gt;
-&lt;Typedef name="Time" type="TimeRecord"/&gt;
-&lt;Typedef name="DateTime" type="DateTimeRecord"/&gt;
-</sourcecode>
-                <t>Calendar conversion, and leap second handling, are application responsibilities, not CO-OP responsibilities. Participants in the same application protocol <bcp14>MUST</bcp14> agree on calendar conversion and leap second and leap year handling. The application is also responsible for converting any local times to and from UTC.
-</t>
+&lt;Typedef name="DateTime" type="DateTimeRecord"/&gt;</sourcecode>
+                    <t>(CBOR unsigned int)</t>
+                </section>
+                <section>
+                    <name>Duration</name>
+                </section>
             </section>
             <section anchor="FloatingPoint">
                 <name>Floating-point numbers</name>

@@ -4,8 +4,8 @@
 
 Network Working Group                                           D. Royer
 Internet-Draft                                         RiverExplorer LLC
-Intended status: Standards Track                        27 November 2026
-Expires: 31 May 2027
+Intended status: Standards Track                        28 November 2026
+Expires: 1 June 2027
 
 
                  Internet Coordination Protocol (CO-OP)
@@ -40,7 +40,7 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 31 May 2027.
+   This Internet-Draft will expire on 1 June 2027.
 
 Copyright Notice
 
@@ -53,7 +53,7 @@ Copyright Notice
 
 
 
-Royer                      Expires 31 May 2027                  [Page 1]
+Royer                      Expires 1 June 2027                  [Page 1]
 
 Internet-Draft                    CO-OP                    November 2026
 
@@ -109,37 +109,37 @@ Table of Contents
 
 
 
-Royer                      Expires 31 May 2027                  [Page 2]
+Royer                      Expires 1 June 2027                  [Page 2]
 
 Internet-Draft                    CO-OP                    November 2026
 
 
        10.2.6.  Floating-point numbers . . . . . . . . . . . . . . .  26
-       10.2.7.  Integers . . . . . . . . . . . . . . . . . . . . . .  27
+       10.2.7.  Integers . . . . . . . . . . . . . . . . . . . . . .  28
        10.2.8.  String . . . . . . . . . . . . . . . . . . . . . . .  28
        10.2.9.  Vectors, transforms, Euler, and Quaternion . . . . .  29
-     10.3.  The Coop record  . . . . . . . . . . . . . . . . . . . .  29
-     10.4.  HELLO  . . . . . . . . . . . . . . . . . . . . . . . . .  32
-     10.5.  GOODBY . . . . . . . . . . . . . . . . . . . . . . . . .  34
-     10.6.  JOINED . . . . . . . . . . . . . . . . . . . . . . . . .  34
-     10.7.  Ownership  . . . . . . . . . . . . . . . . . . . . . . .  34
-       10.7.1.  GIVEOWNERSHIP  . . . . . . . . . . . . . . . . . . .  34
-       10.7.2.  OWNERSHIPDENIED  . . . . . . . . . . . . . . . . . .  35
-       10.7.3.  OWNERSHIPGRANTED . . . . . . . . . . . . . . . . . .  35
-       10.7.4.  REQUESTOWNERSHIP . . . . . . . . . . . . . . . . . .  35
-     10.8.  PING . . . . . . . . . . . . . . . . . . . . . . . . . .  35
-     10.9.  SYNC . . . . . . . . . . . . . . . . . . . . . . . . . .  35
-     10.10. TIEREPORT  . . . . . . . . . . . . . . . . . . . . . . .  36
-     10.11. TRANSFERHOST . . . . . . . . . . . . . . . . . . . . . .  38
-   11. Security Considerations . . . . . . . . . . . . . . . . . . .  38
-   12. IANA Considerations . . . . . . . . . . . . . . . . . . . . .  39
-   13. References  . . . . . . . . . . . . . . . . . . . . . . . . .  39
-     13.1.  Normative References . . . . . . . . . . . . . . . . . .  39
-     13.2.  Informative References . . . . . . . . . . . . . . . . .  40
-   Appendix A.  A Worked Example (Informative, Non-Normative)  . . .  40
-   Appendix B.  Open Questions . . . . . . . . . . . . . . . . . . .  41
-   Index . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .  41
-   Author's Address  . . . . . . . . . . . . . . . . . . . . . . . .  42
+     10.3.  The Coop record  . . . . . . . . . . . . . . . . . . . .  32
+     10.4.  HELLO  . . . . . . . . . . . . . . . . . . . . . . . . .  35
+     10.5.  GOODBY . . . . . . . . . . . . . . . . . . . . . . . . .  36
+     10.6.  JOINED . . . . . . . . . . . . . . . . . . . . . . . . .  36
+     10.7.  Ownership  . . . . . . . . . . . . . . . . . . . . . . .  37
+       10.7.1.  GIVEOWNERSHIP  . . . . . . . . . . . . . . . . . . .  37
+       10.7.2.  OWNERSHIPDENIED  . . . . . . . . . . . . . . . . . .  37
+       10.7.3.  OWNERSHIPGRANTED . . . . . . . . . . . . . . . . . .  37
+       10.7.4.  REQUESTOWNERSHIP . . . . . . . . . . . . . . . . . .  37
+     10.8.  PING . . . . . . . . . . . . . . . . . . . . . . . . . .  37
+     10.9.  SYNC . . . . . . . . . . . . . . . . . . . . . . . . . .  38
+     10.10. TIEREPORT  . . . . . . . . . . . . . . . . . . . . . . .  39
+     10.11. TRANSFERHOST . . . . . . . . . . . . . . . . . . . . . .  40
+   11. Security Considerations . . . . . . . . . . . . . . . . . . .  41
+   12. IANA Considerations . . . . . . . . . . . . . . . . . . . . .  42
+   13. References  . . . . . . . . . . . . . . . . . . . . . . . . .  42
+     13.1.  Normative References . . . . . . . . . . . . . . . . . .  42
+     13.2.  Informative References . . . . . . . . . . . . . . . . .  42
+   Appendix A.  A Worked Example (Informative, Non-Normative)  . . .  43
+   Appendix B.  Open Questions . . . . . . . . . . . . . . . . . . .  43
+   Index . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .  44
+   Author's Address  . . . . . . . . . . . . . . . . . . . . . . . .  44
 
 1.  Introduction
 
@@ -165,7 +165,7 @@ Internet-Draft                    CO-OP                    November 2026
 
 
 
-Royer                      Expires 31 May 2027                  [Page 3]
+Royer                      Expires 1 June 2027                  [Page 3]
 
 Internet-Draft                    CO-OP                    November 2026
 
@@ -221,7 +221,7 @@ Internet-Draft                    CO-OP                    November 2026
 
 
 
-Royer                      Expires 31 May 2027                  [Page 4]
+Royer                      Expires 1 June 2027                  [Page 4]
 
 Internet-Draft                    CO-OP                    November 2026
 
@@ -277,7 +277,7 @@ Internet-Draft                    CO-OP                    November 2026
 
 
 
-Royer                      Expires 31 May 2027                  [Page 5]
+Royer                      Expires 1 June 2027                  [Page 5]
 
 Internet-Draft                    CO-OP                    November 2026
 
@@ -333,7 +333,7 @@ Internet-Draft                    CO-OP                    November 2026
 
 
 
-Royer                      Expires 31 May 2027                  [Page 6]
+Royer                      Expires 1 June 2027                  [Page 6]
 
 Internet-Draft                    CO-OP                    November 2026
 
@@ -389,7 +389,7 @@ Internet-Draft                    CO-OP                    November 2026
 
 
 
-Royer                      Expires 31 May 2027                  [Page 7]
+Royer                      Expires 1 June 2027                  [Page 7]
 
 Internet-Draft                    CO-OP                    November 2026
 
@@ -445,7 +445,7 @@ Internet-Draft                    CO-OP                    November 2026
 
 
 
-Royer                      Expires 31 May 2027                  [Page 8]
+Royer                      Expires 1 June 2027                  [Page 8]
 
 Internet-Draft                    CO-OP                    November 2026
 
@@ -501,7 +501,7 @@ Internet-Draft                    CO-OP                    November 2026
 
 
 
-Royer                      Expires 31 May 2027                  [Page 9]
+Royer                      Expires 1 June 2027                  [Page 9]
 
 Internet-Draft                    CO-OP                    November 2026
 
@@ -557,7 +557,7 @@ Internet-Draft                    CO-OP                    November 2026
 
 
 
-Royer                      Expires 31 May 2027                 [Page 10]
+Royer                      Expires 1 June 2027                 [Page 10]
 
 Internet-Draft                    CO-OP                    November 2026
 
@@ -613,7 +613,7 @@ Internet-Draft                    CO-OP                    November 2026
 
 
 
-Royer                      Expires 31 May 2027                 [Page 11]
+Royer                      Expires 1 June 2027                 [Page 11]
 
 Internet-Draft                    CO-OP                    November 2026
 
@@ -669,7 +669,7 @@ Internet-Draft                    CO-OP                    November 2026
 
 
 
-Royer                      Expires 31 May 2027                 [Page 12]
+Royer                      Expires 1 June 2027                 [Page 12]
 
 Internet-Draft                    CO-OP                    November 2026
 
@@ -725,7 +725,7 @@ Internet-Draft                    CO-OP                    November 2026
 
 
 
-Royer                      Expires 31 May 2027                 [Page 13]
+Royer                      Expires 1 June 2027                 [Page 13]
 
 Internet-Draft                    CO-OP                    November 2026
 
@@ -781,7 +781,7 @@ Internet-Draft                    CO-OP                    November 2026
 
 
 
-Royer                      Expires 31 May 2027                 [Page 14]
+Royer                      Expires 1 June 2027                 [Page 14]
 
 Internet-Draft                    CO-OP                    November 2026
 
@@ -837,7 +837,7 @@ Internet-Draft                    CO-OP                    November 2026
 
 
 
-Royer                      Expires 31 May 2027                 [Page 15]
+Royer                      Expires 1 June 2027                 [Page 15]
 
 Internet-Draft                    CO-OP                    November 2026
 
@@ -893,7 +893,7 @@ Internet-Draft                    CO-OP                    November 2026
 
 
 
-Royer                      Expires 31 May 2027                 [Page 16]
+Royer                      Expires 1 June 2027                 [Page 16]
 
 Internet-Draft                    CO-OP                    November 2026
 
@@ -949,7 +949,7 @@ Internet-Draft                    CO-OP                    November 2026
 
 
 
-Royer                      Expires 31 May 2027                 [Page 17]
+Royer                      Expires 1 June 2027                 [Page 17]
 
 Internet-Draft                    CO-OP                    November 2026
 
@@ -1005,7 +1005,7 @@ Internet-Draft                    CO-OP                    November 2026
 
 
 
-Royer                      Expires 31 May 2027                 [Page 18]
+Royer                      Expires 1 June 2027                 [Page 18]
 
 Internet-Draft                    CO-OP                    November 2026
 
@@ -1061,7 +1061,7 @@ Internet-Draft                    CO-OP                    November 2026
 
 
 
-Royer                      Expires 31 May 2027                 [Page 19]
+Royer                      Expires 1 June 2027                 [Page 19]
 
 Internet-Draft                    CO-OP                    November 2026
 
@@ -1117,7 +1117,7 @@ Internet-Draft                    CO-OP                    November 2026
 
 
 
-Royer                      Expires 31 May 2027                 [Page 20]
+Royer                      Expires 1 June 2027                 [Page 20]
 
 Internet-Draft                    CO-OP                    November 2026
 
@@ -1173,7 +1173,7 @@ Internet-Draft                    CO-OP                    November 2026
 
 
 
-Royer                      Expires 31 May 2027                 [Page 21]
+Royer                      Expires 1 June 2027                 [Page 21]
 
 Internet-Draft                    CO-OP                    November 2026
 
@@ -1229,7 +1229,7 @@ Internet-Draft                    CO-OP                    November 2026
 
 
 
-Royer                      Expires 31 May 2027                 [Page 22]
+Royer                      Expires 1 June 2027                 [Page 22]
 
 Internet-Draft                    CO-OP                    November 2026
 
@@ -1285,7 +1285,7 @@ Internet-Draft                    CO-OP                    November 2026
 
 
 
-Royer                      Expires 31 May 2027                 [Page 23]
+Royer                      Expires 1 June 2027                 [Page 23]
 
 Internet-Draft                    CO-OP                    November 2026
 
@@ -1341,7 +1341,7 @@ Internet-Draft                    CO-OP                    November 2026
 
 
 
-Royer                      Expires 31 May 2027                 [Page 24]
+Royer                      Expires 1 June 2027                 [Page 24]
 
 Internet-Draft                    CO-OP                    November 2026
 
@@ -1353,59 +1353,72 @@ Internet-Draft                    CO-OP                    November 2026
 
 10.2.5.  Date, time, date-time, and duration
 
-   Date, time, date-time, and duration are sent with an epoch that is
-   NOT 1970, and with date-time NOT as a time_t.
+   Calendar conversion,time zones, and leap second handling, are
+   application responsibilities, not CO-OP responsibilities.The
+   application worries about converting an its own calendar, year,
+   month, day, hour, minute, second, for display or for its own logic,
+   and about how it handles leap seconds, time zones, and daylight
+   saving,
 
-   *  Date: a CBOR signed int, in days since 0001-01-01.
+   CO-OP Date, Time, and DateTime are all in UTC (also called Z time).
 
-   *  Date-time: a CBOR int, in seconds since 0001-01-01 00:00:00 UTC.
-      Date-time is NOT a 64-bit time_t, and its epoch is NOT 1970.
+10.2.5.1.  Date
 
-   *  Time: a CBOR unsigned int, in seconds since midnight UTC, 0 is
-      00:00:00, 86399 is 23:59:59.
+   A CO-OP Date is sent in this order:
 
-   *  Duration: both a single seconds int, CBOR encoded, for example an
-      event told to happen for so many seconds, and a structured weeks,
-      days, hours, minutes, seconds record, modeled after RFC 5545
-      duration components, for example 2 weeks, 3 days, 4 hours.
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Year (CBOR signed int)                                        |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Month (CBOR unsigned int)                                     |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Day (CBOR unsigned int)                                       |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-   A Date field is sent as a CBOR signed integer, days since 0001-01-01,
-   with no extra type marker, because the compiled protocol already
-   tells the receiver that field is a Date.  A Date-time field is sent
-   as a CBOR signed integer, seconds since 0001-01-01, with no extra
-   type marker, for the same reason.  A Time field is sent as a CBOR
-   unsigned integer, seconds since midnight, 0 to 86399, with no extra
-   type marker, for the same reason.
+                               Figure 1: Date
 
-   Calendar conversion, and leap second handling, are application
-   responsibilities, not CO-OP responsibilities.  CO-OP transports epoch
-   ints and fixed amounts, the application worries about converting an
-   epoch int to its own calendar, year, month, day, hour, minute,
-   second, for display or for its own logic, and about how it handles
-   leap seconds, time zones, and daylight saving, if it needs to at all.
-   CO-OP does not try to define a perfect leap second algorithm, because
-   there have been endless discussions of a perfect leap second, with no
-   perfect answer that all applications agree on, and forcing one in CO-
-   OP would start that endless debate inside CO-OP's review.  We use
-   seconds, the application cares, we just define how to transport it.
-   If they supply it, we send it.  That applies to a negative Date-time,
-   and to a Time value outside 0 to 86399: CO-OP does not care, and
-   sends what the application supplies.
+10.2.5.2.  Time
 
+   A CO-OP Time is sent in this order:
 
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Hour(CBOR unsigned signed int)                                |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Minute(CBOR unsigned int)                                     |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Seconds(CBOR unsigned int)                                    |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
+                               Figure 2: Time
 
+10.2.5.3.  Date Time
+
+   A CO-OP DateTime is sent in this order:
 
 
-Royer                      Expires 31 May 2027                 [Page 25]
+
+
+Royer                      Expires 1 June 2027                 [Page 25]
 
 Internet-Draft                    CO-OP                    November 2026
 
 
-   Duration is sent in both forms.  A Duration can be a single seconds
-   integer or a structured RFC 5545 record, and the Duration needs a
-   prefix for what type is sent, 's' for second, 'd' for duration broken
-   down.  That prefix is sent as 1 raw byte.
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Year (CBOR signed int)                                        |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Month (CBOR unsigned int)                                     |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Day (CBOR unsigned int)                                       |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Hour(CBOR unsigned signed int)                                |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Minute(CBOR unsigned int)                                     |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Seconds(CBOR unsigned int)                                    |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+                             Figure 3: DateTime
+
+10.2.5.4.  Duration
 
 10.2.6.  Floating-point numbers
 
@@ -1431,6 +1444,20 @@ Internet-Draft                    CO-OP                    November 2026
    defines it for a 128-bit float.  TODO: the canonical qNaN and sNaN
    bit patterns for float128 are not yet defined in this draft.
 
+
+
+
+
+
+
+
+
+
+Royer                      Expires 1 June 2027                 [Page 26]
+
+Internet-Draft                    CO-OP                    November 2026
+
+
    NaN handling, settled in this draft: both kinds of NaN MAY be sent on
    the wire, and a receiver MUST NOT reject a record because a floating-
    point field contains a NaN.  CO-OP documents both kinds, with
@@ -1448,15 +1475,6 @@ Internet-Draft                    CO-OP                    November 2026
    significant bit 0, rest non-zero, with the smallest non-zero payload,
    1 in the lowest mantissa bit, rest 0.  For float16, 0x7C01, for
    float32, 0x7F800001, for float64, 0x7FF0000000000001.
-
-
-
-
-
-Royer                      Expires 31 May 2027                 [Page 26]
-
-Internet-Draft                    CO-OP                    November 2026
-
 
    The sender, if a value IsNaN, and it is a qNaN internally, MUST send
    the canonical qNaN pattern for that type, and if it is an sNaN
@@ -1487,6 +1505,15 @@ Internet-Draft                    CO-OP                    November 2026
    than last-bit precision, and where values are commonly converted to
    float32 for computation.
 
+
+
+
+
+Royer                      Expires 1 June 2027                 [Page 27]
+
+Internet-Draft                    CO-OP                    November 2026
+
+
 10.2.7.  Integers
 
    Over the wire, integers are sent as CBOR integers, as defined in
@@ -1506,14 +1533,6 @@ Internet-Draft                    CO-OP                    November 2026
    means 2 octets follow; 26 means 4 octets follow; and 27 means 8
    octets follow.  The form used is the shortest form that preserves the
    value, not the form for the field's declared integer type: a value
-
-
-
-Royer                      Expires 31 May 2027                 [Page 27]
-
-Internet-Draft                    CO-OP                    November 2026
-
-
    that fits in the direct form is sent directly, a value that needs 1
    octet uses additional information 24, and so on.  The declared
    integer type (int8, int16, int32, int64, and the unsigned forms)
@@ -1543,32 +1562,20 @@ Internet-Draft                    CO-OP                    November 2026
    UTF-8, unless the application protocol explicitly allows invalid
    UTF-8 for a given field.  When a participant is acting as a relay, it
    MUST send invalid UTF-8 as-is, preserving the exact octets, not
+
+
+
+Royer                      Expires 1 June 2027                 [Page 28]
+
+Internet-Draft                    CO-OP                    November 2026
+
+
    fixing, replacing, or rejecting them.  When a participant is acting
    as the host authority, it MUST respond as defined in the application
    specification for that field, for example rejecting the value,
    replacing it, ignoring it, or reporting an error, as that application
    specification defines, not as CO-OP defines, because CO-OP does not
    define it.
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-Royer                      Expires 31 May 2027                 [Page 28]
-
-Internet-Draft                    CO-OP                    November 2026
-
 
    A String field is sent as a CBOR text string, major type 3.  The
    length is the CBOR text string's own length argument, in octets,
@@ -1586,12 +1593,43 @@ Internet-Draft                    CO-OP                    November 2026
 
 10.2.9.  Vectors, transforms, Euler, and Quaternion
 
-   On the wire, a Vector field, for example Vector2 as X[2] and Vector3
-   as X[3], is sent as a fixed array, with no length prefix, elements in
-   order, with its values sent as CBOR values.  A Transform field is
-   sent in the same way, as a fixed array or nested record, elements in
-   order, values as CBOR values, in the order defined in this section,
-   with no change to the draft order.
+   A Vector2F32 is a Record with two members: x (Float32), y (Float32).
+
+   A Vector3F32 is a Record with three members : x (Float32), y
+   (Float32), z (Float32).
+
+   A Transform32 is a Record with two members: Position
+   (Vector3Float32), Rotation(Vector3Float32).
+
+   A Euler angle has two forms: Radian (EulerR32), Degrees (EulerD32).
+   A EulerR32 is a Record with three members: x (Float32), y (Float32),
+   z (Float32).
+
+   A EulerD32 is a Record with three members: x (Float32), y (Float32),
+   z (Float32).
+
+   A QuanternionF is a Record with four members: x (Float32), y
+   (Float32), z (Float32), w (Float32) On the wire, a Vector field, for
+   example Vector2 as X[2] and Vector3 as X[3], is sent as a fixed
+   array, with no length prefix, elements in order, with its values sent
+   as CBOR values.  A Transform field is sent in the same way, as a
+   fixed array or nested record, elements in order, values as CBOR
+   values, in the order defined in this section, with no change to the
+   draft order.
+
+
+
+
+
+Royer                      Expires 1 June 2027                 [Page 29]
+
+Internet-Draft                    CO-OP                    November 2026
+
+
+   <Record name="Vector2">
+     <Field name="x" type="float32" default="0.0"/>
+     <Field name="y" type="float32" default="0.0"/>
+   </Record>
 
    Quaternion handling, settled in this draft: the sender MUST send a
    unit Quaternion.  The receiver normalizes on receive, with tolerance,
@@ -1610,6 +1648,107 @@ Internet-Draft                    CO-OP                    November 2026
    minus Q are treated as equal, as defined in the Protocol Definition
    Language [CoOpLang], because they represent the same rotation.
 
+10.2.9.1.  2D Vector - Float32
+
+   The Protocol Definition Language for Vector2F32 is:
+
+   <Record name="Vector2F32">
+     <Field name="x" type="float32" default="0.0"/>
+     <Field name="y" type="float32" default="0.0"/>
+   </Record>
+
+   And over the wire:
+
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | x (CBOR float)                                                |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | y (CBOR float)                                                |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+                     Figure 4: Vector2 - Over the wire
+
+10.2.9.2.  3D Vector - Float32
+
+   The Protocol Definition Language for Vector3F32 is:
+
+
+
+
+
+
+
+Royer                      Expires 1 June 2027                 [Page 30]
+
+Internet-Draft                    CO-OP                    November 2026
+
+
+   <Record name="Vector2F32">
+     <Field name="x" type="float32" default="0.0"/>
+     <Field name="y" type="float32" default="0.0"/>
+     <Field name="z" type="float32" default="0.0"/>
+   </Record>
+
+   And over the wire:
+
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | x (CBOR float)                                                |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | y (CBOR float)                                                |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Z (CBOR float)                                                |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+                     Figure 5: Vector3 - Over the wire
+
+10.2.9.3.  Transform - Float32
+
+   The Protocol Definition Language for Transform32 is:
+
+   <Record name="Transform32">
+    <Field name="Position" type="Vector3F32"/>
+    <Field name="Rotation" type="Vector3F32"/>
+   </Record>
+
+10.2.9.4.  Eulers
+
+10.2.9.4.1.  EulerR - Float32
+
+   The Protocol Definition Language for EulerR32 is:
+
+   <Record name="EulerR32">
+     <Field name="x" type="float32" default="0.0"/>
+     <Field name="y" type="float32" default="0.0"/>
+     <Field name="z" type="float32" default="0.0"/>
+   </Record>
+
+10.2.9.4.2.  EulerD - Float32
+
+   The Protocol Definition Language for EulerD32 is:
+
+   <Record name="EulerD32">
+     <Field name="x" type="float32" default="0.0"/>
+     <Field name="y" type="float32" default="0.0"/>
+     <Field name="z" type="float32" default="0.0"/>
+   </Record>
+
+
+
+Royer                      Expires 1 June 2027                 [Page 31]
+
+Internet-Draft                    CO-OP                    November 2026
+
+
+10.2.9.5.  Quaternion - Float32
+
+   The Protocol Definition Language for Quanternion32 is:
+
+   <Record name="Quanternion32">
+     <Field name="x" type="float32" default="0.0"/>
+     <Field name="y" type="float32" default="0.0"/>
+     <Field name="z" type="float32" default="0.0"/>
+     <Field name="w" type="float32" default="0.0"/>
+   </Record>
+
 10.3.  The Coop record
 
    A Coop record is the outer envelope, with ids first, and the user
@@ -1617,14 +1756,6 @@ Internet-Draft                    CO-OP                    November 2026
    envelope is the same for every record; only the header differs by
    record kind.  The diagrams below show each kind, with its header, in
    wire order.
-
-
-
-
-Royer                      Expires 31 May 2027                 [Page 29]
-
-Internet-Draft                    CO-OP                    November 2026
-
 
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
    | CBOR length (uint, of what follows)                           |
@@ -1642,7 +1773,26 @@ Internet-Draft                    CO-OP                    November 2026
    | Field values (present only, dictionary order)                 |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-                  Figure 1: The Coop record: Object record
+                  Figure 6: The Coop record: Object record
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Royer                      Expires 1 June 2027                 [Page 32]
+
+Internet-Draft                    CO-OP                    November 2026
+
 
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
    | CBOR length (uint, of what follows)                           |
@@ -1658,7 +1808,7 @@ Internet-Draft                    CO-OP                    November 2026
    | Field values (present only, dictionary order)                 |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-                  Figure 2: The Coop record: Client record
+                  Figure 7: The Coop record: Client record
 
    The CBOR length is a CBOR unsigned integer, in the same forms as
    String length, 0 to 23, 24, 25, and 26, with form 27 an error, and a
@@ -1674,14 +1824,6 @@ Internet-Draft                    CO-OP                    November 2026
    Object ID, as defined in Section 10.3.  For a Client record, the
    header is only the Client ID, with no separate Owner ID, unless more
    data is later defined for the header, as defined in Section 10.3.
-
-
-
-Royer                      Expires 31 May 2027                 [Page 30]
-
-Internet-Draft                    CO-OP                    November 2026
-
-
    All ids that are integers are CBOR encoded.  TODO: the draft mentions
    a Host tag for Coop namespace records in Section 5.3.1, but
    Section 10.3 defines a header only for Object and Client records.  If
@@ -1700,6 +1842,14 @@ Internet-Draft                    CO-OP                    November 2026
    dictionary order, after the presence mask and before the non-bool
    fields, as defined in Section 10.3.  TODO: confirm the bool group is
    a CBOR unsigned integer like the masks, or stays raw bit-packed bytes
+
+
+
+Royer                      Expires 1 June 2027                 [Page 33]
+
+Internet-Draft                    CO-OP                    November 2026
+
+
    (the former Section 5.3 text said no CBOR is used for bools; that
    text has been removed from this draft); and whether a record with no
    bool fields sends an empty bool group or none.
@@ -1729,15 +1879,6 @@ Internet-Draft                    CO-OP                    November 2026
    which fields are optional and mapping an optional-only mask to those
    fields.
 
-
-
-
-
-Royer                      Expires 31 May 2027                 [Page 31]
-
-Internet-Draft                    CO-OP                    November 2026
-
-
    Field wire order is definition order, as the fields appear in the
    Struct, direct and version-specific.  No per-record Version ID is
    sent.
@@ -1757,6 +1898,14 @@ Internet-Draft                    CO-OP                    November 2026
    and the packet is NOT sent.  If Default is provided and none match,
    Default is used.  An empty Case block is accepted; it means mark it
    as skipped, with no variant fields for that discriminator value, only
+
+
+
+Royer                      Expires 1 June 2027                 [Page 34]
+
+Internet-Draft                    CO-OP                    November 2026
+
+
    common fields sent.  A namespace block with a direct field has its
    own presence mask and bool group, and is sent the same way a 1-member
    Struct would be sent.
@@ -1782,18 +1931,6 @@ Internet-Draft                    CO-OP                    November 2026
    replies with its HELLO, including its assigned participant
    identifier.
 
-
-
-
-
-
-
-
-Royer                      Expires 31 May 2027                 [Page 32]
-
-Internet-Draft                    CO-OP                    November 2026
-
-
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
    | HELLO command value 0x434F4F50 (CBOR uint)                    |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -1806,7 +1943,7 @@ Internet-Draft                    CO-OP                    November 2026
    | Client-id (CBOR uint)                                         |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-                              Figure 3: HELLO
+                              Figure 8: HELLO
 
    The HELLO command value is 0x434F4F50, the ASCII characters "COOP" as
    a single 32-bit network-byte-order value, as defined in Section 10.1.
@@ -1814,6 +1951,16 @@ Internet-Draft                    CO-OP                    November 2026
    form the header is 0x1A, followed by the four bytes 43 4F 4F 50, so
    the wire bytes literally contain "COOP" after the header.  A packet
    whose command value is not 0x434F4F50 is not a HELLO.
+
+
+
+
+
+
+Royer                      Expires 1 June 2027                 [Page 35]
+
+Internet-Draft                    CO-OP                    November 2026
+
 
    The CO-OP version is a CBOR integer, the version of this protocol
    specification.  The application identity is a CBOR text string.  The
@@ -1842,14 +1989,6 @@ Internet-Draft                    CO-OP                    November 2026
    TODO: how the application protocol version list is sent, a CBOR array
    or repeated CBOR unsigned integers, is not specified.
 
-
-
-
-Royer                      Expires 31 May 2027                 [Page 33]
-
-Internet-Draft                    CO-OP                    November 2026
-
-
    The application identity is a String, so its length is the CBOR text
    string's own length argument, with no separate length prefix, as
    defined in Section 10.2.8.
@@ -1865,6 +2004,20 @@ Internet-Draft                    CO-OP                    November 2026
    command and the client-id; the payload is the IP address and the
    port.
 
+
+
+
+
+
+
+
+
+
+Royer                      Expires 1 June 2027                 [Page 36]
+
+Internet-Draft                    CO-OP                    November 2026
+
+
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
    | JOINED Command (CBOR int, from the command Enum)              |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -1877,7 +2030,7 @@ Internet-Draft                    CO-OP                    November 2026
    | Port (CBOR uint)                                              |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-                              Figure 4: JOINED
+                              Figure 9: JOINED
 
    The command is the JOINED command from the command Enum, value 8,
    sent as a CBOR integer, as defined in Section 10.1.  The client-id is
@@ -1898,14 +2051,6 @@ Internet-Draft                    CO-OP                    November 2026
 
 10.7.1.  GIVEOWNERSHIP
 
-
-
-
-Royer                      Expires 31 May 2027                 [Page 34]
-
-Internet-Draft                    CO-OP                    November 2026
-
-
 10.7.2.  OWNERSHIPDENIED
 
 10.7.3.  OWNERSHIPGRANTED
@@ -1920,11 +2065,20 @@ Internet-Draft                    CO-OP                    November 2026
    for the host or light-host, the same as care 100, so a busy host
    answers promptly and does not look failed.
 
+
+
+
+
+Royer                      Expires 1 June 2027                 [Page 37]
+
+Internet-Draft                    CO-OP                    November 2026
+
+
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
    | PING Command (CBOR int, from the command Enum)                |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-                               Figure 5: PING
+                              Figure 10: PING
 
    Only the next in line sends PING, and only to the host or light-host.
    The host or light-host replies with a PING to the sender.  The next
@@ -1948,20 +2102,6 @@ Internet-Draft                    CO-OP                    November 2026
    The header is the command, the sender client-id, and the two
    versions; the payload is the record envelope.
 
-
-
-
-
-
-
-
-
-
-Royer                      Expires 31 May 2027                 [Page 35]
-
-Internet-Draft                    CO-OP                    November 2026
-
-
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
    | SYNC Command (CBOR int, from the command Enum)                |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -1974,12 +2114,21 @@ Internet-Draft                    CO-OP                    November 2026
    | Record envelope (Coop record)                                 |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-                               Figure 6: SYNC
+                              Figure 11: SYNC
 
    The command is the SYNC command from the command Enum, value 7, sent
    as a CBOR integer, as defined in Section 10.1.
 
    The sender client-id is a CBOR unsigned integer.
+
+
+
+
+
+Royer                      Expires 1 June 2027                 [Page 38]
+
+Internet-Draft                    CO-OP                    November 2026
+
 
    The base version and the new version are CBOR unsigned integers.  The
    version counter is per record, starting at 0, incrementing by 1 on
@@ -2002,22 +2151,6 @@ Internet-Draft                    CO-OP                    November 2026
    the TIEREPORT command from the command Enum, value 9, sent as a CBOR
    integer, as defined in Section 10.1.
 
-
-
-
-
-
-
-
-
-
-
-
-Royer                      Expires 31 May 2027                 [Page 36]
-
-Internet-Draft                    CO-OP                    November 2026
-
-
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
    | TIEREPORT Command (CBOR int, from the command Enum)           |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -2036,7 +2169,7 @@ Internet-Draft                    CO-OP                    November 2026
    | Conflicting set N (see below)                                 |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-                            Figure 7: TIEREPORT
+                            Figure 12: TIEREPORT
 
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
    | Writer client-id (CBOR uint)                                  |
@@ -2046,7 +2179,14 @@ Internet-Draft                    CO-OP                    November 2026
    | Changed field values (present only, dictionary order)         |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-                       Figure 8: One conflicting set
+
+
+Royer                      Expires 1 June 2027                 [Page 39]
+
+Internet-Draft                    CO-OP                    November 2026
+
+
+                       Figure 13: One conflicting set
 
    The dictionary ID is a CBOR unsigned integer, identifying the record
    the tie is on.  The base version and the new version are CBOR
@@ -2060,19 +2200,6 @@ Internet-Draft                    CO-OP                    November 2026
    presence mask in a set is a CBOR unsigned integer, covering the
    record's fields.  The changed field values follow, present fields
    only, in dictionary order.
-
-
-
-
-
-
-
-
-
-Royer                      Expires 31 May 2027                 [Page 37]
-
-Internet-Draft                    CO-OP                    November 2026
-
 
    The host or light-host picks a winner, tosses the loser's data whole,
    and broadcasts the winner's state in a SYNC, as defined in
@@ -2101,7 +2228,19 @@ Internet-Draft                    CO-OP                    November 2026
    | New holder client-id (CBOR uint)                              |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-                           Figure 9: TRANSFERHOST
+                          Figure 14: TRANSFERHOST
+
+
+
+
+
+
+
+
+Royer                      Expires 1 June 2027                 [Page 40]
+
+Internet-Draft                    CO-OP                    November 2026
+
 
    The flag is a CBOR boolean: true if the transfer is of the host role,
    false if it is of the light-host role.  The new holder client-id is a
@@ -2122,14 +2261,6 @@ Internet-Draft                    CO-OP                    November 2026
    and that a host enforce that rule where a host exists.  An
    implementation MUST NOT trust a participant identifier carried in a
    record without checking it against the transport's authenticated
-
-
-
-Royer                      Expires 31 May 2027                 [Page 38]
-
-Internet-Draft                    CO-OP                    November 2026
-
-
    identity for that participant, where such authentication exists.
 
    A participant that receives a dictionary number it does not recognize
@@ -2153,6 +2284,19 @@ Internet-Draft                    CO-OP                    November 2026
    suggesting that implementers use a secure transport.  CO-OP itself
    does not define TLS, DTLS, or unencrypted transport; it runs over a
    transport, and that transport SHOULD be secure.
+
+
+
+
+
+
+
+
+
+Royer                      Expires 1 June 2027                 [Page 41]
+
+Internet-Draft                    CO-OP                    November 2026
+
 
 12.  IANA Considerations
 
@@ -2178,14 +2322,6 @@ Internet-Draft                    CO-OP                    November 2026
               mapping for CO-OP: connection establishment, the stream
               mapping, the HELLO handshake over QUIC, and datagrams.
 
-
-
-
-Royer                      Expires 31 May 2027                 [Page 39]
-
-Internet-Draft                    CO-OP                    November 2026
-
-
    [CoOpLang] Royer, D., "Internet Coordination Protocol (CO-OP)
               Protocol Definition Language", independent, November 2026.
 
@@ -2207,6 +2343,16 @@ Internet-Draft                    CO-OP                    November 2026
    [RFC4506]  Eisler, M., Ed., "XDR: External Data Representation
               Standard", STD 67, RFC 4506, DOI 10.17487/RFC4506, May
               2006, <https://www.rfc-editor.org/info/rfc4506>.
+
+
+
+
+
+
+Royer                      Expires 1 June 2027                 [Page 42]
+
+Internet-Draft                    CO-OP                    November 2026
+
 
 Appendix A.  A Worked Example (Informative, Non-Normative)
 
@@ -2233,15 +2379,6 @@ Appendix A.  A Worked Example (Informative, Non-Normative)
    *  A built structure is a global shared value, ordered by the host,
       so that two builders editing the same structure do not diverge.
 
-
-
-
-
-Royer                      Expires 31 May 2027                 [Page 40]
-
-Internet-Draft                    CO-OP                    November 2026
-
-
    *  A background sound that loops, or a distant ambient effect, is
       care 0 or low-care: if a change to it is lost, no participant's
       experience breaks, and the next change corrects it.
@@ -2265,6 +2402,14 @@ Appendix B.  Open Questions
        Yes, for now.  Maybe later if we find out we do not need them. 3.
        Whether the breaking-change rule applies to unpublished drafts as
        well as published applications (Section 9.2). 4.  Whether CO-OP
+
+
+
+Royer                      Expires 1 June 2027                 [Page 43]
+
+Internet-Draft                    CO-OP                    November 2026
+
+
        names the whole protocol, or only the coordination layer
        described here, with transport and application layers named
        separately. 5.  The exact tolerance, if any, for approximate
@@ -2287,16 +2432,6 @@ Appendix B.  Open Questions
 Index
 
    R
-
-
-
-
-
-
-Royer                      Expires 31 May 2027                 [Page 41]
-
-Internet-Draft                    CO-OP                    November 2026
-
 
       R
 
@@ -2326,27 +2461,4 @@ Author's Address
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-Royer                      Expires 31 May 2027                 [Page 42]
+Royer                      Expires 1 June 2027                 [Page 44]

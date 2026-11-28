@@ -1,12 +1,13 @@
-<?xml version='1.0' encoding='UTF-8'?>
-<!-- InternetDraftEditor 1.1.0 was used as an aid to create this document. https://github.com/RiverExplorer/InternetDraftEditor --><rfc xmlns:xi="http://www.w3.org/2001/XInclude" docName="draft-royer-coop-00" category="std" ipr="trust200902" submissionType="IETF" consensus="true">
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- InternetDraftEditor 1.1.0 was used as an aid to create this document. https://github.com/RiverExplorer/InternetDraftEditor -->
+<rfc xmlns:xi="http://www.w3.org/2001/XInclude" docName="draft-royer-coop-00" category="std" ipr="trust200902" submissionType="IETF" consensus="true">
     <front>
         <title abbrev="CO-OP">Internet Coordination Protocol (CO-OP)</title>
         <seriesInfo name="Internet-Draft" value="draft-royer-coop-00"/>
         <author fullname="Doug Royer" initials="D." surname="Royer">
             <organization>RiverExplorer LLC</organization>
         </author>
-        <date day="27" month="November" year="2026"/>
+        <date day="28" month="November" year="2026"/>
         <area>General</area>
         <keyword>CO-OP</keyword>
         <keyword>QUIC</keyword>
@@ -127,7 +128,7 @@
                 <t>In Host centric communications, the host assigns an unused participant ID to the client. The host includes that PID in its first HELLO to the client and sends it to the client. A Host participant id is always 0. Clients get ids starting at 1, assigned by the Host. The Host may have a dual identity: a Host sends Host-owned records as participant 0. When the host is also a Client, it sends its own per-client records under its own client participant id.</t>
                 <t>In a pure peer-to-peer session with no host, identifiers are assigned without collision by agreement among peers, using the Light-Host and version tie detection <xref target="host-and-light-host">method</xref>.</t>
             </section>
-            </section>
+        </section>
         <section anchor="Synchronization">
             <name>Synchronization</name>
             <section anchor="AutoSynchronization">
@@ -406,91 +407,234 @@
                 <t>Applications define their own commands. Those commands are outside the Coop namespace, and their values are defined by the application specification.  Application specific commands must be transferred in a SYNC in the payload.</t>
             </section>
             <section anchor="wire-encodings-data-types">
-<name>Wire Encodings of Data Types</name>
-<t>This section gives the wire encoding of each data type. The types themselves - what a type is, how it is declared, and the values it may take - are defined in the Protocol Definition Language <xref target="CoOpLang"/>; this section defines only how a value of each type is sent on the wire. The wire values in this section are standard CBOR, in network byte order, using the shortest form that preserves the value, as defined in <xref target="RFC8949"/>.</t>
-<t>Predefined record types for common data, such as a location reference, an audio sample reference, or a media reference, and any other primitive types not listed in this section, have no wire form defined in this draft and <bcp14>MUST NOT</bcp14> be used until defined.</t>
-<section anchor="Arrays">
-<name>Arrays</name>
-<t>An array's element count follows its declaration. A fixed-size array always carries its declared number of elements. The wire octets are not fixed by the element count: CBOR values use the shortest form that preserves the value, so an int16 or float32 element takes as many octets as its value needs, and a char element takes 1 to 4 octets. The declaration gives the element count, not an octet count.</t>
-<t>For example, char[10] means 10 UTF-8 characters, not 10 octets. Each of those 10 chars is variable, 1 to 4 octets, self-delimiting by its leading octet, so a char[10] on the wire is 10 to 40 octets in total, depending on the characters, not a fixed 10 octets. A fixed-size char array needs no extra length prefix and no null terminator to find its end: read exactly 10 chars, each self-delimiting, and the array ends after the 10th char. It is not 10 bytes with a null taking one of them.</t>
-<t>Fixed-size arrays are filled with binary zeros. If an application puts fewer elements into a fixed-size array than the declared count, the remaining slots, up to the declared count, are filled with binary zeros, and are transmitted as such, so the element count stays fixed at the declared count. A receiver always reads exactly the declared count, and <bcp14>MUST</bcp14> treat binary-zero filled slots as padding, not as meaningful data, except that a zero value itself is a valid value for numeric types. For a char array, binary zero means a zero octet, U+0000, as padding, not a terminator that shortens the array, and not a character that takes the place of a data character.</t>
-<t>The sender therefore has a choice, and must make it knowingly. If the sender wants to send fewer elements without padding, it <bcp14>MUST</bcp14> use a variable-size array, &lt;min,max&gt;, &lt;max&gt;, or &lt;&gt;, where the length prefix gives the exact element count, with no padding. If the sender uses a fixed-size array, it <bcp14>MUST</bcp14> be okay with padding: binary zeros will be transmitted for the remaining slots, the element count will stay fixed, and the receiver will treat those slots as padding.</t>
-<t>Variable-size arrays use a different notation, originally described in Sun XDR:<xref target="RFC4506"/> angle brackets, &lt;min,max&gt; or &lt;max&gt;, instead of square brackets. Square brackets mean fixed size, with no length prefix. Angle brackets mean variable size, with a length prefix on the wire, giving the element count, and a receiver <bcp14>MUST</bcp14> validate that count against the declared range.</t>
-<t>A variable-length array of unspecified length, X&lt;&gt;, carries a length prefix on the wire, using the same CBOR unsigned integer encoding as string length in <xref target="Strings"/>, up to the 4-octet form, not the 8-octet very-long form, for a maximum element count of 4,294,967,295.</t>
-<t>For all variable-size forms, the length prefix is an element count, not an octet count, consistent with fixed arrays above. A Char X&lt;3,8&gt; therefore carries a length prefix of 3 to 8, elements, each Char variable 1 to 4 octets, so total wire octets vary beyond the element count.</t>
-<t>All variable arrays are preceded with their length on the wire. That length prefix, for &lt;min,max&gt;, &lt;max&gt;, and &lt;&gt;, alike, uses the same CBOR unsigned integer encoding as string length in <xref target="Strings"/>, up to the 4-octet form, not the 8-octet very-long form. For a bounded array, for example &lt;3,8&gt;, the CBOR element-count prefix is still sent, and a count outside the declared range is a protocol error.</t>
-</section>
-<section anchor="Blobs">
-<name>Blob</name>
-<t>Blob is a variable-length array of uint8, defined as uint8&lt;&gt; in the Protocol Definition Language <xref target="CoOpLang"/>, using the variable-size array notation in <xref target="Arrays"/>. Blob is not a separate wire format.</t>
-<t>On the wire, a Blob is a CBOR byte string, major type 2. The length is the CBOR byte string's own length argument, giving the element count; there is no separate length prefix. The length argument is followed by that many uint8 octets, in order. Because a uint8 element is exactly 1 octet, the element count for a Blob is also the octet count, unlike a char array, where element count and octet count differ. A Blob carries no extra header, no MIME type, and no encoding marker on the wire, unless the application protocol defines one as a separate field.</t>
-</section>
-<section anchor="BoolBitPacked">
-<name>Bool, 1 bit, packed</name>
-<t>Bool is 1 bit, not 8 bits, and bools are packed, 8 bools per octet.</t>
-<t>Within a record, all bool fields are packed together as one group, at the start of that record's wire form, before the non-bool fields, and follow in data dictionary order. A non-bool field between two bools in dictionary order does not interrupt bool packing.</t>
-<t>Within that group, bools are packed in data dictionary order, lower numbers first, filtered to bool fields only. A new bool, in a compatible change, always gets a larger dictionary number than any existing bool, as defined in the Protocol Definition Language <xref target="CoOpLang"/>, so it always packs after existing bools, never in the middle, and old receivers can ignore trailing bits beyond the bools they know.</t>
-<t>Bit direction is network byte order, most significant bit first, as in standard CBOR. The first bool in dictionary order goes to the most significant bit of the first octet, and subsequent bools follow in decreasing bit order.</t>
-<t>If the number of bools in a group is not a multiple of 8, the final octet is padded with zero bits to fill it, and receivers <bcp14>MUST</bcp14> ignore padding bits. Old receivers <bcp14>MUST</bcp14> also ignore trailing bits beyond the bools they know.</t>
-<t>An optional bool that is absent still reserves its bit position in the packed group, sent as zero and ignored on receive, rather than being skipped and shifting later bools. Packing positions therefore do not move with presence.</t>
-<t>Each nested record packs its bools separately, within that nested record, in that record's dictionary order, not globally across the outer record.</t>
-</section>
-<section anchor="Chars">
-<name>Char</name>
-<t>Char is encoded in UTF-8. Its encoding is variable, 8, 16, 24, or 32 bits, that is, 1, 2, 3, or 4 octets.</t>
-<t>A Char field is sent as a CBOR text string, major type 3, in the same form as a String in <xref target="Strings"/>. The length is the CBOR text string's own length argument, in octets; there is no separate length prefix. The length is the octet length of that character, 1 to 4, not a character count, followed by the UTF-8 octets of the single character. A Char is therefore not sent as raw self-delimiting UTF-8 bytes alone, with no length.</t>
-<t>Leading octet patterns, in full:</t>
-<ul>
-<li>0xxxxxxx, 0x00 to 0x7F: 1 octet.</li>
-<li>110xxxxx, 0xC2 to 0xDF: 2 octets. 0xC0 and 0xC1 are invalid leaders, as overlong forms, and <bcp14>MUST</bcp14> be rejected, not treated as 2-octet leaders.</li>
-<li>1110xxxx, 0xE0 to 0xEF: 3 octets.</li>
-<li>11110xxx, 0xF0 to 0xF4: 4 octets. 0xF5 to 0xFF are invalid leaders, and <bcp14>MUST</bcp14> be rejected.</li>
-</ul>
-<t>Continuation octets are always 10xxxxxx, and a receiver <bcp14>MUST</bcp14> validate them, and <bcp14>MUST</bcp14> reject overlong forms, UTF-16 surrogates, and values above U+10FFFF, otherwise the length of a char is ambiguous. Char is not one byte, and it is not one UTF-16 code unit.</t>
-</section>
-<section anchor="DataTimeDuration">
-<name>Date, time, date-time, and duration</name>
-<t>Date, time, date-time, and duration are sent with an epoch that is NOT 1970, and with date-time NOT as a time_t.</t>
-<ul>
-<li>Date: a CBOR signed int, in days since 0001-01-01.</li>
-<li>Date-time: a CBOR int, in seconds since 0001-01-01 00:00:00 UTC. Date-time is NOT a 64-bit time_t, and its epoch is NOT 1970.</li>
-<li>Time: a CBOR unsigned int, in seconds since midnight UTC, 0 is 00:00:00, 86399 is 23:59:59.</li>
-<li>Duration: both a single seconds int, CBOR encoded, for example an event told to happen for so many seconds, and a structured weeks, days, hours, minutes, seconds record, modeled after RFC 5545 duration components, for example 2 weeks, 3 days, 4 hours.</li>
-</ul>
-<t>A Date field is sent as a CBOR signed integer, days since 0001-01-01, with no extra type marker, because the compiled protocol already tells the receiver that field is a Date. A Date-time field is sent as a CBOR signed integer, seconds since 0001-01-01, with no extra type marker, for the same reason. A Time field is sent as a CBOR unsigned integer, seconds since midnight, 0 to 86399, with no extra type marker, for the same reason.</t>
-<t>Calendar conversion, and leap second handling, are application responsibilities, not CO-OP responsibilities. CO-OP transports epoch ints and fixed amounts, the application worries about converting an epoch int to its own calendar, year, month, day, hour, minute, second, for display or for its own logic, and about how it handles leap seconds, time zones, and daylight saving, if it needs to at all. CO-OP does not try to define a perfect leap second algorithm, because there have been endless discussions of a perfect leap second, with no perfect answer that all applications agree on, and forcing one in CO-OP would start that endless debate inside CO-OP's review. We use seconds, the application cares, we just define how to transport it. If they supply it, we send it. That applies to a negative Date-time, and to a Time value outside 0 to 86399: CO-OP does not care, and sends what the application supplies.</t>
-<t>Duration is sent in both forms. A Duration can be a single seconds integer or a structured RFC 5545 record, and the Duration needs a prefix for what type is sent, 's' for second, 'd' for duration broken down. That prefix is sent as 1 raw byte.</t>
-</section>
-<section anchor="FloatingPoint">
-<name>Floating-point numbers</name>
-<t>A float field is sent as a CBOR float, major type 7, using the shortest form that preserves the value, as defined in <xref target="RFC8949"/> section 4.2.1, not as raw IEEE 754 bytes with no CBOR header. The forms are half precision (additional information 25), single precision (additional information 26), and double precision (additional information 27), plus the CO-OP float128 form (additional information 28) defined below. A float32 field's value is therefore sent as a float16 if the value is exactly representable in half precision, and a float64 field's value is sent as a float32 or float16 if exactly representable. The canonical NaN patterns below are the bit patterns of those CBOR float values.</t>
-<t>A float128 field is sent as a CBOR float, major type 7, additional information 28, header byte 0xFC, followed by 16 bytes of IEEE 754 binary128, as defined in <xref target="IEEE754"/>: 1 sign bit, 15 exponent bits, and 112 significand bits, with a bias of 16383. The 16 value bytes are sent in network byte order, most significant byte first, like any other CBOR value. This is CO-OP's one addition beyond <xref target="RFC8949"/>: additional information 28 is unassigned in <xref target="RFC8949"/>, so this draft defines it for a 128-bit float. TODO: the canonical qNaN and sNaN bit patterns for float128 are not yet defined in this draft.</t>
-<t>NaN handling, settled in this draft: both kinds of NaN <bcp14>MAY</bcp14> be sent on the wire, and a receiver <bcp14>MUST NOT</bcp14> reject a record because a floating-point field contains a NaN. CO-OP documents both kinds, with canonical bit patterns, and the sender sends whichever kind it has, canonicalized to one of those patterns. Which kind of NaN an application cares about, and how it uses it, for a given field in a given application protocol, is defined by that application protocol, as defined in the Protocol Definition Language <xref target="CoOpLang"/>.</t>
-<t>Canonical qNaN, quiet NaN: exponent all 1s, mantissa most significant bit 1, rest 0. For float16, 0x7E00, for float32, 0x7FC00000, for float64, 0x7FF8000000000000.</t>
-<t>Canonical sNaN, signaling NaN: exponent all 1s, mantissa most significant bit 0, rest non-zero, with the smallest non-zero payload, 1 in the lowest mantissa bit, rest 0. For float16, 0x7C01, for float32, 0x7F800001, for float64, 0x7FF0000000000001.</t>
-<t>The sender, if a value IsNaN, and it is a qNaN internally, <bcp14>MUST</bcp14> send the canonical qNaN pattern for that type, and if it is an sNaN internally, <bcp14>MUST</bcp14> send the canonical sNaN pattern for that type, discarding any other payload bits, so there are only two NaN patterns on the wire, not an infinite variety of payloads. A receiver that cares about the distinction <bcp14>MUST</bcp14> check the raw bits before using the value as a float, because if it loads an sNaN into a normal float variable, its platform may convert it to a qNaN on first use, losing the distinction. A receiver that does not care about the distinction <bcp14>MAY</bcp14> treat both as NaN, with an IsNaN test, not with equality, because in IEEE 754, NaN is not equal to anything, including itself.</t>
-<t>TODO: reconcile the canonical NaN rule above ("send the canonical qNaN or sNaN pattern for that type") with the shortest-form rule: when the shortest form for a NaN value is narrower than the field's declared type (for example a float32 field's qNaN sent as a float16), confirm whether the sender sends the canonical pattern for the declared type or for the shortest wire form.</t>
-<t>NaN payloads beyond the canonical patterns above are NOT portable, and <bcp14>MUST NOT</bcp14> be relied upon for meaning. What a qNaN or an sNaN means for a given field is defined by the application protocol, as defined in the Protocol Definition Language <xref target="CoOpLang"/>.</t>
-<t>Half precision is commonly used in graphics, shader, mobile, and machine learning work, where wire size and memory size matter more than last-bit precision, and where values are commonly converted to float32 for computation.</t>
-</section>
-<section anchor="Integers">
-<name>Integers</name>
-<t>Over the wire, integers are sent as CBOR integers, as defined in <xref target="RFC8949"/>. A CBOR integer is a standard CBOR value: multi-byte values are in network byte order, most significant byte first, and the form used is the shortest form that preserves the value, as defined in <xref target="RFC8949"/> section 4.1.</t>
-<t>An unsigned integer is sent as a CBOR unsigned integer, major type 0. A negative integer is sent as a CBOR integer, major type 1, with the value encoded as -1 minus the integer, as defined in <xref target="RFC8949"/>: -1 is encoded as 0, -2 as 1, -128 as 127, and so on.</t>
-<t>The additional information in the initial byte gives the form of the value that follows: values 0 to 23 are carried directly in the initial byte; additional information 24 means 1 octet follows; 25 means 2 octets follow; 26 means 4 octets follow; and 27 means 8 octets follow. The form used is the shortest form that preserves the value, not the form for the field's declared integer type: a value that fits in the direct form is sent directly, a value that needs 1 octet uses additional information 24, and so on. The declared integer type (int8, int16, int32, int64, and the unsigned forms) gives the range of values the field may take, as defined in the Protocol Definition Language <xref target="CoOpLang"/>, but it does not fix the wire form; the wire form follows the value.</t>
-<t>A sender <bcp14>MUST</bcp14> send an integer in the shortest form that preserves its value. A receiver <bcp14>MUST</bcp14> read the form given in the initial byte and <bcp14>MUST</bcp14> treat a value that does not fit the declared type as an error.</t>
-</section>
-<section anchor="Strings">
-<name>String</name>
-<t>String is encoded in UTF-8, in order. Its length on the wire is in octets, not in characters, otherwise sender and receiver will disagree on length whenever a non-ASCII character appears. Invalid UTF-8 handling, settled in this draft, follows Postel's Law, the Robustness Principle in RFC 793, Section 2.10: "TCP implementations will follow a general principle of robustness: be conservative in what you do, be liberal in what you accept from others." <xref target="RFC793"/> The commonly shortened form, "be liberal in what you accept, and conservative in what you send", is a paraphrase of that principle, not the exact wording in RFC 793, and is NOT quoted here as Postel's exact words. A receiver <bcp14>MUST</bcp14> accept invalid UTF-8, it <bcp14>MUST NOT</bcp14> reject a session or a record because a string contains invalid UTF-8. A sender <bcp14>MUST</bcp14> be conservative in what it sends, sending only valid UTF-8, unless the application protocol explicitly allows invalid UTF-8 for a given field. When a participant is acting as a relay, it <bcp14>MUST</bcp14> send invalid UTF-8 as-is, preserving the exact octets, not fixing, replacing, or rejecting them. When a participant is acting as the host authority, it <bcp14>MUST</bcp14> respond as defined in the application specification for that field, for example rejecting the value, replacing it, ignoring it, or reporting an error, as that application specification defines, not as CO-OP defines, because CO-OP does not define it.</t>
-<t>A String field is sent as a CBOR text string, major type 3. The length is the CBOR text string's own length argument, in octets, carried in the string's header; there is no separate length prefix. The length argument is a CBOR unsigned integer, as defined in <xref target="RFC8949"/>, but NOT the very long form. CBOR unsigned integer encoding is: values 0 to 23 directly in the initial byte, 24 followed by 1 octet, 25 followed by 2 octets, 26 followed by 4 octets, and 27 followed by 8 octets, the very long form. For CO-OP string length, only up to 26, the 4-octet form, is used, for a maximum string length of 4,294,967,295 octets. A string length that would need the 8-octet form, 27, is out of scope, and <bcp14>MUST</bcp14> be treated as an error. The string octets themselves follow the header, in UTF-8 order, with no byte order swapping.</t>
-</section>
-<section anchor="VectorsComplexData">
-<name>Vectors, transforms, Euler, and Quaternion</name>
-<t>On the wire, a Vector field, for example Vector2 as X[2] and Vector3 as X[3], is sent as a fixed array, with no length prefix, elements in order, with its values sent as CBOR values. A Transform field is sent in the same way, as a fixed array or nested record, elements in order, values as CBOR values, in the order defined in this section, with no change to the draft order.</t>
-<t>Quaternion handling, settled in this draft: the sender <bcp14>MUST</bcp14> send a unit Quaternion. The receiver normalizes on receive, with tolerance, and rejects if far off. If a received Quaternion has a length that is non-zero and within tolerance of 1, for example within 1e-6 for float64 and within 1e-4 for float32, to allow for rounding, the receiver normalizes it, dividing all four components by its length, and uses the normalized version. If the length is zero, or if it is far from 1, outside that tolerance, the receiver rejects it as an error, it does not normalize it, because normalizing a zero Quaternion would divide by zero, and normalizing a far-off Quaternion would hide a sender bug. For interpolation, the receiver checks the dot product of the two Quaternions first, and if it is negative, negates the second Quaternion before interpolating, so it always takes the shortest path. For comparison and change detection, Q and minus Q are treated as equal, as defined in the Protocol Definition Language <xref target="CoOpLang"/>, because they represent the same rotation.</t>
-</section>
-</section><section anchor="wire-protocol-record">
+                <name>Wire Encodings of Data Types</name>
+                <t>This section gives the wire encoding of each data type. The types themselves - what a type is, how it is declared, and the values it may take - are defined in the Protocol Definition Language <xref target="CoOpLang"/>; this section defines only how a value of each type is sent on the wire. The wire values in this section are standard CBOR, in network byte order, using the shortest form that preserves the value, as defined in <xref target="RFC8949"/>.</t>
+                <t>Predefined record types for common data, such as a location reference, an audio sample reference, or a media reference, and any other primitive types not listed in this section, have no wire form defined in this draft and <bcp14>MUST NOT</bcp14> be used until defined.</t>
+                <section anchor="Arrays">
+                    <name>Arrays</name>
+                    <t>An array's element count follows its declaration. A fixed-size array always carries its declared number of elements. The wire octets are not fixed by the element count: CBOR values use the shortest form that preserves the value, so an int16 or float32 element takes as many octets as its value needs, and a char element takes 1 to 4 octets. The declaration gives the element count, not an octet count.</t>
+                    <t>For example, char[10] means 10 UTF-8 characters, not 10 octets. Each of those 10 chars is variable, 1 to 4 octets, self-delimiting by its leading octet, so a char[10] on the wire is 10 to 40 octets in total, depending on the characters, not a fixed 10 octets. A fixed-size char array needs no extra length prefix and no null terminator to find its end: read exactly 10 chars, each self-delimiting, and the array ends after the 10th char. It is not 10 bytes with a null taking one of them.</t>
+                    <t>Fixed-size arrays are filled with binary zeros. If an application puts fewer elements into a fixed-size array than the declared count, the remaining slots, up to the declared count, are filled with binary zeros, and are transmitted as such, so the element count stays fixed at the declared count. A receiver always reads exactly the declared count, and <bcp14>MUST</bcp14> treat binary-zero filled slots as padding, not as meaningful data, except that a zero value itself is a valid value for numeric types. For a char array, binary zero means a zero octet, U+0000, as padding, not a terminator that shortens the array, and not a character that takes the place of a data character.</t>
+                    <t>The sender therefore has a choice, and must make it knowingly. If the sender wants to send fewer elements without padding, it <bcp14>MUST</bcp14> use a variable-size array, &lt;min,max&gt;, &lt;max&gt;, or &lt;&gt;, where the length prefix gives the exact element count, with no padding. If the sender uses a fixed-size array, it <bcp14>MUST</bcp14> be okay with padding: binary zeros will be transmitted for the remaining slots, the element count will stay fixed, and the receiver will treat those slots as padding.</t>
+                    <t>Variable-size arrays use a different notation, originally described in Sun XDR:<xref target="RFC4506"/> angle brackets, &lt;min,max&gt; or &lt;max&gt;, instead of square brackets. Square brackets mean fixed size, with no length prefix. Angle brackets mean variable size, with a length prefix on the wire, giving the element count, and a receiver <bcp14>MUST</bcp14> validate that count against the declared range.</t>
+                    <t>A variable-length array of unspecified length, X&lt;&gt;, carries a length prefix on the wire, using the same CBOR unsigned integer encoding as string length in <xref target="Strings"/>, up to the 4-octet form, not the 8-octet very-long form, for a maximum element count of 4,294,967,295.</t>
+                    <t>For all variable-size forms, the length prefix is an element count, not an octet count, consistent with fixed arrays above. A Char X&lt;3,8&gt; therefore carries a length prefix of 3 to 8, elements, each Char variable 1 to 4 octets, so total wire octets vary beyond the element count.</t>
+                    <t>All variable arrays are preceded with their length on the wire. That length prefix, for &lt;min,max&gt;, &lt;max&gt;, and &lt;&gt;, alike, uses the same CBOR unsigned integer encoding as string length in <xref target="Strings"/>, up to the 4-octet form, not the 8-octet very-long form. For a bounded array, for example &lt;3,8&gt;, the CBOR element-count prefix is still sent, and a count outside the declared range is a protocol error.</t>
+                </section>
+                <section anchor="Blobs">
+                    <name>Blob</name>
+                    <t>Blob is a variable-length array of uint8, defined as uint8&lt;&gt; in the Protocol Definition Language <xref target="CoOpLang"/>, using the variable-size array notation in <xref target="Arrays"/>. Blob is not a separate wire format.</t>
+                    <t>On the wire, a Blob is a CBOR byte string, major type 2. The length is the CBOR byte string's own length argument, giving the element count; there is no separate length prefix. The length argument is followed by that many uint8 octets, in order. Because a uint8 element is exactly 1 octet, the element count for a Blob is also the octet count, unlike a char array, where element count and octet count differ. A Blob carries no extra header, no MIME type, and no encoding marker on the wire, unless the application protocol defines one as a separate field.</t>
+                </section>
+                <section anchor="BoolBitPacked">
+                    <name>Bool, 1 bit, packed</name>
+                    <t>Bool is 1 bit, not 8 bits, and bools are packed, 8 bools per octet.</t>
+                    <t>Within a record, all bool fields are packed together as one group, at the start of that record's wire form, before the non-bool fields, and follow in data dictionary order. A non-bool field between two bools in dictionary order does not interrupt bool packing.</t>
+                    <t>Within that group, bools are packed in data dictionary order, lower numbers first, filtered to bool fields only. A new bool, in a compatible change, always gets a larger dictionary number than any existing bool, as defined in the Protocol Definition Language <xref target="CoOpLang"/>, so it always packs after existing bools, never in the middle, and old receivers can ignore trailing bits beyond the bools they know.</t>
+                    <t>Bit direction is network byte order, most significant bit first, as in standard CBOR. The first bool in dictionary order goes to the most significant bit of the first octet, and subsequent bools follow in decreasing bit order.</t>
+                    <t>If the number of bools in a group is not a multiple of 8, the final octet is padded with zero bits to fill it, and receivers <bcp14>MUST</bcp14> ignore padding bits. Old receivers <bcp14>MUST</bcp14> also ignore trailing bits beyond the bools they know.</t>
+                    <t>An optional bool that is absent still reserves its bit position in the packed group, sent as zero and ignored on receive, rather than being skipped and shifting later bools. Packing positions therefore do not move with presence.</t>
+                    <t>Each nested record packs its bools separately, within that nested record, in that record's dictionary order, not globally across the outer record.</t>
+                </section>
+                <section anchor="Chars">
+                    <name>Char</name>
+                    <t>Char is encoded in UTF-8. Its encoding is variable, 8, 16, 24, or 32 bits, that is, 1, 2, 3, or 4 octets.</t>
+                    <t>A Char field is sent as a CBOR text string, major type 3, in the same form as a String in <xref target="Strings"/>. The length is the CBOR text string's own length argument, in octets; there is no separate length prefix. The length is the octet length of that character, 1 to 4, not a character count, followed by the UTF-8 octets of the single character. A Char is therefore not sent as raw self-delimiting UTF-8 bytes alone, with no length.</t>
+                    <t>Leading octet patterns, in full:</t>
+                    <ul>
+                        <li>0xxxxxxx, 0x00 to 0x7F: 1 octet.</li>
+                        <li>110xxxxx, 0xC2 to 0xDF: 2 octets. 0xC0 and 0xC1 are invalid leaders, as overlong forms, and <bcp14>MUST</bcp14> be rejected, not treated as 2-octet leaders.</li>
+                        <li>1110xxxx, 0xE0 to 0xEF: 3 octets.</li>
+                        <li>11110xxx, 0xF0 to 0xF4: 4 octets. 0xF5 to 0xFF are invalid leaders, and <bcp14>MUST</bcp14> be rejected.</li>
+                    </ul>
+                    <t>Continuation octets are always 10xxxxxx, and a receiver <bcp14>MUST</bcp14> validate them, and <bcp14>MUST</bcp14> reject overlong forms, UTF-16 surrogates, and values above U+10FFFF, otherwise the length of a char is ambiguous. Char is not one byte, and it is not one UTF-16 code unit.</t>
+                </section>
+                <section anchor="DataTimeDuration">
+                    <name>Date, time, date-time, and duration</name>
+                    <t>Calendar conversion,time zones, and leap second handling, are application responsibilities, not CO-OP responsibilities.The application worries about converting an its own calendar, year, month, day, hour, minute, second, for display or for its own logic, and about how it handles leap seconds, time zones, and daylight saving, </t>
+                    <t>CO-OP Date, Time, and DateTime are all in UTC (also called Z time).
+</t>
+                    <section>
+                        <name>Date</name>
+                        <t> A CO-OP  Date is sent in this order:
+</t>
+                        <figure>
+                            <name>Date</name>
+                            <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Year (CBOR signed int)                                        |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Month (CBOR unsigned int)                                     |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Day (CBOR unsigned int)                                       |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+</artwork>
+                        </figure>
+                    </section>
+                    <section>
+                        <name>Time</name>
+                        <t>A CO-OP Time is sent in this order:</t>
+                        <figure anchor="figure">
+                            <name>Time</name>
+                            <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Hour(CBOR unsigned signed int)                                |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Minute(CBOR unsigned int)                                     |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Seconds(CBOR unsigned int)                                    |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+</artwork>
+                        </figure>
+                    </section>
+                    <section>
+                        <name>Date Time</name>
+                        <t>A CO-OP DateTime is sent in this order:</t>
+                        <figure anchor="datetime">
+                            <name>DateTime</name>
+                            <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Year (CBOR signed int)                                        |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Month (CBOR unsigned int)                                     |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Day (CBOR unsigned int)                                       |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Hour(CBOR unsigned signed int)                                |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Minute(CBOR unsigned int)                                     |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Seconds(CBOR unsigned int)                                    |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+</artwork>
+                        </figure>
+                    </section>
+                    <section>
+                        <name>Duration</name>
+                    </section>
+                </section>
+                <section anchor="FloatingPoint">
+                    <name>Floating-point numbers</name>
+                    <t>A float field is sent as a CBOR float, major type 7, using the shortest form that preserves the value, as defined in <xref target="RFC8949"/> section 4.2.1, not as raw IEEE 754 bytes with no CBOR header. The forms are half precision (additional information 25), single precision (additional information 26), and double precision (additional information 27), plus the CO-OP float128 form (additional information 28) defined below. A float32 field's value is therefore sent as a float16 if the value is exactly representable in half precision, and a float64 field's value is sent as a float32 or float16 if exactly representable. The canonical NaN patterns below are the bit patterns of those CBOR float values.</t>
+                    <t>A float128 field is sent as a CBOR float, major type 7, additional information 28, header byte 0xFC, followed by 16 bytes of IEEE 754 binary128, as defined in <xref target="IEEE754"/>: 1 sign bit, 15 exponent bits, and 112 significand bits, with a bias of 16383. The 16 value bytes are sent in network byte order, most significant byte first, like any other CBOR value. This is CO-OP's one addition beyond <xref target="RFC8949"/>: additional information 28 is unassigned in <xref target="RFC8949"/>, so this draft defines it for a 128-bit float. TODO: the canonical qNaN and sNaN bit patterns for float128 are not yet defined in this draft.</t>
+                    <t>NaN handling, settled in this draft: both kinds of NaN <bcp14>MAY</bcp14> be sent on the wire, and a receiver <bcp14>MUST NOT</bcp14> reject a record because a floating-point field contains a NaN. CO-OP documents both kinds, with canonical bit patterns, and the sender sends whichever kind it has, canonicalized to one of those patterns. Which kind of NaN an application cares about, and how it uses it, for a given field in a given application protocol, is defined by that application protocol, as defined in the Protocol Definition Language <xref target="CoOpLang"/>.</t>
+                    <t>Canonical qNaN, quiet NaN: exponent all 1s, mantissa most significant bit 1, rest 0. For float16, 0x7E00, for float32, 0x7FC00000, for float64, 0x7FF8000000000000.</t>
+                    <t>Canonical sNaN, signaling NaN: exponent all 1s, mantissa most significant bit 0, rest non-zero, with the smallest non-zero payload, 1 in the lowest mantissa bit, rest 0. For float16, 0x7C01, for float32, 0x7F800001, for float64, 0x7FF0000000000001.</t>
+                    <t>The sender, if a value IsNaN, and it is a qNaN internally, <bcp14>MUST</bcp14> send the canonical qNaN pattern for that type, and if it is an sNaN internally, <bcp14>MUST</bcp14> send the canonical sNaN pattern for that type, discarding any other payload bits, so there are only two NaN patterns on the wire, not an infinite variety of payloads. A receiver that cares about the distinction <bcp14>MUST</bcp14> check the raw bits before using the value as a float, because if it loads an sNaN into a normal float variable, its platform may convert it to a qNaN on first use, losing the distinction. A receiver that does not care about the distinction <bcp14>MAY</bcp14> treat both as NaN, with an IsNaN test, not with equality, because in IEEE 754, NaN is not equal to anything, including itself.</t>
+                    <t>TODO: reconcile the canonical NaN rule above ("send the canonical qNaN or sNaN pattern for that type") with the shortest-form rule: when the shortest form for a NaN value is narrower than the field's declared type (for example a float32 field's qNaN sent as a float16), confirm whether the sender sends the canonical pattern for the declared type or for the shortest wire form.</t>
+                    <t>NaN payloads beyond the canonical patterns above are NOT portable, and <bcp14>MUST NOT</bcp14> be relied upon for meaning. What a qNaN or an sNaN means for a given field is defined by the application protocol, as defined in the Protocol Definition Language <xref target="CoOpLang"/>.</t>
+                    <t>Half precision is commonly used in graphics, shader, mobile, and machine learning work, where wire size and memory size matter more than last-bit precision, and where values are commonly converted to float32 for computation.</t>
+                </section>
+                <section anchor="Integers">
+                    <name>Integers</name>
+                    <t>Over the wire, integers are sent as CBOR integers, as defined in <xref target="RFC8949"/>. A CBOR integer is a standard CBOR value: multi-byte values are in network byte order, most significant byte first, and the form used is the shortest form that preserves the value, as defined in <xref target="RFC8949"/> section 4.1.</t>
+                    <t>An unsigned integer is sent as a CBOR unsigned integer, major type 0. A negative integer is sent as a CBOR integer, major type 1, with the value encoded as -1 minus the integer, as defined in <xref target="RFC8949"/>: -1 is encoded as 0, -2 as 1, -128 as 127, and so on.</t>
+                    <t>The additional information in the initial byte gives the form of the value that follows: values 0 to 23 are carried directly in the initial byte; additional information 24 means 1 octet follows; 25 means 2 octets follow; 26 means 4 octets follow; and 27 means 8 octets follow. The form used is the shortest form that preserves the value, not the form for the field's declared integer type: a value that fits in the direct form is sent directly, a value that needs 1 octet uses additional information 24, and so on. The declared integer type (int8, int16, int32, int64, and the unsigned forms) gives the range of values the field may take, as defined in the Protocol Definition Language <xref target="CoOpLang"/>, but it does not fix the wire form; the wire form follows the value.</t>
+                    <t>A sender <bcp14>MUST</bcp14> send an integer in the shortest form that preserves its value. A receiver <bcp14>MUST</bcp14> read the form given in the initial byte and <bcp14>MUST</bcp14> treat a value that does not fit the declared type as an error.</t>
+                </section>
+                <section anchor="Strings">
+                    <name>String</name>
+                    <t>String is encoded in UTF-8, in order. Its length on the wire is in octets, not in characters, otherwise sender and receiver will disagree on length whenever a non-ASCII character appears. Invalid UTF-8 handling, settled in this draft, follows Postel's Law, the Robustness Principle in RFC 793, Section 2.10: "TCP implementations will follow a general principle of robustness: be conservative in what you do, be liberal in what you accept from others." <xref target="RFC793"/> The commonly shortened form, "be liberal in what you accept, and conservative in what you send", is a paraphrase of that principle, not the exact wording in RFC 793, and is NOT quoted here as Postel's exact words. A receiver <bcp14>MUST</bcp14> accept invalid UTF-8, it <bcp14>MUST NOT</bcp14> reject a session or a record because a string contains invalid UTF-8. A sender <bcp14>MUST</bcp14> be conservative in what it sends, sending only valid UTF-8, unless the application protocol explicitly allows invalid UTF-8 for a given field. When a participant is acting as a relay, it <bcp14>MUST</bcp14> send invalid UTF-8 as-is, preserving the exact octets, not fixing, replacing, or rejecting them. When a participant is acting as the host authority, it <bcp14>MUST</bcp14> respond as defined in the application specification for that field, for example rejecting the value, replacing it, ignoring it, or reporting an error, as that application specification defines, not as CO-OP defines, because CO-OP does not define it.</t>
+                    <t>A String field is sent as a CBOR text string, major type 3. The length is the CBOR text string's own length argument, in octets, carried in the string's header; there is no separate length prefix. The length argument is a CBOR unsigned integer, as defined in <xref target="RFC8949"/>, but NOT the very long form. CBOR unsigned integer encoding is: values 0 to 23 directly in the initial byte, 24 followed by 1 octet, 25 followed by 2 octets, 26 followed by 4 octets, and 27 followed by 8 octets, the very long form. For CO-OP string length, only up to 26, the 4-octet form, is used, for a maximum string length of 4,294,967,295 octets. A string length that would need the 8-octet form, 27, is out of scope, and <bcp14>MUST</bcp14> be treated as an error. The string octets themselves follow the header, in UTF-8 order, with no byte order swapping.</t>
+                </section>
+                <section anchor="VectorsComplexData">
+                    <name>Vectors, transforms, Euler, and Quaternion</name>
+                    <t>A Vector2F32 is a Record with two members: x (Float32), y (Float32).</t>
+                    <t>A Vector3F32 is a Record with three members : x  (Float32), y  (Float32), z (Float32).</t>
+                    <t>A Transform32 is a Record with two members: Position (Vector3Float32), Rotation(Vector3Float32).</t>
+                    <t>A Euler angle has two forms: Radian (EulerR32), Degrees (EulerD32).
+
+A EulerR32 is a Record with three members: x  (Float32), y  (Float32), z (Float32).</t>
+                    <t>A EulerD32 is a Record with three members: x  (Float32), y  (Float32), z (Float32).</t>
+                    <t>A QuanternionF is a Record with four members: x  (Float32), y  (Float32), z (Float32), w (Float32) 
+
+On the wire, a Vector field, for example Vector2 as X[2] and Vector3 as X[3], is sent as a fixed array, with no length prefix, elements in order, with its values sent as CBOR values. A Transform field is sent in the same way, as a fixed array or nested record, elements in order, values as CBOR values, in the order defined in this section, with no change to the draft order.</t>
+                    <sourcecode>&lt;Record name="Vector2"&gt;
+  &lt;Field name="x" type="float32" default="0.0"/&gt;
+  &lt;Field name="y" type="float32" default="0.0"/&gt;  
+&lt;/Record&gt;
+</sourcecode>
+                    <t>Quaternion handling, settled in this draft: the sender <bcp14>MUST</bcp14> send a unit Quaternion. The receiver normalizes on receive, with tolerance, and rejects if far off. If a received Quaternion has a length that is non-zero and within tolerance of 1, for example within 1e-6 for float64 and within 1e-4 for float32, to allow for rounding, the receiver normalizes it, dividing all four components by its length, and uses the normalized version. If the length is zero, or if it is far from 1, outside that tolerance, the receiver rejects it as an error, it does not normalize it, because normalizing a zero Quaternion would divide by zero, and normalizing a far-off Quaternion would hide a sender bug. For interpolation, the receiver checks the dot product of the two Quaternions first, and if it is negative, negates the second Quaternion before interpolating, so it always takes the shortest path. For comparison and change detection, Q and minus Q are treated as equal, as defined in the Protocol Definition Language <xref target="CoOpLang"/>, because they represent the same rotation.</t>
+                    <section>
+                        <name>2D Vector - Float32</name>
+                        <t>The Protocol Definition Language for Vector2F32 is: </t>
+                        <sourcecode>&lt;Record name="Vector2F32"&gt;
+  &lt;Field name="x" type="float32" default="0.0"/&gt;
+  &lt;Field name="y" type="float32" default="0.0"/&gt;  
+&lt;/Record&gt;
+</sourcecode>
+                        <t>And over the wire:</t>
+                        <figure anchor="Vector2Wire">
+                            <name>Vector2 - Over the wire</name>
+                            <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| x (CBOR float)                                                |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| y (CBOR float)                                                |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</artwork>
+                        </figure>
+                    </section>
+                    <section>
+                        <name>3D Vector - Float32</name>
+                        <t>The Protocol Definition Language for Vector3F32 is: </t>
+                        <sourcecode>&lt;Record name="Vector2F32"&gt;
+  &lt;Field name="x" type="float32" default="0.0"/&gt;
+  &lt;Field name="y" type="float32" default="0.0"/&gt;
+  &lt;Field name="z" type="float32" default="0.0"/&gt;  
+&lt;/Record&gt;</sourcecode>
+                        <t>
+And over the wire:</t>
+                        <figure anchor="Vector3Wire">
+                            <name>Vector3 - Over the wire</name>
+                            <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| x (CBOR float)                                                |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| y (CBOR float)                                                |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Z (CBOR float)                                                |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</artwork>
+                        </figure>
+                    </section>
+                    <section>
+                        <name>Transform - Float32</name>
+                        <t>The Protocol Definition Language for Transform32 is:</t>
+                        <sourcecode>&lt;Record name="Transform32"&gt;
+ &lt;Field name="Position" type="Vector3F32"/&gt;
+ &lt;Field name="Rotation" type="Vector3F32"/&gt;
+&lt;/Record&gt;
+
+
+</sourcecode>
+                    </section>
+                    <section>
+                        <name>Eulers</name>
+                        <section>
+                            <name>EulerR - Float32</name>
+                            <t>The Protocol Definition Language for EulerR32 is:</t>
+                            <sourcecode>&lt;Record name="EulerR32"&gt;
+  &lt;Field name="x" type="float32" default="0.0"/&gt;
+  &lt;Field name="y" type="float32" default="0.0"/&gt;
+  &lt;Field name="z" type="float32" default="0.0"/&gt;  
+&lt;/Record&gt;</sourcecode>
+                        </section>
+                        <section>
+                            <name>EulerD - Float32</name>
+                            <t>The Protocol Definition Language for EulerD32  is:</t>
+                            <sourcecode>&lt;Record name="EulerD32"&gt;
+  &lt;Field name="x" type="float32" default="0.0"/&gt;
+  &lt;Field name="y" type="float32" default="0.0"/&gt;
+  &lt;Field name="z" type="float32" default="0.0"/&gt;  
+&lt;/Record&gt;</sourcecode>
+                        </section>
+                    </section>
+                    <section>
+                        <name>Quaternion - Float32</name>
+                        <t>The Protocol Definition Language for Quanternion32 is:</t>
+                        <sourcecode>&lt;Record name="Quanternion32"&gt;
+  &lt;Field name="x" type="float32" default="0.0"/&gt;
+  &lt;Field name="y" type="float32" default="0.0"/&gt;
+  &lt;Field name="z" type="float32" default="0.0"/&gt; 
+  &lt;Field name="w" type="float32" default="0.0"/&gt; 
+&lt;/Record&gt;</sourcecode>
+                    </section>
+                </section>
+            </section>
+            <section anchor="wire-protocol-record">
                 <name>The Coop record</name>
                 <t>A Coop record is the outer envelope, with ids first, and the user record as the payload inside, as defined in <xref target="wire-protocol-record"/>. The envelope is the same for every record; only the header differs by record kind. The diagrams below show each kind, with its header, in wire order.</t>
                 <figure anchor="fig-coop-record-object">
@@ -538,7 +682,14 @@
                 <t>The bool group packs all bool values in the record together, in dictionary order, after the presence mask and before the non-bool fields, as defined in <xref target="wire-protocol-record"/>. TODO: confirm the bool group is a CBOR unsigned integer like the masks, or stays raw bit-packed bytes (the former Section 5.3 text said no CBOR is used for bools; that text has been removed from this draft); and whether a record with no bool fields sends an empty bool group or none.</t>
                 <t>The field values follow, present fields only, in dictionary order, with no per-field dictionary IDs sent, as defined in <xref target="wire-protocol-record"/>.</t>
                 <t>A nested record is inlined, with its own presence mask then its fields, and no separate dictionary ID or CBOR length, as defined in <xref target="wire-protocol-record"/>.</t>
-            <t>On the wire, a record is identified by its dictionary number, and each field by its dictionary number, not by a name, a path, or a platform-specific address. This keeps the wire small, and keeps it independent of the application platform: the same dictionary numbers are used whether the application runs on one engine, one operating system, or another.</t><t>Both sides of a session <bcp14>MUST</bcp14> hold the same, or a compatible, data dictionary (<xref target="VersioningAndCompatability">Compatibility</xref>). A participant that receives a dictionary number it does not recognize <bcp14>MUST NOT</bcp14> guess at its meaning; it <bcp14>MUST</bcp14> treat the message as incompatible.</t><t>Including all fields, even always-1 required fields, is deliberate: unpacking is in CO-OP code, and just looking at the bits in a full mask takes less time and code than figuring out, from the dictionary, which fields are optional and mapping an optional-only mask to those fields.</t><t>Field wire order is definition order, as the fields appear in the Struct, direct and version-specific. No per-record Version ID is sent.</t><t>Each {...} block, Struct, Version, Case, Default, nested record, and namespace with members, has its own presence mask and bool group for its members. A Switch itself has no presence mask, because each Case and Default has its own, so a Switch mask would have no meaning. A Switch has a presence bit marked in its block or container, and Kind is a normal field in the enclosing mask. Kind is sent as a normal field in dictionary order, then the matching Case block's fields are sent in place of the Switch, in definition order, after Kind, with no extra Case-chosen marker, because Kind tells the receiver. A Case block has its own presence mask, and its own bool group after its own mask. A Version block has its own presence mask and bool group. If no Case matches and no Default is provided, it is a protocol error, and the packet is NOT sent. If Default is provided and none match, Default is used. An empty Case block is accepted; it means mark it as skipped, with no variant fields for that discriminator value, only common fields sent. A namespace block with a direct field has its own presence mask and bool group, and is sent the same way a 1-member Struct would be sent.</t><t>An enum field is sent just like any other member's value would be sent. An enum value is sent as its ID and not as a string. That ID is sent as a CBOR unsigned integer, in the same forms as a record dictionary ID, with form 27 an error, and a maximum of 4,294,967,295. An enum with a Bool underlying type is sent in the bool bit, in the bool group, not as CBOR true or false.</t><t>Null-allowed fields transmit null-status on the wire. A field that is nonnull <bcp14>MUST</bcp14> be filled before serialization, and still-null at serializer time cannot be sent as absent. A deprecated item is not sent, and its id or value is not reused.</t></section>
+                <t>On the wire, a record is identified by its dictionary number, and each field by its dictionary number, not by a name, a path, or a platform-specific address. This keeps the wire small, and keeps it independent of the application platform: the same dictionary numbers are used whether the application runs on one engine, one operating system, or another.</t>
+                <t>Both sides of a session <bcp14>MUST</bcp14> hold the same, or a compatible, data dictionary (<xref target="VersioningAndCompatability">Compatibility</xref>). A participant that receives a dictionary number it does not recognize <bcp14>MUST NOT</bcp14> guess at its meaning; it <bcp14>MUST</bcp14> treat the message as incompatible.</t>
+                <t>Including all fields, even always-1 required fields, is deliberate: unpacking is in CO-OP code, and just looking at the bits in a full mask takes less time and code than figuring out, from the dictionary, which fields are optional and mapping an optional-only mask to those fields.</t>
+                <t>Field wire order is definition order, as the fields appear in the Struct, direct and version-specific. No per-record Version ID is sent.</t>
+                <t>Each {...} block, Struct, Version, Case, Default, nested record, and namespace with members, has its own presence mask and bool group for its members. A Switch itself has no presence mask, because each Case and Default has its own, so a Switch mask would have no meaning. A Switch has a presence bit marked in its block or container, and Kind is a normal field in the enclosing mask. Kind is sent as a normal field in dictionary order, then the matching Case block's fields are sent in place of the Switch, in definition order, after Kind, with no extra Case-chosen marker, because Kind tells the receiver. A Case block has its own presence mask, and its own bool group after its own mask. A Version block has its own presence mask and bool group. If no Case matches and no Default is provided, it is a protocol error, and the packet is NOT sent. If Default is provided and none match, Default is used. An empty Case block is accepted; it means mark it as skipped, with no variant fields for that discriminator value, only common fields sent. A namespace block with a direct field has its own presence mask and bool group, and is sent the same way a 1-member Struct would be sent.</t>
+                <t>An enum field is sent just like any other member's value would be sent. An enum value is sent as its ID and not as a string. That ID is sent as a CBOR unsigned integer, in the same forms as a record dictionary ID, with form 27 an error, and a maximum of 4,294,967,295. An enum with a Bool underlying type is sent in the bool bit, in the bool group, not as CBOR true or false.</t>
+                <t>Null-allowed fields transmit null-status on the wire. A field that is nonnull <bcp14>MUST</bcp14> be filled before serialization, and still-null at serializer time cannot be sent as absent. A deprecated item is not sent, and its id or value is not reused.</t>
+            </section>
             <section anchor="wire-protocol-hello">
                 <name>HELLO</name>
                 <t>A HELLO message is the first CO-OP command after

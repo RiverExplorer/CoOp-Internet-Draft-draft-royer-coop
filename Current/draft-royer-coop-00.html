@@ -1227,7 +1227,7 @@ li > p:last-of-type:only-child {
 </tr></thead>
 <tfoot><tr>
 <td class="left">Royer</td>
-<td class="center">Expires 31 May 2027</td>
+<td class="center">Expires 1 June 2027</td>
 <td class="right">[Page]</td>
 </tr></tfoot>
 </table>
@@ -1240,12 +1240,12 @@ li > p:last-of-type:only-child {
 <dd class="internet-draft">draft-royer-coop-00</dd>
 <dt class="label-published">Published:</dt>
 <dd class="published">
-<time datetime="2026-11-27" class="published">27 November 2026</time>
+<time datetime="2026-11-28" class="published">28 November 2026</time>
     </dd>
 <dt class="label-intended-status">Intended Status:</dt>
 <dd class="intended-status">Standards Track</dd>
 <dt class="label-expires">Expires:</dt>
-<dd class="expires"><time datetime="2027-05-31">31 May 2027</time></dd>
+<dd class="expires"><time datetime="2027-06-01">1 June 2027</time></dd>
 <dt class="label-authors">Author:</dt>
 <dd class="authors">
 <div class="author">
@@ -1279,7 +1279,7 @@ li > p:last-of-type:only-child {
         time. It is inappropriate to use Internet-Drafts as reference
         material or to cite them other than as "work in progress."<a href="#section-boilerplate.1-3" class="pilcrow">¶</a></p>
 <p id="section-boilerplate.1-4">
-        This Internet-Draft will expire on 31 May 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
+        This Internet-Draft will expire on 1 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="copyright">
@@ -2169,20 +2169,80 @@ li > p:last-of-type:only-child {
           <h4 id="name-date-time-date-time-and-dur">
 <a href="#section-10.2.5" class="section-number selfRef">10.2.5. </a><a href="#name-date-time-date-time-and-dur" class="section-name selfRef">Date, time, date-time, and duration</a>
           </h4>
-<p id="section-10.2.5-1">Date, time, date-time, and duration are sent with an epoch that is NOT 1970, and with date-time NOT as a time_t.<a href="#section-10.2.5-1" class="pilcrow">¶</a></p>
-<ul class="normal">
-<li class="normal" id="section-10.2.5-2.1">Date: a CBOR signed int, in days since 0001-01-01.<a href="#section-10.2.5-2.1" class="pilcrow">¶</a>
-</li>
-            <li class="normal" id="section-10.2.5-2.2">Date-time: a CBOR int, in seconds since 0001-01-01 00:00:00 UTC. Date-time is NOT a 64-bit time_t, and its epoch is NOT 1970.<a href="#section-10.2.5-2.2" class="pilcrow">¶</a>
-</li>
-            <li class="normal" id="section-10.2.5-2.3">Time: a CBOR unsigned int, in seconds since midnight UTC, 0 is 00:00:00, 86399 is 23:59:59.<a href="#section-10.2.5-2.3" class="pilcrow">¶</a>
-</li>
-            <li class="normal" id="section-10.2.5-2.4">Duration: both a single seconds int, CBOR encoded, for example an event told to happen for so many seconds, and a structured weeks, days, hours, minutes, seconds record, modeled after RFC 5545 duration components, for example 2 weeks, 3 days, 4 hours.<a href="#section-10.2.5-2.4" class="pilcrow">¶</a>
-</li>
-          </ul>
-<p id="section-10.2.5-3">A Date field is sent as a CBOR signed integer, days since 0001-01-01, with no extra type marker, because the compiled protocol already tells the receiver that field is a Date. A Date-time field is sent as a CBOR signed integer, seconds since 0001-01-01, with no extra type marker, for the same reason. A Time field is sent as a CBOR unsigned integer, seconds since midnight, 0 to 86399, with no extra type marker, for the same reason.<a href="#section-10.2.5-3" class="pilcrow">¶</a></p>
-<p id="section-10.2.5-4">Calendar conversion, and leap second handling, are application responsibilities, not CO-OP responsibilities. CO-OP transports epoch ints and fixed amounts, the application worries about converting an epoch int to its own calendar, year, month, day, hour, minute, second, for display or for its own logic, and about how it handles leap seconds, time zones, and daylight saving, if it needs to at all. CO-OP does not try to define a perfect leap second algorithm, because there have been endless discussions of a perfect leap second, with no perfect answer that all applications agree on, and forcing one in CO-OP would start that endless debate inside CO-OP's review. We use seconds, the application cares, we just define how to transport it. If they supply it, we send it. That applies to a negative Date-time, and to a Time value outside 0 to 86399: CO-OP does not care, and sends what the application supplies.<a href="#section-10.2.5-4" class="pilcrow">¶</a></p>
-<p id="section-10.2.5-5">Duration is sent in both forms. A Duration can be a single seconds integer or a structured RFC 5545 record, and the Duration needs a prefix for what type is sent, 's' for second, 'd' for duration broken down. That prefix is sent as 1 raw byte.<a href="#section-10.2.5-5" class="pilcrow">¶</a></p>
+<p id="section-10.2.5-1">Calendar conversion,time zones, and leap second handling, are application responsibilities, not CO-OP responsibilities.The application worries about converting an its own calendar, year, month, day, hour, minute, second, for display or for its own logic, and about how it handles leap seconds, time zones, and daylight saving,<a href="#section-10.2.5-1" class="pilcrow">¶</a></p>
+<p id="section-10.2.5-2">CO-OP Date, Time, and DateTime are all in UTC (also called Z time).<a href="#section-10.2.5-2" class="pilcrow">¶</a></p>
+<section id="section-10.2.5.1">
+            <h5 id="name-date">
+<a href="#section-10.2.5.1" class="section-number selfRef">10.2.5.1. </a><a href="#name-date" class="section-name selfRef">Date</a>
+            </h5>
+<p id="section-10.2.5.1-1"> A CO-OP  Date is sent in this order:<a href="#section-10.2.5.1-1" class="pilcrow">¶</a></p>
+<span id="name-date-2"></span><figure id="figure-1">
+              <div class="alignLeft art-ascii-art art-text artwork" id="section-10.2.5.1-2.1">
+<pre>+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Year (CBOR signed int)                                        |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Month (CBOR unsigned int)                                     |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Day (CBOR unsigned int)                                       |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+</pre>
+</div>
+<figcaption><a href="#figure-1" class="selfRef">Figure 1</a>:
+<a href="#name-date-2" class="selfRef">Date</a>
+              </figcaption></figure>
+</section>
+<section id="section-10.2.5.2">
+            <h5 id="name-time">
+<a href="#section-10.2.5.2" class="section-number selfRef">10.2.5.2. </a><a href="#name-time" class="section-name selfRef">Time</a>
+            </h5>
+<p id="section-10.2.5.2-1">A CO-OP Time is sent in this order:<a href="#section-10.2.5.2-1" class="pilcrow">¶</a></p>
+<span id="name-time-2"></span><div id="figure">
+<figure id="figure-2">
+              <div class="alignLeft art-ascii-art art-text artwork" id="section-10.2.5.2-2.1">
+<pre>+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Hour(CBOR unsigned signed int)                                |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Minute(CBOR unsigned int)                                     |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Seconds(CBOR unsigned int)                                    |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+</pre>
+</div>
+<figcaption><a href="#figure-2" class="selfRef">Figure 2</a>:
+<a href="#name-time-2" class="selfRef">Time</a>
+              </figcaption></figure>
+</div>
+</section>
+<section id="section-10.2.5.3">
+            <h5 id="name-date-time">
+<a href="#section-10.2.5.3" class="section-number selfRef">10.2.5.3. </a><a href="#name-date-time" class="section-name selfRef">Date Time</a>
+            </h5>
+<p id="section-10.2.5.3-1">A CO-OP DateTime is sent in this order:<a href="#section-10.2.5.3-1" class="pilcrow">¶</a></p>
+<span id="name-datetime"></span><div id="datetime">
+<figure id="figure-3">
+              <div class="alignLeft art-ascii-art art-text artwork" id="section-10.2.5.3-2.1">
+<pre>+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Year (CBOR signed int)                                        |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Month (CBOR unsigned int)                                     |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Day (CBOR unsigned int)                                       |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Hour(CBOR unsigned signed int)                                |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Minute(CBOR unsigned int)                                     |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Seconds(CBOR unsigned int)                                    |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+</pre>
+</div>
+<figcaption><a href="#figure-3" class="selfRef">Figure 3</a>:
+<a href="#name-datetime" class="selfRef">DateTime</a>
+              </figcaption></figure>
+</div>
+</section>
+<section id="section-10.2.5.4">
+            <h5 id="name-duration">
+<a href="#section-10.2.5.4" class="section-number selfRef">10.2.5.4. </a><a href="#name-duration" class="section-name selfRef">Duration</a>
+          </h5>
+</section>
 </section>
 </div>
 <div id="FloatingPoint">
@@ -2226,8 +2286,143 @@ li > p:last-of-type:only-child {
           <h4 id="name-vectors-transforms-euler-an">
 <a href="#section-10.2.9" class="section-number selfRef">10.2.9. </a><a href="#name-vectors-transforms-euler-an" class="section-name selfRef">Vectors, transforms, Euler, and Quaternion</a>
           </h4>
-<p id="section-10.2.9-1">On the wire, a Vector field, for example Vector2 as X[2] and Vector3 as X[3], is sent as a fixed array, with no length prefix, elements in order, with its values sent as CBOR values. A Transform field is sent in the same way, as a fixed array or nested record, elements in order, values as CBOR values, in the order defined in this section, with no change to the draft order.<a href="#section-10.2.9-1" class="pilcrow">¶</a></p>
-<p id="section-10.2.9-2">Quaternion handling, settled in this draft: the sender <span class="bcp14">MUST</span> send a unit Quaternion. The receiver normalizes on receive, with tolerance, and rejects if far off. If a received Quaternion has a length that is non-zero and within tolerance of 1, for example within 1e-6 for float64 and within 1e-4 for float32, to allow for rounding, the receiver normalizes it, dividing all four components by its length, and uses the normalized version. If the length is zero, or if it is far from 1, outside that tolerance, the receiver rejects it as an error, it does not normalize it, because normalizing a zero Quaternion would divide by zero, and normalizing a far-off Quaternion would hide a sender bug. For interpolation, the receiver checks the dot product of the two Quaternions first, and if it is negative, negates the second Quaternion before interpolating, so it always takes the shortest path. For comparison and change detection, Q and minus Q are treated as equal, as defined in the Protocol Definition Language <span>[<a href="#CoOpLang" class="cite xref">CoOpLang</a>]</span>, because they represent the same rotation.<a href="#section-10.2.9-2" class="pilcrow">¶</a></p>
+<p id="section-10.2.9-1">A Vector2F32 is a Record with two members: x (Float32), y (Float32).<a href="#section-10.2.9-1" class="pilcrow">¶</a></p>
+<p id="section-10.2.9-2">A Vector3F32 is a Record with three members : x  (Float32), y  (Float32), z (Float32).<a href="#section-10.2.9-2" class="pilcrow">¶</a></p>
+<p id="section-10.2.9-3">A Transform32 is a Record with two members: Position (Vector3Float32), Rotation(Vector3Float32).<a href="#section-10.2.9-3" class="pilcrow">¶</a></p>
+<p id="section-10.2.9-4">A Euler angle has two forms: Radian (EulerR32), Degrees (EulerD32).
+
+A EulerR32 is a Record with three members: x  (Float32), y  (Float32), z (Float32).<a href="#section-10.2.9-4" class="pilcrow">¶</a></p>
+<p id="section-10.2.9-5">A EulerD32 is a Record with three members: x  (Float32), y  (Float32), z (Float32).<a href="#section-10.2.9-5" class="pilcrow">¶</a></p>
+<p id="section-10.2.9-6">A QuanternionF is a Record with four members: x  (Float32), y  (Float32), z (Float32), w (Float32) 
+
+On the wire, a Vector field, for example Vector2 as X[2] and Vector3 as X[3], is sent as a fixed array, with no length prefix, elements in order, with its values sent as CBOR values. A Transform field is sent in the same way, as a fixed array or nested record, elements in order, values as CBOR values, in the order defined in this section, with no change to the draft order.<a href="#section-10.2.9-6" class="pilcrow">¶</a></p>
+<div class="sourcecode" id="section-10.2.9-7">
+<pre>&lt;Record name="Vector2"&gt;
+  &lt;Field name="x" type="float32" default="0.0"/&gt;
+  &lt;Field name="y" type="float32" default="0.0"/&gt;
+&lt;/Record&gt;
+</pre><a href="#section-10.2.9-7" class="pilcrow">¶</a>
+</div>
+<p id="section-10.2.9-8">Quaternion handling, settled in this draft: the sender <span class="bcp14">MUST</span> send a unit Quaternion. The receiver normalizes on receive, with tolerance, and rejects if far off. If a received Quaternion has a length that is non-zero and within tolerance of 1, for example within 1e-6 for float64 and within 1e-4 for float32, to allow for rounding, the receiver normalizes it, dividing all four components by its length, and uses the normalized version. If the length is zero, or if it is far from 1, outside that tolerance, the receiver rejects it as an error, it does not normalize it, because normalizing a zero Quaternion would divide by zero, and normalizing a far-off Quaternion would hide a sender bug. For interpolation, the receiver checks the dot product of the two Quaternions first, and if it is negative, negates the second Quaternion before interpolating, so it always takes the shortest path. For comparison and change detection, Q and minus Q are treated as equal, as defined in the Protocol Definition Language <span>[<a href="#CoOpLang" class="cite xref">CoOpLang</a>]</span>, because they represent the same rotation.<a href="#section-10.2.9-8" class="pilcrow">¶</a></p>
+<section id="section-10.2.9.1">
+            <h5 id="name-2d-vector-float32">
+<a href="#section-10.2.9.1" class="section-number selfRef">10.2.9.1. </a><a href="#name-2d-vector-float32" class="section-name selfRef">2D Vector - Float32</a>
+            </h5>
+<p id="section-10.2.9.1-1">The Protocol Definition Language for Vector2F32 is:<a href="#section-10.2.9.1-1" class="pilcrow">¶</a></p>
+<div class="sourcecode" id="section-10.2.9.1-2">
+<pre>&lt;Record name="Vector2F32"&gt;
+  &lt;Field name="x" type="float32" default="0.0"/&gt;
+  &lt;Field name="y" type="float32" default="0.0"/&gt;
+&lt;/Record&gt;
+</pre><a href="#section-10.2.9.1-2" class="pilcrow">¶</a>
+</div>
+<p id="section-10.2.9.1-3">And over the wire:<a href="#section-10.2.9.1-3" class="pilcrow">¶</a></p>
+<span id="name-vector2-over-the-wire"></span><div id="Vector2Wire">
+<figure id="figure-4">
+              <div class="alignLeft art-ascii-art art-text artwork" id="section-10.2.9.1-4.1">
+<pre>+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| x (CBOR float)                                                |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| y (CBOR float)                                                |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</pre>
+</div>
+<figcaption><a href="#figure-4" class="selfRef">Figure 4</a>:
+<a href="#name-vector2-over-the-wire" class="selfRef">Vector2 - Over the wire</a>
+              </figcaption></figure>
+</div>
+</section>
+<section id="section-10.2.9.2">
+            <h5 id="name-3d-vector-float32">
+<a href="#section-10.2.9.2" class="section-number selfRef">10.2.9.2. </a><a href="#name-3d-vector-float32" class="section-name selfRef">3D Vector - Float32</a>
+            </h5>
+<p id="section-10.2.9.2-1">The Protocol Definition Language for Vector3F32 is:<a href="#section-10.2.9.2-1" class="pilcrow">¶</a></p>
+<div class="sourcecode" id="section-10.2.9.2-2">
+<pre>&lt;Record name="Vector2F32"&gt;
+  &lt;Field name="x" type="float32" default="0.0"/&gt;
+  &lt;Field name="y" type="float32" default="0.0"/&gt;
+  &lt;Field name="z" type="float32" default="0.0"/&gt;
+&lt;/Record&gt;</pre><a href="#section-10.2.9.2-2" class="pilcrow">¶</a>
+</div>
+<p id="section-10.2.9.2-3">
+And over the wire:<a href="#section-10.2.9.2-3" class="pilcrow">¶</a></p>
+<span id="name-vector3-over-the-wire"></span><div id="Vector3Wire">
+<figure id="figure-5">
+              <div class="alignLeft art-ascii-art art-text artwork" id="section-10.2.9.2-4.1">
+<pre>+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| x (CBOR float)                                                |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| y (CBOR float)                                                |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Z (CBOR float)                                                |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</pre>
+</div>
+<figcaption><a href="#figure-5" class="selfRef">Figure 5</a>:
+<a href="#name-vector3-over-the-wire" class="selfRef">Vector3 - Over the wire</a>
+              </figcaption></figure>
+</div>
+</section>
+<section id="section-10.2.9.3">
+            <h5 id="name-transform-float32">
+<a href="#section-10.2.9.3" class="section-number selfRef">10.2.9.3. </a><a href="#name-transform-float32" class="section-name selfRef">Transform - Float32</a>
+            </h5>
+<p id="section-10.2.9.3-1">The Protocol Definition Language for Transform32 is:<a href="#section-10.2.9.3-1" class="pilcrow">¶</a></p>
+<div class="sourcecode" id="section-10.2.9.3-2">
+<pre>&lt;Record name="Transform32"&gt;
+ &lt;Field name="Position" type="Vector3F32"/&gt;
+ &lt;Field name="Rotation" type="Vector3F32"/&gt;
+&lt;/Record&gt;
+
+
+</pre><a href="#section-10.2.9.3-2" class="pilcrow">¶</a>
+</div>
+</section>
+<section id="section-10.2.9.4">
+            <h5 id="name-eulers">
+<a href="#section-10.2.9.4" class="section-number selfRef">10.2.9.4. </a><a href="#name-eulers" class="section-name selfRef">Eulers</a>
+            </h5>
+<section id="section-10.2.9.4.1">
+              <h6 id="name-eulerr-float32">
+<a href="#section-10.2.9.4.1" class="section-number selfRef">10.2.9.4.1. </a><a href="#name-eulerr-float32" class="section-name selfRef">EulerR - Float32</a>
+              </h6>
+<p id="section-10.2.9.4.1-1">The Protocol Definition Language for EulerR32 is:<a href="#section-10.2.9.4.1-1" class="pilcrow">¶</a></p>
+<div class="sourcecode" id="section-10.2.9.4.1-2">
+<pre>&lt;Record name="EulerR32"&gt;
+  &lt;Field name="x" type="float32" default="0.0"/&gt;
+  &lt;Field name="y" type="float32" default="0.0"/&gt;
+  &lt;Field name="z" type="float32" default="0.0"/&gt;
+&lt;/Record&gt;</pre><a href="#section-10.2.9.4.1-2" class="pilcrow">¶</a>
+</div>
+</section>
+<section id="section-10.2.9.4.2">
+              <h6 id="name-eulerd-float32">
+<a href="#section-10.2.9.4.2" class="section-number selfRef">10.2.9.4.2. </a><a href="#name-eulerd-float32" class="section-name selfRef">EulerD - Float32</a>
+              </h6>
+<p id="section-10.2.9.4.2-1">The Protocol Definition Language for EulerD32  is:<a href="#section-10.2.9.4.2-1" class="pilcrow">¶</a></p>
+<div class="sourcecode" id="section-10.2.9.4.2-2">
+<pre>&lt;Record name="EulerD32"&gt;
+  &lt;Field name="x" type="float32" default="0.0"/&gt;
+  &lt;Field name="y" type="float32" default="0.0"/&gt;
+  &lt;Field name="z" type="float32" default="0.0"/&gt;
+&lt;/Record&gt;</pre><a href="#section-10.2.9.4.2-2" class="pilcrow">¶</a>
+</div>
+</section>
+</section>
+<section id="section-10.2.9.5">
+            <h5 id="name-quaternion-float32">
+<a href="#section-10.2.9.5" class="section-number selfRef">10.2.9.5. </a><a href="#name-quaternion-float32" class="section-name selfRef">Quaternion - Float32</a>
+            </h5>
+<p id="section-10.2.9.5-1">The Protocol Definition Language for Quanternion32 is:<a href="#section-10.2.9.5-1" class="pilcrow">¶</a></p>
+<div class="sourcecode" id="section-10.2.9.5-2">
+<pre>&lt;Record name="Quanternion32"&gt;
+  &lt;Field name="x" type="float32" default="0.0"/&gt;
+  &lt;Field name="y" type="float32" default="0.0"/&gt;
+  &lt;Field name="z" type="float32" default="0.0"/&gt;
+  &lt;Field name="w" type="float32" default="0.0"/&gt;
+&lt;/Record&gt;</pre><a href="#section-10.2.9.5-2" class="pilcrow">¶</a>
+</div>
+</section>
 </section>
 </div>
 </section>
@@ -2239,7 +2434,7 @@ li > p:last-of-type:only-child {
         </h3>
 <p id="section-10.3-1">A Coop record is the outer envelope, with ids first, and the user record as the payload inside, as defined in <a href="#wire-protocol-record" class="auto internal xref">Section 10.3</a>. The envelope is the same for every record; only the header differs by record kind. The diagrams below show each kind, with its header, in wire order.<a href="#section-10.3-1" class="pilcrow">¶</a></p>
 <span id="name-the-coop-record-object-reco"></span><div id="fig-coop-record-object">
-<figure id="figure-1">
+<figure id="figure-6">
           <div class="alignLeft art-text artwork" id="section-10.3-2.1">
 <pre>
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -2259,12 +2454,12 @@ li > p:last-of-type:only-child {
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 </pre>
 </div>
-<figcaption><a href="#figure-1" class="selfRef">Figure 1</a>:
+<figcaption><a href="#figure-6" class="selfRef">Figure 6</a>:
 <a href="#name-the-coop-record-object-reco" class="selfRef">The Coop record: Object record</a>
           </figcaption></figure>
 </div>
 <span id="name-the-coop-record-client-reco"></span><div id="fig-coop-record-client">
-<figure id="figure-2">
+<figure id="figure-7">
           <div class="alignLeft art-text artwork" id="section-10.3-3.1">
 <pre>
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -2282,7 +2477,7 @@ li > p:last-of-type:only-child {
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 </pre>
 </div>
-<figcaption><a href="#figure-2" class="selfRef">Figure 2</a>:
+<figcaption><a href="#figure-7" class="selfRef">Figure 7</a>:
 <a href="#name-the-coop-record-client-reco" class="selfRef">The Coop record: Client record</a>
           </figcaption></figure>
 </div>
@@ -2315,7 +2510,7 @@ li > p:last-of-type:only-child {
         participant replies with its HELLO, including its
         assigned participant identifier.<a href="#section-10.4-1" class="pilcrow">¶</a></p>
 <span id="name-hello-2"></span><div id="fig-hello">
-<figure id="figure-3">
+<figure id="figure-8">
           <div class="alignLeft art-text artwork" id="section-10.4-2.1">
 <pre>
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -2331,7 +2526,7 @@ li > p:last-of-type:only-child {
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 </pre>
 </div>
-<figcaption><a href="#figure-3" class="selfRef">Figure 3</a>:
+<figcaption><a href="#figure-8" class="selfRef">Figure 8</a>:
 <a href="#name-hello-2" class="selfRef">HELLO</a>
           </figcaption></figure>
 </div>
@@ -2385,7 +2580,7 @@ li > p:last-of-type:only-child {
         </h3>
 <p id="section-10.6-1">A JOINED packet tells existing clients about a new participant, so they learn its address and can connect to it directly. The host sends it to all existing clients after replying to the new client with its HELLO and assigning it a client-id. The header is the command and the client-id; the payload is the IP address and the port.<a href="#section-10.6-1" class="pilcrow">¶</a></p>
 <span id="name-joined-2"></span><div id="fig-joined">
-<figure id="figure-4">
+<figure id="figure-9">
           <div class="alignLeft art-text artwork" id="section-10.6-2.1">
 <pre>
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -2401,7 +2596,7 @@ li > p:last-of-type:only-child {
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 </pre>
 </div>
-<figcaption><a href="#figure-4" class="selfRef">Figure 4</a>:
+<figcaption><a href="#figure-9" class="selfRef">Figure 9</a>:
 <a href="#name-joined-2" class="selfRef">JOINED</a>
           </figcaption></figure>
 </div>
@@ -2445,7 +2640,7 @@ li > p:last-of-type:only-child {
         </h3>
 <p id="section-10.8-1">PING is the failure-detection command, as defined in <a href="#host-and-light-host" class="auto internal xref">Section 5.3.4</a>. The command is the PING command from the command Enum, value 10, sent as a CBOR integer, as defined in <a href="#wire-protocol-command-enum" class="auto internal xref">Section 10.1</a>. PING is high priority for the host or light-host, the same as care 100, so a busy host answers promptly and does not look failed.<a href="#section-10.8-1" class="pilcrow">¶</a></p>
 <span id="name-ping-2"></span><div id="fig-ping">
-<figure id="figure-5">
+<figure id="figure-10">
           <div class="alignLeft art-text artwork" id="section-10.8-2.1">
 <pre>
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -2453,7 +2648,7 @@ li > p:last-of-type:only-child {
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 </pre>
 </div>
-<figcaption><a href="#figure-5" class="selfRef">Figure 5</a>:
+<figcaption><a href="#figure-10" class="selfRef">Figure 10</a>:
 <a href="#name-ping-2" class="selfRef">PING</a>
           </figcaption></figure>
 </div>
@@ -2468,7 +2663,7 @@ li > p:last-of-type:only-child {
         </h3>
 <p id="section-10.9-1">A SYNC packet carries one record update, as defined in <a href="#TheSyncPacket" class="auto internal xref">Section 5.4</a>. The header is the command, the sender client-id, and the two versions; the payload is the record envelope.<a href="#section-10.9-1" class="pilcrow">¶</a></p>
 <span id="name-sync-2"></span><div id="fig-sync">
-<figure id="figure-6">
+<figure id="figure-11">
           <div class="alignLeft art-text artwork" id="section-10.9-2.1">
 <pre>
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -2484,7 +2679,7 @@ li > p:last-of-type:only-child {
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 </pre>
 </div>
-<figcaption><a href="#figure-6" class="selfRef">Figure 6</a>:
+<figcaption><a href="#figure-11" class="selfRef">Figure 11</a>:
 <a href="#name-sync-2" class="selfRef">SYNC</a>
           </figcaption></figure>
 </div>
@@ -2502,7 +2697,7 @@ li > p:last-of-type:only-child {
         </h3>
 <p id="section-10.10-1">A TIEREPORT tells the host or light-host about a tie, as defined in <a href="#TieReportsAndDecisions" class="auto internal xref">Section 5.3.3</a>. The header is the command, the dictionary ID, and the two versions; the payload is the conflicting sets. The command is the TIEREPORT command from the command Enum, value 9, sent as a CBOR integer, as defined in <a href="#wire-protocol-command-enum" class="auto internal xref">Section 10.1</a>.<a href="#section-10.10-1" class="pilcrow">¶</a></p>
 <span id="name-tiereport-2"></span><div id="fig-tie-report">
-<figure id="figure-7">
+<figure id="figure-12">
           <div class="alignLeft art-text artwork" id="section-10.10-2.1">
 <pre>
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -2524,12 +2719,12 @@ li > p:last-of-type:only-child {
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 </pre>
 </div>
-<figcaption><a href="#figure-7" class="selfRef">Figure 7</a>:
+<figcaption><a href="#figure-12" class="selfRef">Figure 12</a>:
 <a href="#name-tiereport-2" class="selfRef">TIEREPORT</a>
           </figcaption></figure>
 </div>
 <span id="name-one-conflicting-set"></span><div id="fig-tie-report-set">
-<figure id="figure-8">
+<figure id="figure-13">
           <div class="alignLeft art-text artwork" id="section-10.10-3.1">
 <pre>
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -2541,7 +2736,7 @@ li > p:last-of-type:only-child {
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 </pre>
 </div>
-<figcaption><a href="#figure-8" class="selfRef">Figure 8</a>:
+<figcaption><a href="#figure-13" class="selfRef">Figure 13</a>:
 <a href="#name-one-conflicting-set" class="selfRef">One conflicting set</a>
           </figcaption></figure>
 </div>
@@ -2558,7 +2753,7 @@ li > p:last-of-type:only-child {
         </h3>
 <p id="section-10.11-1">TRANSFERHOST transfers the host role or the light-host role, as defined in <a href="#host-and-light-host" class="auto internal xref">Section 5.3.4</a>. The command is the TRANSFERHOST command from the command Enum, value 6, sent as a CBOR integer, as defined in <a href="#wire-protocol-command-enum" class="auto internal xref">Section 10.1</a>.<a href="#section-10.11-1" class="pilcrow">¶</a></p>
 <span id="name-transferhost-2"></span><div id="fig-transfer-host">
-<figure id="figure-9">
+<figure id="figure-14">
           <div class="alignLeft art-text artwork" id="section-10.11-2.1">
 <pre>
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -2570,7 +2765,7 @@ li > p:last-of-type:only-child {
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 </pre>
 </div>
-<figcaption><a href="#figure-9" class="selfRef">Figure 9</a>:
+<figcaption><a href="#figure-14" class="selfRef">Figure 14</a>:
 <a href="#name-transferhost-2" class="selfRef">TRANSFERHOST</a>
           </figcaption></figure>
 </div>
