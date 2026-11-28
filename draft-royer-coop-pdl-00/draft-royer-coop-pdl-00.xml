@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Derived from draft-royer-coop-00 (Doug Royer, 27 November 2026) by splitting out the Protocol Definition Language content. The wire encoding lives in draft-royer-coop. -->
+<!-- InternetDraftEditor 1.1.0 was used as an aid to create this document. https://github.com/RiverExplorer/InternetDraftEditor -->
 <rfc xmlns:xi="http://www.w3.org/2001/XInclude" docName="draft-royer-coop-pdl-00" category="std" ipr="trust200902" submissionType="IETF" consensus="true">
     <front>
         <title abbrev="CO-OP PDL">Internet Coordination Protocol (CO-OP) Protocol Definition Language</title>
@@ -23,166 +23,221 @@
             <t>The PDL does not describe the wire format or bits on the wire. How the declared records and fields are encoded for transmission is defined in the companion CO-OP document, <xref target="I-D.royer-coop"/>. This document defines what a protocol is; that document defines how it is sent.</t>
             <t>The key words <bcp14>MUST</bcp14>, <bcp14>MUST NOT</bcp14>, <bcp14>REQUIRED</bcp14>, <bcp14>SHALL</bcp14>, <bcp14>SHALL NOT</bcp14>, <bcp14>SHOULD</bcp14>, <bcp14>SHOULD NOT</bcp14>, <bcp14>RECOMMENDED</bcp14>, <bcp14>NOT RECOMMENDED</bcp14>, <bcp14>MAY</bcp14>, and <bcp14>OPTIONAL</bcp14> in this document are to be interpreted as described in BCP 14 <xref target="RFC2119"/> when, and only when, they appear in all capitals, as shown here.</t>
         </section>
-<section anchor="DataTypes">
-                <name>Data Types</name>
-                <t>This section defines the data types that may be used as record fields. A field type is defined by:</t>
+        <section anchor="DataTypes">
+            <name>Data Types</name>
+            <t>Data types are one of:</t>
+            <ul>
+                <li>Primitive types: int8, flot32, strings ...</li>
+                <li>Record - a set of one or more primitive types.</li>
+                <li>Typedef - a shorthand for a more complex type: typedef uint8[1024] GifHeader</li>
+            </ul>
+            <t>And they can be fixed or variable sizes arrays of the data types.</t>
+            <t>A record my contain references to other records.</t>
+            <t>Data types in the protocol definition language are XML 'Field'' elements with XML attributes. Record examples:</t>
+            <sourcecode>&lt;Field name="Age" type="uint8" minInclusive="0" maxInclusive="130" 
+ default="0"/&gt; 
+
+&lt;Field name="DateOfBirth" type="datetime"
+  minInclusive="19200101T000000Z"/&gt;
+
+&lt;Field name="DataPoints" type="float32" arraysize="100"/&gt;
+
+&lt;Field name="DailyTemperature type="float16" minInclususive="-200" 
+  maxInclusive="200" minArraySize="1"/&gt;
+
+&lt;Field name="LastName" type="string"/&gt;
+</sourcecode>
+            <t>This section defines the data types that may be used as record fields. A field type is defined by:</t>
+            <ul>
+                <li>Its data type (int, float, string, float, ...)</li>
+                <li>Its name</li>
+                <li>Its size in bits (int8, int32, ...)</li>
+                <li>For integers, whether it is signed or unsigned. (uint vs int)</li>
+                <li>Optional range of values.</li>
+                <li>Optional array size.</li>
+                <li>Importance value (care value)</li>
+            </ul>
+            <t>A  Typedef is a shorthand for a declaration.</t>
+            <sourcecode>&lt;Typedef name="TemperatureReading" type="float16"
+  minInclusive="-200" maxInclusive="200"/&gt;
+
+&lt;Field name="DailyTemperature" type="TemperatureReading" 
+  minArraySize="1"/&gt;
+
+A Record is a colliction of types:
+
+&lt;Record name="TemperatureRecordings&gt;
+    &lt;Field name="DailyHigh" type="TemperatrureReading"/&gt;
+    &lt;Field name="NightlyLow" type="TemperatrureReading"/&gt;
+    &lt;Field name="HighTime" type="datetime"/&gt;
+    &lt;Field name="LowTme" type="datatime"/&gt;
+&lt;/Record&gt;
+</sourcecode>
+            <t>Records may contain records:</t>
+            <sourcecode>&lt;Typedef name="PersonAge" minInclusive="0" maxInclusive="130"/&gt;
+
+&lt;Record name="Person"&gt;
+  &lt;Field name="Name" type="string"/&gt;
+  &lt;Field name="Age" type="PersonAge"/&gt;
+&lt;/Record&gt;
+
+&lt;Record name="Teacher"&gt;
+  &lt;Field name="Who" type="Person"/&gt;
+  &lt;Field name="ClassRoom" type="string"/&gt;
+&lt;/Record&gt;
+</sourcecode>
+            <section anchor="Arrays">
+                <name>Arrays</name>
+                <t>And array has a fixed number of elements, or a variable number of elements.</t>
+                <t>&lt;Array size="10"/&gt; for fixed arrays.</t>
+                <t>&lt;Array min="3" max="10"/&gt;</t>
+                <t>An array type is declared as T[N] for a fixed-size array of N elements, or as T&lt;min,max&gt;, T&lt;max&gt;, or T&lt;&gt; for a variable-size array. In every form, the size is an element count, not an octet count.</t>
+                <t>An array size in a declaration is an element count, not an octet count, for every element type.</t>
+                <t>For example, char[10] means 10 UTF-8 characters, not 10 octets. It holds 10 characters, full stop.</t>
+                <t>A developer who wants an array that can hold fewer elements than its declared maximum declares a variable-size array, written &lt;min,max&gt;, &lt;max&gt;, or &lt;&gt;.</t>
+                <t>Variable-size arrays use a different notation, originally described in Sun XDR:<xref target="RFC4506"/> angle brackets, &lt;min,max&gt; or &lt;max&gt;, instead of square brackets. Square brackets mean fixed size. Angle brackets mean variable size.</t>
                 <ul>
-                    <li>Its data type (int, float, string, float, ...)</li>
-                    <li>Its size in bits (int8, int32, ...)</li>
-                    <li>For integers, whether it is signed or unsigned. (uint vs int)</li>
+                    <li>Char X&lt;3,8&gt; is a variable-length array of 3 to 8 Char, inclusive.</li>
+                    <li>Char X&lt;8&gt; is the same as Char X&lt;0,8&gt;, a variable-length array of 0 to 8 Char, inclusive.</li>
+                    <li>Char X&lt;&gt; is a variable-length array of unspecified length.</li>
                 </ul>
-                <t>Data types in the protocol definition language are XML 'Field'' elements with XML attributes:</t>
-                <t>&lt;Field name="Age" type="uint8" minInclusive="0" maxInclusive="130" default="0" /&gt;</t>
-                <t>&lt;Field name="SirName" type="string" default=""/&gt;</t>
-                <section anchor="Arrays">
-                    <name>Arrays</name>
-                    <t>An array type is declared as T[N] for a fixed-size array of N elements, or as T&lt;min,max&gt;, T&lt;max&gt;, or T&lt;&gt; for a variable-size array. In every form, the size is an element count, not an octet count.</t>
-                    <t>An array size in a declaration is an element count, not an octet count, for every element type.</t>
-                    <t>For example, char[10] means 10 UTF-8 characters, not 10 octets. It holds 10 characters, full stop.</t>
-                    <t>A developer who wants an array that can hold fewer elements than its declared maximum declares a variable-size array, written &lt;min,max&gt;, &lt;max&gt;, or &lt;&gt;.</t>
-                    <t>Variable-size arrays use a different notation, originally described in Sun XDR:<xref target="RFC4506"/> angle brackets, &lt;min,max&gt; or &lt;max&gt;, instead of square brackets. Square brackets mean fixed size. Angle brackets mean variable size.</t>
-                    <ul>
-                        <li>Char X&lt;3,8&gt; is a variable-length array of 3 to 8 Char, inclusive.</li>
-                        <li>Char X&lt;8&gt; is the same as Char X&lt;0,8&gt;, a variable-length array of 0 to 8 Char, inclusive.</li>
-                        <li>Char X&lt;&gt; is a variable-length array of unspecified length.</li>
-                    </ul>
-                    <t>For all variable-size forms, the count is an element count, not an octet count, consistent with fixed arrays above.</t>
-                </section>
-                <section anchor="Blobs">
-                    <name>Blob</name>
-                    <t>Blob is a variable-length array of uint8, defined as uint8&lt;&gt;, using the variable-size array notation in <xref target="Arrays"/>. Blob is a type name for uint8&lt;&gt;, for readability, when a field is an opaque byte sequence, not a string, not a character array, and not a structured record.</t>
-                </section>
-                <section anchor="BoolBitPacked">
-                    <name>Bool</name>
-                    <t>A Bool has only two states (0) false, and (1) true.</t>
-                    <t>A new bool, in a compatible change, always gets a larger dictionary number than any existing bool. Inserting a bool with a smaller dictionary number, or reusing a dictionary number, would shift packing and break compatibility, and is forbidden by the field number rule for compatible changes, and by the breaking-change rule for incompatible changes. The packing consequence is defined in <xref target="I-D.royer-coop"/>.</t>
-                </section>
-                <section anchor="Chars">
-                    <name>Char</name>
-                    <t>Char is a single Unicode scalar value. It is not signed or unsigned, and it is not a fixed number of bits.</t>
-                </section>
-                <section anchor="DataTimeDuration">
-                    <name>Date, time, date-time, and duration</name>
-                    <t>Date, time, date-time, and duration are defined here. BC and AD are era labels, not an epoch, but the BC/AD boundary, 0001-01-01, is the epoch for date and date-time in CO-OP.</t>
-                    <ul>
-                        <li>Date: in days since 0001-01-01, proleptic Gregorian calendar, UTC. Day 0 is 0001-01-01, positive days are AD dates after that, negative days are BC dates before that. Proleptic Gregorian means Gregorian leap year rules, divisible by 4, except divisible by 100, unless divisible by 400, applied to all dates, even before 1582.</li>
-                        <li>Date-time: in seconds since 0001-01-01 00:00:00 UTC. Second 0 is 0001-01-01 00:00:00 UTC, positive seconds are after that, negative seconds are before that.</li>
-                        <li>Time: in seconds since midnight UTC, 0 is 00:00:00, 86399 is 23:59:59.</li>
-                        <li>Duration: both a single seconds value, for example an event told to happen for so many seconds, and a structured weeks, days, hours, minutes, seconds record, modeled after <xref target="RFC5545"/> duration components, for example 2 weeks, 3 days, 4 hours, which are user concepts, more relevant for human scheduling. Weeks, days, hours, and minutes are fixed amounts in CO-OP, in UTC: a week is 7 days, a day is 86400 seconds, an hour is 3600 seconds, a minute is 60 seconds, with no daylight saving variation, because CO-OP is UTC only.</li>
-                    </ul>
-                    <t>The first year is 1, not 0. There is no year 0. -1 would be the first year before 1. A Date before 0001-01-01 is therefore a negative day count, with -1 as the first year before 1, not year 0.</t>
-                    <t>Calendar conversion, and leap second handling, are application responsibilities, not CO-OP responsibilities. Participants in the same application protocol <bcp14>MUST</bcp14> agree on calendar conversion and leap second handling for that protocol, otherwise they are incompatible, as in <xref target="I-D.royer-coop"/>, in the same way as they must agree on what a NaN means for a given field.</t>
-                </section>
-                <section anchor="FloatingPoint">
-                    <name>Floating-point numbers</name>
-                    <t>Floating-point types are IEEE 754 binary formats, as defined in <xref target="IEEE754"/>, named by bits, consistent with integer naming, with infinity, NaN, signed zero, and subnormals as defined by IEEE 754.</t>
-                    <t>NaN handling: the application developer worries about, and defines, which kind of NaN they care about and how they use it, for a given field in a given application protocol.</t>
-                    <t>CO-OP does not define what a qNaN or an sNaN means, in general, and does not treat a NaN as an error in itself. The application developer defines, for a given field in a given application protocol, which kind they care about and how they use it, for example a qNaN as a sentinel for missing, unknown, or not applicable, and an sNaN as an error signal, or vice versa, or both as simply NaN, and all participants in a session with that application protocol <bcp14>MUST</bcp14> use that definition, otherwise they are incompatible, as in <xref target="I-D.royer-coop"/>.</t>
-                    <ul>
-                        <li>float16: 16 bits, half precision, IEEE 754 binary16, as defined in <xref target="IEEE754"/>, 1 sign bit, 5 exponent bits, 10 mantissa bits. This means IEEE 754 binary16, NOT bfloat16, which is also 16 bits but with 1 sign, 8 exponent, and 7 mantissa bits. Bfloat16, if ever needed, is a separate type with its own name, not a variant of float16.</li>
-                        <li>float32: 32 bits, single precision, IEEE 754 binary32, as defined in <xref target="IEEE754"/>, 1 sign bit, 8 exponent bits, 23 mantissa bits.</li>
-                        <li>float64: 64 bits, double precision, IEEE 754 binary64, as defined in <xref target="IEEE754"/>, 1 sign bit, 11 exponent bits, 52 mantissa bits.</li>
-                        <li>float128: 128 bits, quadruple precision, IEEE 754 binary128, as defined in <xref target="IEEE754"/>, 1 sign bit, 15 exponent bits, 112 significand bits, exponent bias 16383, approximately 34 decimal digits of precision.</li>
-                    </ul>
-                    <t>TODO, and NOT included normatively in this draft: float8, bfloat16, and decimal floating-point types. Float8 is tossed, as too little data, and its name is ambiguous in any case. Bfloat16 and decimal types may be added in a future version, IF the community demonstrates a need for them, with portable formats defined at that time, and they <bcp14>MUST NOT</bcp14> be used until then. Including them now, just to be complete, would mandate implementation and testing for types no application uses.</t>
-                    <t>floating-point types names are by bits, not by bytes: float16 means 16 bits, not 16 octets, and so on for every floating-point type in this section.</t>
-                </section>
-                <section anchor="Integers">
-                    <name>Integers</name>
-                    <t>Integers are fixed size. Integers are in two's complement form for signed types, and in binary form for unsigned types.</t>
-                    <table>
-                        <name>Integer Types</name>
-                        <thead>
-                            <tr>
-                                <th align="center" colspan="4">Integer Data Types</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td>Type</td>
-                                <td>Bit Count</td>
-                                <td/>
-                                <td>Range</td>
-                            </tr>
-                            <tr>
-                                <td>int8</td>
-                                <td>8 bits</td>
-                                <td>signed</td>
-                                <td>-128 to 127</td>
-                            </tr>
-                            <tr>
-                                <td>uint8</td>
-                                <td>8 bits</td>
-                                <td>unsigned</td>
-                                <td>0 to 255</td>
-                            </tr>
-                            <tr>
-                                <td>int16</td>
-                                <td>16 bits</td>
-                                <td>signed</td>
-                                <td>-32,768 to 32,76</td>
-                            </tr>
-                            <tr>
-                                <td>uint16</td>
-                                <td>16 bits</td>
-                                <td>unsigned</td>
-                                <td>0 to 65,535</td>
-                            </tr>
-                            <tr>
-                                <td>int32</td>
-                                <td>32 bits</td>
-                                <td>signed</td>
-                                <td>-2,147,483,648 to 2,147,483,647</td>
-                            </tr>
-                            <tr>
-                                <td>uint32</td>
-                                <td>32 bits</td>
-                                <td>unsigned</td>
-                                <td>0 to 4,294,967,295</td>
-                            </tr>
-                            <tr>
-                                <td>int64</td>
-                                <td>64 bits</td>
-                                <td>signed</td>
-                                <td>-9,223,372,036,854,775,808 to 9,223,372,036,854,775,807</td>
-                            </tr>
-                            <tr>
-                                <td>uint64</td>
-                                <td>64 bits</td>
-                                <td>unsigned</td>
-                                <td>0 to 18,446,744,073,709,551,615</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                    <t>Integer names are by bits, not by bytes: int8 means 8 bits, not 8 bytes, and so on for every integer in this section.</t>
-                </section>
-                <section anchor="Strings">
-                    <name>String</name>
-                    <t>String is a sequence of Unicode scalar values. It is not signed or unsigned, and it is not a fixed number of bits. The application decides what invalid UTF-8 means, for a given field in a given application protocol.</t>
-                </section>
-                <section anchor="VectorsComplexData">
-                    <name>Vectors, transforms, Euler, and Quaternion</name>
-                    <t>A vector is a 1-dimensional array of its component type, with size equal to the number of components. A Vector2 is the same as X[2], components X[0], X[1], and a Vector3 is the same as X[3], components X[0], X[1], X[2]. A Vector2 is a 2-element array, not a 2-dimensional array, and a Vector3 is a 3-element array, not a 3-dimensional array.</t>
-                    <t>A transform of a position vector plus a rotation vector, where rotation is Euler, is a 2-dimensional array, X[2][3], first index selecting which vector, position first, rotation second, second index selecting the component. A transform where rotation is Quaternion cannot be a single rectangular array, because position has 3 components and Quaternion has 4, so it is a record with two fields, a position Vector3 and a Quaternion, not a single X[ ][ ].</t>
-                    <t>There are 3 rotation types in CO-OP:</t>
-                    <ul>
-                        <li>EulerR: Euler angles in radians, components X, Y, Z, as a Vector3, wrap modulo 2 pi, applied Z, then Y, then X, intrinsic, as settled below.</li>
-                        <li>EulerD: Euler angles in degrees, components X, Y, Z, as a Vector3, wrap modulo 360, applied Z, then Y, then X, intrinsic, as settled below. EulerD is the most compatible with Unity and Unreal, both of which use degrees for Euler angles, while EulerR is for applications that work in radians, so a receiver knows from the type name itself which unit it is getting.</li>
-                        <li>Quaternion: a rotation defined by four components, in X, Y, Z, W order, scalar last, as a Vector4, with unit length, W squared plus X squared plus Y squared plus Z squared equals 1. X, Y, Z, W is the most compatible order with Unity and Unreal, both of which use Quaternion(x, y, z, w) and FQuat(X, Y, Z, W), scalar last. There is no QuaternionR and no QuaternionD, because Quaternion components are not angles, they are dimensionless numbers, -1 to 1, so a radians or degrees suffix would be misleading. Precision, for example float32 versus float64 components, is the useful distinction for Quaternion, not units.</li>
-                    </ul>
-                    <t>Euler application order, settled in this draft: Euler angles are applied Z, then Y, then X, intrinsic, that is, first rotate about Z, then about Y in its new orientation, then about X in its new orientation. This is yaw, pitch, roll order. It is stated here as settled for this draft, not as TODO, and not as a proposal for debate. After submission, experts may debate it and consensus may change it in a later revision, as with any part of this draft, but for this draft, Z, then Y, then X, intrinsic, is the order.</t>
-                    <t>A Quaternion Q and its negation, minus Q, represent the same rotation. For comparison and change detection, Q and minus Q <bcp14>MUST</bcp14> be treated as equal, because they represent the same rotation.</t>
-                </section>
-                <section anchor="Todo-1">
-                    <name>TODO: other types</name>
-                    <t>The following types are TODO, and <bcp14>MUST NOT</bcp14> be used until they are defined in a later revision of this draft:</t>
-                    <ul indent="6" anchor="Junk1">
-                        <li>Predefined record types for common data, such as a location reference, an audio sample reference, or a media reference, in a reserved, stable namespace, as mentioned in <xref target="DeclaringARecord"/>. Their definitions are not yet defined. All Coop commands are Coop commands, defined in the Coop namespace (see <xref target="I-D.royer-coop"/>). Applications define their own records and commands.</li>
-                        <li>Any other primitive types not listed in <xref target="DataTypes"/>, if the community demonstrates a need for them.</li>
-                    </ul>
-                </section>
+                <t>For all variable-size forms, the count is an element count, not an octet count, consistent with fixed arrays above.</t>
             </section>
-<section anchor="Records">
+            <section anchor="Blobs">
+                <name>Blob</name>
+                <t>Blob is a variable-length array of uint8, defined as uint8&lt;&gt;, using the variable-size array notation in <xref target="Arrays"/>. Blob is a type name for uint8&lt;&gt;, for readability, when a field is an opaque byte sequence, not a string, not a character array, and not a structured record.</t>
+            </section>
+            <section anchor="BoolBitPacked">
+                <name>Bool</name>
+                <t>A Bool has only two states (0) false, and (1) true.</t>
+                <t>A new bool, in a compatible change, always gets a larger dictionary number than any existing bool. Inserting a bool with a smaller dictionary number, or reusing a dictionary number, would shift packing and break compatibility, and is forbidden by the field number rule for compatible changes, and by the breaking-change rule for incompatible changes. The packing consequence is defined in <xref target="I-D.royer-coop"/>.</t>
+            </section>
+            <section anchor="Chars">
+                <name>Char</name>
+                <t>Char is a single Unicode scalar value. It is not signed or unsigned, and it is not a fixed number of bits.</t>
+            </section>
+            <section anchor="DataTimeDuration">
+                <name>Date, time, date-time, and duration</name>
+                <t>Date, time, date-time, and duration are defined here. BC and AD are era labels, not an epoch, but the BC/AD boundary, 0001-01-01, is the epoch for date and date-time in CO-OP.</t>
+                <ul>
+                    <li>Date: in days since 0001-01-01, proleptic Gregorian calendar, UTC. Day 0 is 0001-01-01, positive days are AD dates after that, negative days are BC dates before that. Proleptic Gregorian means Gregorian leap year rules, divisible by 4, except divisible by 100, unless divisible by 400, applied to all dates, even before 1582.</li>
+                    <li>Date-time: in seconds since 0001-01-01 00:00:00 UTC. Second 0 is 0001-01-01 00:00:00 UTC, positive seconds are after that, negative seconds are before that.</li>
+                    <li>Time: in seconds since midnight UTC, 0 is 00:00:00, 86399 is 23:59:59.</li>
+                    <li>Duration: both a single seconds value, for example an event told to happen for so many seconds, and a structured weeks, days, hours, minutes, seconds record, modeled after <xref target="RFC5545"/> duration components, for example 2 weeks, 3 days, 4 hours, which are user concepts, more relevant for human scheduling. Weeks, days, hours, and minutes are fixed amounts in CO-OP, in UTC: a week is 7 days, a day is 86400 seconds, an hour is 3600 seconds, a minute is 60 seconds, with no daylight saving variation, because CO-OP is UTC only.</li>
+                </ul>
+                <t>The first year is 1, not 0. There is no year 0. -1 would be the first year before 1. A Date before 0001-01-01 is therefore a negative day count, with -1 as the first year before 1, not year 0.</t>
+                <t>Calendar conversion, and leap second handling, are application responsibilities, not CO-OP responsibilities. Participants in the same application protocol <bcp14>MUST</bcp14> agree on calendar conversion and leap second handling for that protocol, otherwise they are incompatible, as in <xref target="I-D.royer-coop"/>, in the same way as they must agree on what a NaN means for a given field.</t>
+            </section>
+            <section anchor="FloatingPoint">
+                <name>Floating-point numbers</name>
+                <t>Floating-point types are IEEE 754 binary formats, as defined in <xref target="IEEE754"/>, named by bits, consistent with integer naming, with infinity, NaN, signed zero, and subnormals as defined by IEEE 754.</t>
+                <t>NaN handling: the application developer worries about, and defines, which kind of NaN they care about and how they use it, for a given field in a given application protocol.</t>
+                <t>CO-OP does not define what a qNaN or an sNaN means, in general, and does not treat a NaN as an error in itself. The application developer defines, for a given field in a given application protocol, which kind they care about and how they use it, for example a qNaN as a sentinel for missing, unknown, or not applicable, and an sNaN as an error signal, or vice versa, or both as simply NaN, and all participants in a session with that application protocol <bcp14>MUST</bcp14> use that definition, otherwise they are incompatible, as in <xref target="I-D.royer-coop"/>.</t>
+                <ul>
+                    <li>float16: 16 bits, half precision, IEEE 754 binary16, as defined in <xref target="IEEE754"/>, 1 sign bit, 5 exponent bits, 10 mantissa bits. This means IEEE 754 binary16, NOT bfloat16, which is also 16 bits but with 1 sign, 8 exponent, and 7 mantissa bits. Bfloat16, if ever needed, is a separate type with its own name, not a variant of float16.</li>
+                    <li>float32: 32 bits, single precision, IEEE 754 binary32, as defined in <xref target="IEEE754"/>, 1 sign bit, 8 exponent bits, 23 mantissa bits.</li>
+                    <li>float64: 64 bits, double precision, IEEE 754 binary64, as defined in <xref target="IEEE754"/>, 1 sign bit, 11 exponent bits, 52 mantissa bits.</li>
+                    <li>float128: 128 bits, quadruple precision, IEEE 754 binary128, as defined in <xref target="IEEE754"/>, 1 sign bit, 15 exponent bits, 112 significand bits, exponent bias 16383, approximately 34 decimal digits of precision.</li>
+                </ul>
+                <t>TODO, and NOT included normatively in this draft: float8, bfloat16, and decimal floating-point types. Float8 is tossed, as too little data, and its name is ambiguous in any case. Bfloat16 and decimal types may be added in a future version, IF the community demonstrates a need for them, with portable formats defined at that time, and they <bcp14>MUST NOT</bcp14> be used until then. Including them now, just to be complete, would mandate implementation and testing for types no application uses.</t>
+                <t>floating-point types names are by bits, not by bytes: float16 means 16 bits, not 16 octets, and so on for every floating-point type in this section.</t>
+            </section>
+            <section anchor="Integers">
+                <name>Integers</name>
+                <t>Integers are fixed size. Integers are in two's complement form for signed types, and in binary form for unsigned types.</t>
+                <table>
+                    <name>Integer Types</name>
+                    <thead>
+                        <tr>
+                            <th align="center" colspan="4">Integer Data Types</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Type</td>
+                            <td>Bit Count</td>
+                            <td/>
+                            <td>Range</td>
+                        </tr>
+                        <tr>
+                            <td>int8</td>
+                            <td>8 bits</td>
+                            <td>signed</td>
+                            <td>-128 to 127</td>
+                        </tr>
+                        <tr>
+                            <td>uint8</td>
+                            <td>8 bits</td>
+                            <td>unsigned</td>
+                            <td>0 to 255</td>
+                        </tr>
+                        <tr>
+                            <td>int16</td>
+                            <td>16 bits</td>
+                            <td>signed</td>
+                            <td>-32,768 to 32,76</td>
+                        </tr>
+                        <tr>
+                            <td>uint16</td>
+                            <td>16 bits</td>
+                            <td>unsigned</td>
+                            <td>0 to 65,535</td>
+                        </tr>
+                        <tr>
+                            <td>int32</td>
+                            <td>32 bits</td>
+                            <td>signed</td>
+                            <td>-2,147,483,648 to 2,147,483,647</td>
+                        </tr>
+                        <tr>
+                            <td>uint32</td>
+                            <td>32 bits</td>
+                            <td>unsigned</td>
+                            <td>0 to 4,294,967,295</td>
+                        </tr>
+                        <tr>
+                            <td>int64</td>
+                            <td>64 bits</td>
+                            <td>signed</td>
+                            <td>-9,223,372,036,854,775,808 to 9,223,372,036,854,775,807</td>
+                        </tr>
+                        <tr>
+                            <td>uint64</td>
+                            <td>64 bits</td>
+                            <td>unsigned</td>
+                            <td>0 to 18,446,744,073,709,551,615</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <t>Integer names are by bits, not by bytes: int8 means 8 bits, not 8 bytes, and so on for every integer in this section.</t>
+            </section>
+            <section anchor="Strings">
+                <name>String</name>
+                <t>String is a sequence of Unicode scalar values. It is not signed or unsigned, and it is not a fixed number of bits. The application decides what invalid UTF-8 means, for a given field in a given application protocol.</t>
+            </section>
+            <section anchor="VectorsComplexData">
+                <name>Vectors, transforms, Euler, and Quaternion</name>
+                <t>A vector is a 1-dimensional array of its component type, with size equal to the number of components. A Vector2 is the same as X[2], components X[0], X[1], and a Vector3 is the same as X[3], components X[0], X[1], X[2]. A Vector2 is a 2-element array, not a 2-dimensional array, and a Vector3 is a 3-element array, not a 3-dimensional array.</t>
+                <t>A transform of a position vector plus a rotation vector, where rotation is Euler, is a 2-dimensional array, X[2][3], first index selecting which vector, position first, rotation second, second index selecting the component. A transform where rotation is Quaternion cannot be a single rectangular array, because position has 3 components and Quaternion has 4, so it is a record with two fields, a position Vector3 and a Quaternion, not a single X[ ][ ].</t>
+                <t>There are 3 rotation types in CO-OP:</t>
+                <ul>
+                    <li>EulerR: Euler angles in radians, components X, Y, Z, as a Vector3, wrap modulo 2 pi, applied Z, then Y, then X, intrinsic, as settled below.</li>
+                    <li>EulerD: Euler angles in degrees, components X, Y, Z, as a Vector3, wrap modulo 360, applied Z, then Y, then X, intrinsic, as settled below. EulerD is the most compatible with Unity and Unreal, both of which use degrees for Euler angles, while EulerR is for applications that work in radians, so a receiver knows from the type name itself which unit it is getting.</li>
+                    <li>Quaternion: a rotation defined by four components, in X, Y, Z, W order, scalar last, as a Vector4, with unit length, W squared plus X squared plus Y squared plus Z squared equals 1. X, Y, Z, W is the most compatible order with Unity and Unreal, both of which use Quaternion(x, y, z, w) and FQuat(X, Y, Z, W), scalar last. There is no QuaternionR and no QuaternionD, because Quaternion components are not angles, they are dimensionless numbers, -1 to 1, so a radians or degrees suffix would be misleading. Precision, for example float32 versus float64 components, is the useful distinction for Quaternion, not units.</li>
+                </ul>
+                <t>Euler application order, settled in this draft: Euler angles are applied Z, then Y, then X, intrinsic, that is, first rotate about Z, then about Y in its new orientation, then about X in its new orientation. This is yaw, pitch, roll order. It is stated here as settled for this draft, not as TODO, and not as a proposal for debate. After submission, experts may debate it and consensus may change it in a later revision, as with any part of this draft, but for this draft, Z, then Y, then X, intrinsic, is the order.</t>
+                <t>A Quaternion Q and its negation, minus Q, represent the same rotation. For comparison and change detection, Q and minus Q <bcp14>MUST</bcp14> be treated as equal, because they represent the same rotation.</t>
+            </section>
+            <section anchor="Todo-1">
+                <name>TODO: other types</name>
+                <t>The following types are TODO, and <bcp14>MUST NOT</bcp14> be used until they are defined in a later revision of this draft:</t>
+                <ul indent="6" anchor="Junk1">
+                    <li>Predefined record types for common data, such as a location reference, an audio sample reference, or a media reference, in a reserved, stable namespace, as mentioned in <xref target="DeclaringARecord"/>. Their definitions are not yet defined. All Coop commands are Coop commands, defined in the Coop namespace (see <xref target="I-D.royer-coop"/>). Applications define their own records and commands.</li>
+                    <li>Any other primitive types not listed in <xref target="DataTypes"/>, if the community demonstrates a need for them.</li>
+                </ul>
+            </section>
+        </section>
+        <section anchor="Records">
             <name>Records</name>
             <t>This section describes how a record is declared in the Protocol Definition Language: the record, its fields, and the declaration-time properties of each field, including sharing, care, ownership, versions, and deprecation.</t>
             <section anchor="DeclaringARecord">
@@ -330,8 +385,6 @@ Version V2 {..., new field} = 4; };</sourcecode>
                 <t>Field numbers are assigned by the development tooling, in the background, as hidden markers, and are frozen at publish time. The developer does not set field numbers by hand.</t>
                 <t>The tooling <bcp14>MUST</bcp14> separate display order from wire order: fields <bcp14>MAY</bcp14> be displayed in any order, for example alphabetically, without changing their wire numbers. A later compile of the same application <bcp14>MUST</bcp14> load the previous published dictionary, carry field numbers forward by name and stable identity, and assign new numbers only to new fields.</t>
                 <t>A field number, once published, <bcp14>MUST NOT</bcp14> be reused for a different field, and <bcp14>MUST NOT</bcp14> change its meaning.</t>
-                
-                
             </section>
         </section>
         <section anchor="SecurityConsiderations">
