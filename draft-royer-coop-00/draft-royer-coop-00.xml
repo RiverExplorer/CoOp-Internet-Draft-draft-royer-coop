@@ -112,13 +112,12 @@
                 <name>The HELLO message</name>
                 <t>HELLO is a CO-OP command. The host or light-host sends the first HELLO message to a participant when it sees that participant join the transport session, and the participant replies with its HELLO message. The HELLO message <bcp14>MUST</bcp14> contain:</t>
                 <ul>
-                    <li>a predefined constant 64-bit integer, whose eight bytes are all distinct, which <bcp14>MUST</bcp14> be 0x0102030405060708 (the prefix 0x indicates this value is represented in base 16 - Hex format).</li>
                     <li>the CO-OP version, that is, the version of this protocol specification, for wire compatibility of HELLO, records, and dictionary handling itself;</li>
                     <li>the application identity;</li>
                     <li>the application protocol version, that is, the version of that application's shared-state definition, meaning its records, fields, and dictionary, not the CO-OP version (<xref target="VersioningAndCompatability"/>).</li>
                     <li>the participant identifier, as defined in <xref target="PID"/>.</li>
                 </ul>
-                <t>The recipient of the HELLO message checks the received constant against the expected value 0x0102030405060708. The constant is sent in network byte order, most significant byte first, like every other multi-byte value. A HELLO whose constant does not match is not a valid CO-OP HELLO.</t>
+                <t>A HELLO is identified by its command value 0x434F4F50, the ASCII characters "COOP" as a single 32-bit network-byte-order value, as defined in <xref target="wire-protocol-command-enum"/>. A packet whose command value is not 0x434F4F50 is not a HELLO.</t>
                 <t>Communications can be Client to Client, also known as Peer to Peer (P2P), or between Client and Host. In all cases, multi-byte values are sent in network byte order, as defined in <xref target="ByteOrder"/>.</t>
                 <t>When the host or light-host sees a participant join the transport session, it sends the first HELLO message to that participant. That HELLO message contains the new participant's assigned participant identifier. When a participant receives a HELLO message, it responds with its HELLO message, including its assigned participant identifier. The participant then uses this participant identifier in all subsequent packets to identify itself.</t>
                 <t>If the host or light-host receives no HELLO reply to its first HELLO, it re-sends the HELLO. A suggested starting point is a 2 second wait between sends, jittered by plus or minus 20 percent (1.6 to 2.4 seconds), with up to 3 retries, so about 6 seconds with no reply before the host or light-host gives up on that participant and drops it from the session. This is a suggested starting point, not a requirement: the delivery mechanism can be slow, for example over satellite or a slow network, so an implementation or application on a slow link uses longer values. The timeout also covers a participant that does not reply because it is the wrong application or an incompatible version.</t>
@@ -348,7 +347,7 @@
                     </thead>
                     <tbody>
                         <tr>
-                            <td>0</td>
+                            <td>0x434F4F50</td>
                             <td>HELLO</td>
                             <td>The HELLO message</td>
                         </tr>
@@ -424,7 +423,7 @@
 <section anchor="Blobs">
 <name>Blob</name>
 <t>Blob is a variable-length array of uint8, defined as uint8&lt;&gt; in the Protocol Definition Language <xref target="CoOpLang"/>, using the variable-size array notation in <xref target="Arrays"/>. Blob is not a separate wire format.</t>
-<t>On the wire, a Blob is a CBOR byte string, major type 2, with a CBOR length, giving the element count, followed by that many uint8 octets, in order. Because a uint8 element is exactly 1 octet, the element count for a Blob is also the octet count, unlike a char array, where element count and octet count differ. A Blob carries no extra header, no MIME type, and no encoding marker on the wire, unless the application protocol defines one as a separate field.</t>
+<t>On the wire, a Blob is a CBOR byte string, major type 2. The length is the CBOR byte string's own length argument, giving the element count; there is no separate length prefix. The length argument is followed by that many uint8 octets, in order. Because a uint8 element is exactly 1 octet, the element count for a Blob is also the octet count, unlike a char array, where element count and octet count differ. A Blob carries no extra header, no MIME type, and no encoding marker on the wire, unless the application protocol defines one as a separate field.</t>
 </section>
 <section anchor="BoolBitPacked">
 <name>Bool, 1 bit, packed</name>
@@ -439,7 +438,7 @@
 <section anchor="Chars">
 <name>Char</name>
 <t>Char is encoded in UTF-8. Its encoding is variable, 8, 16, 24, or 32 bits, that is, 1, 2, 3, or 4 octets.</t>
-<t>A Char field is sent with a CBOR length, as a CBOR text string, major type 3, in the same form as a String in <xref target="Strings"/>, with the CBOR length in octets, followed by the UTF-8 octets of the single character. The length is the octet length of that character, 1 to 4, not a character count. A Char is therefore not sent as raw self-delimiting UTF-8 bytes alone, with no length.</t>
+<t>A Char field is sent as a CBOR text string, major type 3, in the same form as a String in <xref target="Strings"/>. The length is the CBOR text string's own length argument, in octets; there is no separate length prefix. The length is the octet length of that character, 1 to 4, not a character count, followed by the UTF-8 octets of the single character. A Char is therefore not sent as raw self-delimiting UTF-8 bytes alone, with no length.</t>
 <t>Leading octet patterns, in full:</t>
 <ul>
 <li>0xxxxxxx, 0x00 to 0x7F: 1 octet.</li>
@@ -484,7 +483,7 @@
 <section anchor="Strings">
 <name>String</name>
 <t>String is encoded in UTF-8, in order. Its length on the wire is in octets, not in characters, otherwise sender and receiver will disagree on length whenever a non-ASCII character appears. Invalid UTF-8 handling, settled in this draft, follows Postel's Law, the Robustness Principle in RFC 793, Section 2.10: "TCP implementations will follow a general principle of robustness: be conservative in what you do, be liberal in what you accept from others." <xref target="RFC793"/> The commonly shortened form, "be liberal in what you accept, and conservative in what you send", is a paraphrase of that principle, not the exact wording in RFC 793, and is NOT quoted here as Postel's exact words. A receiver <bcp14>MUST</bcp14> accept invalid UTF-8, it <bcp14>MUST NOT</bcp14> reject a session or a record because a string contains invalid UTF-8. A sender <bcp14>MUST</bcp14> be conservative in what it sends, sending only valid UTF-8, unless the application protocol explicitly allows invalid UTF-8 for a given field. When a participant is acting as a relay, it <bcp14>MUST</bcp14> send invalid UTF-8 as-is, preserving the exact octets, not fixing, replacing, or rejecting them. When a participant is acting as the host authority, it <bcp14>MUST</bcp14> respond as defined in the application specification for that field, for example rejecting the value, replacing it, ignoring it, or reporting an error, as that application specification defines, not as CO-OP defines, because CO-OP does not define it.</t>
-<t>A String field is sent as a CBOR text string, major type 3, with a CBOR length in octets. String length is encoded as a CBOR unsigned integer, as defined in <xref target="RFC8949"/>, but NOT the very long form. CBOR unsigned integer encoding is: values 0 to 23 directly in the initial byte, 24 followed by 1 octet, 25 followed by 2 octets, 26 followed by 4 octets, and 27 followed by 8 octets, the very long form. For CO-OP string length, only up to 26, the 4-octet form, is used, for a maximum string length of 4,294,967,295 octets. A string length that would need the 8-octet form, 27, is out of scope, and <bcp14>MUST</bcp14> be treated as an error. The string octets themselves follow the length prefix, in UTF-8 order, with no byte order swapping.</t>
+<t>A String field is sent as a CBOR text string, major type 3. The length is the CBOR text string's own length argument, in octets, carried in the string's header; there is no separate length prefix. The length argument is a CBOR unsigned integer, as defined in <xref target="RFC8949"/>, but NOT the very long form. CBOR unsigned integer encoding is: values 0 to 23 directly in the initial byte, 24 followed by 1 octet, 25 followed by 2 octets, 26 followed by 4 octets, and 27 followed by 8 octets, the very long form. For CO-OP string length, only up to 26, the 4-octet form, is used, for a maximum string length of 4,294,967,295 octets. A string length that would need the 8-octet form, 27, is out of scope, and <bcp14>MUST</bcp14> be treated as an error. The string octets themselves follow the header, in UTF-8 order, with no byte order swapping.</t>
 </section>
 <section anchor="VectorsComplexData">
 <name>Vectors, transforms, Euler, and Quaternion</name>
@@ -538,7 +537,6 @@
                 <t>The presence mask has one bit per field, in dictionary order, 1 meaning present, 0 meaning absent, as defined in <xref target="wire-protocol-record"/>. It is sent as a CBOR unsigned integer, in network byte order, using the shortest form that preserves the value, expanded by the receiver to the known field count, padding with leading zeros. This CBOR form supersedes the raw bit-packed form formerly stated in Section 5.3; that text has been removed from this draft, and the Protocol Definition Language draft carries no mask encoding.</t>
                 <t>The bool group packs all bool values in the record together, in dictionary order, after the presence mask and before the non-bool fields, as defined in <xref target="wire-protocol-record"/>. TODO: confirm the bool group is a CBOR unsigned integer like the masks, or stays raw bit-packed bytes (the former Section 5.3 text said no CBOR is used for bools; that text has been removed from this draft); and whether a record with no bool fields sends an empty bool group or none.</t>
                 <t>The field values follow, present fields only, in dictionary order, with no per-field dictionary IDs sent, as defined in <xref target="wire-protocol-record"/>.</t>
-                <t>TODO: the String, Char, and Blob wire forms, in <xref target="Strings"/>, <xref target="Chars"/>, and <xref target="Blobs"/>, read as if a length is sent and then a CBOR string that carries its own length, the length twice. Confirm the length is the CBOR string's own length argument, with no separate length prefix, and rewrite those paragraphs to say so.</t>
                 <t>A nested record is inlined, with its own presence mask then its fields, and no separate dictionary ID or CBOR length, as defined in <xref target="wire-protocol-record"/>.</t>
             <t>On the wire, a record is identified by its dictionary number, and each field by its dictionary number, not by a name, a path, or a platform-specific address. This keeps the wire small, and keeps it independent of the application platform: the same dictionary numbers are used whether the application runs on one engine, one operating system, or another.</t><t>Both sides of a session <bcp14>MUST</bcp14> hold the same, or a compatible, data dictionary (<xref target="VersioningAndCompatability">Compatibility</xref>). A participant that receives a dictionary number it does not recognize <bcp14>MUST NOT</bcp14> guess at its meaning; it <bcp14>MUST</bcp14> treat the message as incompatible.</t><t>Including all fields, even always-1 required fields, is deliberate: unpacking is in CO-OP code, and just looking at the bits in a full mask takes less time and code than figuring out, from the dictionary, which fields are optional and mapping an optional-only mask to those fields.</t><t>Field wire order is definition order, as the fields appear in the Struct, direct and version-specific. No per-record Version ID is sent.</t><t>Each {...} block, Struct, Version, Case, Default, nested record, and namespace with members, has its own presence mask and bool group for its members. A Switch itself has no presence mask, because each Case and Default has its own, so a Switch mask would have no meaning. A Switch has a presence bit marked in its block or container, and Kind is a normal field in the enclosing mask. Kind is sent as a normal field in dictionary order, then the matching Case block's fields are sent in place of the Switch, in definition order, after Kind, with no extra Case-chosen marker, because Kind tells the receiver. A Case block has its own presence mask, and its own bool group after its own mask. A Version block has its own presence mask and bool group. If no Case matches and no Default is provided, it is a protocol error, and the packet is NOT sent. If Default is provided and none match, Default is used. An empty Case block is accepted; it means mark it as skipped, with no variant fields for that discriminator value, only common fields sent. A namespace block with a direct field has its own presence mask and bool group, and is sent the same way a 1-member Struct would be sent.</t><t>An enum field is sent just like any other member's value would be sent. An enum value is sent as its ID and not as a string. That ID is sent as a CBOR unsigned integer, in the same forms as a record dictionary ID, with form 27 an error, and a maximum of 4,294,967,295. An enum with a Bool underlying type is sent in the bool bit, in the bool group, not as CBOR true or false.</t><t>Null-allowed fields transmit null-status on the wire. A field that is nonnull <bcp14>MUST</bcp14> be filled before serialization, and still-null at serializer time cannot be sent as absent. A deprecated item is not sent, and its id or value is not reused.</t></section>
             <section anchor="wire-protocol-hello">
@@ -554,7 +552,7 @@
                     <name>HELLO</name>
                     <artwork>
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| 0x0102030405060708 (64 bits, network byte order)              |
+| HELLO command value 0x434F4F50 (CBOR uint)                    |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | CO-OP version (CBOR int)                                      |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -566,14 +564,14 @@
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 </artwork>
                 </figure>
-                <t>The constant 0x0102030405060708 is 64 bits, sent in
-        network byte order, most significant byte first, like every
-        other multi-byte value in this draft. It is a fixed value,
-        not a byte-order test: there is no byte-order negotiation,
-        so the recipient does not determine a sender's byte order
-        from it. The recipient checks that the received constant
-        equals 0x0102030405060708; a HELLO whose constant does not
-        match is not a valid CO-OP HELLO.</t>
+                <t>The HELLO command value is 0x434F4F50, the ASCII
+        characters "COOP" as a single 32-bit network-byte-order
+        value, as defined in <xref target="wire-protocol-command-enum"/>.
+        It is sent as a CBOR unsigned integer, major type 0: in
+        CBOR shortest form the header is 0x1A, followed by the
+        four bytes 43 4F 4F 50, so the wire bytes literally
+        contain "COOP" after the header. A packet whose command
+        value is not 0x434F4F50 is not a HELLO.</t>
                 <t>The CO-OP version is a CBOR integer, the version of
         this protocol specification. The application identity is a
         CBOR text string. The application protocol version list is
@@ -594,18 +592,14 @@
         application-defined fields go is not specified; this
         section assumes they follow the fields above, in the order
         the application protocol defines.</t>
-                <t>TODO: the "COOP" 4-octet magic and the IsHost bool are
-        not in <xref target="HELLO"/>. Confirm whether they are
-        still part of HELLO or were dropped; if they are kept,
-        they go at the head of the diagram, the magic first, then
-        the constant, and <xref target="HELLO"/> needs them
-        added.</t>
+                <t>TODO: the IsHost bool is not in <xref target="HELLO"/>. Confirm whether it is still part of HELLO or was dropped; if it is kept, <xref target="HELLO"/> needs it added.</t>
                 <t>TODO: how the application protocol version list is sent,
         a CBOR array or repeated CBOR unsigned integers, is not
         specified.</t>
-                <t>The application identity is a String, so the length
-        question in <xref target="wire-protocol-record"/> applies
-        to it as well.</t>
+                <t>The application identity is a String, so its length
+        is the CBOR text string's own length argument, with no
+        separate length prefix, as defined in
+        <xref target="Strings"/>.</t>
             </section>
             <section>
                 <name>GOODBY</name>
