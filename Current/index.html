@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CO-OP — Internet Coordination Protocol (draft-royer-coop-00)</title>
+<!--
+  CO-OP draft landing page — static page for coop.RiverExplorerCDN.com.
+  Upload this file together with RiverExplorer-logo.png (same folder)
+  and the three draft files (same folder):
+      draft-royer-coop-00.html
+      draft-royer-coop-00.txt
+      draft-royer-coop-00.pdf
+  When a new version of the draft is ready, replace the three files
+  in the folder — the links on this page always point at the latest
+  version, so this page itself never needs to change for a new draft.
+-->
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: Arial, Helvetica, sans-serif;
+    color: #222;
+    /* Mountain / river backdrop in the manner of RiverExplorer.games:
+       bright sky at the top, deep blue water at the bottom. A stand-in
+       for the site's photograph (a gradient, so this page needs no
+       extra image file); swap background-image for a photo URL to
+       use the real picture. */
+    background: linear-gradient(180deg,
+      #7db4e8 0%, #4a90d9 22%, #2f6fb5 45%,
+      #1c4f86 62%, #123a63 78%, #0d2c4e 100%);
+    background-attachment: fixed;
+    min-height: 100vh;
+    padding: 32px 16px 48px;
+  }
+  .card {
+    max-width: 800px;
+    margin: 0 auto;
+    background: rgba(255, 255, 255, 0.96);
+    border-radius: 10px;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+    overflow: hidden;
+  }
+  header {
+    background: linear-gradient(90deg, #0062c5 0%, #0056ad 50%, #004a95 100%);
+    color: #fff;
+    text-align: center;
+    padding: 28px 24px 24px;
+  }
+  header img.logo {
+    width: 120px;
+    height: auto;
+    display: block;
+    margin: 0 auto 12px;
+  }
+  header h1 {
+    margin: 0;
+    font-size: 34px;
+    line-height: 1.2;
+    font-weight: bold;
+    color: #fcfdfe;
+  }
+  header p.tagline {
+    margin: 8px 0 0;
+    font-size: 17px;
+    font-weight: normal;
+    color: #fff;
+  }
+  main { padding: 8px 40px 28px; text-align: center; }
+  main p.intro {
+    font-size: 18px;
+    line-height: 1.55;
+    color: #333;
+    margin: 22px 0 8px;
+  }
+  main p.intro a { color: #0066cc; }
+  h2 {
+    font-size: 26px;
+    font-weight: bold;
+    color: #111;
+    margin: 34px 0 6px;
+  }
+  .part-desc {
+    font-size: 16px;
+    color: #555;
+    margin: 0 0 10px;
+  }
+  .file {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    text-align: left;
+    padding: 16px 4px;
+    border-top: 1px solid #e3e3e3;
+  }
+  .file:first-of-type { border-top: none; }
+  .file-badge {
+    flex: 0 0 64px;
+    height: 34px;
+    border-radius: 6px;
+    background: #0056ad;
+    color: #fff;
+    font-size: 15px;
+    font-weight: bold;
+    line-height: 34px;
+    text-align: center;
+    margin-top: 2px;
+  }
+  .file-body { flex: 1; min-width: 0; }
+  .file-body h3 {
+    margin: 0 0 4px;
+    font-size: 19px;
+    font-weight: bold;
+    color: #111;
+  }
+  .file-body h3 a { color: #0066cc; text-decoration: none; }
+  .file-body h3 a:hover { text-decoration: underline; }
+  .file-body p {
+    margin: 0;
+    font-size: 16px;
+    line-height: 1.5;
+    color: #333;
+  }
+  .links {
+    margin: 26px 0 6px;
+    font-size: 18px;
+  }
+  .links a { color: #0066cc; }
+  .fine {
+    font-size: 14px;
+    color: #777;
+    margin: 18px 0 0;
+  }
+  footer {
+    text-align: center;
+    color: #fff;
+    padding: 26px 16px 0;
+  }
+  footer .foot-tag {
+    font-size: 17px;
+    margin: 0 0 14px;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+  }
+  footer img.foot-logo {
+    width: 54px;
+    height: auto;
+    vertical-align: middle;
+    margin: 0 6px;
+  }
+  footer .fine {
+    font-size: 13px;
+    color: #d7dee8;
+    line-height: 1.6;
+    margin: 14px 0 0;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+  }
+  @media (max-width: 640px) {
+    main { padding: 8px 20px 24px; }
+    header h1 { font-size: 27px; }
+    h2 { font-size: 22px; }
+    .file-badge { flex-basis: 56px; font-size: 13px; }
+  }
+</style>
+</head>
+<body>
+<div class="card">
+  <header>
+    <img class="logo" src="RiverExplorer-logo.png" alt="RiverExplorer logo" width="120" height="107">
+    <h1>CO-OP</h1>
+    <p class="tagline">Internet Coordination Protocol &mdash; draft-royer-coop-00</p>
+  </header>
+  <main>
+    <p class="intro">This document describes a coordination protocol for distributed applications in which several participants share a common, evolving state. A participant declares state as records. A record that is marked for sharing is kept in step across participants by automatic synchronization, without an explicit send operation in application code. Each shared value carries a care factor, declared once in its definition, that states how much the application cares whether every participant sees every change to that value, promptly and exactly. The protocol is transport independent: the same record API is used whether the underlying transport is a reliable client-server channel, a peer-to-peer unreliable channel, or a mixture of the two.</p>
+
+    <h2>Read the draft</h2>
+    <p class="part-desc">The current version, in three formats. The files are replaced as the draft is revised, so these links always point at the latest version.</p>
+
+    <div class="file">
+      <span class="file-badge">HTML</span>
+      <div class="file-body">
+        <h3><a href="draft-royer-coop-00.html">draft-royer-coop-00.html</a></h3>
+        <p>Read it in your browser, with the figures and cross-references as links.</p>
+      </div>
+    </div>
+
+    <div class="file">
+      <span class="file-badge">TXT</span>
+      <div class="file-body">
+        <h3><a href="draft-royer-coop-00.txt">draft-royer-coop-00.txt</a></h3>
+        <p>Plain text, the form submitted to the IETF.</p>
+      </div>
+    </div>
+
+    <div class="file">
+      <span class="file-badge">PDF</span>
+      <div class="file-body">
+        <h3><a href="draft-royer-coop-00.pdf">draft-royer-coop-00.pdf</a></h3>
+        <p>Printable, with the figures laid out as they render.</p>
+      </div>
+    </div>
+
+    <p class="links"><a href="https://github.com/RiverExplorer/CoOp-Internet-Draft-draft-royer-coop">CO-OP drafts on GitHub</a> &middot; <a href="https://RiverExplorer.games">RiverExplorer.games</a></p>
+    <p class="fine">Author: Doug Royer &middot; 27 November 2026 &middot; draft-royer-coop-00</p>
+  </main>
+</div>
+<footer>
+  <p class="foot-tag">Exploring new worlds, one line of code at a time.</p>
+  <img class="foot-logo" src="RiverExplorer-logo.png" alt="RiverExplorer logo" width="54" height="48">
+  <p class="fine">&copy; 2026 RiverExplorer&reg; LLC All rights reserved.<br>
+  <a href="https://RiverExplorer.games" style="color:#d7dee8;">RiverExplorer.games</a></p>
+</footer>
+</body>
+</html>

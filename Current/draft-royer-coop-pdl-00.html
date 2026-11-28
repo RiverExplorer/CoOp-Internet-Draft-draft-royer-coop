@@ -1,0 +1,2063 @@
+<!DOCTYPE html>
+<html lang="en" class="Internet-Draft">
+<head>
+<meta charset="utf-8">
+<meta content="Common,Latin" name="scripts">
+<meta content="initial-scale=1.0" name="viewport">
+<title>Internet Coordination Protocol (CO-OP) Protocol Definition Language</title>
+<meta content="Doug Royer" name="author">
+<meta content="
+       This document defines the Protocol Definition Language (PDL) for the Internet Coordination Protocol (CO-OP). The PDL is the text file that describes what a protocol is: it declares the data types, records, fields, enumerations, and dictionary numbers of an application protocol, in XML, so that a CO-OP compiler can generate the corresponding code in an application language. The PDL does not describe the wire format or bits on the wire. How the declared records and fields are encoded for transmission is defined in the companion CO-OP document,  . 
+    " name="description">
+<meta content="xml2rfc 3.35.0" name="generator">
+<meta content="CO-OP" name="keyword">
+<meta content="Protocol Definition Language" name="keyword">
+<meta content="draft-royer-coop-pdl-00" name="ietf.draft">
+<!-- Generator version information:
+  xml2rfc 3.35.0
+    Python 3.14.3
+    ConfigArgParse 1.10.1
+    google-i18n-address 3.1.1
+    intervaltree 3.2.1
+    Jinja2 3.1.6
+    lxml 6.1.3
+    natsort 8.4.0
+    platformdirs 4.14.5
+    pycountry 26.2.16
+    PyYAML 6.0.3
+    requests 2.34.2
+    wcwidth 0.9.4
+    weasyprint 70.0
+-->
+<link href="draft-royer-coop-pdl-00.xml" rel="alternate" type="application/rfc+xml">
+<link href="#copyright" rel="license">
+<style type="text/css">/*
+
+  NOTE: Changes at the bottom of this file overrides some earlier settings.
+
+  Once the style has stabilized and has been adopted as an official RFC style,
+  this can be consolidated so that style settings occur only in one place, but
+  for now the contents of this file consists first of the initial CSS work as
+  provided to the RFC Formatter (xml2rfc) work, followed by itemized and
+  commented changes found necessary during the development of the v3
+  formatters.
+
+*/
+
+/* fonts */
+@import url('https://static.ietf.org/fonts/noto-sans/import.css'); /* Sans-serif */
+@import url('https://static.ietf.org/fonts/noto-serif/import.css'); /* Serif (print) */
+@import url('https://static.ietf.org/fonts/roboto-mono/import.css'); /* Monospace */
+
+:root {
+  --font-sans: 'Noto Sans', Arial, Helvetica, sans-serif;
+  --font-serif: 'Noto Serif', 'Times', 'Times New Roman', serif;
+  --font-mono: 'Roboto Mono', Courier, 'Courier New', monospace;
+}
+
+@viewport {
+  zoom: 1.0;
+}
+@-ms-viewport {
+  width: extend-to-zoom;
+  zoom: 1.0;
+}
+/* general and mobile first */
+html {
+}
+body {
+  max-width: 90%;
+  margin: 1.5em auto;
+  color: #222;
+  background-color: #fff;
+  font-size: 14px;
+  font-family: var(--font-sans);
+  line-height: 1.6;
+  scroll-behavior: smooth;
+  overflow-wrap: break-word;
+}
+.ears {
+  display: none;
+}
+
+/* headings */
+#title, h1, h2, h3, h4, h5, h6 {
+  margin: 1em 0 0.5em;
+  font-weight: bold;
+  line-height: 1.3;
+}
+#title {
+  clear: both;
+  border-bottom: 1px solid #ddd;
+  margin: 0 0 0.5em 0;
+  padding: 1em 0 0.5em;
+}
+.author {
+  padding-bottom: 4px;
+}
+h1 {
+  font-size: 26px;
+  margin: 1em 0;
+}
+h2 {
+  font-size: 22px;
+  margin-top: -20px;  /* provide offset for in-page anchors */
+  padding-top: 33px;
+}
+h3 {
+  font-size: 18px;
+  margin-top: -36px;  /* provide offset for in-page anchors */
+  padding-top: 42px;
+}
+h4 {
+  font-size: 16px;
+  margin-top: -36px;  /* provide offset for in-page anchors */
+  padding-top: 42px;
+}
+h5, h6 {
+  font-size: 14px;
+}
+#n-copyright-notice {
+  border-bottom: 1px solid #ddd;
+  padding-bottom: 1em;
+  margin-bottom: 1em;
+}
+/* general structure */
+p {
+  padding: 0;
+  margin: 0 0 1em 0;
+  text-align: left;
+}
+div, span {
+  position: relative;
+}
+div {
+  margin: 0;
+}
+.alignRight.art-text {
+  background-color: #f9f9f9;
+  border: 1px solid #eee;
+  border-radius: 3px;
+  padding: 1em 1em 0;
+  margin-bottom: 1.5em;
+}
+.alignRight.art-text pre {
+  padding: 0;
+}
+.alignRight {
+  margin: 1em 0;
+}
+.alignRight > *:first-child {
+  border: none;
+  margin: 0;
+  float: right;
+  clear: both;
+}
+.alignRight > *:nth-child(2) {
+  clear: both;
+  display: block;
+  border: none;
+}
+svg {
+  display: block;
+}
+@media print {
+  svg {
+    max-height: 850px;
+    max-width: 660px;
+  }
+}
+svg[font-family~="serif" i], svg [font-family~="serif" i] {
+  font-family: var(--font-serif);
+}
+svg[font-family~="sans-serif" i], svg [font-family~="sans-serif" i] {
+  font-family: var(--font-sans);
+}
+svg[font-family~="monospace" i], svg [font-family~="monospace" i] {
+  font-family: var(--font-mono);
+}
+.alignCenter.art-text {
+  background-color: #f9f9f9;
+  border: 1px solid #eee;
+  border-radius: 3px;
+  padding: 1em 1em 0;
+  margin-bottom: 1.5em;
+}
+.alignCenter.art-text pre {
+  padding: 0;
+}
+.alignCenter {
+  margin: 1em 0;
+}
+.alignCenter > *:first-child {
+  display: table;
+  border: none;
+  margin: 0 auto;
+}
+
+/* lists */
+ol, ul {
+  padding: 0;
+  margin: 0 0 1em 2em;
+}
+ol ol, ul ul, ol ul, ul ol {
+  margin-left: 1em;
+}
+li {
+  margin: 0 0 0.25em 0;
+}
+.ulCompact li {
+  margin: 0;
+}
+ul.empty, .ulEmpty {
+  list-style-type: none;
+}
+ul.empty li, .ulEmpty li {
+  margin-top: 0.5em;
+}
+ul.ulBare, li.ulBare {
+  margin-left: 0em !important;
+}
+ul.compact, .ulCompact,
+ol.compact, .olCompact {
+  line-height: 100%;
+  margin: 0 0 0 2em;
+}
+
+/* definition lists */
+dl {
+}
+dl > dt {
+  float: left;
+  margin-right: 1em;
+}
+/* 
+dl.nohang > dt {
+  float: none;
+}
+*/
+dl > dd {
+  margin-bottom: .8em;
+  min-height: 1.3em;
+}
+dl.compact > dd, .dlCompact > dd {
+  margin-bottom: 0em;
+}
+dl > dd > dl {
+  margin-top: 0.5em;
+  margin-bottom: 0em;
+}
+
+/* links */
+a {
+  text-decoration: none;
+}
+a[href] {
+  color: #22e; /* Arlen: WCAG 2019 */
+}
+a[href]:hover {
+  background-color: #f2f2f2;
+}
+figcaption a[href],
+a[href].selfRef {
+  color: #222;
+}
+/* XXX probably not this:
+a.selfRef:hover {
+  background-color: transparent;
+  cursor: default;
+} */
+
+/* Figures */
+tt, code, pre {
+  background-color: #f9f9f9;
+  font-family: var(--font-mono);
+}
+pre {
+  border: 1px solid #eee;
+  margin: 0;
+  padding: 1em;
+}
+img {
+  max-width: 100%;
+}
+figure {
+  margin: 0;
+}
+figure blockquote {
+  margin: 0.8em 0.4em 0.4em;
+}
+figcaption {
+  font-style: italic;
+  margin: 0 0 1em 0;
+}
+@media screen {
+  pre {
+    overflow-x: auto;
+    max-width: 100%;
+    max-width: calc(100% - 22px);
+  }
+}
+
+/* aside, blockquote */
+aside, blockquote {
+  margin-left: 0;
+  padding: 1.2em 2em;
+}
+blockquote {
+  background-color: #f9f9f9;
+  color: #111; /* Arlen: WCAG 2019 */
+  border: 1px solid #ddd;
+  border-radius: 3px;
+  margin: 1em 0;
+}
+blockquote > *:last-child {
+  margin-bottom: 0;
+}
+cite {
+  display: block;
+  text-align: right;
+  font-style: italic;
+}
+.xref {
+  overflow-wrap: normal;
+}
+
+/* tables */
+table {
+  width: 100%;
+  margin: 0 0 1em;
+  border-collapse: collapse;
+  border: 1px solid #eee;
+}
+th, td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.5em 0.75em;
+}
+th {
+  text-align: left;
+  background-color: #e9e9e9;
+}
+tr:nth-child(2n+1) > td {
+  background-color: #f5f5f5;
+}
+table caption {
+  font-style: italic;
+  margin: 0;
+  padding: 0;
+  text-align: left;
+}
+table p {
+  /* XXX to avoid bottom margin on table row signifiers. If paragraphs should
+     be allowed within tables more generally, it would be far better to select on a class. */
+  margin: 0;
+}
+sub,
+sup {
+ white-space: nowrap;
+}
+
+/* pilcrow */
+a.pilcrow {
+  color: #666; /* Arlen: AHDJ 2019 */
+  text-decoration: none;
+  visibility: hidden;
+  user-select: none;
+  -ms-user-select: none;
+  -o-user-select:none;
+  -moz-user-select: none;
+  -khtml-user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+@media screen {
+  aside:hover > a.pilcrow,
+  p:hover > a.pilcrow,
+  blockquote:hover > a.pilcrow,
+  div:hover > a.pilcrow,
+  li:hover > a.pilcrow,
+  pre:hover > a.pilcrow {
+    visibility: visible;
+  }
+  a.pilcrow:hover {
+    background-color: transparent;
+  }
+}
+
+/* misc */
+hr {
+  border: 0;
+  border-top: 1px solid #eee;
+}
+.bcp14 {
+  font-variant: small-caps;
+}
+
+.role {
+  font-variant: all-small-caps;
+}
+
+/* info block */
+#identifiers {
+  margin: 0;
+  font-size: 0.9em;
+}
+#identifiers dt {
+  width: 3em;
+  clear: left;
+}
+#identifiers dd {
+  float: left;
+  margin-bottom: 0;
+}
+/* Fix PDF info block run off issue */
+@media print {
+  #identifiers dd {
+    max-width: 100%;
+  }
+}
+#identifiers .authors .author {
+  display: inline-block;
+  margin-right: 1.5em;
+}
+#identifiers .authors .org {
+  font-style: italic;
+}
+
+/* The prepared/rendered info at the very bottom of the page */
+.docInfo {
+  color: #666; /* Arlen: WCAG 2019 */
+  font-size: 0.9em;
+  font-style: italic;
+  margin-top: 2em;
+}
+.docInfo .prepared {
+  float: left;
+}
+.docInfo .prepared {
+  float: right;
+}
+
+/* table of contents */
+#toc  {
+  padding: 0.75em 0 2em 0;
+  margin-bottom: 1em;
+}
+nav.toc ul {
+  margin: 0 0.5em 0 0;
+  padding: 0;
+  list-style: none;
+}
+nav.toc li {
+  line-height: 1.3em;
+  margin: 0.75em 0;
+  padding-left: 1.2em;
+  text-indent: -1.2em;
+}
+/* references */
+.references dt {
+  text-align: right;
+  font-weight: bold;
+  min-width: 7em;
+}
+.references dd {
+  margin-left: 8em;
+  overflow: auto;
+}
+
+.refInstance {
+  margin-bottom: 1.25em;
+}
+
+.refSubseries {
+  margin-bottom: 1.25em;
+}
+
+.references .ascii {
+  margin-bottom: 0.25em;
+}
+
+/* index */
+.index ul {
+  margin: 0 0 0 1em;
+  padding: 0;
+  list-style: none;
+}
+.index ul ul {
+  margin: 0;
+}
+.index li {
+  margin: 0;
+  text-indent: -2em;
+  padding-left: 2em;
+  padding-bottom: 5px;
+}
+.indexIndex {
+  margin: 0.5em 0 1em;
+}
+.index a {
+  font-weight: 700;
+}
+/* make the index two-column on all but the smallest screens */
+@media (min-width: 600px) {
+  .index ul {
+    -moz-column-count: 2;
+    -moz-column-gap: 20px;
+  }
+  .index ul ul {
+    -moz-column-count: 1;
+    -moz-column-gap: 0;
+  }
+}
+
+/* authors */
+address.vcard {
+  font-style: normal;
+  margin: 1em 0;
+}
+
+address.vcard .nameRole {
+  font-weight: 700;
+  margin-left: 0;
+}
+address.vcard .label {
+  font-family: var(--font-sans);
+  margin: 0.5em 0;
+}
+address.vcard .type {
+  display: none;
+}
+.alternative-contact {
+  margin: 1.5em 0 1em;
+}
+hr.addr {
+  border-top: 1px dashed;
+  margin: 0;
+  color: #ddd;
+  max-width: calc(100% - 16px);
+}
+
+/* temporary notes */
+.rfcEditorRemove::before {
+  position: absolute;
+  top: 0.2em;
+  right: 0.2em;
+  padding: 0.2em;
+  content: "The RFC Editor will remove this note";
+  color: #9e2a00; /* Arlen: WCAG 2019 */
+  background-color: #ffd; /* Arlen: WCAG 2019 */
+}
+.rfcEditorRemove {
+  position: relative;
+  padding-top: 1.8em;
+  background-color: #ffd; /* Arlen: WCAG 2019 */
+  border-radius: 3px;
+}
+.cref {
+  background-color: #ffd; /* Arlen: WCAG 2019 */
+  padding: 2px 4px;
+}
+.crefSource {
+  font-style: italic;
+}
+/* alternative layout for smaller screens */
+@media screen and (max-width: 1023px) {
+  body {
+    padding-top: 2em;
+  }
+  #title {
+    padding: 1em 0;
+  }
+  h1 {
+    font-size: 24px;
+  }
+  h2 {
+    font-size: 20px;
+    margin-top: -18px;  /* provide offset for in-page anchors */
+    padding-top: 38px;
+  }
+  #identifiers dd {
+    max-width: 60%;
+  }
+  #toc {
+    position: fixed;
+    z-index: 2;
+    top: 0;
+    right: 0;
+    padding: 0;
+    margin: 0;
+    background-color: inherit;
+    border-bottom: 1px solid #ccc;
+  }
+  #toc h2 {
+    margin: -1px 0 0 0;
+    padding: 4px 0 4px 6px;
+    padding-right: 1em;
+    min-width: 190px;
+    font-size: 1.1em;
+    text-align: right;
+    background-color: #444;
+    color: white;
+    cursor: pointer;
+  }
+  #toc h2::before { /* css hamburger */
+    float: right;
+    position: relative;
+    width: 1em;
+    height: 1px;
+    left: -164px;
+    margin: 6px 0 0 0;
+    background: white none repeat scroll 0 0;
+    box-shadow: 0 4px 0 0 white, 0 8px 0 0 white;
+    content: "";
+  }
+  #toc nav {
+    display: none;
+    padding: 0.5em 1em 1em;
+    overflow: auto;
+    height: calc(100vh - 48px);
+    border-left: 1px solid #ddd;
+  }
+}
+
+/* alternative layout for wide screens */
+@media screen and (min-width: 1024px) {
+  body {
+    max-width: 724px;
+    margin: 42px auto;
+    padding-left: 1.5em;
+    padding-right: 29em;
+  }
+  #toc {
+    position: fixed;
+    top: 42px;
+    right: 42px;
+    width: 25%;
+    margin: 0;
+    padding: 0 1em;
+    z-index: 1;
+  }
+  #toc h2 {
+    border-top: none;
+    border-bottom: 1px solid #ddd;
+    font-size: 1em;
+    font-weight: normal;
+    margin: 0;
+    padding: 0.25em 1em 1em 0;
+  }
+  #toc nav {
+    display: block;
+    height: calc(90vh - 84px);
+    bottom: 0;
+    padding: 0.5em 0 0;
+    overflow: auto;
+  }
+  img { /* future proofing */
+    max-width: 100%;
+    height: auto;
+  }
+}
+
+/* pagination */
+@media print {
+  body {
+    width: 100%;
+  }
+  p {
+    orphans: 3;
+    widows: 3;
+  }
+  #n-copyright-notice {
+    border-bottom: none;
+  }
+  #toc, #n-introduction {
+    page-break-before: always;
+  }
+  #toc {
+    border-top: none;
+    padding-top: 0;
+  }
+  figure, pre {
+    page-break-inside: avoid;
+  }
+  figure {
+    overflow: scroll;
+  }
+  .breakable pre {
+    break-inside: auto;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    page-break-after: avoid;
+  }
+  h2+*, h3+*, h4+*, h5+*, h6+* {
+    page-break-before: avoid;
+  }
+  pre {
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    font-size: 10pt;
+  }
+  table {
+    border: 1px solid #ddd;
+  }
+  td {
+    border-top: 1px solid #ddd;
+  }
+}
+
+/* This is commented out here, as the string-set: doesn't
+   pass W3C validation currently */
+/*
+.ears thead .left {
+  string-set: ears-top-left content();
+}
+
+.ears thead .center {
+  string-set: ears-top-center content();
+}
+
+.ears thead .right {
+  string-set: ears-top-right content();
+}
+
+.ears tfoot .left {
+  string-set: ears-bottom-left content();
+}
+
+.ears tfoot .center {
+  string-set: ears-bottom-center content();
+}
+
+.ears tfoot .right {
+  string-set: ears-bottom-right content();
+}
+*/
+
+@page :first {
+  padding-top: 0;
+  @top-left {
+    content: normal;
+    border: none;
+  }
+  @top-center {
+    content: normal;
+    border: none;
+  }
+  @top-right {
+    content: normal;
+    border: none;
+  }
+}
+
+@page {
+  size: A4;
+  margin-bottom: 45mm;
+  padding-top: 20px;
+  /* The following is commented out here, but set appropriately by in code, as
+     the content depends on the document */
+  /*
+  @top-left {
+    content: 'Internet-Draft';
+    vertical-align: bottom;
+    border-bottom: solid 1px #ccc;
+  }
+  @top-left {
+    content: string(ears-top-left);
+    vertical-align: bottom;
+    border-bottom: solid 1px #ccc;
+  }
+  @top-center {
+    content: string(ears-top-center);
+    vertical-align: bottom;
+    border-bottom: solid 1px #ccc;
+  }
+  @top-right {
+    content: string(ears-top-right);
+    vertical-align: bottom;
+    border-bottom: solid 1px #ccc;
+  }
+  @bottom-left {
+    content: string(ears-bottom-left);
+    vertical-align: top;
+    border-top: solid 1px #ccc;
+  }
+  @bottom-center {
+    content: string(ears-bottom-center);
+    vertical-align: top;
+    border-top: solid 1px #ccc;
+  }
+  @bottom-right {
+      content: '[Page ' counter(page) ']';
+      vertical-align: top;
+      border-top: solid 1px #ccc;
+  }
+  */
+
+}
+
+/* Changes introduced to fix issues found during implementation */
+/* Make sure links are clickable even if overlapped by following H* */
+a {
+  z-index: 2;
+}
+/* Separate body from document info even without intervening H1 */
+section {
+  clear: both;
+}
+
+
+/* Top align author divs, to avoid names without organization dropping level with org names */
+.author {
+  vertical-align: top;
+}
+
+/* Leave room in document info to show Internet-Draft on one line */
+#identifiers dt {
+  width: 8em;
+}
+
+/* Don't waste quite as much whitespace between label and value in doc info */
+#identifiers dd {
+  margin-left: 1em;
+}
+
+/* Give floating toc a background color (needed when it's a div inside section */
+#toc {
+  background-color: white;
+}
+
+/* Make the collapsed ToC header render white on gray also when it's a link */
+@media screen and (max-width: 1023px) {
+  #toc h2 a,
+  #toc h2 a:link,
+  #toc h2 a:focus,
+  #toc h2 a:hover,
+  #toc a.toplink,
+  #toc a.toplink:hover {
+    color: white;
+    background-color: #444;
+    text-decoration: none;
+  }
+}
+
+/* Give the bottom of the ToC some whitespace */
+@media screen and (min-width: 1024px) {
+  #toc {
+    padding: 0 0 1em 1em;
+  }
+}
+
+/* Style section numbers with more space between number and title */
+.section-number {
+  padding-right: 0.5em;
+}
+
+/* prevent monospace from becoming overly large */
+tt, code, pre {
+  font-size: 95%;
+}
+
+/* Fix the height/width aspect for ascii art*/
+.sourcecode pre,
+.art-text pre {
+  line-height: 1.12;
+}
+
+
+/* Add styling for a link in the ToC that points to the top of the document */
+a.toplink {
+  float: right;
+  margin-right: 0.5em;
+}
+
+/* Fix the dl styling to match the RFC 7992 attributes */
+dl > dt,
+dl.dlParallel > dt {
+  float: left;
+  margin-right: 1em;
+}
+dl.dlNewline > dt {
+  float: none;
+}
+
+/* Provide styling for table cell text alignment */
+table td.text-left,
+table th.text-left {
+  text-align: left;
+}
+table td.text-center,
+table th.text-center {
+  text-align: center;
+}
+table td.text-right,
+table th.text-right {
+  text-align: right;
+}
+
+/* Make the alternative author contact information look less like just another
+   author, and group it closer with the primary author contact information */
+.alternative-contact {
+  margin: 0.5em 0 0.25em 0;
+}
+address .non-ascii {
+  margin: 0 0 0 2em;
+}
+
+/* With it being possible to set tables with alignment
+  left, center, and right, { width: 100%; } does not make sense */
+table {
+  width: auto;
+}
+
+/* Avoid reference text that sits in a block with very wide left margin,
+   because of a long floating dt label.*/
+.references dd {
+  overflow: visible;
+}
+
+/* Control caption placement */
+caption {
+  caption-side: bottom;
+}
+
+/* Limit the width of the author address vcard, so names in right-to-left
+   script don't end up on the other side of the page. */
+
+address.vcard {
+  max-width: 30em;
+  margin-right: auto;
+}
+
+/* For address alignment dependent on LTR or RTL scripts */
+address div.left {
+  text-align: left;
+}
+address div.right {
+  text-align: right;
+}
+
+/* Provide table alignment support.  We can't use the alignX classes above
+   since they do unwanted things with caption and other styling. */
+table.right {
+ margin-left: auto;
+ margin-right: 0;
+}
+table.center {
+ margin-left: auto;
+ margin-right: auto;
+}
+table.left {
+ margin-left: 0;
+ margin-right: auto;
+}
+
+/* Give the table caption label the same styling as the figcaption */
+caption a[href] {
+  color: #222;
+}
+
+@media print {
+  .toplink {
+    display: none;
+  }
+
+  /* avoid overwriting the top border line with the ToC header */
+  #toc {
+    padding-top: 1px;
+  }
+
+  /* Avoid page breaks inside dl and author address entries */
+  .vcard {
+    page-break-inside: avoid;
+  }
+
+}
+/* Tweak the bcp14 keyword presentation */
+.bcp14 {
+  font-variant: small-caps;
+  font-weight: bold;
+  font-size: 0.9em;
+}
+/* Tweak the invisible space above H* in order not to overlay links in text above */
+ h2 {
+  margin-top: -18px;  /* provide offset for in-page anchors */
+  padding-top: 31px;
+ }
+ h3 {
+  margin-top: -18px;  /* provide offset for in-page anchors */
+  padding-top: 24px;
+ }
+ h4 {
+  margin-top: -18px;  /* provide offset for in-page anchors */
+  padding-top: 24px;
+ }
+/* Float artwork pilcrow to the right */
+@media screen {
+  .artwork a.pilcrow {
+    display: block;
+    line-height: 0.7;
+    margin-top: 0.15em;
+  }
+}
+/* Make pilcrows on dd visible */
+@media screen {
+  dd:hover > a.pilcrow {
+    visibility: visible;
+  }
+}
+/* Make the placement of figcaption match that of a table's caption
+   by removing the figure's added bottom margin */
+.alignLeft.art-text,
+.alignCenter.art-text,
+.alignRight.art-text {
+   margin-bottom: 0;
+}
+.alignLeft,
+.alignCenter,
+.alignRight {
+  margin: 1em 0 0 0;
+}
+/* In print, the pilcrow won't show on hover, so prevent it from taking up space,
+   possibly even requiring a new line */
+@media print {
+  a.pilcrow {
+    display: none;
+  }
+}
+/* Styling for the external metadata */
+div#external-metadata {
+  background-color: #eee;
+  padding: 0.5em;
+  margin-bottom: 0.5em;
+  display: none;
+}
+div#internal-metadata {
+  padding: 0.5em;                       /* to match the external-metadata padding */
+}
+/* Styling for title RFC Number */
+h1#rfcnum {
+  clear: both;
+  margin: 0 0 -1em;
+  padding: 1em 0 0 0;
+}
+/* Make .olPercent look the same as <ol><li> */
+dl.olPercent > dd {
+  margin-bottom: 0.25em;
+  min-height: initial;
+}
+/* Give aside some styling to set it apart */
+aside {
+  border-left: 1px solid #ddd;
+  margin: 1em 0 1em 2em;
+  padding: 0.2em 2em;
+}
+aside > dl,
+aside > ol,
+aside > ul,
+aside > table,
+aside > p {
+  margin-bottom: 0.5em;
+}
+/* Additional page break settings */
+@media print {
+  figcaption, table caption {
+    page-break-before: avoid;
+  }
+  table {
+    page-break-inside: avoid;
+  }
+}
+/* Font size adjustments for print */
+@media print {
+  body  { font-size: 10pt;      line-height: normal; max-width: 96%; }
+  h1    { font-size: 1.72em;    padding-top: 1.5em; } /* 1*1.2*1.2*1.2 */
+  h2    { font-size: 1.44em;    padding-top: 1.5em; } /* 1*1.2*1.2 */
+  h3    { font-size: 1.2em;     padding-top: 1.5em; } /* 1*1.2 */
+  h4    { font-size: 1em;       padding-top: 1.5em; }
+  h5, h6 { font-size: 1em;      margin: initial; padding: 0.5em 0 0.3em; }
+}
+/* Sourcecode margin in print, when there's no pilcrow */
+@media print {
+  .artwork,
+  .artwork > pre,
+  .sourcecode {
+    margin-bottom: 1em;
+  }
+}
+/* Avoid narrow tables forcing too narrow table captions, which may render badly */
+table {
+  min-width: 20em;
+}
+/* ol type a */
+ol.type-a { list-style-type: lower-alpha; }
+ol.type-A { list-style-type: upper-alpha; }
+ol.type-i { list-style-type: lower-roman; }
+ol.type-I { list-style-type: upper-roman; }
+/* Apply the print table and row borders in general, on request from the RPC,
+and increase the contrast between border and odd row background slightly */
+table {
+  border: 1px solid #ddd;
+}
+td {
+  border-top: 1px solid #ddd;
+}
+tr {
+  break-inside: avoid;
+}
+tr:nth-child(2n+1) > td {
+  background-color: #f8f8f8;
+}
+/* Use style rules to govern display of the TOC. */
+@media screen and (max-width: 1023px) {
+  #toc nav { display: none; }
+  #toc.active nav { display: block; }
+}
+/* Add support for keepWithNext */
+.keepWithNext {
+  break-after: avoid-page;
+  break-after: avoid-page;
+}
+/* Add support for keepWithPrevious */
+.keepWithPrevious {
+  break-before: avoid-page;
+}
+/* Change the approach to avoiding breaks inside artwork etc. */
+figure, pre, table, .artwork, .sourcecode  {
+  break-before: auto;
+  break-after: auto;
+}
+/* Avoid breaks between <dt> and <dd> */
+dl {
+  break-before: auto;
+  break-inside: auto;
+}
+dt {
+  break-before: auto;
+  break-after: avoid-page;
+}
+dd {
+  break-before: avoid-page;
+  break-after: auto;
+  orphans: 3;
+  widows: 3
+}
+span.break, dd.break {
+  margin-bottom: 0;
+  min-height: 0;
+  break-before: auto;
+  break-inside: auto;
+  break-after: auto;
+}
+/* Undo break-before ToC */
+@media print {
+  #toc {
+    break-before: auto;
+  }
+}
+/* Text in compact lists should not get extra bottom margin space,
+   since that would makes the list not compact */
+ul.compact p, .ulCompact p,
+ol.compact p, .olCompact p {
+ margin: 0;
+}
+/* But the list as a whole needs the extra space at the end */
+section ul.compact,
+section .ulCompact,
+section ol.compact,
+section .olCompact {
+  margin-bottom: 1em;                    /* same as p not within ul.compact etc. */
+}
+/* The tt and code background above interferes with for instance table cell
+   backgrounds.  Changed to something a bit more selective. */
+tt, code {
+  background-color: transparent;
+}
+p tt, p code, li tt, li code, dt tt, dt code {
+  background-color: #f8f8f8;
+}
+/* Tweak the pre margin -- 0px doesn't come out well */
+pre {
+   margin-top: 0.5px;
+}
+/* Tweak the compact list text */
+ul.compact, .ulCompact,
+ol.compact, .olCompact,
+dl.compact, .dlCompact {
+  line-height: normal;
+}
+/* Don't add top margin for nested lists */
+li > ul, li > ol, li > dl,
+dd > ul, dd > ol, dd > dl,
+dl > dd > dl {
+  margin-top: initial;
+}
+/* Elements that should not be rendered on the same line as a <dt> */
+/* This should match the element list in writer.text.TextWriter.render_dl() */
+dd > div.artwork:first-child,
+dd > aside:first-child,
+dd > blockquote:first-child,
+dd > figure:first-child,
+dd > ol:first-child,
+dd > div.sourcecode:first-child,
+dd > table:first-child,
+dd > ul:first-child {
+  clear: left;
+}
+/* fix for weird browser behaviour when <dd/> is empty */
+dt+dd:empty::before{
+  content: "\00a0";
+}
+/* Make paragraph spacing inside <li> smaller than in body text, to fit better within the list */
+li > p {
+  margin-bottom: 0.5em
+}
+/* Don't let p margin spill out from inside list items */
+li > p:last-of-type:only-child {
+  margin-bottom: 0;
+}
+</style>
+</head>
+<body class="xml2rfc">
+<table class="ears">
+<thead><tr>
+<td class="left">Internet-Draft</td>
+<td class="center">CO-OP PDL</td>
+<td class="right">November 2026</td>
+</tr></thead>
+<tfoot><tr>
+<td class="left">Royer</td>
+<td class="center">Expires 31 May 2027</td>
+<td class="right">[Page]</td>
+</tr></tfoot>
+</table>
+<div id="external-metadata" class="document-information"></div>
+<div id="internal-metadata" class="document-information">
+<dl id="identifiers">
+<dt class="label-workgroup">Workgroup:</dt>
+<dd class="workgroup">Network Working Group</dd>
+<dt class="label-internet-draft">Internet-Draft:</dt>
+<dd class="internet-draft">draft-royer-coop-pdl-00</dd>
+<dt class="label-published">Published:</dt>
+<dd class="published">
+<time datetime="2026-11-27" class="published">27 November 2026</time>
+    </dd>
+<dt class="label-intended-status">Intended Status:</dt>
+<dd class="intended-status">Standards Track</dd>
+<dt class="label-expires">Expires:</dt>
+<dd class="expires"><time datetime="2027-05-31">31 May 2027</time></dd>
+<dt class="label-authors">Author:</dt>
+<dd class="authors">
+<div class="author">
+      <div class="author-name">D. Royer</div>
+<div class="org">RiverExplorer LLC</div>
+</div>
+</dd>
+</dl>
+</div>
+<h1 id="title">Internet Coordination Protocol (CO-OP) Protocol Definition Language</h1>
+<section id="section-abstract">
+      <h2 id="abstract"><a href="#abstract" class="selfRef">Abstract</a></h2>
+<p id="section-abstract-1">This document defines the Protocol Definition Language (PDL) for the Internet Coordination Protocol (CO-OP). The PDL is the text file that describes what a protocol is: it declares the data types, records, fields, enumerations, and dictionary numbers of an application protocol, in XML, so that a CO-OP compiler can generate the corresponding code in an application language. The PDL does not describe the wire format or bits on the wire. How the declared records and fields are encoded for transmission is defined in the companion CO-OP document, <span>[<a href="#I-D.royer-coop" class="cite xref">I-D.royer-coop</a>]</span>.<a href="#section-abstract-1" class="pilcrow">¶</a></p>
+</section>
+<div id="status-of-memo">
+<section id="section-boilerplate.1">
+        <h2 id="name-status-of-this-memo">
+<a href="#name-status-of-this-memo" class="section-name selfRef">Status of This Memo</a>
+        </h2>
+<p id="section-boilerplate.1-1">
+        This Internet-Draft is submitted in full conformance with the
+        provisions of BCP 78 and BCP 79.<a href="#section-boilerplate.1-1" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.1-2">
+        Internet-Drafts are working documents of the Internet Engineering Task
+        Force (IETF). Note that other groups may also distribute working
+        documents as Internet-Drafts. The list of current Internet-Drafts is
+        at <span><a href="https://datatracker.ietf.org/drafts/current/">https://datatracker.ietf.org/drafts/current/</a></span>.<a href="#section-boilerplate.1-2" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.1-3">
+        Internet-Drafts are draft documents valid for a maximum of six months
+        and may be updated, replaced, or obsoleted by other documents at any
+        time. It is inappropriate to use Internet-Drafts as reference
+        material or to cite them other than as "work in progress."<a href="#section-boilerplate.1-3" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.1-4">
+        This Internet-Draft will expire on 31 May 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="copyright">
+<section id="section-boilerplate.2">
+        <h2 id="name-copyright-notice">
+<a href="#name-copyright-notice" class="section-name selfRef">Copyright Notice</a>
+        </h2>
+<p id="section-boilerplate.2-1">
+            Copyright (c) 2026 IETF Trust and the persons identified as the
+            document authors. All rights reserved.<a href="#section-boilerplate.2-1" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.2-2">
+            This document is subject to BCP 78 and the IETF Trust's Legal
+            Provisions Relating to IETF Documents
+            (<span><a href="https://trustee.ietf.org/license-info">https://trustee.ietf.org/license-info</a></span>) in effect on the date of
+            publication of this document. Please review these documents
+            carefully, as they describe your rights and restrictions with
+            respect to this document. Code Components extracted from this
+            document must include Revised BSD License text as described in
+            Section 4.e of the Trust Legal Provisions and are provided without
+            warranty as described in the Revised BSD License.<a href="#section-boilerplate.2-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="toc">
+<section id="section-toc.1">
+        <a href="#" onclick="scroll(0,0)" class="toplink">▲</a><h2 id="name-table-of-contents">
+<a href="#name-table-of-contents" class="section-name selfRef">Table of Contents</a>
+        </h2>
+<nav class="toc"><ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.1">
+            <p id="section-toc.1-1.1.1" class="keepWithNext"><a href="#section-1" class="auto internal xref">1</a>.  <a href="#name-introduction" class="internal xref">Introduction</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.2">
+            <p id="section-toc.1-1.2.1"><a href="#section-2" class="auto internal xref">2</a>.  <a href="#name-data-types" class="internal xref">Data Types</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.2.2.1">
+                <p id="section-toc.1-1.2.2.1.1" class="keepWithNext"><a href="#section-2.1" class="auto internal xref">2.1</a>.  <a href="#name-arrays" class="internal xref">Arrays</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.2.2.2">
+                <p id="section-toc.1-1.2.2.2.1" class="keepWithNext"><a href="#section-2.2" class="auto internal xref">2.2</a>.  <a href="#name-blob" class="internal xref">Blob</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.2.2.3">
+                <p id="section-toc.1-1.2.2.3.1"><a href="#section-2.3" class="auto internal xref">2.3</a>.  <a href="#name-bool" class="internal xref">Bool</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.2.2.4">
+                <p id="section-toc.1-1.2.2.4.1"><a href="#section-2.4" class="auto internal xref">2.4</a>.  <a href="#name-char" class="internal xref">Char</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.2.2.5">
+                <p id="section-toc.1-1.2.2.5.1"><a href="#section-2.5" class="auto internal xref">2.5</a>.  <a href="#name-date-time-date-time-and-dur" class="internal xref">Date, time, date-time, and duration</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.2.2.6">
+                <p id="section-toc.1-1.2.2.6.1"><a href="#section-2.6" class="auto internal xref">2.6</a>.  <a href="#name-floating-point-numbers" class="internal xref">Floating-point numbers</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.2.2.7">
+                <p id="section-toc.1-1.2.2.7.1"><a href="#section-2.7" class="auto internal xref">2.7</a>.  <a href="#name-integers" class="internal xref">Integers</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.2.2.8">
+                <p id="section-toc.1-1.2.2.8.1"><a href="#section-2.8" class="auto internal xref">2.8</a>.  <a href="#name-string" class="internal xref">String</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.2.2.9">
+                <p id="section-toc.1-1.2.2.9.1"><a href="#section-2.9" class="auto internal xref">2.9</a>.  <a href="#name-vectors-transforms-euler-an" class="internal xref">Vectors, transforms, Euler, and Quaternion</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.2.2.10">
+                <p id="section-toc.1-1.2.2.10.1"><a href="#section-2.10" class="auto internal xref">2.10</a>. <a href="#name-todo-other-types" class="internal xref">TODO: other types</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3">
+            <p id="section-toc.1-1.3.1"><a href="#section-3" class="auto internal xref">3</a>.  <a href="#name-records" class="internal xref">Records</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.1">
+                <p id="section-toc.1-1.3.2.1.1"><a href="#section-3.1" class="auto internal xref">3.1</a>.  <a href="#name-declaring-a-record" class="internal xref">Declaring a record</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.1.2.1">
+                    <p id="section-toc.1-1.3.2.1.2.1.1"><a href="#section-3.1.1" class="auto internal xref">3.1.1</a>.  <a href="#name-syntax" class="internal xref">Syntax</a></p>
+</li>
+                  <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.1.2.2">
+                    <p id="section-toc.1-1.3.2.1.2.2.1"><a href="#section-3.1.2" class="auto internal xref">3.1.2</a>.  <a href="#name-includes-namespaces-and-usi" class="internal xref">Includes, namespaces, and using</a></p>
+</li>
+                  <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.1.2.3">
+                    <p id="section-toc.1-1.3.2.1.2.3.1"><a href="#section-3.1.3" class="auto internal xref">3.1.3</a>.  <a href="#name-identifiers-and-reserved-wo" class="internal xref">Identifiers and reserved words</a></p>
+</li>
+                  <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.1.2.4">
+                    <p id="section-toc.1-1.3.2.1.2.4.1"><a href="#section-3.1.4" class="auto internal xref">3.1.4</a>.  <a href="#name-sync-care-prefixes-defaults" class="internal xref">Sync, Care, prefixes, defaults, and null</a></p>
+</li>
+                  <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.1.2.5">
+                    <p id="section-toc.1-1.3.2.1.2.5.1"><a href="#section-3.1.5" class="auto internal xref">3.1.5</a>.  <a href="#name-enums" class="internal xref">Enums</a></p>
+</li>
+                  <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.1.2.6">
+                    <p id="section-toc.1-1.3.2.1.2.6.1"><a href="#section-3.1.6" class="auto internal xref">3.1.6</a>.  <a href="#name-switch-and-case" class="internal xref">Switch and Case</a></p>
+</li>
+                  <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.1.2.7">
+                    <p id="section-toc.1-1.3.2.1.2.7.1"><a href="#section-3.1.7" class="auto internal xref">3.1.7</a>.  <a href="#name-versions-inside-records" class="internal xref">Versions inside records</a></p>
+</li>
+                  <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.1.2.8">
+                    <p id="section-toc.1-1.3.2.1.2.8.1"><a href="#section-3.1.8" class="auto internal xref">3.1.8</a>.  <a href="#name-ownership-kinds-tags-and-in" class="internal xref">Ownership kinds, tags, and instances</a></p>
+</li>
+                  <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.1.2.9">
+                    <p id="section-toc.1-1.3.2.1.2.9.1"><a href="#section-3.1.9" class="auto internal xref">3.1.9</a>.  <a href="#name-deprecation" class="internal xref">Deprecation</a></p>
+</li>
+                  <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.1.2.10">
+                    <p id="section-toc.1-1.3.2.1.2.10.1"><a href="#section-3.1.10" class="auto internal xref">3.1.10</a>. <a href="#name-generated-code" class="internal xref">Generated code</a></p>
+</li>
+                  <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.1.2.11">
+                    <p id="section-toc.1-1.3.2.1.2.11.1"><a href="#section-3.1.11" class="auto internal xref">3.1.11</a>. <a href="#name-compiler-errors-and-warning" class="internal xref">Compiler errors and warnings</a></p>
+</li>
+                  <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.1.2.12">
+                    <p id="section-toc.1-1.3.2.1.2.12.1"><a href="#section-3.1.12" class="auto internal xref">3.1.12</a>. <a href="#name-versions-directive" class="internal xref">Versions directive</a></p>
+</li>
+                  <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.1.2.13">
+                    <p id="section-toc.1-1.3.2.1.2.13.1"><a href="#section-3.1.13" class="auto internal xref">3.1.13</a>. <a href="#name-dictionary-numbers-in-the-f" class="internal xref">Dictionary numbers in the file</a></p>
+</li>
+                </ul>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.2">
+                <p id="section-toc.1-1.3.2.2.1"><a href="#section-3.2" class="auto internal xref">3.2</a>.  <a href="#name-the-data-dictionary" class="internal xref">The data dictionary</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.3">
+                <p id="section-toc.1-1.3.2.3.1"><a href="#section-3.3" class="auto internal xref">3.3</a>.  <a href="#name-field-numbers" class="internal xref">Field numbers</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4">
+            <p id="section-toc.1-1.4.1"><a href="#section-4" class="auto internal xref">4</a>.  <a href="#name-security-considerations" class="internal xref">Security Considerations</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5">
+            <p id="section-toc.1-1.5.1"><a href="#section-5" class="auto internal xref">5</a>.  <a href="#name-iana-considerations" class="internal xref">IANA Considerations</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6">
+            <p id="section-toc.1-1.6.1"><a href="#section-6" class="auto internal xref">6</a>.  <a href="#name-references" class="internal xref">References</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.1">
+                <p id="section-toc.1-1.6.2.1.1"><a href="#section-6.1" class="auto internal xref">6.1</a>.  <a href="#name-normative-references" class="internal xref">Normative References</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.2">
+                <p id="section-toc.1-1.6.2.2.1"><a href="#section-6.2" class="auto internal xref">6.2</a>.  <a href="#name-informative-references" class="internal xref">Informative References</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7">
+            <p id="section-toc.1-1.7.1"><a href="#appendix-A" class="auto internal xref"></a><a href="#name-authors-address" class="internal xref">Author's Address</a></p>
+</li>
+        </ul>
+</nav>
+</section>
+</div>
+<div id="Intro">
+<section id="section-1">
+      <h2 id="name-introduction">
+<a href="#section-1" class="section-number selfRef">1. </a><a href="#name-introduction" class="section-name selfRef">Introduction</a>
+      </h2>
+<p id="section-1-1">The Protocol Definition Language (PDL) is the text file that describes what a protocol is. A protocol is described by declaring its data types (<a href="#DataTypes" class="auto internal xref">Section 2</a>), its records and their fields (<a href="#Records" class="auto internal xref">Section 3</a>), and the dictionary numbers assigned to those records and fields (<a href="#TheDataDictionary" class="auto internal xref">Section 3.2</a> and <a href="#FieldNumbers" class="auto internal xref">Section 3.3</a>).<a href="#section-1-1" class="pilcrow">¶</a></p>
+<p id="section-1-2">A PDL definition is written in XML. A record declaration names the record, names each field, and gives each field a type; field types are the primitive types of <a href="#DataTypes" class="auto internal xref">Section 2</a> and nested records. A CO-OP compiler reads the definition and generates the record in the application language the developer is using, with the runtime hooks that automatic synchronization requires. Definition files use the file extension .coop.<a href="#section-1-2" class="pilcrow">¶</a></p>
+<p id="section-1-3">The PDL does not describe the wire format or bits on the wire. How the declared records and fields are encoded for transmission is defined in the companion CO-OP document, <span>[<a href="#I-D.royer-coop" class="cite xref">I-D.royer-coop</a>]</span>. This document defines what a protocol is; that document defines how it is sent.<a href="#section-1-3" class="pilcrow">¶</a></p>
+<p id="section-1-4">The key words <span class="bcp14">MUST</span>, <span class="bcp14">MUST NOT</span>, <span class="bcp14">REQUIRED</span>, <span class="bcp14">SHALL</span>, <span class="bcp14">SHALL NOT</span>, <span class="bcp14">SHOULD</span>, <span class="bcp14">SHOULD NOT</span>, <span class="bcp14">RECOMMENDED</span>, <span class="bcp14">NOT RECOMMENDED</span>, <span class="bcp14">MAY</span>, and <span class="bcp14">OPTIONAL</span> in this document are to be interpreted as described in BCP 14 <span>[<a href="#RFC2119" class="cite xref">KEYWORDS</a>]</span> when, and only when, they appear in all capitals, as shown here.<a href="#section-1-4" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="DataTypes">
+<section id="section-2">
+      <h2 id="name-data-types">
+<a href="#section-2" class="section-number selfRef">2. </a><a href="#name-data-types" class="section-name selfRef">Data Types</a>
+      </h2>
+<p id="section-2-1">Data types are one of:<a href="#section-2-1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-2-2.1">Primitive types: int8, float32, strings ...<a href="#section-2-2.1" class="pilcrow">¶</a>
+</li>
+        <li class="normal" id="section-2-2.2">Record - a set of one or more primitive types.<a href="#section-2-2.2" class="pilcrow">¶</a>
+</li>
+        <li class="normal" id="section-2-2.3">Typedef - a shorthand for a more complex type: typedef uint8[1024] GifHeader<a href="#section-2-2.3" class="pilcrow">¶</a>
+</li>
+      </ul>
+<p id="section-2-3">And they can be fixed-size or variable-size arrays of the data types.<a href="#section-2-3" class="pilcrow">¶</a></p>
+<p id="section-2-4">A record may contain references to other records.<a href="#section-2-4" class="pilcrow">¶</a></p>
+<p id="section-2-5">Data types in the protocol definition language are XML 'Field' elements with XML attributes. Record examples:<a href="#section-2-5" class="pilcrow">¶</a></p>
+<div class="sourcecode" id="section-2-6">
+<pre>&lt;Field name="Age" type="uint8" minInclusive="0" maxInclusive="130"
+ default="0"/&gt;
+
+&lt;Field name="DateOfBirth" type="datetime"
+  minInclusive="19200101T000000Z"/&gt;
+
+&lt;Field name="DataPoints" type="float32" arraysize="100"/&gt;
+
+&lt;Field name="DailyTemperature" type="float16" minInclusive="-200"
+  maxInclusive="200" minArraySize="1"/&gt;
+
+&lt;Field name="LastName" type="string"/&gt;
+</pre><a href="#section-2-6" class="pilcrow">¶</a>
+</div>
+<p id="section-2-7">This section defines the data types that may be used as record fields. A field type is defined by:<a href="#section-2-7" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-2-8.1">Its data type (int, float, string, ...)<a href="#section-2-8.1" class="pilcrow">¶</a>
+</li>
+        <li class="normal" id="section-2-8.2">Its name<a href="#section-2-8.2" class="pilcrow">¶</a>
+</li>
+        <li class="normal" id="section-2-8.3">Its size in bits (int8, int32, ...)<a href="#section-2-8.3" class="pilcrow">¶</a>
+</li>
+        <li class="normal" id="section-2-8.4">For integers, whether it is signed or unsigned. (uint vs int)<a href="#section-2-8.4" class="pilcrow">¶</a>
+</li>
+        <li class="normal" id="section-2-8.5">Optional range of values.<a href="#section-2-8.5" class="pilcrow">¶</a>
+</li>
+        <li class="normal" id="section-2-8.6">Optional array size.<a href="#section-2-8.6" class="pilcrow">¶</a>
+</li>
+        <li class="normal" id="section-2-8.7">Importance value (care value)<a href="#section-2-8.7" class="pilcrow">¶</a>
+</li>
+      </ul>
+<p id="section-2-9">A Typedef is a shorthand for a declaration.<a href="#section-2-9" class="pilcrow">¶</a></p>
+<div class="sourcecode" id="section-2-10">
+<pre>&lt;Typedef name="TemperatureReading" type="float16"
+  minInclusive="-200" maxInclusive="200"/&gt;
+
+&lt;Field name="DailyTemperature" type="TemperatureReading"
+  minArraySize="1"/&gt;
+
+A Record is a collection of types:
+
+&lt;Record name="TemperatureRecordings"&gt;
+    &lt;Field name="DailyHigh" type="TemperatureReading"/&gt;
+    &lt;Field name="NightlyLow" type="TemperatureReading"/&gt;
+    &lt;Field name="HighTime" type="datetime"/&gt;
+    &lt;Field name="LowTime" type="datetime"/&gt;
+&lt;/Record&gt;
+</pre><a href="#section-2-10" class="pilcrow">¶</a>
+</div>
+<p id="section-2-11">Records may contain records:<a href="#section-2-11" class="pilcrow">¶</a></p>
+<div class="sourcecode" id="section-2-12">
+<pre>&lt;Typedef name="PersonAge" minInclusive="0" maxInclusive="130"/&gt;
+
+&lt;Record name="Person"&gt;
+  &lt;Field name="Name" type="string"/&gt;
+  &lt;Field name="Age" type="PersonAge"/&gt;
+&lt;/Record&gt;
+
+&lt;Record name="Teacher"&gt;
+  &lt;Field name="Who" type="Person"/&gt;
+  &lt;Field name="ClassRoom" type="string"/&gt;
+&lt;/Record&gt;
+</pre><a href="#section-2-12" class="pilcrow">¶</a>
+</div>
+<div id="Arrays">
+<section id="section-2.1">
+        <h3 id="name-arrays">
+<a href="#section-2.1" class="section-number selfRef">2.1. </a><a href="#name-arrays" class="section-name selfRef">Arrays</a>
+        </h3>
+<p id="section-2.1-1">An array has a fixed number of elements, or a variable number of elements.<a href="#section-2.1-1" class="pilcrow">¶</a></p>
+<p id="section-2.1-2">&lt;Array size="10"/&gt; for fixed arrays.<a href="#section-2.1-2" class="pilcrow">¶</a></p>
+<p id="section-2.1-3">&lt;Array min="3" max="10"/&gt;<a href="#section-2.1-3" class="pilcrow">¶</a></p>
+<p id="section-2.1-4">An array type is declared as T[N] for a fixed-size array of N elements, or as T&lt;min,max&gt;, T&lt;max&gt;, or T&lt;&gt; for a variable-size array. In every form, the size is an element count, not an octet count.<a href="#section-2.1-4" class="pilcrow">¶</a></p>
+<p id="section-2.1-5">An array size in a declaration is an element count, not an octet count, for every element type.<a href="#section-2.1-5" class="pilcrow">¶</a></p>
+<p id="section-2.1-6">For example, char[10] means 10 UTF-8 characters, not 10 octets. It holds 10 characters, full stop.<a href="#section-2.1-6" class="pilcrow">¶</a></p>
+<p id="section-2.1-7">A developer who wants an array that can hold fewer elements than its declared maximum declares a variable-size array, written &lt;min,max&gt;, &lt;max&gt;, or &lt;&gt;.<a href="#section-2.1-7" class="pilcrow">¶</a></p>
+<p id="section-2.1-8">Variable-size arrays use a different notation, originally described in Sun XDR:<span>[<a href="#RFC4506" class="cite xref">RFC4506</a>]</span> angle brackets, &lt;min,max&gt; or &lt;max&gt;, instead of square brackets. Square brackets mean fixed size. Angle brackets mean variable size.<a href="#section-2.1-8" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-2.1-9.1">Char X&lt;3,8&gt; is a variable-length array of 3 to 8 Char, inclusive.<a href="#section-2.1-9.1" class="pilcrow">¶</a>
+</li>
+          <li class="normal" id="section-2.1-9.2">Char X&lt;8&gt; is the same as Char X&lt;0,8&gt;, a variable-length array of 0 to 8 Char, inclusive.<a href="#section-2.1-9.2" class="pilcrow">¶</a>
+</li>
+          <li class="normal" id="section-2.1-9.3">Char X&lt;&gt; is a variable-length array of unspecified length.<a href="#section-2.1-9.3" class="pilcrow">¶</a>
+</li>
+        </ul>
+<p id="section-2.1-10">For all variable-size forms, the count is an element count, not an octet count, consistent with fixed arrays above.<a href="#section-2.1-10" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="Blobs">
+<section id="section-2.2">
+        <h3 id="name-blob">
+<a href="#section-2.2" class="section-number selfRef">2.2. </a><a href="#name-blob" class="section-name selfRef">Blob</a>
+        </h3>
+<p id="section-2.2-1">Blob is a variable-length array of uint8, defined as uint8&lt;&gt;, using the variable-size array notation in <a href="#Arrays" class="auto internal xref">Section 2.1</a>. Blob is a type name for uint8&lt;&gt;, for readability, when a field is an opaque byte sequence, not a string, not a character array, and not a structured record.<a href="#section-2.2-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="BoolBitPacked">
+<section id="section-2.3">
+        <h3 id="name-bool">
+<a href="#section-2.3" class="section-number selfRef">2.3. </a><a href="#name-bool" class="section-name selfRef">Bool</a>
+        </h3>
+<p id="section-2.3-1">A Bool has only two states (0) false, and (1) true.<a href="#section-2.3-1" class="pilcrow">¶</a></p>
+<p id="section-2.3-2">A new bool, in a compatible change, always gets a larger dictionary number than any existing bool. Inserting a bool with a smaller dictionary number, or reusing a dictionary number, would shift packing and break compatibility, and is forbidden by the field number rule for compatible changes, and by the breaking-change rule for incompatible changes. The packing consequence is defined in <span>[<a href="#I-D.royer-coop" class="cite xref">I-D.royer-coop</a>]</span>.<a href="#section-2.3-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="Chars">
+<section id="section-2.4">
+        <h3 id="name-char">
+<a href="#section-2.4" class="section-number selfRef">2.4. </a><a href="#name-char" class="section-name selfRef">Char</a>
+        </h3>
+<p id="section-2.4-1">Char is a single Unicode scalar value. It is not signed or unsigned, and it is not a fixed number of bits.<a href="#section-2.4-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="DataTimeDuration">
+<section id="section-2.5">
+        <h3 id="name-date-time-date-time-and-dur">
+<a href="#section-2.5" class="section-number selfRef">2.5. </a><a href="#name-date-time-date-time-and-dur" class="section-name selfRef">Date, time, date-time, and duration</a>
+        </h3>
+<p id="section-2.5-1">Date, time, date-time, and duration are defined here. BC and AD are era labels, not an epoch, but the BC/AD boundary, 0001-01-01, is the epoch for date and date-time in CO-OP.<a href="#section-2.5-1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-2.5-2.1">Date: in days since 0001-01-01, proleptic Gregorian calendar, UTC. Day 0 is 0001-01-01, positive days are AD dates after that, negative days are BC dates before that. Proleptic Gregorian means Gregorian leap year rules, divisible by 4, except divisible by 100, unless divisible by 400, applied to all dates, even before 1582.<a href="#section-2.5-2.1" class="pilcrow">¶</a>
+</li>
+          <li class="normal" id="section-2.5-2.2">Date-time: in seconds since 0001-01-01 00:00:00 UTC. Second 0 is 0001-01-01 00:00:00 UTC, positive seconds are after that, negative seconds are before that.<a href="#section-2.5-2.2" class="pilcrow">¶</a>
+</li>
+          <li class="normal" id="section-2.5-2.3">Time: in seconds since midnight UTC, 0 is 00:00:00, 86399 is 23:59:59.<a href="#section-2.5-2.3" class="pilcrow">¶</a>
+</li>
+          <li class="normal" id="section-2.5-2.4">Duration: both a single seconds value, for example an event told to happen for so many seconds, and a structured weeks, days, hours, minutes, seconds record, modeled after <span>[<a href="#RFC5545" class="cite xref">RFC5545</a>]</span> duration components, for example 2 weeks, 3 days, 4 hours, which are user concepts, more relevant for human scheduling. Weeks, days, hours, and minutes are fixed amounts in CO-OP, in UTC: a week is 7 days, a day is 86400 seconds, an hour is 3600 seconds, a minute is 60 seconds, with no daylight saving variation, because CO-OP is UTC only.<a href="#section-2.5-2.4" class="pilcrow">¶</a>
+</li>
+        </ul>
+<p id="section-2.5-3">The first year is 1, not 0. There is no year 0. -1 would be the first year before 1. A Date before 0001-01-01 is therefore a negative day count, with -1 as the first year before 1, not year 0.<a href="#section-2.5-3" class="pilcrow">¶</a></p>
+<p id="section-2.5-4">Calendar conversion, and leap second handling, are application responsibilities, not CO-OP responsibilities. Participants in the same application protocol <span class="bcp14">MUST</span> agree on calendar conversion and leap second handling for that protocol, otherwise they are incompatible, as in <span>[<a href="#I-D.royer-coop" class="cite xref">I-D.royer-coop</a>]</span>, in the same way as they must agree on what a NaN means for a given field.<a href="#section-2.5-4" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="FloatingPoint">
+<section id="section-2.6">
+        <h3 id="name-floating-point-numbers">
+<a href="#section-2.6" class="section-number selfRef">2.6. </a><a href="#name-floating-point-numbers" class="section-name selfRef">Floating-point numbers</a>
+        </h3>
+<p id="section-2.6-1">Floating-point types are IEEE 754 binary formats, as defined in <span>[<a href="#IEEE754" class="cite xref">IEEE754</a>]</span>, named by bits, consistent with integer naming, with infinity, NaN, signed zero, and subnormals as defined by IEEE 754.<a href="#section-2.6-1" class="pilcrow">¶</a></p>
+<p id="section-2.6-2">NaN handling: the application developer worries about, and defines, which kind of NaN they care about and how they use it, for a given field in a given application protocol.<a href="#section-2.6-2" class="pilcrow">¶</a></p>
+<p id="section-2.6-3">CO-OP does not define what a qNaN or an sNaN means, in general, and does not treat a NaN as an error in itself. The application developer defines, for a given field in a given application protocol, which kind they care about and how they use it, for example a qNaN as a sentinel for missing, unknown, or not applicable, and an sNaN as an error signal, or vice versa, or both as simply NaN, and all participants in a session with that application protocol <span class="bcp14">MUST</span> use that definition, otherwise they are incompatible, as in <span>[<a href="#I-D.royer-coop" class="cite xref">I-D.royer-coop</a>]</span>.<a href="#section-2.6-3" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-2.6-4.1">float16: 16 bits, half precision, IEEE 754 binary16, as defined in <span>[<a href="#IEEE754" class="cite xref">IEEE754</a>]</span>, 1 sign bit, 5 exponent bits, 10 mantissa bits. This means IEEE 754 binary16, NOT bfloat16, which is also 16 bits but with 1 sign, 8 exponent, and 7 mantissa bits. Bfloat16, if ever needed, is a separate type with its own name, not a variant of float16.<a href="#section-2.6-4.1" class="pilcrow">¶</a>
+</li>
+          <li class="normal" id="section-2.6-4.2">float32: 32 bits, single precision, IEEE 754 binary32, as defined in <span>[<a href="#IEEE754" class="cite xref">IEEE754</a>]</span>, 1 sign bit, 8 exponent bits, 23 mantissa bits.<a href="#section-2.6-4.2" class="pilcrow">¶</a>
+</li>
+          <li class="normal" id="section-2.6-4.3">float64: 64 bits, double precision, IEEE 754 binary64, as defined in <span>[<a href="#IEEE754" class="cite xref">IEEE754</a>]</span>, 1 sign bit, 11 exponent bits, 52 mantissa bits.<a href="#section-2.6-4.3" class="pilcrow">¶</a>
+</li>
+          <li class="normal" id="section-2.6-4.4">float128: 128 bits, quadruple precision, IEEE 754 binary128, as defined in <span>[<a href="#IEEE754" class="cite xref">IEEE754</a>]</span>, 1 sign bit, 15 exponent bits, 112 significand bits, exponent bias 16383, approximately 34 decimal digits of precision.<a href="#section-2.6-4.4" class="pilcrow">¶</a>
+</li>
+        </ul>
+<p id="section-2.6-5">TODO, and NOT included normatively in this draft: float8, bfloat16, and decimal floating-point types. Float8 is tossed, as too little data, and its name is ambiguous in any case. Bfloat16 and decimal types may be added in a future version, IF the community demonstrates a need for them, with portable formats defined at that time, and they <span class="bcp14">MUST NOT</span> be used until then. Including them now, just to be complete, would mandate implementation and testing for types no application uses.<a href="#section-2.6-5" class="pilcrow">¶</a></p>
+<p id="section-2.6-6">floating-point types names are by bits, not by bytes: float16 means 16 bits, not 16 octets, and so on for every floating-point type in this section.<a href="#section-2.6-6" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="Integers">
+<section id="section-2.7">
+        <h3 id="name-integers">
+<a href="#section-2.7" class="section-number selfRef">2.7. </a><a href="#name-integers" class="section-name selfRef">Integers</a>
+        </h3>
+<p id="section-2.7-1">Integers are fixed size. Integers are in two's complement form for signed types, and in binary form for unsigned types.<a href="#section-2.7-1" class="pilcrow">¶</a></p>
+<span id="name-integer-types"></span><table class="center" id="table-1">
+          <caption>
+<a href="#table-1" class="selfRef">Table 1</a>:
+<a href="#name-integer-types" class="selfRef">Integer Types</a>
+          </caption>
+<thead>
+            <tr>
+              <th class="text-center" rowspan="1" colspan="4">Integer Data Types</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Type</td>
+              <td class="text-left" rowspan="1" colspan="1">Bit Count</td>
+              <td class="text-left" rowspan="1" colspan="1"></td>
+              <td class="text-left" rowspan="1" colspan="1">Range</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">int8</td>
+              <td class="text-left" rowspan="1" colspan="1">8 bits</td>
+              <td class="text-left" rowspan="1" colspan="1">signed</td>
+              <td class="text-left" rowspan="1" colspan="1">-128 to 127</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">uint8</td>
+              <td class="text-left" rowspan="1" colspan="1">8 bits</td>
+              <td class="text-left" rowspan="1" colspan="1">unsigned</td>
+              <td class="text-left" rowspan="1" colspan="1">0 to 255</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">int16</td>
+              <td class="text-left" rowspan="1" colspan="1">16 bits</td>
+              <td class="text-left" rowspan="1" colspan="1">signed</td>
+              <td class="text-left" rowspan="1" colspan="1">-32,768 to 32,76</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">uint16</td>
+              <td class="text-left" rowspan="1" colspan="1">16 bits</td>
+              <td class="text-left" rowspan="1" colspan="1">unsigned</td>
+              <td class="text-left" rowspan="1" colspan="1">0 to 65,535</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">int32</td>
+              <td class="text-left" rowspan="1" colspan="1">32 bits</td>
+              <td class="text-left" rowspan="1" colspan="1">signed</td>
+              <td class="text-left" rowspan="1" colspan="1">-2,147,483,648 to 2,147,483,647</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">uint32</td>
+              <td class="text-left" rowspan="1" colspan="1">32 bits</td>
+              <td class="text-left" rowspan="1" colspan="1">unsigned</td>
+              <td class="text-left" rowspan="1" colspan="1">0 to 4,294,967,295</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">int64</td>
+              <td class="text-left" rowspan="1" colspan="1">64 bits</td>
+              <td class="text-left" rowspan="1" colspan="1">signed</td>
+              <td class="text-left" rowspan="1" colspan="1">-9,223,372,036,854,775,808 to 9,223,372,036,854,775,807</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">uint64</td>
+              <td class="text-left" rowspan="1" colspan="1">64 bits</td>
+              <td class="text-left" rowspan="1" colspan="1">unsigned</td>
+              <td class="text-left" rowspan="1" colspan="1">0 to 18,446,744,073,709,551,615</td>
+            </tr>
+          </tbody>
+        </table>
+<p id="section-2.7-3">Integer names are by bits, not by bytes: int8 means 8 bits, not 8 bytes, and so on for every integer in this section.<a href="#section-2.7-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="Strings">
+<section id="section-2.8">
+        <h3 id="name-string">
+<a href="#section-2.8" class="section-number selfRef">2.8. </a><a href="#name-string" class="section-name selfRef">String</a>
+        </h3>
+<p id="section-2.8-1">String is a sequence of Unicode scalar values. It is not signed or unsigned, and it is not a fixed number of bits. The application decides what invalid UTF-8 means, for a given field in a given application protocol.<a href="#section-2.8-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="VectorsComplexData">
+<section id="section-2.9">
+        <h3 id="name-vectors-transforms-euler-an">
+<a href="#section-2.9" class="section-number selfRef">2.9. </a><a href="#name-vectors-transforms-euler-an" class="section-name selfRef">Vectors, transforms, Euler, and Quaternion</a>
+        </h3>
+<p id="section-2.9-1">A vector is a 1-dimensional array of its component type, with size equal to the number of components. A Vector2 is the same as X[2], components X[0], X[1], and a Vector3 is the same as X[3], components X[0], X[1], X[2]. A Vector2 is a 2-element array, not a 2-dimensional array, and a Vector3 is a 3-element array, not a 3-dimensional array.<a href="#section-2.9-1" class="pilcrow">¶</a></p>
+<p id="section-2.9-2">A transform of a position vector plus a rotation vector, where rotation is Euler, is a 2-dimensional array, X[2][3], first index selecting which vector, position first, rotation second, second index selecting the component. A transform where rotation is Quaternion cannot be a single rectangular array, because position has 3 components and Quaternion has 4, so it is a record with two fields, a position Vector3 and a Quaternion, not a single X[ ][ ].<a href="#section-2.9-2" class="pilcrow">¶</a></p>
+<p id="section-2.9-3">There are 3 rotation types in CO-OP:<a href="#section-2.9-3" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-2.9-4.1">EulerR: Euler angles in radians, components X, Y, Z, as a Vector3, wrap modulo 2 pi, applied Z, then Y, then X, intrinsic, as settled below.<a href="#section-2.9-4.1" class="pilcrow">¶</a>
+</li>
+          <li class="normal" id="section-2.9-4.2">EulerD: Euler angles in degrees, components X, Y, Z, as a Vector3, wrap modulo 360, applied Z, then Y, then X, intrinsic, as settled below. EulerD is the most compatible with Unity and Unreal, both of which use degrees for Euler angles, while EulerR is for applications that work in radians, so a receiver knows from the type name itself which unit it is getting.<a href="#section-2.9-4.2" class="pilcrow">¶</a>
+</li>
+          <li class="normal" id="section-2.9-4.3">Quaternion: a rotation defined by four components, in X, Y, Z, W order, scalar last, as a Vector4, with unit length, W squared plus X squared plus Y squared plus Z squared equals 1. X, Y, Z, W is the most compatible order with Unity and Unreal, both of which use Quaternion(x, y, z, w) and FQuat(X, Y, Z, W), scalar last. There is no QuaternionR and no QuaternionD, because Quaternion components are not angles, they are dimensionless numbers, -1 to 1, so a radians or degrees suffix would be misleading. Precision, for example float32 versus float64 components, is the useful distinction for Quaternion, not units.<a href="#section-2.9-4.3" class="pilcrow">¶</a>
+</li>
+        </ul>
+<p id="section-2.9-5">Euler application order, settled in this draft: Euler angles are applied Z, then Y, then X, intrinsic, that is, first rotate about Z, then about Y in its new orientation, then about X in its new orientation. This is yaw, pitch, roll order. It is stated here as settled for this draft, not as TODO, and not as a proposal for debate. After submission, experts may debate it and consensus may change it in a later revision, as with any part of this draft, but for this draft, Z, then Y, then X, intrinsic, is the order.<a href="#section-2.9-5" class="pilcrow">¶</a></p>
+<p id="section-2.9-6">A Quaternion Q and its negation, minus Q, represent the same rotation. For comparison and change detection, Q and minus Q <span class="bcp14">MUST</span> be treated as equal, because they represent the same rotation.<a href="#section-2.9-6" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="Todo-1">
+<section id="section-2.10">
+        <h3 id="name-todo-other-types">
+<a href="#section-2.10" class="section-number selfRef">2.10. </a><a href="#name-todo-other-types" class="section-name selfRef">TODO: other types</a>
+        </h3>
+<p id="section-2.10-1">The following types are TODO, and <span class="bcp14">MUST NOT</span> be used until they are defined in a later revision of this draft:<a href="#section-2.10-1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li style="margin-left: 1.0em;" class="normal" id="section-2.10-2.1">Predefined record types for common data, such as a location reference, an audio sample reference, or a media reference, in a reserved, stable namespace, as mentioned in <a href="#DeclaringARecord" class="auto internal xref">Section 3.1</a>. Their definitions are not yet defined. All Coop commands are Coop commands, defined in the Coop namespace (see <span>[<a href="#I-D.royer-coop" class="cite xref">I-D.royer-coop</a>]</span>). Applications define their own records and commands.<a href="#section-2.10-2.1" class="pilcrow">¶</a>
+</li>
+          <li style="margin-left: 1.0em;" class="normal" id="section-2.10-2.2">Any other primitive types not listed in <a href="#DataTypes" class="auto internal xref">Section 2</a>, if the community demonstrates a need for them.<a href="#section-2.10-2.2" class="pilcrow">¶</a>
+</li>
+        </ul>
+</section>
+</div>
+</section>
+</div>
+<div id="Records">
+<section id="section-3">
+      <h2 id="name-records">
+<a href="#section-3" class="section-number selfRef">3. </a><a href="#name-records" class="section-name selfRef">Records</a>
+      </h2>
+<p id="section-3-1">This section describes how a record is declared in the Protocol Definition Language: the record, its fields, and the declaration-time properties of each field, including sharing, care, ownership, versions, and deprecation.<a href="#section-3-1" class="pilcrow">¶</a></p>
+<div id="DeclaringARecord">
+<section id="section-3.1">
+        <h3 id="name-declaring-a-record">
+<a href="#section-3.1" class="section-number selfRef">3.1. </a><a href="#name-declaring-a-record" class="section-name selfRef">Declaring a record</a>
+        </h3>
+<p id="section-3.1-1">There is no application language in ordinary use that allows a record to be declared with the markings CO-OP requires: shared marking, care factor, and the other declaration-time properties in this section. A record therefore is NOT declared in the application's own language, in the form that language provides.<a href="#section-3.1-1" class="pilcrow">¶</a></p>
+<p id="section-3.1-2">Instead, a record is declared as an XML object in a CO-OP schema, defined in this section. A record declaration in that language names the record, names each field, and gives each field a type. Field types are primitives (integers, floating-point numbers, strings, booleans, and the other types in the data types section) and nested records.<a href="#section-3.1-2" class="pilcrow">¶</a></p>
+<p id="section-3.1-3">A CO-OP compiler makes a new file in the application language the developer is using, from that definition. A sample implementation of the compiler will be provided. The target language depends on how the compiler is called: for example, the same definition may be compiled to C, to C#, to Python, and to other languages, as the invocation directs. The new file provides the record in the application's own language, with the runtime hooks that automatic synchronization requires. The compiler does not edit an existing application file in place; its output is a new, generated file. For each record, the compiler <span class="bcp14">MUST</span> generate a constructor, a serializer, a deserializer, and a destructor (<a href="#GeneratedCode" class="auto internal xref">Section 3.1.10</a>).<a href="#section-3.1-3" class="pilcrow">¶</a></p>
+<p id="section-3.1-4">A record declaration <span class="bcp14">MAY</span> mark a record, or a field, as shared. The marking is part of the declaration, not part of every reference to the value. A reference to a shared value in application code, as generated by the compiler, is written exactly as a reference to a local value would be written. The runtime, not the developer, decides when a change to that value is sent.<a href="#section-3.1-4" class="pilcrow">¶</a></p>
+<div id="Record-Syntax">
+<section id="section-3.1.1">
+          <h4 id="name-syntax">
+<a href="#section-3.1.1" class="section-number selfRef">3.1.1. </a><a href="#name-syntax" class="section-name selfRef">Syntax</a>
+          </h4>
+<div class="lang-c++ sourcecode" id="section-3.1.1-1">
+<pre>&lt;CODE BEGINS&gt; file "Sample Struct 1"
+  &lt;Record name="Int32Sample"
+            xml:id="Int32Sample"
+            dictid="10"
+            Authority="Host"
+            Sealed="false"&gt;
+      &lt;Field name="File.Offset" type="int32" dictid="11"/&gt;
+    &lt;/Record&gt;
+
+&lt;CODE ENDS&gt;</pre><a href="#section-3.1.1-1" class="pilcrow">¶</a>
+</div>
+<p id="section-3.1.1-2">The same form applies to enums (<a href="#Enums" class="auto internal xref">Section 3.1.5</a>):<a href="#section-3.1.1-2" class="pilcrow">¶</a></p>
+<div class="lang-c++ sourcecode" id="section-3.1.1-3">
+<pre> &lt;enum name="Status" type="uint8"&gt;
+      &lt;Member name="Offline" value="0"/&gt;
+      &lt;Member name="Online" value="1"/&gt;
+      &lt;Member name="Away" value="2"/&gt;
+   &lt;/enum&gt;
+</pre><a href="#section-3.1.1-3" class="pilcrow">¶</a>
+</div>
+<p id="section-3.1.1-4">Comments are XML comments: &lt;!-- This is a comment --&gt;<a href="#section-3.1.1-4" class="pilcrow">¶</a></p>
+<p id="section-3.1.1-5">A Record definition with no fields is a compiler error.
+An empty enum, with no members, is a compiler error.<a href="#section-3.1.1-5" class="pilcrow">¶</a></p>
+<div class="sourcecode" id="section-3.1.1-6">
+<pre>
+int
+main(int argc, char ** argv)
+{
+    exit (0);
+}
+</pre><a href="#section-3.1.1-6" class="pilcrow">¶</a>
+</div>
+</section>
+</div>
+<div id="RecordIncludesNamespaces">
+<section id="section-3.1.2">
+          <h4 id="name-includes-namespaces-and-usi">
+<a href="#section-3.1.2" class="section-number selfRef">3.1.2. </a><a href="#name-includes-namespaces-and-usi" class="section-name selfRef">Includes, namespaces, and using</a>
+          </h4>
+<p id="section-3.1.2-1">An include is NOT C-style #include, because developers might think the C preprocessor can be used, which would introduce new symbols. It is a no-# include, keeping the C meanings of "" and &lt;&gt;: "" means the including file's directory first, then include paths, and &lt;&gt; means include paths only, for example:<a href="#section-3.1.2-1" class="pilcrow">¶</a></p>
+<div class="sourcecode" id="section-3.1.2-2">
+<pre>include "Vector3.coop";</pre><a href="#section-3.1.2-2" class="pilcrow">¶</a>
+</div>
+<p id="section-3.1.2-3">The file extension is .coop. The compiler includes a file once, and ignores duplicate includes; no pragma once or ifdef is needed.<a href="#section-3.1.2-3" class="pilcrow">¶</a></p>
+<p id="section-3.1.2-4">Namespaces are developer-created, C++ and C# style, dotted:<a href="#section-3.1.2-4" class="pilcrow">¶</a></p>
+<div class="sourcecode" id="section-3.1.2-5">
+<pre>namespace ItsName.subname... {}</pre><a href="#section-3.1.2-5" class="pilcrow">¶</a>
+</div>
+<p id="section-3.1.2-6">Nested namespace blocks are also allowed, and are equivalent to the dotted form:<a href="#section-3.1.2-6" class="pilcrow">¶</a></p>
+<div class="sourcecode" id="section-3.1.2-7">
+<pre>namespace ItsName { namespace subname {}}</pre><a href="#section-3.1.2-7" class="pilcrow">¶</a>
+</div>
+<p id="section-3.1.2-8">All namespaces starting with Coop are reserved for CO-OP housekeeping; developers <span class="bcp14">MUST NOT</span> use them for application types. Dictionary numbers are global and unique, and namespaces are name-resolution only. Types from another namespace <span class="bcp14">MUST</span> be written fully qualified, for example RiverStudio.World.PlayerPos.<a href="#section-3.1.2-8" class="pilcrow">¶</a></p>
+<p id="section-3.1.2-9">A namespace block can contain a field directly, outside any Struct, as a namespace-level global, for example:<a href="#section-3.1.2-9" class="pilcrow">¶</a></p>
+<div class="sourcecode" id="section-3.1.2-10">
+<pre>Sync int8 SuperDuperValue;</pre><a href="#section-3.1.2-10" class="pilcrow">¶</a>
+</div>
+<p id="section-3.1.2-11">A namespace-level field gets its own ID, and the namespace, for example Foo, also has its own dictionary ID, recorded in the dictionary exported, so that future versions reference the same namespace.<a href="#section-3.1.2-11" class="pilcrow">¶</a></p>
+<p id="section-3.1.2-12">A using statement is written with the word namespace:<a href="#section-3.1.2-12" class="pilcrow">¶</a></p>
+<div class="sourcecode" id="section-3.1.2-13">
+<pre>using namespace MyNamespace;</pre><a href="#section-3.1.2-13" class="pilcrow">¶</a>
+</div>
+<p id="section-3.1.2-14">Types still <span class="bcp14">MUST</span> be fully qualified. A using statement is a notice to the implementor, and a way to find the correct included file when it is not included. The compiler has a default location for system namespaces and one for the developer, for a library outside the current project; using a namespace makes the compiler include {UsersNamesSpaceLocation}/&lt;Namespace&gt;.coop. A dot is a folder: using namespace RiverStudio.World; includes {Location}/RiverStudio/World.coop.<a href="#section-3.1.2-14" class="pilcrow">¶</a></p>
+<p id="section-3.1.2-15">The developer location is set with -I, like C compilers, NOT with an environment variable, which can get messy when working on unrelated projects. The system location is the same as in C, searched like C system includes, after the -I paths. Multiple -I paths are searched in the order given, first to last, and the first match wins. A duplicate using namespace generates a warning, and is otherwise ignored.<a href="#section-3.1.2-15" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="RecordIdentifiers">
+<section id="section-3.1.3">
+          <h4 id="name-identifiers-and-reserved-wo">
+<a href="#section-3.1.3" class="section-number selfRef">3.1.3. </a><a href="#name-identifiers-and-reserved-wo" class="section-name selfRef">Identifiers and reserved words</a>
+          </h4>
+<p id="section-3.1.3-1">Identifiers are letters, digits, and underscores, starting with a letter or underscore, case-sensitive, like C. All identifiers <span class="bcp14">MUST</span> be unique in a namespace; a collision is an error. Member, enum, and struct names share the same naming rules, and Version identifiers are unquoted identifiers with those same rules, for example Version V1.<a href="#section-3.1.3-1" class="pilcrow">¶</a></p>
+<p id="section-3.1.3-2">The following are reserved words to the compiler, and <span class="bcp14">MUST NOT</span> be used as identifiers: Struct, enum, namespace, Version, Switch, Case, Default, optional, Care, Deprecated, Sync, Host, Client, and Object. CO-OP type names are also reserved, and <span class="bcp14">MUST NOT</span> be used as identifiers: int8, uint8, float32, string, Char, Bool, Vector2, Vector3, Transform, Date, Date-time, Time, Duration, and Blob, and the other type names in <a href="#DataTypes" class="auto internal xref">Section 2</a>.<a href="#section-3.1.3-2" class="pilcrow">¶</a></p>
+<p id="section-3.1.3-3">Duplicate-name errors, all compiler errors: a duplicate member name in the same Struct or Version block; a duplicate Struct name in the same namespace (the same name in different namespaces is allowed, and the fully qualified name differs); a Struct and enum name collision in the same namespace; a duplicate enum member name in the same enum; a member named the same as its own Struct; and a member named the same as its field type.<a href="#section-3.1.3-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="RecordSyncCare">
+<section id="section-3.1.4">
+          <h4 id="name-sync-care-prefixes-defaults">
+<a href="#section-3.1.4" class="section-number selfRef">3.1.4. </a><a href="#name-sync-care-prefixes-defaults" class="section-name selfRef">Sync, Care, prefixes, defaults, and null</a>
+          </h4>
+<p id="section-3.1.4-1">Sync and Care are NOT the same thing. Sync, or shared, is yes or no, whether a value is synchronized at all. Care, 0 to 100, is how promptly, exactly, and reliably a synced value is synchronized. Care 0 is still synced, as an impulse, with no correction.<a href="#section-3.1.4-1" class="pilcrow">¶</a></p>
+<p id="section-3.1.4-2">Sync goes on the record, with a record DefaultCare. A Host, Client, or Object tag implies Sync; Sync is never needed without a tag (<a href="#Ownership" class="auto internal xref">Section 3.1.8</a>).<a href="#section-3.1.4-2" class="pilcrow">¶</a></p>
+<p id="section-3.1.4-3">Prefixes on a field are optional and care. Care is written with curly braces, to keep it distinct from the default value in parentheses after the member name, for example:<a href="#section-3.1.4-3" class="pilcrow">¶</a></p>
+<div class="sourcecode" id="section-3.1.4-4">
+<pre>Care{50} float32 Health(0) = 2;</pre><a href="#section-3.1.4-4" class="pilcrow">¶</a>
+</div>
+<p id="section-3.1.4-5">DefaultCare is likewise written with braces, for example Client Struct PlayerPos DefaultCare{50} {...};. The compiler accepts both optional Care{50}... and Care{50} optional..., and writes optional first on write-back. With Deprecated, the canonical prefix order on write-back is Deprecated optional Care{50}..., for example Deprecated optional Care{50} float32 Health(0) = 2;. Deprecated goes first; the compiler accepts it in any place among the prefixes, and writes it first.<a href="#section-3.1.4-5" class="pilcrow">¶</a></p>
+<p id="section-3.1.4-6">Care{101} and Care{-1}, out of 0 to 100, are a compiler error, not clamped.<a href="#section-3.1.4-6" class="pilcrow">¶</a></p>
+<p id="section-3.1.4-7">A field default is in parentheses after the member name, before the dictionary id, for example int8 Count(0) = 2;. An enum field default is the enum member name in parentheses. A string field default is a quoted string, and an empty string default is allowed, for example string Name("") = 2;. An array field default is zero-fill, as memset(ptr, 0, sizeof(ptr)), with no explicit list default syntax. Array-of-records elements are filled with binary 0, as memset(ptr, 0, sizeof(*ptr)).<a href="#section-3.1.4-7" class="pilcrow">¶</a></p>
+<p id="section-3.1.4-8">In C, an embedded record is a pointer, not a wire-form duplicate. Record pointer fields are null allowed by default. Nonnull replaces the default in the parentheses slot, for example Vector3 Post(nonnull) = 4;, meaning it <span class="bcp14">MUST</span> be filled before serialization. Care and null are independent. Optional plus nonnull on one field is impossible; that combination is a compiler error.<a href="#section-3.1.4-8" class="pilcrow">¶</a></p>
+<p id="section-3.1.4-9">Care resolution, child overrides parent, in order: (1) the member's own Care{}; (2) its Version block's DefaultCare; (3) its Struct's DefaultCare; (4) the Struct containing the record's Care{}; (5) 100. A tagged Struct with no DefaultCare{} gives fields without their own Care{} a care of 100. A Version block can have its own DefaultCare, overriding the Struct's for that version's fields only.<a href="#section-3.1.4-9" class="pilcrow">¶</a></p>
+<p id="section-3.1.4-10">Array bounds are declared as in <a href="#Arrays" class="auto internal xref">Section 2.1</a>: fixed [10], variable &lt;&gt;, bounded &lt;3,8&gt;, and &lt;8&gt; = &lt;0,8&gt;.<a href="#section-3.1.4-10" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="Enums">
+<section id="section-3.1.5">
+          <h4 id="name-enums">
+<a href="#section-3.1.5" class="section-number selfRef">3.1.5. </a><a href="#name-enums" class="section-name selfRef">Enums</a>
+          </h4>
+<p id="section-3.1.5-1">An enum is written:<a href="#section-3.1.5-1" class="pilcrow">¶</a></p>
+<div class="sourcecode" id="section-3.1.5-2">
+<pre>enum EName:Uint8 {...}</pre><a href="#section-3.1.5-2" class="pilcrow">¶</a>
+</div>
+<p id="section-3.1.5-3">The underlying type is any CO-OP type, including strings, for example enum Status:String {...}, and including Bool (for the wire treatment of Bool enums, see <span>[<a href="#I-D.royer-coop" class="cite xref">I-D.royer-coop</a>]</span>). The underlying type cannot be an array. String is shorthand for Char&lt;&gt;.<a href="#section-3.1.5-3" class="pilcrow">¶</a></p>
+<p id="section-3.1.5-4">Enum member values are assigned by the developer, NOT by the compiler, because they may need to match Unreal, Unity, RGB, or other outside meanings. Enum members are scoped to their enum, for example EName.Red.<a href="#section-3.1.5-4" class="pilcrow">¶</a></p>
+<p id="section-3.1.5-5">An enum value has its own dictionary id.<a href="#section-3.1.5-5" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="SwitchAndCase">
+<section id="section-3.1.6">
+          <h4 id="name-switch-and-case">
+<a href="#section-3.1.6" class="section-number selfRef">3.1.6. </a><a href="#name-switch-and-case" class="section-name selfRef">Switch and Case</a>
+          </h4>
+<p id="section-3.1.6-1">A Switch is written:<a href="#section-3.1.6-1" class="pilcrow">¶</a></p>
+<div class="lang-abnf sourcecode" id="section-3.1.6-2">
+<pre>Switch(Kind) { Case 3: {...} Case 4: {...}... Default: {...}}</pre><a href="#section-3.1.6-2" class="pilcrow">¶</a>
+</div>
+<p id="section-3.1.6-3">Kind, in parentheses, <span class="bcp14">MUST</span> be a member name of that record. A Switch is only in a Struct. A Version block inside a Struct is still inside that Struct, so a Switch inside a Version counts as in a Struct, and Kind is a member of that version's record. Kind need not be defined before the Switch, as long as it is defined when compiled, in that Struct. Kind is limited to non-arrays and non-records, a scalar discriminator.<a href="#section-3.1.6-3" class="pilcrow">¶</a></p>
+<p id="section-3.1.6-4">Only one Default is allowed per Switch. A Switch with only Default, and no Cases, is a compiler error, because it would mean nothing; the record or item <span class="bcp14">SHOULD</span> be included directly instead.<a href="#section-3.1.6-4" class="pilcrow">¶</a></p>
+<p id="section-3.1.6-5">A Case block cannot contain a Struct or enum definition; define it outside, and use it by name inside. Case values can be enum names, not only numbers. A single Case can handle multiple discriminator values, for example Case 3, 4: {...}. A duplicate Case value in a Switch is a compiler error.<a href="#section-3.1.6-5" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="RecordVersions">
+<section id="section-3.1.7">
+          <h4 id="name-versions-inside-records">
+<a href="#section-3.1.7" class="section-number selfRef">3.1.7. </a><a href="#name-versions-inside-records" class="section-name selfRef">Versions inside records</a>
+          </h4>
+<p id="section-3.1.7-1">A Version block is written, with identifiers unquoted, for example:<a href="#section-3.1.7-1" class="pilcrow">¶</a></p>
+<div class="sourcecode" id="section-3.1.7-2">
+<pre>Sync struct PlayerPos { Version V1 {...} = 2;
+Version V2 {..., new field} = 4; };</pre><a href="#section-3.1.7-2" class="pilcrow">¶</a>
+</div>
+<p id="section-3.1.7-3">The number after a Version block is that version's own dictionary id, added by the compiler.<a href="#section-3.1.7-3" class="pilcrow">¶</a></p>
+<p id="section-3.1.7-4">Version names are NOT scoped per Struct. V1 is unique in a protocol. Several blocks may use V1, and it means the same version. A V1 in one struct is not a different version than a V1 in another struct. A duplicate Version V1 block within the same Struct is still a compiler error.<a href="#section-3.1.7-4" class="pilcrow">¶</a></p>
+<p id="section-3.1.7-5">If a field in a new version has the same name AND the same type as an earlier field, the compiler gives it the same id automatically. The developer is NOT responsible for correct numbers. The same name with a different type does NOT get the same id.<a href="#section-3.1.7-5" class="pilcrow">¶</a></p>
+<p id="section-3.1.7-6">Structs <span class="bcp14">MAY</span> mix direct fields and Version blocks. Direct fields are common to all versions, and Version blocks hold version-specific fields.<a href="#section-3.1.7-6" class="pilcrow">¶</a></p>
+<p id="section-3.1.7-7">The version order is the order they were defined in the original compile or export of their dictionary. The oldest version has the lowest number, because it was defined first.<a href="#section-3.1.7-7" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="Ownership">
+<section id="section-3.1.8">
+          <h4 id="name-ownership-kinds-tags-and-in">
+<a href="#section-3.1.8" class="section-number selfRef">3.1.8. </a><a href="#name-ownership-kinds-tags-and-in" class="section-name selfRef">Ownership kinds, tags, and instances</a>
+          </h4>
+<p id="section-3.1.8-1">Records need host-owned, player-owned, and housekeeping kinds. The kinds are "Host", "Client", and "Object". Client is used because the spec <span class="bcp14">MUST NOT</span> say Player; Object is for things, for example a ray gun.<a href="#section-3.1.8-1" class="pilcrow">¶</a></p>
+<p id="section-3.1.8-2">Housekeeping needs no special tag: Coop itself does what it needs, and code ensures it. Coop records are in effect sealed and immutable to clients.<a href="#section-3.1.8-2" class="pilcrow">¶</a></p>
+<p id="section-3.1.8-3">The syntax is a tag before Struct:<a href="#section-3.1.8-3" class="pilcrow">¶</a></p>
+<div class="sourcecode" id="section-3.1.8-4">
+<pre>Host Struct... , Client Struct... , Object Struct...</pre><a href="#section-3.1.8-4" class="pilcrow">¶</a>
+</div>
+<p id="section-3.1.8-5">A tag implies Sync. An untagged Struct can only be used within a tagged record; it takes ownership from the enclosing tagged record, for example Vector3 inside PlayerPos.<a href="#section-3.1.8-5" class="pilcrow">¶</a></p>
+<p id="section-3.1.8-6">Instances: all Host records are owned by the host. Client records are per-client records; the Client tag IS the per-participant marking.<a href="#section-3.1.8-6" class="pilcrow">¶</a></p>
+<p id="section-3.1.8-7">An Object instance is identified by an implied member ID, not developer-written. Objects also need an owner id. The Object ID identifies the object, and never changes; the owner id identifies the current owning client, and changes on transfer. Implied IDs are dynamic. Implied IDs are NOT compiler-assigned dictionary ids.<a href="#section-3.1.8-7" class="pilcrow">¶</a></p>
+<p id="section-3.1.8-8">The implied ID and owner-id member names are ID and OwnerID. Applications get them by member name ID, and OwnerID.<a href="#section-3.1.8-8" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="Deprecation">
+<section id="section-3.1.9">
+          <h4 id="name-deprecation">
+<a href="#section-3.1.9" class="section-number selfRef">3.1.9. </a><a href="#name-deprecation" class="section-name selfRef">Deprecation</a>
+          </h4>
+<p id="section-3.1.9-1">Deprecation in ALL places, field, Version, Struct, enum, and single enum member, is the keyword Deprecated in front of the item, with its original dictionary id or value preserved, NOT set to 0. 0 <span class="bcp14">MUST NOT</span> be used for deprecation, because 0 may be a valid value.<a href="#section-3.1.9-1" class="pilcrow">¶</a></p>
+<p id="section-3.1.9-2">A field is deprecated in a version. If the developer still supports an older version, using a Deprecated field is not an error. If the older version is NOT supported, using it is an error.<a href="#section-3.1.9-2" class="pilcrow">¶</a></p>
+<p id="section-3.1.9-3">How the compiler knows what version is supported is by a compiler directive, defined in <a href="#VirsionDirective" class="auto internal xref">Section 3.1.12</a>. If it is older than the version directive, it is an error.<a href="#section-3.1.9-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="GeneratedCode">
+<section id="section-3.1.10">
+          <h4 id="name-generated-code">
+<a href="#section-3.1.10" class="section-number selfRef">3.1.10. </a><a href="#name-generated-code" class="section-name selfRef">Generated code</a>
+          </h4>
+<p id="section-3.1.10-1">Per Struct, the compiler <span class="bcp14">MUST</span> generate a constructor, a serializer, a deserializer, and a destructor.<a href="#section-3.1.10-1" class="pilcrow">¶</a></p>
+<p id="section-3.1.10-2">Generated names use a uniform scheme, with a desire to make them look the same, for readability, across languages. In C the form is &lt;Type&gt;_Create, &lt;Type&gt;_Serialize, &lt;Type&gt;_Deserialize, and &lt;Type&gt;_Destroy, for example PlayerPos_Create, and the same pattern is adapted per target language.<a href="#section-3.1.10-2" class="pilcrow">¶</a></p>
+<p id="section-3.1.10-3">Native namespace generation is determined by the implementation of the target language compiler, and is not specified in this draft. Names <span class="bcp14">SHOULD</span> be preserved in the same order, for example RiverStudio.World keeps RiverStudio then World.<a href="#section-3.1.10-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="CompilerErrorsWarnings">
+<section id="section-3.1.11">
+          <h4 id="name-compiler-errors-and-warning">
+<a href="#section-3.1.11" class="section-number selfRef">3.1.11. </a><a href="#name-compiler-errors-and-warning" class="section-name selfRef">Compiler errors and warnings</a>
+          </h4>
+<p id="section-3.1.11-1">At compile time, all dictionary ids <span class="bcp14">MUST</span> be unique, unique per compiled protocol, a protocol being a collection of records and files. No person could keep them coordinated by hand, so the compiler <span class="bcp14">MUST</span> enforce it.<a href="#section-3.1.11-1" class="pilcrow">¶</a></p>
+<p id="section-3.1.11-2">The compiler continues for as long as it can. If things get messy, like missing closing '" ; } )', then the compiler implementation <span class="bcp14">MAY</span> stop at those.<a href="#section-3.1.11-2" class="pilcrow">¶</a></p>
+<p id="section-3.1.11-3">A duplicate using namespace generates a warning, and is otherwise ignored (<a href="#RecordIncludesNamespaces" class="auto internal xref">Section 3.1.2</a>).<a href="#section-3.1.11-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="VirsionDirective">
+<section id="section-3.1.12">
+          <h4 id="name-versions-directive">
+<a href="#section-3.1.12" class="section-number selfRef">3.1.12. </a><a href="#name-versions-directive" class="section-name selfRef">Versions directive</a>
+          </h4>
+<p id="section-3.1.12-1">The supported versions are declared with a versions directive, at the top of the file, before any Struct, namespace, or include:<a href="#section-3.1.12-1" class="pilcrow">¶</a></p>
+<div class="sourcecode" id="section-3.1.12-2">
+<pre>versions v1, v3, v12; // The supported versions.</pre><a href="#section-3.1.12-2" class="pilcrow">¶</a>
+</div>
+<p id="section-3.1.12-3">The directive is both in the file and on the command line, with the command line overriding it, with a warning.<a href="#section-3.1.12-3" class="pilcrow">¶</a></p>
+<p id="section-3.1.12-4">Each included file needs one, for the versions it supported. A conflict is an error.<a href="#section-3.1.12-4" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="DictionaryInFile">
+<section id="section-3.1.13">
+          <h4 id="name-dictionary-numbers-in-the-f">
+<a href="#section-3.1.13" class="section-number selfRef">3.1.13. </a><a href="#name-dictionary-numbers-in-the-f" class="section-name selfRef">Dictionary numbers in the file</a>
+          </h4>
+<p id="section-3.1.13-1">See <a href="#TheDataDictionary" class="auto internal xref">Section 3.2</a>. Dictionary numbers go into the definition file itself, not only into a separate dictionary file. The compiler adds them on first compile, and preserves them on later compiles.<a href="#section-3.1.13-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+</section>
+</div>
+<div id="TheDataDictionary">
+<section id="section-3.2">
+        <h3 id="name-the-data-dictionary">
+<a href="#section-3.2" class="section-number selfRef">3.2. </a><a href="#name-the-data-dictionary" class="section-name selfRef">The data dictionary</a>
+        </h3>
+<p id="section-3.2-1">At application compile time, each record and each field in the application's shared state is assigned a unique number. The collection of those numbers is the data dictionary for that application version.<a href="#section-3.2-1" class="pilcrow">¶</a></p>
+<p id="section-3.2-2">The compiler, or other means, will also generate a CO-OP readable dictionary file, that is also human readable. That file is an annotated version of the original record definition file, with the dictionary numbers filled in as annotations. A developer reading it sees the original definition, plus the numbers assigned at compile and publish time, right there in the file, and a later CO-OP compiler importing it reads those annotations and uses those numbers, instead of assigning new numbers to existing fields.<a href="#section-3.2-2" class="pilcrow">¶</a></p>
+<p id="section-3.2-3">The dictionary number goes into the definition file itself, to keep the definition file and the dictionary file together, as in Care{50} float32 Health = 12;. The first time there are no numbers: the developer writes the definition without = number, and the compiler adds the numbers, writing them into the file. Later compiles preserve existing numbers, and assign new larger numbers only to new fields. The same applies to Version ids and to struct and enum ids. Uniqueness is global across the whole dictionary, not per record. The same field in two versions of the same record keeps the same number. Preserving numbers is handled by a comment to the developer, not to delete or change enum values, in all C-style definition files generated by the compiler. An untagged Struct gets its own dictionary id, as it could be used multiple times.<a href="#section-3.2-3" class="pilcrow">¶</a></p>
+<p id="section-3.2-4">This matters because, on the Internet, new applications may be written that did not exist when the application protocol was designed and first implemented. Such a new application can import the annotated dictionary file, compile it to its own target language, and thereby comply with a protocol that was implemented before that new application was designed, with the same dictionary numbers. Interoperation with the original implementations is defined in <span>[<a href="#I-D.royer-coop" class="cite xref">I-D.royer-coop</a>]</span>. A new application importing an annotated dictionary file <span class="bcp14">MUST NOT</span> reassign numbers to existing records or fields, and <span class="bcp14">MUST</span> only assign new, larger numbers to new records or fields it adds, if it extends the protocol compatibly.<a href="#section-3.2-4" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="FieldNumbers">
+<section id="section-3.3">
+        <h3 id="name-field-numbers">
+<a href="#section-3.3" class="section-number selfRef">3.3. </a><a href="#name-field-numbers" class="section-name selfRef">Field numbers</a>
+        </h3>
+<p id="section-3.3-1">Field numbers are assigned by the development tooling, in the background, as hidden markers, and are frozen at publish time. The developer does not set field numbers by hand.<a href="#section-3.3-1" class="pilcrow">¶</a></p>
+<p id="section-3.3-2">The tooling <span class="bcp14">MUST</span> separate display order from wire order: fields <span class="bcp14">MAY</span> be displayed in any order, for example alphabetically, without changing their wire numbers. A later compile of the same application <span class="bcp14">MUST</span> load the previous published dictionary, carry field numbers forward by name and stable identity, and assign new numbers only to new fields.<a href="#section-3.3-2" class="pilcrow">¶</a></p>
+<p id="section-3.3-3">A field number, once published, <span class="bcp14">MUST NOT</span> be reused for a different field, and <span class="bcp14">MUST NOT</span> change its meaning.<a href="#section-3.3-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+</section>
+</div>
+<div id="SecurityConsiderations">
+<section id="section-4">
+      <h2 id="name-security-considerations">
+<a href="#section-4" class="section-number selfRef">4. </a><a href="#name-security-considerations" class="section-name selfRef">Security Considerations</a>
+      </h2>
+<p id="section-4-1">A PDL definition file is input to a compiler that generates application code from it, so a definition file from an untrusted source should be treated with the same care as any other untrusted code input: review it before compiling it, and compile it only in an environment where generated code cannot harm the host.<a href="#section-4-1" class="pilcrow">¶</a></p>
+<p id="section-4-2">The PDL itself defines no network behavior, so it introduces no network security considerations of its own. The security properties of synchronization, ownership, and participant identity for the records a PDL file declares are defined in <span>[<a href="#I-D.royer-coop" class="cite xref">I-D.royer-coop</a>]</span>.<a href="#section-4-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="IANAConsiderations">
+<section id="section-5">
+      <h2 id="name-iana-considerations">
+<a href="#section-5" class="section-number selfRef">5. </a><a href="#name-iana-considerations" class="section-name selfRef">IANA Considerations</a>
+      </h2>
+<p id="section-5-1">This document makes no request for IANA action. A future revision that defines a registry for predefined record types <span class="bcp14">SHOULD</span> include an IANA Considerations section at that time.<a href="#section-5-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+<section id="section-6">
+      <h2 id="name-references">
+<a href="#section-6" class="section-number selfRef">6. </a><a href="#name-references" class="section-name selfRef">References</a>
+      </h2>
+<section id="section-6.1">
+        <h3 id="name-normative-references">
+<a href="#section-6.1" class="section-number selfRef">6.1. </a><a href="#name-normative-references" class="section-name selfRef">Normative References</a>
+        </h3>
+<dl class="references">
+<dt id="I-D.royer-coop">[I-D.royer-coop]</dt>
+        <dd>
+<span class="refAuthor">Royer, D.</span>, <span class="refTitle">"Internet Coordination Protocol (CO-OP)"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-royer-coop-00</span>, <time datetime="2026-11" class="refDate">November 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-royer-coop-00">https://datatracker.ietf.org/doc/html/draft-royer-coop-00</a>&gt;</span>. <span class="annotation">Work in progress. Defines the CO-OP wire encoding for the records, fields, and types declared in this document.</span>
+          </dd>
+<dd class="break"></dd>
+<dt id="IEEE754">[IEEE754]</dt>
+        <dd>
+<span class="refAuthor">IEEE</span>, <span class="refTitle">"IEEE, "IEEE Standard for Floating-Point Arithmetic", IEEE Std 754-2019, DOI 10.1109/IEEESTD.2019.8766229"</span>, <time datetime="2019-07" class="refDate">July 2019</time>, <span>&lt;<a href="https://ieeexplore.ieee.org/document/8766229">https://ieeexplore.ieee.org/document/8766229</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC2119">[KEYWORDS]</dt>
+      <dd>
+<span class="refAuthor">Bradner, S.</span>, <span class="refTitle">"Key words for use in RFCs to Indicate Requirement Levels"</span>, <span class="seriesInfo">BCP 14</span>, <span class="seriesInfo">RFC 2119</span>, <span class="seriesInfo">DOI 10.17487/RFC2119</span>, <time datetime="1997-03" class="refDate">March 1997</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc2119">https://www.rfc-editor.org/info/rfc2119</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+</dl>
+</section>
+<section id="section-6.2">
+        <h3 id="name-informative-references">
+<a href="#section-6.2" class="section-number selfRef">6.2. </a><a href="#name-informative-references" class="section-name selfRef">Informative References</a>
+        </h3>
+<dl class="references">
+<dt id="RFC4506">[RFC4506]</dt>
+        <dd>
+<span class="refAuthor">Eisler, M., Ed.</span>, <span class="refTitle">"XDR: External Data Representation Standard"</span>, <span class="seriesInfo">STD 67</span>, <span class="seriesInfo">RFC 4506</span>, <span class="seriesInfo">DOI 10.17487/RFC4506</span>, <time datetime="2006-05" class="refDate">May 2006</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc4506">https://www.rfc-editor.org/info/rfc4506</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC5545">[RFC5545]</dt>
+      <dd>
+<span class="refAuthor">Desruisseaux, B., Ed.</span>, <span class="refTitle">"Internet Calendaring and Scheduling Core Object Specification (iCalendar)"</span>, <span class="seriesInfo">RFC 5545</span>, <span class="seriesInfo">DOI 10.17487/RFC5545</span>, <time datetime="2009-09" class="refDate">September 2009</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc5545">https://www.rfc-editor.org/info/rfc5545</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+</dl>
+</section>
+</section>
+<div id="authors-addresses">
+<section id="appendix-A">
+      <h2 id="name-authors-address">
+<a href="#name-authors-address" class="section-name selfRef">Author's Address</a>
+      </h2>
+<address class="vcard">
+        <div dir="auto" class="left"><span class="fn nameRole">Doug Royer</span></div>
+<div dir="auto" class="left"><span class="org">RiverExplorer LLC</span></div>
+</address>
+</section>
+</div>
+<script>const toc = document.getElementById("toc");
+toc.querySelector("h2").addEventListener("click", e => {
+  toc.classList.toggle("active");
+});
+toc.querySelector("nav").addEventListener("click", e => {
+  toc.classList.remove("active");
+});
+</script>
+</body>
+</html>
