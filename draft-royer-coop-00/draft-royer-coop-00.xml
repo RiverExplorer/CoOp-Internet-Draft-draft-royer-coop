@@ -489,7 +489,10 @@ CBOR, as defined in <xref target="RFC8949"/>, encodes all multi-byte values in n
 </section>
 <section anchor="Integers">
 <name>Integers</name>
-<t>Over the wire integers are sent in COOP-CBOR integer, or COOP-CBOR unsigned integer format, as defined in <xref target="RFC8949"/>.</t>
+<t>Over the wire, integers are sent as COOP-CBOR integers, as defined in <xref target="RFC8949"/>, except that multi-byte values are sent in the byte order negotiated at HELLO and are not byte-swapped to network byte order. A COOP-CBOR integer is therefore not a standard CBOR integer as defined in <xref target="RFC8949"/>, which requires all multi-byte values in network byte order, most significant byte first. The byte order that applies is the one negotiated at HELLO, host byte order or network byte order, as defined in <xref target="ByteOrder"/>.</t>
+<t>An unsigned integer is sent as a COOP-CBOR unsigned integer, major type 0. A negative integer is sent as a COOP-CBOR integer, major type 1, with the value encoded as -1 minus the integer, as defined in <xref target="RFC8949"/>: -1 is encoded as 0, -2 as 1, -128 as 127, and so on.</t>
+<t>The additional information in the initial byte gives the form of the value that follows: values 0 to 23 are carried directly in the initial byte; additional information 24 means 1 octet follows; 25 means 2 octets follow; 26 means 4 octets follow; and 27 means 8 octets follow. The form used is the form for the field's declared integer type, so the wire size of an integer field is fixed, as the integer types are fixed size in the Protocol Definition Language <xref target="CoOpLang"/>: an int8 or uint8 field uses the 1-octet form, additional information 24; an int16 or uint16 field uses the 2-octet form, additional information 25; an int32 or uint32 field uses the 4-octet form, additional information 26; and an int64 or uint64 field uses the 8-octet form, additional information 27.</t>
+<t>A sender <bcp14>MUST</bcp14> send an integer field in the form for its declared type. A receiver <bcp14>MUST</bcp14> read the form given in the initial byte and <bcp14>MUST</bcp14> treat a value that does not fit the declared type as an error.</t>
 </section>
 <section anchor="Strings">
 <name>String</name>
