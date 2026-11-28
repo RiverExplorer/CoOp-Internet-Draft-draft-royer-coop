@@ -72,23 +72,23 @@ Table of Contents
    4.  QUIC Connection Establishment . . . . . . . . . . . . . . . .   5
      4.1.  Transport parameters  . . . . . . . . . . . . . . . . . .   5
      4.2.  The handshake . . . . . . . . . . . . . . . . . . . . . .   5
-     4.3.  0-RTT and early data  . . . . . . . . . . . . . . . . . .   7
-     4.4.  Discovery is out of scope . . . . . . . . . . . . . . . .   7
-   5.  Mapping CO-OP Messages onto QUIC Streams  . . . . . . . . . .   7
-     5.1.  One stream per message  . . . . . . . . . . . . . . . . .   7
-     5.2.  Ordering and flow control . . . . . . . . . . . . . . . .   8
-     5.3.  Stream limits and large messages  . . . . . . . . . . . .   8
-   6.  The Hello Handshake over QUIC . . . . . . . . . . . . . . . .   9
-   7.  Steady-State Traffic over QUIC  . . . . . . . . . . . . . . .   9
-   8.  Datagrams and the Care Factor . . . . . . . . . . . . . . . .  10
-   9.  Connection Teardown . . . . . . . . . . . . . . . . . . . . .  11
-   10. Security Considerations . . . . . . . . . . . . . . . . . . .  11
-   11. IANA Considerations . . . . . . . . . . . . . . . . . . . . .  12
-   12. References  . . . . . . . . . . . . . . . . . . . . . . . . .  12
-     12.1.  Normative References . . . . . . . . . . . . . . . . . .  12
-     12.2.  Informative References . . . . . . . . . . . . . . . . .  13
-   Appendix A.  A Worked Exchange over QUIC (Informative)  . . . . .  13
-   Appendix B.  Open Questions . . . . . . . . . . . . . . . . . . .  14
+     4.3.  0-RTT and early data  . . . . . . . . . . . . . . . . . .   6
+     4.4.  Discovery is out of scope . . . . . . . . . . . . . . . .   6
+   5.  Mapping CO-OP Messages onto QUIC Streams  . . . . . . . . . .   6
+     5.1.  One stream per message  . . . . . . . . . . . . . . . . .   6
+     5.2.  Ordering and flow control . . . . . . . . . . . . . . . .   7
+     5.3.  Stream limits and large messages  . . . . . . . . . . . .   7
+   6.  The Hello Handshake over QUIC . . . . . . . . . . . . . . . .   8
+   7.  Steady-State Traffic over QUIC  . . . . . . . . . . . . . . .   8
+   8.  Datagrams and the Care Factor . . . . . . . . . . . . . . . .   9
+   9.  Connection Teardown . . . . . . . . . . . . . . . . . . . . .  10
+   10. Security Considerations . . . . . . . . . . . . . . . . . . .  10
+   11. IANA Considerations . . . . . . . . . . . . . . . . . . . . .  11
+   12. References  . . . . . . . . . . . . . . . . . . . . . . . . .  11
+     12.1.  Normative References . . . . . . . . . . . . . . . . . .  11
+     12.2.  Informative References . . . . . . . . . . . . . . . . .  12
+   Appendix A.  A Worked Exchange over QUIC (Informative)  . . . . .  12
+   Appendix B.  Open Questions . . . . . . . . . . . . . . . . . . .  13
    Author's Address  . . . . . . . . . . . . . . . . . . . . . . . .  14
 
 1.  Introduction
@@ -114,9 +114,9 @@ Royer                      Expires 28 May 2027                  [Page 2]
 Internet-Draft               CO-OP over QUIC               November 2026
 
 
-   rules are all defined in the CO-OP document [CoOp], and this document
-   assumes the reader has it, or at least its Hello, Join, Sync, and
-   Good-by commands.
+   rules are all defined in the CO-OP document [I-D.royer-coop], and
+   this document assumes the reader has it, or at least its Hello, Join,
+   Sync, and Good-by commands.
 
    The mapping is deliberately small.  A CO-OP message is carried on a
    QUIC stream, one message per stream, and the stream is closed when
@@ -127,11 +127,11 @@ Internet-Draft               CO-OP over QUIC               November 2026
 
 1.2.  Relation to the CO-OP document
 
-   The CO-OP document [CoOp] discusses QUIC as one possible transport,
-   and points here for the details.  Where the two documents disagree,
-   this document governs the QUIC mapping, and the CO-OP document
-   governs the protocol.  A disagreement is a bug in one of them, and
-   SHOULD be reported, not worked around by an implementation.
+   The CO-OP document [I-D.royer-coop] discusses QUIC as one possible
+   transport, and points here for the details.  Where the two documents
+   disagree, this document governs the QUIC mapping, and the CO-OP
+   document governs the protocol.  A disagreement is a bug in one of
+   them, and SHOULD be reported, not worked around by an implementation.
 
    This document does not change the CO-OP wire format.  A Hello, a
    Sync, a Joined, and a Good-by are encoded exactly as the CO-OP
@@ -144,12 +144,12 @@ Internet-Draft               CO-OP over QUIC               November 2026
    "SHOULD", "SHOULD NOT", "RECOMMENDED", "MAY", and "OPTIONAL" in this
    document are to be interpreted as described in RFC 2119 [RFC2119].
 
-   Terms defined in the CO-OP document [CoOp] are used here with the
-   same meaning: participant, host, client, light-host, record, care
-   factor, Hello, Joined, Sync, SyncAll, Good-by, and Transfer Host.
-   Where this document uses "client-id", it means the CO-OP client
-   identifier, a 32-bit number assigned by the host, with 0 meaning the
-   host itself.
+   Terms defined in the CO-OP document [I-D.royer-coop] are used here
+   with the same meaning: participant, host, client, light-host, record,
+   care factor, Hello, Joined, Sync, SyncAll, Good-by, and Transfer
+   Host.  Where this document uses "client-id", it means the CO-OP
+   client identifier, a 32-bit number assigned by the host, with 0
+   meaning the host itself.
 
    CO-OP message  One encoded CO-OP command or record update, as defined
       in the CO-OP document, carried as a single unit over QUIC.  A
@@ -255,22 +255,22 @@ Internet-Draft               CO-OP over QUIC               November 2026
 
 4.2.  The handshake
 
-   A participant joining a session sends a hello message.  The hello
-   message MUST contain:
+   The connecting participant opens a QUIC connection to the host's
+   address and port, and the two sides complete the QUIC handshake,
+   including the TLS 1.3 handshake that QUIC carries inside it.  No CO-
+   OP data is sent before the handshake completes, except as Section 4.3
+   allows.
 
-   *  a predefined constant 64-bit integer, whose eight bytes are all
-      distinct, which MUST be 0x0102030405060708 (the prefix 0x
-      indicates this value is represented in base 16 - Hex format).
+   The host authenticates itself with a TLS certificate, as QUIC
+   requires.  How a joining participant validates that certificate, what
+   certificate authority it trusts, and whether self-signed certificates
+   are accepted, is a deployment question, and this document does not
+   define a public-key infrastructure for CO-OP.  A deployment MUST
+   define its certificate policy, and MUST NOT silently accept any
+   certificate in a production deployment.  Test deployments that skip
+   certificate verification MUST be clearly marked as test-only, and
+   MUST NOT be shipped as production behavior.
 
-   *  the CO-OP version, that is, the version of this protocol
-      specification, for wire compatibility of hello, records, and
-      dictionary handling itself;
-
-   *  the application identity;
-
-   *  the application protocol version, that is, the version of that
-      application's shared-state definition, meaning its records,
-      fields, and dictionary, not the CO-OP version (Section 10).
 
 
 
@@ -282,61 +282,11 @@ Royer                      Expires 28 May 2027                  [Page 5]
 Internet-Draft               CO-OP over QUIC               November 2026
 
 
-   The recipient of the hello message compares the received byte pattern
-   with the expected pattern.  From the comparison, the receiver
-   determines whether the sender's byte order is the same as its own,
-   reversed, word-swapped, or half-word-swapped.
-
-   Communications can be Client to Client also known as Peer to Peer
-   (P2P), or can be between Client to Host to (CH), or Relay (CR).
-
-   A Relay is a Host that does not act on the data, it only re-transmits
-   it to one or more participants.
-
-   When one of the endpoints is a Host or Relay.
-
-   *  The one acting as the client, sends the data to the host, in host
-      byte order.
-
-   *  The one acting as the host, sends the data to the client, in host
-      byte order.
-
-   When both of the endpoints are a client:
-
-   *  Each client sends the data to the other client in the recipients
-      byte order.
-
-   Hello is a Coop command (see Section 6.3.1).  A Hello command payload
-   contains:
-
-   *  The constant 0x0102030405060708
-
-   *  The CO-OP version
-
-   *  The application identity
-
-   *  The application protocol version list.
-
-      An application may support more than one version of the protocol.
-
-   *  A Hello command payload MAY contain more information depending on
-      the
-
-      application protocol.
-
-
-
-
-
-
-
-
-
-
-Royer                      Expires 28 May 2027                  [Page 6]
-
-Internet-Draft               CO-OP over QUIC               November 2026
-
+   Client authentication at the TLS layer is not required by this
+   document.  A participant proves who it is at the CO-OP layer, through
+   Hello and through the application identity it carries, not through a
+   client certificate.  A deployment that wants TLS client
+   authentication MAY use it, but MUST NOT assume the peer supports it.
 
 4.3.  0-RTT and early data
 
@@ -378,6 +328,16 @@ Internet-Draft               CO-OP over QUIC               November 2026
    ends, and knows the message is one unit because it arrived on one
    stream.
 
+
+
+
+
+
+Royer                      Expires 28 May 2027                  [Page 6]
+
+Internet-Draft               CO-OP over QUIC               November 2026
+
+
    Either side MAY open a stream.  There is no rule that only the
    connecting side, or only the host, opens streams.  A Sync from the
    host travels on a stream the host opens; a Sync from a client travels
@@ -386,14 +346,6 @@ Internet-Draft               CO-OP over QUIC               November 2026
    A stream that is reset before FIN MUST be treated as a message that
    did not arrive.  The receiver MUST NOT act on a partial message, and
    the sender MUST NOT assume a reset message was delivered.  Whether
-
-
-
-Royer                      Expires 28 May 2027                  [Page 7]
-
-Internet-Draft               CO-OP over QUIC               November 2026
-
-
    the sender retries a reset message is a CO-OP-layer decision, not a
    QUIC-layer one; in this version, a reset of a reliable message is
    treated the same as a lost message, and the CO-OP layer's normal
@@ -434,21 +386,17 @@ Internet-Draft               CO-OP over QUIC               November 2026
    reassembles stream data itself, so a large message, a join snapshot
    carrying many records, for example, is carried on one stream without
    any CO-OP-level fragmentation.  An implementation SHOULD still keep
-   routine messages small, because a very large message on a stream
-   delays nothing else, streams are independent, but it does occupy that
-   stream until it is fully read.
 
 
 
-
-
-
-
-
-Royer                      Expires 28 May 2027                  [Page 8]
+Royer                      Expires 28 May 2027                  [Page 7]
 
 Internet-Draft               CO-OP over QUIC               November 2026
 
+
+   routine messages small, because a very large message on a stream
+   delays nothing else, streams are independent, but it does occupy that
+   stream until it is fully read.
 
 6.  The Hello Handshake over QUIC
 
@@ -492,20 +440,22 @@ Internet-Draft               CO-OP over QUIC               November 2026
    section changes their encoding or their meaning; it only says how
    they get there.
 
+
+
+
+
+
+Royer                      Expires 28 May 2027                  [Page 8]
+
+Internet-Draft               CO-OP over QUIC               November 2026
+
+
    Joined deserves one note.  A Joined message carries a participant's
    IP address and port, so that other participants can connect to it
    directly.  Over QUIC, that address and port are the address and port
    the participant listens on for QUIC connections.  A participant that
    receives a Joined opens a QUIC connection to that address, as
    Section 4 defines, and then sends Hello on it.  A participant that
-
-
-
-Royer                      Expires 28 May 2027                  [Page 9]
-
-Internet-Draft               CO-OP over QUIC               November 2026
-
-
    cannot reach that address, because of NAT or a firewall, falls back
    as the CO-OP document describes; that fallback may use a different
    transport, and is outside this document.
@@ -546,21 +496,21 @@ Internet-Draft               CO-OP over QUIC               November 2026
    application would notice.  That is what the care factor is for, and
    only the care factor decides.
 
+
+
+
+
+
+Royer                      Expires 28 May 2027                  [Page 9]
+
+Internet-Draft               CO-OP over QUIC               November 2026
+
+
    Stream prioritization [RFC9218] is a related future step: it would
    let a sender tell QUIC which streams matter most, so that a high-care
    Sync is not queued behind a low-care one.  This version does not
    require it, and an implementation MAY use it where the QUIC stack
    supports it.
-
-
-
-
-
-
-Royer                      Expires 28 May 2027                 [Page 10]
-
-Internet-Draft               CO-OP over QUIC               November 2026
-
 
 9.  Connection Teardown
 
@@ -602,6 +552,16 @@ Internet-Draft               CO-OP over QUIC               November 2026
    transport, not of CO-OP, and this document claims nothing beyond what
    QUIC provides.
 
+
+
+
+
+
+Royer                      Expires 28 May 2027                 [Page 10]
+
+Internet-Draft               CO-OP over QUIC               November 2026
+
+
    Encryption does not mean trust.  A participant MUST NOT trust a
    client-id carried in a CO-OP message without checking it against the
    transport's authenticated identity for that participant, where such
@@ -609,14 +569,6 @@ Internet-Draft               CO-OP over QUIC               November 2026
    participant synchronizes only its own per-participant records, and
    that a host enforces that rule, applies over QUIC exactly as it
    applies over any other transport.
-
-
-
-
-Royer                      Expires 28 May 2027                 [Page 11]
-
-Internet-Draft               CO-OP over QUIC               November 2026
-
 
    The certificate question in Section 4.2 is the main open security
    item in this document.  Until a deployment defines its certificate
@@ -652,7 +604,22 @@ Internet-Draft               CO-OP over QUIC               November 2026
 
 12.1.  Normative References
 
-   [CoOp]     Royer, D., "Internet Coordination Protocol (CO-OP)", Work
+
+
+
+
+
+
+
+
+
+Royer                      Expires 28 May 2027                 [Page 11]
+
+Internet-Draft               CO-OP over QUIC               November 2026
+
+
+   [I-D.royer-coop]
+              Royer, D., "Internet Coordination Protocol (CO-OP)", Work
               in Progress, Internet-Draft, draft-royer-coop-00, November
               2026, <https://datatracker.ietf.org/doc/html/draft-royer-
               coop-00>.  Work in progress.  Defines the CO-OP protocol:
@@ -663,16 +630,6 @@ Internet-Draft               CO-OP over QUIC               November 2026
               Multiplexed and Secure Transport", RFC 9000,
               DOI 10.17487/RFC9000, May 2021,
               <https://www.rfc-editor.org/info/rfc9000>.
-
-
-
-
-
-
-Royer                      Expires 28 May 2027                 [Page 12]
-
-Internet-Draft               CO-OP over QUIC               November 2026
-
 
    [RFC2119]  Bradner, S., "Key words for use in RFCs to Indicate
               Requirement Levels", BCP 14, RFC 2119,
@@ -707,6 +664,16 @@ Appendix A.  A Worked Exchange over QUIC (Informative)
        The handshake completes, "coop" is negotiated, and the client has
        a connection.
 
+
+
+
+
+
+Royer                      Expires 28 May 2027                 [Page 12]
+
+Internet-Draft               CO-OP over QUIC               November 2026
+
+
    3.  The client opens a stream, writes its first Hello, and closes
        with FIN.  The Hello carries 'COOP', the constant
        0x0102030405060708, IsHost clear, the CO-OP version, the
@@ -720,15 +687,6 @@ Appendix A.  A Worked Exchange over QUIC (Informative)
    5.  The host sends Joined for client 1 to the existing participants,
        and the client receives the current shared state.  Each of those
        messages travels on its own stream.
-
-
-
-
-
-Royer                      Expires 28 May 2027                 [Page 13]
-
-Internet-Draft               CO-OP over QUIC               November 2026
-
 
    6.  Steady state: Sync messages travel on streams, one per message,
        in both directions, until the client leaves.
@@ -764,6 +722,14 @@ Appendix B.  Open Questions
        normative limit, and what happens to a low-care change that does
        not fit, is undecided.
 
+
+
+
+Royer                      Expires 28 May 2027                 [Page 13]
+
+Internet-Draft               CO-OP over QUIC               November 2026
+
+
    5.  Stream prioritization.  Whether this mapping should require RFC
        9218 prioritization, so high-care streams are not queued behind
        low-care ones, is undecided.
@@ -776,6 +742,40 @@ Author's Address
 
    Doug Royer
    RiverExplorer LLC
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

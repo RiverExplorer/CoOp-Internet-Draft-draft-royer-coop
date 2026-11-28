@@ -89,44 +89,118 @@ A Record is a collection of types:
             <section anchor="Arrays">
                 <name>Arrays</name>
                 <t>An array has a fixed number of elements, or a variable number of elements.</t>
-                <t>&lt;Array size="10"/&gt; for fixed arrays.</t>
-                <t>&lt;Array min="3" max="10"/&gt;</t>
-                <t>An array type is declared as T[N] for a fixed-size array of N elements, or as T&lt;min,max&gt;, T&lt;max&gt;, or T&lt;&gt; for a variable-size array. In every form, the size is an element count, not an octet count.</t>
-                <t>An array size in a declaration is an element count, not an octet count, for every element type.</t>
-                <t>For example, char[10] means 10 UTF-8 characters, not 10 octets. It holds 10 characters, full stop.</t>
-                <t>A developer who wants an array that can hold fewer elements than its declared maximum declares a variable-size array, written &lt;min,max&gt;, &lt;max&gt;, or &lt;&gt;.</t>
-                <t>Variable-size arrays use a different notation, originally described in Sun XDR:<xref target="RFC4506"/> angle brackets, &lt;min,max&gt; or &lt;max&gt;, instead of square brackets. Square brackets mean fixed size. Angle brackets mean variable size.</t>
                 <ul>
-                    <li>Char X&lt;3,8&gt; is a variable-length array of 3 to 8 Char, inclusive.</li>
-                    <li>Char X&lt;8&gt; is the same as Char X&lt;0,8&gt;, a variable-length array of 0 to 8 Char, inclusive.</li>
-                    <li>Char X&lt;&gt; is a variable-length array of unspecified length.</li>
+                    <li>A fixed sized array always has exactly the same number of elements.</li>
+                    <li>A variable sized array can have from zero (0) to an unlimited number of elements.</li>
+                    <li>An array size in a declaration is an element count, not an octet count, for every element type.</li>
                 </ul>
-                <t>For all variable-size forms, the count is an element count, not an octet count, consistent with fixed arrays above.</t>
+                <t>For example, a fixed size <strong>char</strong> array of 10 elements means 10 UTF-8 characters, not 10 octets. It holds 10 characters, and each UTF-8 character can be be from 1 to 4 octets in size, each. So the fixed array size is 10, and it can be from 10 to 40 octets in size.</t>
+                <t>A fixed size uint8 array of 10 elements means 10 uint8 octets, and is always 10 octets in size.
+</t>
+                <section>
+                    <name>Fixed Size Arrays</name>
+                    <t>A fixed size array is a &lt;Field&gt; element with the size attribute.
+The data type for the size attribute is uint8, where the value MUST BE greater than zero. A fixed size array of zero elements has no meaning.</t>
+                    <sourcecode>&lt;Field Name="CatNames" type="uint8" size="10"/&gt;
+</sourcecode>
+                    <t>Would be an array of 10 uint8 characters, 10 octets in size, and must alway have 10 entries. If padding is needed in some cases the unused entries must have a value of zero (0x00). And how the application determines if they are values or padding is specific to an application and not defined in CO-OP. If the application needs variables number of entries, it might choose a variable size array over padding a fixed size array.</t>
+                    <t>Fixed size array rules:</t>
+                    <ul>
+                        <li>The size must be greater than zero.</li>
+                        <li>MUST NOT have a maxSize attribute</li>
+                        <li>MUST NOT have a minSize attribute</li>
+                    </ul>
+                </section>
+                <section>
+                    <name>Variable Size Arrays</name>
+                    <t>A variable sized array is a &lt;Field&gt; element with one or both of 'minSize' or 'maxSize' attributes. The data type for the size attribute is uint8.</t>
+                    <t>Variable size array rules:</t>
+                    <ul>
+                        <li>MUST NOT have a size attribute</li>
+                        <li>When both are present, the minSize value must be less then the maxSize value, or both must be zero (0).</li>
+                        <li>A minSize without a maxSize means it has a minimum of minSize entries, an up to an unlimited amount of entries.</li>
+                        <li>A maxSize without a minSize means it has a minimum sizeof zero (0) entries and up to maxSize entries.</li>
+                        <li>A minSize of zero (0) and a maxSize of zero (0), means it is a variable array, with no minimum and maximum size.</li>
+                    </ul>
+                    <sourcecode>&lt;Field Name="Hats" minSize="3" maxSize="10 type="string"/&gt;</sourcecode>
+                    <t>Is a variable size array with at least 3 UTF-8 strings, and has up to 10 UTF-8 strings.</t>
+                    <sourcecode>&lt;Typedef name="LimitedString" type="string" minIncludes="3" 
+  maxIncludes="10"/&gt;
+
+&lt;Field name="LimitedHats" type="LimitedString" minSize="3"
+  maxSize="10/&gt;</sourcecode>
+                    <t>Would be no less than 3 constricted size LimitedStrings, and no more then 10.
+</t>
+                </section>
             </section>
             <section anchor="Blobs">
                 <name>Blob</name>
-                <t>Blob is a variable-length array of uint8, defined as uint8&lt;&gt;, using the variable-size array notation in <xref target="Arrays"/>. Blob is a type name for uint8&lt;&gt;, for readability, when a field is an opaque byte sequence, not a string, not a character array, and not a structured record.</t>
+                <t>A Blob is a predefined Typedef for a variable sized uint8 array:</t>
+                <sourcecode>&lt;Typedef name="Blob" type="uint8" minSize="0"/&gt;
+</sourcecode>
+                <t>A Blob is how opaque data is sent. CO-OP does understand the content at all, it is some length of octets.</t>
+                <t>Example of Blob, and example of overriding the minimum size:</t>
+                <sourcecode>&lt;Blob name="Data"/&gt;
+&lt;Blob name="WAVPCM" minSize="44"/&gt;
+</sourcecode>
             </section>
             <section anchor="BoolBitPacked">
                 <name>Bool</name>
-                <t>A Bool has only two states (0) false, and (1) true.</t>
+                <t>A Bool has only two states (0) false, and (1) true. A Bool is 1 bit in size on the wire.</t>
                 <t>A new bool, in a compatible change, always gets a larger dictionary number than any existing bool. Inserting a bool with a smaller dictionary number, or reusing a dictionary number, would shift packing and break compatibility, and is forbidden by the field number rule for compatible changes, and by the breaking-change rule for incompatible changes. The packing consequence is defined in <xref target="I-D.royer-coop"/>.</t>
             </section>
             <section anchor="Chars">
                 <name>Char</name>
-                <t>Char is a single Unicode scalar value. It is not signed or unsigned, and it is not a fixed number of bits.</t>
+                <t>Char is a single UTF-8 <xref target="RFC3629"/> character. It is not signed or unsigned, it can be from 1 to 4 octets in size.
+All CO-OP strings are made from UTF-8 char.
+</t>
             </section>
             <section anchor="DataTimeDuration">
                 <name>Date, time, date-time, and duration</name>
                 <t>Date, time, date-time, and duration are defined here. BC and AD are era labels, not an epoch, but the BC/AD boundary, 0001-01-01, is the epoch for date and date-time in CO-OP.</t>
+                <t>The CO-OP protocol facilitates the transfer date, date-time, and time. It does not do any comparisons or calculates leap year, leap seconds. It is based on iCalendar <xref target="RFC5545"/> date time. Except in binary format. And always in  UTC (also known as Z time).</t>
+                <t>The year, month, day, hour, minutes, second, are all an unsigned CBOR integer.</t>
+                <t>A date is sent in this order:</t>
                 <ul>
-                    <li>Date: in days since 0001-01-01, proleptic Gregorian calendar, UTC. Day 0 is 0001-01-01, positive days are AD dates after that, negative days are BC dates before that. Proleptic Gregorian means Gregorian leap year rules, divisible by 4, except divisible by 100, unless divisible by 400, applied to all dates, even before 1582.</li>
-                    <li>Date-time: in seconds since 0001-01-01 00:00:00 UTC. Second 0 is 0001-01-01 00:00:00 UTC, positive seconds are after that, negative seconds are before that.</li>
-                    <li>Time: in seconds since midnight UTC, 0 is 00:00:00, 86399 is 23:59:59.</li>
-                    <li>Duration: both a single seconds value, for example an event told to happen for so many seconds, and a structured weeks, days, hours, minutes, seconds record, modeled after <xref target="RFC5545"/> duration components, for example 2 weeks, 3 days, 4 hours, which are user concepts, more relevant for human scheduling. Weeks, days, hours, and minutes are fixed amounts in CO-OP, in UTC: a week is 7 days, a day is 86400 seconds, an hour is 3600 seconds, a minute is 60 seconds, with no daylight saving variation, because CO-OP is UTC only.</li>
+                    <li>Year - with negative numbers for B.C.</li>
+                    <li>Month</li>
+                    <li>Day</li>
                 </ul>
-                <t>The first year is 1, not 0. There is no year 0. -1 would be the first year before 1. A Date before 0001-01-01 is therefore a negative day count, with -1 as the first year before 1, not year 0.</t>
-                <t>Calendar conversion, and leap second handling, are application responsibilities, not CO-OP responsibilities. Participants in the same application protocol <bcp14>MUST</bcp14> agree on calendar conversion and leap second handling for that protocol, otherwise they are incompatible, as in <xref target="I-D.royer-coop"/>, in the same way as they must agree on what a NaN means for a given field.</t>
+                <t>Time is sent in this order:</t>
+                <ul>
+                    <li>Hour - 24 hour format.</li>
+                    <li>Minute</li>
+                    <li>Second</li>
+                </ul>
+                <sourcecode>&lt;Record name="DateRecord"&gt;
+ &lt;Field name="Year" type="int32"/&gt;
+ &lt;Field name="Month" type="uint8" minInclusive="1"
+    maxInclusive="12"/&gt;
+ &lt;Field name="Day" type="uint8" minInclusive="1" maxInclusive="31"/&gt;
+&lt;/Record&gt;
+
+&lt;Record name="TimeRecord"&gt;
+ &lt;Field name="Hour" type="uint8" maxInclusive="23"/&gt;
+ &lt;Field name="Minute" type="uint8" maxInclusive="59"/&gt;
+ &lt;Field name="Second" type="uint8" maxInclusive="60"/&gt;
+&lt;/Record&gt;
+
+&lt;Record name="DateTimeRecord"&gt;
+  &lt;Field name="Year" type="int32"/&gt;
+ &lt;Field name="Month" type="uint8" minInclusive="1"
+   maxInclusive="12"/&gt;
+ &lt;Field name="Day" type="uint8" minInclusive="1" maxInclusive="31"/&gt;
+ &lt;Field name="Hour" type="uint8" maxInclusive="23"/&gt;
+ &lt;Field name="Minute" type="uint8" maxInclusive="59"/&gt;
+ &lt;Field name="Second" type="uint8" maxInclusive="60"/&gt;
+&lt;/Record&gt;
+
+&lt;Typedef name="Date" type="DateRecord"/&gt;
+&lt;Typedef name="Time" type="TimeRecord"/&gt;
+&lt;Typedef name="DateTime" type="DateTimeRecord"/&gt;
+</sourcecode>
+                <t>Calendar conversion, and leap second handling, are application responsibilities, not CO-OP responsibilities. Participants in the same application protocol <bcp14>MUST</bcp14> agree on calendar conversion and leap second and leap year handling. The application is also responsible for converting any local times to and from UTC.
+</t>
             </section>
             <section anchor="FloatingPoint">
                 <name>Floating-point numbers</name>
@@ -429,6 +503,7 @@ Version V2 {..., new field} = 4; };</sourcecode>
                 <name>Informative References</name>
                 <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.4506.xml"/>
                 <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.5545.xml"/>
+                <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.3629.xml"/>
             </references>
         </references>
     </back>
