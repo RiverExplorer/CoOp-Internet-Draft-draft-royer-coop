@@ -160,9 +160,9 @@ A Host is responsible for  host owned records. A host may be a function on one o
                     <t>Ownership transfer is a CO-OP mechanism, with operations <xref target="giveownership">GIVEOWNERSHIP</xref>, <xref target="requestownership">REQUESTOWNERSHIP</xref>, <xref target="ownershipgranted">OWNERSHIPGRANTED</xref>, and <xref target="ownershipdenied">OWNERSHIPDENIED</xref>.</t>
                     <t>The command Enum is defined in <xref target="wire-protocol-command-enum"/>.  Applications define their own commands. 
 
-An ownership transfer command is sent in a CO-OP record with a single enum field, the command, plus Object ID and new Owner ID in the CO-OP header, and no other fields.</t>
+An ownership transfer command is sent in a CO-OP record with a single enum field, the command, plus Creator ID, Instance ID, and new Owner ID in the CO-OP header, and no other fields. The Creator ID and the Instance ID identify the instance and do not change on transfer; only the Owner ID changes, from the old owner to the new owner.</t>
                     <t>Any client can request ownership. The implementation <bcp14>MAY</bcp14> place restrictions on that, but CO-OP allows them to ask. GIVEOWNERSHIP follows the same answer: CO-OP allows it, and the implementation <bcp14>MAY</bcp14> place restrictions on who can send it. The owner or host, or light host, can send a deny, as needed by the implementation. The owner or host, or light host, can send a grant, by the same rule, as needed by the implementation.</t>
-                    <t>The grant would be sent to all clients. Subsequent Object records use the new Owner ID in the Coop header. When OWNERSHIPDENIED is received, the owner stays unchanged, the requester knows the request was denied, and no other record is needed.</t>
+                    <t>The grant would be sent to all clients. Subsequent Object records use the new Owner ID in the Coop header, with the same Creator ID and Instance ID. When OWNERSHIPDENIED is received, the owner stays unchanged, the requester knows the request was denied, and no other record is needed.</t>
                 </section>
                 <section anchor="AllKindsOfBye">
                     <name>Leave, good-by, and host leaves</name>
@@ -176,8 +176,8 @@ When the host leaves, it issues <xref target="wire-protocol-transfer-host">TRANS
                 <section anchor="TieReportsAndDecisions">
                     <name>Tie reports and decisions</name>
                     <t>When a participant detects a tie as defined in <xref target="OwnershipAndOrdering"/> that the deterministic local tie-break cannot settle, it notifies the host or light-host with a <xref target="wire-protocol-tie-report">TIEREPORT</xref> packet.</t>
-                    <t>A TIEREPORT contains, in order: the TIEREPORT command from the command Enum, sent as a CBOR integer; the dictionary ID of the tied record; the base version the conflicting writes were based on; the new version claimed, which is the same for all of them, base version plus 1; and a list of two or more conflicting sets, one per conflicting write. Each conflicting set contains the writer client-id and the data that writer wrote, with presence bits set only for the fields that writer changed, not the full record state. The version information is the same across all sets; only the data differs.</t>
-                    <t>The dictionary ID plus the base version identify the tie. The host or light-host will receive one or more similar TIEREPORTS for the same tie, because several participants may detect it, and <bcp14>MUST</bcp14> treat them as the same tie and decide once.</t>
+                    <t>A TIEREPORT contains, in order: the TIEREPORT command from the command Enum, sent as a CBOR integer; the dictionary ID of the tied record; the Creator ID and the Instance ID of the tied instance; the Owner ID, the participant id of the current owner; the base version the conflicting writes were based on; the new version claimed, which is the same for all of them, base version plus 1; and a list of two or more conflicting sets, one per conflicting write. Each conflicting set contains the writer client-id and the data that writer wrote, with presence bits set only for the fields that writer changed, not the full record state. The version information is the same across all sets; only the data differs.</t>
+                    <t>The dictionary ID, the Creator ID, and the Instance ID, plus the base version, identify the tie. The host or light-host will receive one or more similar TIEREPORTS for the same tie, because several participants may detect it, and <bcp14>MUST</bcp14> treat them as the same tie and decide once.</t>
                     <t>The decision is winner take all. The loser's data is discarded whole, and the winner's state stands. Merging is not done: merging would require the host to know why the data was set to those values, which is application knowledge a generic protocol host cannot have. The loser re-applies its changes as a new write based on the new version if it still wants them.</t>
                     <t>The host or light-host broadcasts the decision as a SYNC carrying the winning record state, as defined in the SYNC packet section above. No separate decision message is needed; clients apply the SYNC like any other update. The decision SYNC carries 0 as its sender client-id, whether the host or the light-host broadcasts it. A participant uses its own client-id when it acts on its own behalf, and id 0 when it acts as light-host. A decision from id 0 is authoritative and does not create a new tie. If it were sent from the light-host's own client-id, another client with a pending write to the same record could see a conflict and request a tie-break again; sending it from id 0 eliminates that race. TODO: a decision SYNC from the light-host carries sender id 0, but the transport identity behind it is the light-host. State how a receiver verifies that the sender is the elected light-host, as required by the Security section.</t>
                 </section>
@@ -693,9 +693,11 @@ And over the wire:</t>
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Dictionary ID (CBOR uint)                                     |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Owner ID (CBOR uint)                                          |
+| Creator ID (CBOR uint)                                        |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Object ID (CBOR uint)                                         |
+| Instance ID (CBOR uint)                                       |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Owner ID (CBOR uint)                                          |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Presence mask (CBOR uint)                                     |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -725,7 +727,7 @@ And over the wire:</t>
                 </figure>
                 <t>The CBOR length is a CBOR unsigned integer, in the same forms as String length, 0 to 23, 24, 25, and 26, with form 27 an error, and a maximum of 4,294,967,295, as defined in <xref target="wire-protocol-record"/>. It is the length in octets of what follows: the dictionary ID, the header, the presence mask, the bool group, and the field values.</t>
                 <t>The dictionary ID is the same CBOR unsigned form. It identifies the record type, and so the field count and the width of the presence mask.</t>
-                <t>For an Object record, the header is the Owner ID first, then the Object ID, as defined in <xref target="wire-protocol-record"/>. For a Client record, the header is only the Client ID, with no separate Owner ID, unless more data is later defined for the header, as defined in <xref target="wire-protocol-record"/>. All ids that are integers are CBOR encoded. TODO: the draft mentions a Host tag for Coop namespace records in <xref target="OwnershipTransfer"/>, but <xref target="wire-protocol-record"/> defines a header only for Object and Client records. If a Host record can be sent, define its header; if not, say so.</t>
+                <t>For an Object record, the header is the Creator ID, then the Instance ID, then the Owner ID, as defined in <xref target="wire-protocol-record"/>. The Creator ID is the participant id of the participant that created the instance, a CBOR unsigned integer. The Instance ID is a per-creator sequence number assigned by the creator at creation, a CBOR unsigned integer, unique within that creator's namespace. The (Creator ID, Instance ID) pair uniquely identifies the instance and never changes, even when ownership transfers. The Owner ID is the participant id of the current owner, a CBOR unsigned integer; it is a client participant id, or the host participant id 0 if the host owns the instance, and it changes on ownership transfer. For a Client record, the header is only the Client ID, with no separate Owner ID, unless more data is later defined for the header, as defined in <xref target="wire-protocol-record"/>. All ids that are integers are CBOR encoded. TODO: the draft mentions a Host tag for Coop namespace records in <xref target="OwnershipTransfer"/>, but <xref target="wire-protocol-record"/> defines a header only for Object and Client records. If a Host record can be sent, define its header; if not, say so.</t>
                 <t>The presence mask has one bit per field, in dictionary order, 1 meaning present, 0 meaning absent, as defined in <xref target="wire-protocol-record"/>. It is sent as a CBOR unsigned integer, in network byte order, using the shortest form that preserves the value, expanded by the receiver to the known field count, padding with leading zeros. This CBOR form supersedes the raw bit-packed form formerly stated in Section 5.3; that text has been removed from this draft, and the Protocol Definition Language draft carries no mask encoding.</t>
                 <t>The bool group packs all bool values in the record together, in dictionary order, after the presence mask and before the non-bool fields, as defined in <xref target="wire-protocol-record"/>. TODO: confirm the bool group is a CBOR unsigned integer like the masks, or stays raw bit-packed bytes (the former Section 5.3 text said no CBOR is used for bools; that text has been removed from this draft); and whether a record with no bool fields sends an empty bool group or none.</t>
                 <t>The field values follow, present fields only, in dictionary order, with no per-field dictionary IDs sent, as defined in <xref target="wire-protocol-record"/>.</t>
@@ -883,7 +885,7 @@ And over the wire:</t>
             </section>
             <section anchor="wire-protocol-tie-report">
                 <name>TIEREPORT</name>
-                <t>A TIEREPORT tells the host or light-host about a tie, as defined in <xref target="TieReportsAndDecisions"/>. The header is the command, the dictionary ID, and the two versions; the payload is the conflicting sets. The command is the TIEREPORT command from the command Enum, value 9, sent as a CBOR integer, as defined in <xref target="wire-protocol-command-enum"/>.</t>
+                <t>A TIEREPORT tells the host or light-host about a tie, as defined in <xref target="TieReportsAndDecisions"/>. The header is the command, the dictionary ID, the Creator ID, the Instance ID, the Owner ID, and the two versions; the payload is the conflicting sets. The command is the TIEREPORT command from the command Enum, value 9, sent as a CBOR integer, as defined in <xref target="wire-protocol-command-enum"/>.</t>
                 <figure anchor="fig-tie-report">
                     <name>TIEREPORT</name>
                     <artwork>
@@ -891,6 +893,12 @@ And over the wire:</t>
 | TIEREPORT Command (CBOR int, from the command Enum)           |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Dictionary ID (CBOR uint)                                     |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Creator ID (CBOR uint)                                        |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Instance ID (CBOR uint)                                       |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Owner ID (CBOR uint)                                          |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Base version (CBOR uint)                                      |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -918,7 +926,7 @@ And over the wire:</t>
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 </artwork>
                 </figure>
-                <t>The dictionary ID is a CBOR unsigned integer, identifying the record the tie is on. The base version and the new version are CBOR unsigned integers, the same versions the conflicting writes claimed: the base version the writes were based on, and the new version, base version plus 1.</t>
+                <t>The dictionary ID is a CBOR unsigned integer, identifying the record the tie is on. The Creator ID and the Instance ID are CBOR unsigned integers, identifying the tied instance: the (Creator ID, Instance ID) pair uniquely identifies the instance and never changes. The Owner ID is a CBOR unsigned integer, the participant id of the current owner at the time of the report. The base version and the new version are CBOR unsigned integers, the same versions the conflicting writes claimed: the base version the writes were based on, and the new version, base version plus 1.</t>
                 <t>Each conflicting set carries the writer's client-id, a CBOR unsigned integer, and the data that writer wrote, with the presence bit on only for the conflicting data, as defined in <xref target="TieReportsAndDecisions"/>. The presence mask in a set is a CBOR unsigned integer, covering the record's fields. The changed field values follow, present fields only, in dictionary order.</t>
                 <t>The host or light-host picks a winner, tosses the loser's data whole, and broadcasts the winner's state in a SYNC, as defined in <xref target="TieReportsAndDecisions"/>. The decision SYNC's sender client-id is 0, whether the host or the light-host broadcasts it. A participant uses its own client-id when it acts on its own behalf, and id 0 when it acts as light-host. A decision from id 0 is authoritative and does not create a new tie, so it cannot re-trigger a tie-break.</t>
                 <t>TODO: how a receiver knows how many conflicting sets there are is not specified. Either a count is sent before the sets, or the receiver reads sets until the end of the transport message.</t>

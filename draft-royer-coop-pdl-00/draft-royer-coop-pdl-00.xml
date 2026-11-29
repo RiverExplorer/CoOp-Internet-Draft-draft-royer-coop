@@ -225,7 +225,7 @@ All CO-OP strings are made from UTF-8 char.
   &lt;Field name="Hours" type="uint16" default="0"/&gt;
   &lt;Field name="Minutes" type="uint16" default="0"/&gt;
   &lt;Field name="Seconds" type="uint16" default="0"/&gt;
-  &lt;Field name="Milliseconds type="uint64" default="0"/
+  &lt;Field name="Milliseconds" type="uint64" default="0"/&gt;
 &lt;/Record&gt;</sourcecode>
                 </section>
             </section>
@@ -440,8 +440,8 @@ Version V2 {..., new field} = 4; };</sourcecode>
                     <sourcecode>Host Struct... , Client Struct... , Object Struct...</sourcecode>
                     <t>A tag implies Sync. An untagged Struct can only be used within a tagged record; it takes ownership from the enclosing tagged record, for example Vector3 inside PlayerPos.</t>
                     <t>Instances: all Host records are owned by the host. Client records are per-client records; the Client tag IS the per-participant marking.</t>
-                    <t>An Object instance is identified by an implied member ID, not developer-written. Objects also need an owner id. The Object ID identifies the object, and never changes; the owner id identifies the current owning client, and changes on transfer. Implied IDs are dynamic. Implied IDs are NOT compiler-assigned dictionary ids.</t>
-                    <t>The implied ID and owner-id member names are ID and OwnerID. Applications get them by member name ID, and OwnerID.</t>
+                    <t>An Object instance is identified by an implied Creator ID and an implied Instance ID, not developer-written. The Creator ID is the participant id of the participant that created the instance. The Instance ID is a per-creator sequence number assigned by the creator at creation, unique within that creator's namespace. The (Creator ID, Instance ID) pair uniquely identifies the instance and never changes, even when ownership transfers. Objects also have an owner id. The Owner ID is the participant id of the current owning client, and changes on transfer. Implied IDs are dynamic. Implied IDs are NOT compiler-assigned dictionary ids.</t>
+                    <t>The implied Creator ID, Instance ID, and owner-id member names are CreatorID, InstanceID, and OwnerID. Applications get them by member name CreatorID, InstanceID, and OwnerID.</t>
                 </section>
                 <section anchor="Deprecation">
                     <name>Deprecation</name>
