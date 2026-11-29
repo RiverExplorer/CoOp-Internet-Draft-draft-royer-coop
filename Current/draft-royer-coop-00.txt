@@ -102,10 +102,10 @@ Table of Contents
      10.1.  The command Enum . . . . . . . . . . . . . . . . . . . .  20
      10.2.  Wire Encodings of Data Types . . . . . . . . . . . . . .  21
        10.2.1.  Arrays . . . . . . . . . . . . . . . . . . . . . . .  22
-       10.2.2.  Blob . . . . . . . . . . . . . . . . . . . . . . . .  23
-       10.2.3.  Bool, 1 bit, packed  . . . . . . . . . . . . . . . .  23
-       10.2.4.  Char . . . . . . . . . . . . . . . . . . . . . . . .  24
-       10.2.5.  Date, time, date-time, and duration  . . . . . . . .  25
+       10.2.2.  Blob . . . . . . . . . . . . . . . . . . . . . . . .  22
+       10.2.3.  Bool, 1 bit, packed  . . . . . . . . . . . . . . . .  22
+       10.2.4.  Char . . . . . . . . . . . . . . . . . . . . . . . .  23
+       10.2.5.  Date, time, date-time, and duration  . . . . . . . .  24
 
 
 
@@ -114,29 +114,29 @@ Royer                      Expires 1 June 2027                  [Page 2]
 Internet-Draft                    CO-OP                    November 2026
 
 
-       10.2.6.  Floating-point numbers . . . . . . . . . . . . . . .  26
-       10.2.7.  Integers . . . . . . . . . . . . . . . . . . . . . .  28
+       10.2.6.  Floating-point numbers . . . . . . . . . . . . . . .  25
+       10.2.7.  Integers . . . . . . . . . . . . . . . . . . . . . .  27
        10.2.8.  String . . . . . . . . . . . . . . . . . . . . . . .  28
-       10.2.9.  Vectors, transforms, Euler, and Quaternion . . . . .  29
-     10.3.  The Coop record  . . . . . . . . . . . . . . . . . . . .  32
-     10.4.  HELLO  . . . . . . . . . . . . . . . . . . . . . . . . .  35
+       10.2.9.  Vectors, transforms, Euler, and Quaternion . . . . .  28
+     10.3.  The Coop record  . . . . . . . . . . . . . . . . . . . .  31
+     10.4.  HELLO  . . . . . . . . . . . . . . . . . . . . . . . . .  34
      10.5.  GOODBY . . . . . . . . . . . . . . . . . . . . . . . . .  36
      10.6.  JOINED . . . . . . . . . . . . . . . . . . . . . . . . .  36
-     10.7.  Ownership  . . . . . . . . . . . . . . . . . . . . . . .  37
-       10.7.1.  GIVEOWNERSHIP  . . . . . . . . . . . . . . . . . . .  37
+     10.7.  Ownership  . . . . . . . . . . . . . . . . . . . . . . .  36
+       10.7.1.  GIVEOWNERSHIP  . . . . . . . . . . . . . . . . . . .  36
        10.7.2.  OWNERSHIPDENIED  . . . . . . . . . . . . . . . . . .  37
        10.7.3.  OWNERSHIPGRANTED . . . . . . . . . . . . . . . . . .  37
        10.7.4.  REQUESTOWNERSHIP . . . . . . . . . . . . . . . . . .  37
      10.8.  PING . . . . . . . . . . . . . . . . . . . . . . . . . .  37
-     10.9.  SYNC . . . . . . . . . . . . . . . . . . . . . . . . . .  38
-     10.10. TIEREPORT  . . . . . . . . . . . . . . . . . . . . . . .  39
+     10.9.  SYNC . . . . . . . . . . . . . . . . . . . . . . . . . .  37
+     10.10. TIEREPORT  . . . . . . . . . . . . . . . . . . . . . . .  38
      10.11. TRANSFERHOST . . . . . . . . . . . . . . . . . . . . . .  40
-   11. Security Considerations . . . . . . . . . . . . . . . . . . .  41
-   12. IANA Considerations . . . . . . . . . . . . . . . . . . . . .  42
-   13. References  . . . . . . . . . . . . . . . . . . . . . . . . .  42
-     13.1.  Normative References . . . . . . . . . . . . . . . . . .  42
+   11. Security Considerations . . . . . . . . . . . . . . . . . . .  40
+   12. IANA Considerations . . . . . . . . . . . . . . . . . . . . .  41
+   13. References  . . . . . . . . . . . . . . . . . . . . . . . . .  41
+     13.1.  Normative References . . . . . . . . . . . . . . . . . .  41
      13.2.  Informative References . . . . . . . . . . . . . . . . .  42
-   Appendix A.  A Worked Example (Informative, Non-Normative)  . . .  43
+   Appendix A.  A Worked Example (Informative, Non-Normative)  . . .  42
    Appendix B.  Open Questions . . . . . . . . . . . . . . . . . . .  43
    Index . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .  44
    Author's Address  . . . . . . . . . . . . . . . . . . . . . . . .  44
@@ -1180,52 +1180,52 @@ Internet-Draft                    CO-OP                    November 2026
 
 10.2.1.  Arrays
 
-   An array's element count follows its declaration.  A fixed-size array
-   always carries its declared number of elements.  The wire octets are
-   not fixed by the element count: CBOR values use the shortest form
-   that preserves the value, so an int16 or float32 element takes as
-   many octets as its value needs, and a char element takes 1 to 4
-   octets.  The declaration gives the element count, not an octet count.
+   There are two types of arrays:
 
-   For example, char[10] means 10 UTF-8 characters, not 10 octets.  Each
-   of those 10 chars is variable, 1 to 4 octets, self-delimiting by its
-   leading octet, so a char[10] on the wire is 10 to 40 octets in total,
-   depending on the characters, not a fixed 10 octets.  A fixed-size
-   char array needs no extra length prefix and no null terminator to
-   find its end: read exactly 10 chars, each self-delimiting, and the
-   array ends after the 10th char.  It is not 10 bytes with a null
-   taking one of them.
+   *  Fixed size - A CBOR Major type 4
 
-   Fixed-size arrays are filled with binary zeros.  If an application
-   puts fewer elements into a fixed-size array than the declared count,
-   the remaining slots, up to the declared count, are filled with binary
-   zeros, and are transmitted as such, so the element count stays fixed
-   at the declared count.  A receiver always reads exactly the declared
-   count, and MUST treat binary-zero filled slots as padding, not as
-   meaningful data, except that a zero value itself is a valid value for
-   numeric types.  For a char array, binary zero means a zero octet,
-   U+0000, as padding, not a terminator that shortens the array, and not
-   a character that takes the place of a data character.
+   *  Variable size - A CBOR Major type 4
 
-   The sender therefore has a choice, and must make it knowingly.  If
-   the sender wants to send fewer elements without padding, it MUST use
-   a variable-size array, <min,max>, <max>, or <>, where the length
-   prefix gives the exact element count, with no padding.  If the sender
-   uses a fixed-size array, it MUST be okay with padding: binary zeros
-   will be transmitted for the remaining slots, the element count will
-   stay fixed, and the receiver will treat those slots as padding.
+   The array is sent in CBOR format.
 
-   Variable-size arrays use a different notation, originally described
-   in Sun XDR:[RFC4506] angle brackets, <min,max> or <max>, instead of
-   square brackets.  Square brackets mean fixed size, with no length
-   prefix.  Angle brackets mean variable size, with a length prefix on
-   the wire, giving the element count, and a receiver MUST validate that
-   count against the declared range.
+10.2.1.1.  Array - Fixed Size
 
-   A variable-length array of unspecified length, X<>, carries a length
-   prefix on the wire, using the same CBOR unsigned integer encoding as
-   string length in Section 10.2.8, up to the 4-octet form, not the
-   8-octet very-long form, for a maximum element count of 4,294,967,295.
+   A fixed size array is sent as a CBOR Type 4 array:
+
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Element Count (CBOR unsigned int)                             |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | data ...                                                    ...
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+                        Figure 1: Array - Fixed Size
+
+10.2.1.2.  Array - Variable Size
+
+   A variable size array is sent as a CBOR Type 4 array:
+
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Element Count (CBOR unsigned int)                             |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | data ...                                                    ...
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+               Figure 2: Array - Varieble Size - Over te Wire
+
+10.2.2.  Blob
+
+   Blob is a variable-length array of uint8 and sent as an Array
+   (Section 10.2.1.2).
+
+10.2.3.  Bool, 1 bit, packed
+
+   Bool is 1 bit, not 8 bits, and bools are packed, 8 bools per octet.
+
+   Bools are packed separately from their record.  Packed in dictionary
+   order for the object being sent.  Right after the presence bits.
+
+
+
 
 
 
@@ -1234,85 +1234,12 @@ Royer                      Expires 1 June 2027                 [Page 22]
 Internet-Draft                    CO-OP                    November 2026
 
 
-   For all variable-size forms, the length prefix is an element count,
-   not an octet count, consistent with fixed arrays above.  A Char
-   X<3,8> therefore carries a length prefix of 3 to 8, elements, each
-   Char variable 1 to 4 octets, so total wire octets vary beyond the
-   element count.
-
-   All variable arrays are preceded with their length on the wire.  That
-   length prefix, for <min,max>, <max>, and <>, alike, uses the same
-   CBOR unsigned integer encoding as string length in Section 10.2.8, up
-   to the 4-octet form, not the 8-octet very-long form.  For a bounded
-   array, for example <3,8>, the CBOR element-count prefix is still
-   sent, and a count outside the declared range is a protocol error.
-
-10.2.2.  Blob
-
-   Blob is a variable-length array of uint8, defined as uint8<> in the
-   Protocol Definition Language [CoOpLang], using the variable-size
-   array notation in Section 10.2.1.  Blob is not a separate wire
-   format.
-
-   On the wire, a Blob is a CBOR byte string, major type 2.  The length
-   is the CBOR byte string's own length argument, giving the element
-   count; there is no separate length prefix.  The length argument is
-   followed by that many uint8 octets, in order.  Because a uint8
-   element is exactly 1 octet, the element count for a Blob is also the
-   octet count, unlike a char array, where element count and octet count
-   differ.  A Blob carries no extra header, no MIME type, and no
-   encoding marker on the wire, unless the application protocol defines
-   one as a separate field.
-
-10.2.3.  Bool, 1 bit, packed
-
-   Bool is 1 bit, not 8 bits, and bools are packed, 8 bools per octet.
-
-   Within a record, all bool fields are packed together as one group, at
-   the start of that record's wire form, before the non-bool fields, and
-   follow in data dictionary order.  A non-bool field between two bools
-   in dictionary order does not interrupt bool packing.
-
-   Within that group, bools are packed in data dictionary order, lower
-   numbers first, filtered to bool fields only.  A new bool, in a
-   compatible change, always gets a larger dictionary number than any
-   existing bool, as defined in the Protocol Definition Language
-   [CoOpLang], so it always packs after existing bools, never in the
-   middle, and old receivers can ignore trailing bits beyond the bools
-   they know.
-
-
-
-
-
-Royer                      Expires 1 June 2027                 [Page 23]
-
-Internet-Draft                    CO-OP                    November 2026
-
-
-   Bit direction is network byte order, most significant bit first, as
-   in standard CBOR.  The first bool in dictionary order goes to the
-   most significant bit of the first octet, and subsequent bools follow
-   in decreasing bit order.
-
-   If the number of bools in a group is not a multiple of 8, the final
-   octet is padded with zero bits to fill it, and receivers MUST ignore
-   padding bits.  Old receivers MUST also ignore trailing bits beyond
-   the bools they know.
-
-   An optional bool that is absent still reserves its bit position in
-   the packed group, sent as zero and ignored on receive, rather than
-   being skipped and shifting later bools.  Packing positions therefore
-   do not move with presence.
-
-   Each nested record packs its bools separately, within that nested
-   record, in that record's dictionary order, not globally across the
-   outer record.
-
 10.2.4.  Char
 
-   Char is encoded in UTF-8.  Its encoding is variable, 8, 16, 24, or 32
-   bits, that is, 1, 2, 3, or 4 octets.
+   A CO-OP Char is encoded in UTF-8.  Its encoding is variable, 8, 16,
+   24, or 32 bits, that is, 1, 2, 3, or 4 octets.  Plus 1 octet for the
+   length.  Meaning the shortest wire length is 2 octets for one
+   character, to 5 octets per character.
 
    A Char field is sent as a CBOR text string, major type 3, in the same
    form as a String in Section 10.2.8.  The length is the CBOR text
@@ -1320,20 +1247,37 @@ Internet-Draft                    CO-OP                    November 2026
    prefix.  The length is the octet length of that character, 1 to 4,
    not a character count, followed by the UTF-8 octets of the single
    character.  A Char is therefore not sent as raw self-delimiting UTF-8
-   bytes alone, with no length.
+   bytes alone, with no length.  A CO-OP Char is 2-5 octets in length.
 
-   Leading octet patterns, in full:
+   An alternate way could be for the protocol designers using CO-OP to
+   transmits them as a Blob, declare something like a CBlob as a Blob to
+   indicate that you are using it to transfer UTF-8 characters.  The
+   downside of a Blob is that both ends must agree that it will have to
+   cast the data to and from their character arrays.
 
-   *  0xxxxxxx, 0x00 to 0x7F: 1 octet.
+   CO-OP allows for both.
 
-   *  110xxxxx, 0xC2 to 0xDF: 2 octets. 0xC0 and 0xC1 are invalid
-      leaders, as overlong forms, and MUST be rejected, not treated as
-      2-octet leaders.
+   For references, here is the UTF-8 Leading octet patterns, in full:
 
-   *  1110xxxx, 0xE0 to 0xEF: 3 octets.
+   +----------+------+--------+---------------------------------------+
+   | 0xxxxxxx | 0x00 | 1      |                                       |
+   |          | to   | octet  |                                       |
+   |          | 0x7F |        |                                       |
+   +----------+------+--------+---------------------------------------+
+   | 110xxxxx | 0xC2 | 2      | 0xC0 and 0xC1 are invalid leaders, as |
+   |          | to   | octets | overlong forms, and MUST be rejected, |
+   |          | 0xDF |        | not treated as 2-octet leaders.       |
+   +----------+------+--------+---------------------------------------+
+   | 1110xxxx | 0xE0 | 3      |                                       |
+   |          | to   | octets |                                       |
+   |          | 0xEF |        |                                       |
+   +----------+------+--------+---------------------------------------+
+   | 11110xxx | 0xF0 | 4      | 0xF5 to 0xFF are invalid leaders, and |
+   |          | to   | octets | MUST be rejected.                     |
+   |          | 0xF4 |        |                                       |
+   +----------+------+--------+---------------------------------------+
 
-   *  11110xxx, 0xF0 to 0xF4: 4 octets. 0xF5 to 0xFF are invalid
-      leaders, and MUST be rejected.
+                                 Table 2
 
 
 
@@ -1341,7 +1285,7 @@ Internet-Draft                    CO-OP                    November 2026
 
 
 
-Royer                      Expires 1 June 2027                 [Page 24]
+Royer                      Expires 1 June 2027                 [Page 23]
 
 Internet-Draft                    CO-OP                    November 2026
 
@@ -1362,6 +1306,9 @@ Internet-Draft                    CO-OP                    November 2026
 
    CO-OP Date, Time, and DateTime are all in UTC (also called Z time).
 
+   Date, Time, DateTime, and Duration are based on [iCalendar] [RFC5545]
+   types, except sent in binary form.
+
 10.2.5.1.  Date
 
    A CO-OP Date is sent in this order:
@@ -1374,7 +1321,7 @@ Internet-Draft                    CO-OP                    November 2026
    | Day (CBOR unsigned int)                                       |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-                               Figure 1: Date
+                               Figure 3: Date
 
 10.2.5.2.  Time
 
@@ -1388,19 +1335,20 @@ Internet-Draft                    CO-OP                    November 2026
    | Seconds(CBOR unsigned int)                                    |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-                               Figure 2: Time
+                               Figure 4: Time
+
+
+
+
+
+Royer                      Expires 1 June 2027                 [Page 24]
+
+Internet-Draft                    CO-OP                    November 2026
+
 
 10.2.5.3.  Date Time
 
    A CO-OP DateTime is sent in this order:
-
-
-
-
-Royer                      Expires 1 June 2027                 [Page 25]
-
-Internet-Draft                    CO-OP                    November 2026
-
 
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
    | Year (CBOR signed int)                                        |
@@ -1416,9 +1364,27 @@ Internet-Draft                    CO-OP                    November 2026
    | Seconds(CBOR unsigned int)                                    |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-                             Figure 3: DateTime
+                             Figure 5: DateTime
 
 10.2.5.4.  Duration
+
+   A CO-OP Duration is sent in this order:
+
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Days (CBOR unsigned int)                                      |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Weeks (CBOR unsigned int)                                     |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Hours (CBOR unsigned int)                                     |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Minutes (CBOR unsigned int)                                   |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Seconds(CBOR unsigned signed int)                             |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Milliseconds(CBOR unsigned int)                               |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+                      Figure 6: Duration - Wire Format
 
 10.2.6.  Floating-point numbers
 
@@ -1428,6 +1394,14 @@ Internet-Draft                    CO-OP                    November 2026
    forms are half precision (additional information 25), single
    precision (additional information 26), and double precision
    (additional information 27), plus the CO-OP float128 form (additional
+
+
+
+Royer                      Expires 1 June 2027                 [Page 25]
+
+Internet-Draft                    CO-OP                    November 2026
+
+
    information 28) defined below.  A float32 field's value is therefore
    sent as a float16 if the value is exactly representable in half
    precision, and a float64 field's value is sent as a float32 or
@@ -1441,40 +1415,25 @@ Internet-Draft                    CO-OP                    November 2026
    sent in network byte order, most significant byte first, like any
    other CBOR value.  This is CO-OP's one addition beyond [RFC8949]:
    additional information 28 is unassigned in [RFC8949], so this draft
-   defines it for a 128-bit float.  TODO: the canonical qNaN and sNaN
-   bit patterns for float128 are not yet defined in this draft.
-
-
-
-
-
-
-
-
-
-
-Royer                      Expires 1 June 2027                 [Page 26]
-
-Internet-Draft                    CO-OP                    November 2026
-
-
-   NaN handling, settled in this draft: both kinds of NaN MAY be sent on
-   the wire, and a receiver MUST NOT reject a record because a floating-
-   point field contains a NaN.  CO-OP documents both kinds, with
-   canonical bit patterns, and the sender sends whichever kind it has,
-   canonicalized to one of those patterns.  Which kind of NaN an
+   defines it for a 128-bit float.  NaN handling: both kinds of NaN MAY
+   be sent on the wire, and a receiver MUST NOT reject a record because
+   a floating-point field contains a NaN.  CO-OP documents both kinds,
+   with canonical bit patterns, and the sender sends whichever kind it
+   has, canonicalized to one of those patterns.  Which kind of NaN an
    application cares about, and how it uses it, for a given field in a
    given application protocol, is defined by that application protocol,
    as defined in the Protocol Definition Language [CoOpLang].
 
    Canonical qNaN, quiet NaN: exponent all 1s, mantissa most significant
    bit 1, rest 0.  For float16, 0x7E00, for float32, 0x7FC00000, for
-   float64, 0x7FF8000000000000.
+   float64, 0x7FF8000000000000, for float128,
+   0x7FFF8000000000000000000000000000.
 
    Canonical sNaN, signaling NaN: exponent all 1s, mantissa most
    significant bit 0, rest non-zero, with the smallest non-zero payload,
    1 in the lowest mantissa bit, rest 0.  For float16, 0x7C01, for
-   float32, 0x7F800001, for float64, 0x7FF0000000000001.
+   float32, 0x7F800001, for float64, 0x7FF0000000000001, for float128,
+   0x7FFF0000000000000000000000000001.
 
    The sender, if a value IsNaN, and it is a qNaN internally, MUST send
    the canonical qNaN pattern for that type, and if it is an sNaN
@@ -1488,12 +1447,24 @@ Internet-Draft                    CO-OP                    November 2026
    MAY treat both as NaN, with an IsNaN test, not with equality, because
    in IEEE 754, NaN is not equal to anything, including itself.
 
-   TODO: reconcile the canonical NaN rule above ("send the canonical
-   qNaN or sNaN pattern for that type") with the shortest-form rule:
-   when the shortest form for a NaN value is narrower than the field's
-   declared type (for example a float32 field's qNaN sent as a float16),
-   confirm whether the sender sends the canonical pattern for the
-   declared type or for the shortest wire form.
+   _The shortest-form rule applies only when the value is exactly
+   representable in the shorter form, and "exactly representable" means
+   the value is preserved by conversion, including the NaN payload — not
+
+
+
+Royer                      Expires 1 June 2027                 [Page 26]
+
+Internet-Draft                    CO-OP                    November 2026
+
+
+   merely truncated.  A qNaN is exactly representable in a narrower
+   form, because the quiet bit (the most significant fraction bit) is
+   preserved, so a float32 qNaN may be sent as a float16 qNaN.  An sNaN
+   whose payload is in the lowest fraction bit is not exactly
+   representable in a narrower form, because narrowing would trim the
+   payload bit rather than convert it, so it is sent in the declared
+   type's form._
 
    NaN payloads beyond the canonical patterns above are NOT portable,
    and MUST NOT be relied upon for meaning.  What a qNaN or an sNaN
@@ -1504,15 +1475,6 @@ Internet-Draft                    CO-OP                    November 2026
    machine learning work, where wire size and memory size matter more
    than last-bit precision, and where values are commonly converted to
    float32 for computation.
-
-
-
-
-
-Royer                      Expires 1 June 2027                 [Page 27]
-
-Internet-Draft                    CO-OP                    November 2026
-
 
 10.2.7.  Integers
 
@@ -1544,6 +1506,14 @@ Internet-Draft                    CO-OP                    November 2026
    value.  A receiver MUST read the form given in the initial byte and
    MUST treat a value that does not fit the declared type as an error.
 
+
+
+
+Royer                      Expires 1 June 2027                 [Page 27]
+
+Internet-Draft                    CO-OP                    November 2026
+
+
 10.2.8.  String
 
    String is encoded in UTF-8, in order.  Its length on the wire is in
@@ -1562,14 +1532,6 @@ Internet-Draft                    CO-OP                    November 2026
    UTF-8, unless the application protocol explicitly allows invalid
    UTF-8 for a given field.  When a participant is acting as a relay, it
    MUST send invalid UTF-8 as-is, preserving the exact octets, not
-
-
-
-Royer                      Expires 1 June 2027                 [Page 28]
-
-Internet-Draft                    CO-OP                    November 2026
-
-
    fixing, replacing, or rejecting them.  When a participant is acting
    as the host authority, it MUST respond as defined in the application
    specification for that field, for example rejecting the value,
@@ -1601,6 +1563,13 @@ Internet-Draft                    CO-OP                    November 2026
    A Transform32 is a Record with two members: Position
    (Vector3Float32), Rotation(Vector3Float32).
 
+
+
+Royer                      Expires 1 June 2027                 [Page 28]
+
+Internet-Draft                    CO-OP                    November 2026
+
+
    A Euler angle has two forms: Radian (EulerR32), Degrees (EulerD32).
    A EulerR32 is a Record with three members: x (Float32), y (Float32),
    z (Float32).
@@ -1616,15 +1585,6 @@ Internet-Draft                    CO-OP                    November 2026
    fixed array or nested record, elements in order, values as CBOR
    values, in the order defined in this section, with no change to the
    draft order.
-
-
-
-
-
-Royer                      Expires 1 June 2027                 [Page 29]
-
-Internet-Draft                    CO-OP                    November 2026
-
 
    <Record name="Vector2">
      <Field name="x" type="float32" default="0.0"/>
@@ -1659,28 +1619,24 @@ Internet-Draft                    CO-OP                    November 2026
 
    And over the wire:
 
+
+
+Royer                      Expires 1 June 2027                 [Page 29]
+
+Internet-Draft                    CO-OP                    November 2026
+
+
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
    | x (CBOR float)                                                |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
    | y (CBOR float)                                                |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-                     Figure 4: Vector2 - Over the wire
+                     Figure 7: Vector2 - Over the wire
 
 10.2.9.2.  3D Vector - Float32
 
    The Protocol Definition Language for Vector3F32 is:
-
-
-
-
-
-
-
-Royer                      Expires 1 June 2027                 [Page 30]
-
-Internet-Draft                    CO-OP                    November 2026
-
 
    <Record name="Vector2F32">
      <Field name="x" type="float32" default="0.0"/>
@@ -1698,7 +1654,7 @@ Internet-Draft                    CO-OP                    November 2026
    | Z (CBOR float)                                                |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-                     Figure 5: Vector3 - Over the wire
+                     Figure 8: Vector3 - Over the wire
 
 10.2.9.3.  Transform - Float32
 
@@ -1715,6 +1671,17 @@ Internet-Draft                    CO-OP                    November 2026
 
    The Protocol Definition Language for EulerR32 is:
 
+
+
+
+
+
+
+Royer                      Expires 1 June 2027                 [Page 30]
+
+Internet-Draft                    CO-OP                    November 2026
+
+
    <Record name="EulerR32">
      <Field name="x" type="float32" default="0.0"/>
      <Field name="y" type="float32" default="0.0"/>
@@ -1730,13 +1697,6 @@ Internet-Draft                    CO-OP                    November 2026
      <Field name="y" type="float32" default="0.0"/>
      <Field name="z" type="float32" default="0.0"/>
    </Record>
-
-
-
-Royer                      Expires 1 June 2027                 [Page 31]
-
-Internet-Draft                    CO-OP                    November 2026
-
 
 10.2.9.5.  Quaternion - Float32
 
@@ -1757,6 +1717,27 @@ Internet-Draft                    CO-OP                    November 2026
    record kind.  The diagrams below show each kind, with its header, in
    wire order.
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Royer                      Expires 1 June 2027                 [Page 31]
+
+Internet-Draft                    CO-OP                    November 2026
+
+
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
    | CBOR length (uint, of what follows)                           |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -1773,26 +1754,7 @@ Internet-Draft                    CO-OP                    November 2026
    | Field values (present only, dictionary order)                 |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-                  Figure 6: The Coop record: Object record
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-Royer                      Expires 1 June 2027                 [Page 32]
-
-Internet-Draft                    CO-OP                    November 2026
-
+                  Figure 9: The Coop record: Object record
 
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
    | CBOR length (uint, of what follows)                           |
@@ -1808,7 +1770,7 @@ Internet-Draft                    CO-OP                    November 2026
    | Field values (present only, dictionary order)                 |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-                  Figure 7: The Coop record: Client record
+                 Figure 10: The Coop record: Client record
 
    The CBOR length is a CBOR unsigned integer, in the same forms as
    String length, 0 to 23, 24, 25, and 26, with form 27 an error, and a
@@ -1824,6 +1786,14 @@ Internet-Draft                    CO-OP                    November 2026
    Object ID, as defined in Section 10.3.  For a Client record, the
    header is only the Client ID, with no separate Owner ID, unless more
    data is later defined for the header, as defined in Section 10.3.
+
+
+
+Royer                      Expires 1 June 2027                 [Page 32]
+
+Internet-Draft                    CO-OP                    November 2026
+
+
    All ids that are integers are CBOR encoded.  TODO: the draft mentions
    a Host tag for Coop namespace records in Section 5.3.1, but
    Section 10.3 defines a header only for Object and Client records.  If
@@ -1842,14 +1812,6 @@ Internet-Draft                    CO-OP                    November 2026
    dictionary order, after the presence mask and before the non-bool
    fields, as defined in Section 10.3.  TODO: confirm the bool group is
    a CBOR unsigned integer like the masks, or stays raw bit-packed bytes
-
-
-
-Royer                      Expires 1 June 2027                 [Page 33]
-
-Internet-Draft                    CO-OP                    November 2026
-
-
    (the former Section 5.3 text said no CBOR is used for bools; that
    text has been removed from this draft); and whether a record with no
    bool fields sends an empty bool group or none.
@@ -1879,6 +1841,15 @@ Internet-Draft                    CO-OP                    November 2026
    which fields are optional and mapping an optional-only mask to those
    fields.
 
+
+
+
+
+Royer                      Expires 1 June 2027                 [Page 33]
+
+Internet-Draft                    CO-OP                    November 2026
+
+
    Field wire order is definition order, as the fields appear in the
    Struct, direct and version-specific.  No per-record Version ID is
    sent.
@@ -1898,14 +1869,6 @@ Internet-Draft                    CO-OP                    November 2026
    and the packet is NOT sent.  If Default is provided and none match,
    Default is used.  An empty Case block is accepted; it means mark it
    as skipped, with no variant fields for that discriminator value, only
-
-
-
-Royer                      Expires 1 June 2027                 [Page 34]
-
-Internet-Draft                    CO-OP                    November 2026
-
-
    common fields sent.  A namespace block with a direct field has its
    own presence mask and bool group, and is sent the same way a 1-member
    Struct would be sent.
@@ -1931,6 +1894,18 @@ Internet-Draft                    CO-OP                    November 2026
    replies with its HELLO, including its assigned participant
    identifier.
 
+
+
+
+
+
+
+
+Royer                      Expires 1 June 2027                 [Page 34]
+
+Internet-Draft                    CO-OP                    November 2026
+
+
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
    | HELLO command value 0x434F4F50 (CBOR uint)                    |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -1943,7 +1918,7 @@ Internet-Draft                    CO-OP                    November 2026
    | Client-id (CBOR uint)                                         |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-                              Figure 8: HELLO
+                              Figure 11: HELLO
 
    The HELLO command value is 0x434F4F50, the ASCII characters "COOP" as
    a single 32-bit network-byte-order value, as defined in Section 10.1.
@@ -1951,16 +1926,6 @@ Internet-Draft                    CO-OP                    November 2026
    form the header is 0x1A, followed by the four bytes 43 4F 4F 50, so
    the wire bytes literally contain "COOP" after the header.  A packet
    whose command value is not 0x434F4F50 is not a HELLO.
-
-
-
-
-
-
-Royer                      Expires 1 June 2027                 [Page 35]
-
-Internet-Draft                    CO-OP                    November 2026
-
 
    The CO-OP version is a CBOR integer, the version of this protocol
    specification.  The application identity is a CBOR text string.  The
@@ -1989,6 +1954,14 @@ Internet-Draft                    CO-OP                    November 2026
    TODO: how the application protocol version list is sent, a CBOR array
    or repeated CBOR unsigned integers, is not specified.
 
+
+
+
+Royer                      Expires 1 June 2027                 [Page 35]
+
+Internet-Draft                    CO-OP                    November 2026
+
+
    The application identity is a String, so its length is the CBOR text
    string's own length argument, with no separate length prefix, as
    defined in Section 10.2.8.
@@ -2004,20 +1977,6 @@ Internet-Draft                    CO-OP                    November 2026
    command and the client-id; the payload is the IP address and the
    port.
 
-
-
-
-
-
-
-
-
-
-Royer                      Expires 1 June 2027                 [Page 36]
-
-Internet-Draft                    CO-OP                    November 2026
-
-
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
    | JOINED Command (CBOR int, from the command Enum)              |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -2030,7 +1989,7 @@ Internet-Draft                    CO-OP                    November 2026
    | Port (CBOR uint)                                              |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-                              Figure 9: JOINED
+                             Figure 12: JOINED
 
    The command is the JOINED command from the command Enum, value 8,
    sent as a CBOR integer, as defined in Section 10.1.  The client-id is
@@ -2051,6 +2010,14 @@ Internet-Draft                    CO-OP                    November 2026
 
 10.7.1.  GIVEOWNERSHIP
 
+
+
+
+Royer                      Expires 1 June 2027                 [Page 36]
+
+Internet-Draft                    CO-OP                    November 2026
+
+
 10.7.2.  OWNERSHIPDENIED
 
 10.7.3.  OWNERSHIPGRANTED
@@ -2065,20 +2032,11 @@ Internet-Draft                    CO-OP                    November 2026
    for the host or light-host, the same as care 100, so a busy host
    answers promptly and does not look failed.
 
-
-
-
-
-Royer                      Expires 1 June 2027                 [Page 37]
-
-Internet-Draft                    CO-OP                    November 2026
-
-
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
    | PING Command (CBOR int, from the command Enum)                |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-                              Figure 10: PING
+                              Figure 13: PING
 
    Only the next in line sends PING, and only to the host or light-host.
    The host or light-host replies with a PING to the sender.  The next
@@ -2102,6 +2060,20 @@ Internet-Draft                    CO-OP                    November 2026
    The header is the command, the sender client-id, and the two
    versions; the payload is the record envelope.
 
+
+
+
+
+
+
+
+
+
+Royer                      Expires 1 June 2027                 [Page 37]
+
+Internet-Draft                    CO-OP                    November 2026
+
+
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
    | SYNC Command (CBOR int, from the command Enum)                |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -2114,21 +2086,12 @@ Internet-Draft                    CO-OP                    November 2026
    | Record envelope (Coop record)                                 |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-                              Figure 11: SYNC
+                              Figure 14: SYNC
 
    The command is the SYNC command from the command Enum, value 7, sent
    as a CBOR integer, as defined in Section 10.1.
 
    The sender client-id is a CBOR unsigned integer.
-
-
-
-
-
-Royer                      Expires 1 June 2027                 [Page 38]
-
-Internet-Draft                    CO-OP                    November 2026
-
 
    The base version and the new version are CBOR unsigned integers.  The
    version counter is per record, starting at 0, incrementing by 1 on
@@ -2151,6 +2114,22 @@ Internet-Draft                    CO-OP                    November 2026
    the TIEREPORT command from the command Enum, value 9, sent as a CBOR
    integer, as defined in Section 10.1.
 
+
+
+
+
+
+
+
+
+
+
+
+Royer                      Expires 1 June 2027                 [Page 38]
+
+Internet-Draft                    CO-OP                    November 2026
+
+
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
    | TIEREPORT Command (CBOR int, from the command Enum)           |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -2169,7 +2148,7 @@ Internet-Draft                    CO-OP                    November 2026
    | Conflicting set N (see below)                                 |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-                            Figure 12: TIEREPORT
+                            Figure 15: TIEREPORT
 
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
    | Writer client-id (CBOR uint)                                  |
@@ -2179,14 +2158,7 @@ Internet-Draft                    CO-OP                    November 2026
    | Changed field values (present only, dictionary order)         |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-
-
-Royer                      Expires 1 June 2027                 [Page 39]
-
-Internet-Draft                    CO-OP                    November 2026
-
-
-                       Figure 13: One conflicting set
+                       Figure 16: One conflicting set
 
    The dictionary ID is a CBOR unsigned integer, identifying the record
    the tie is on.  The base version and the new version are CBOR
@@ -2200,6 +2172,19 @@ Internet-Draft                    CO-OP                    November 2026
    presence mask in a set is a CBOR unsigned integer, covering the
    record's fields.  The changed field values follow, present fields
    only, in dictionary order.
+
+
+
+
+
+
+
+
+
+Royer                      Expires 1 June 2027                 [Page 39]
+
+Internet-Draft                    CO-OP                    November 2026
+
 
    The host or light-host picks a winner, tosses the loser's data whole,
    and broadcasts the winner's state in a SYNC, as defined in
@@ -2228,19 +2213,7 @@ Internet-Draft                    CO-OP                    November 2026
    | New holder client-id (CBOR uint)                              |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-                          Figure 14: TRANSFERHOST
-
-
-
-
-
-
-
-
-Royer                      Expires 1 June 2027                 [Page 40]
-
-Internet-Draft                    CO-OP                    November 2026
-
+                          Figure 17: TRANSFERHOST
 
    The flag is a CBOR boolean: true if the transfer is of the host role,
    false if it is of the light-host role.  The new holder client-id is a
@@ -2261,6 +2234,14 @@ Internet-Draft                    CO-OP                    November 2026
    and that a host enforce that rule where a host exists.  An
    implementation MUST NOT trust a participant identifier carried in a
    record without checking it against the transport's authenticated
+
+
+
+Royer                      Expires 1 June 2027                 [Page 40]
+
+Internet-Draft                    CO-OP                    November 2026
+
+
    identity for that participant, where such authentication exists.
 
    A participant that receives a dictionary number it does not recognize
@@ -2285,19 +2266,6 @@ Internet-Draft                    CO-OP                    November 2026
    does not define TLS, DTLS, or unencrypted transport; it runs over a
    transport, and that transport SHOULD be secure.
 
-
-
-
-
-
-
-
-
-Royer                      Expires 1 June 2027                 [Page 41]
-
-Internet-Draft                    CO-OP                    November 2026
-
-
 12.  IANA Considerations
 
    This draft makes no request for IANA action.  A future revision that
@@ -2309,10 +2277,8 @@ Internet-Draft                    CO-OP                    November 2026
 
 13.1.  Normative References
 
-   [IEEE754]  IEEE, "IEEE, "IEEE Standard for Floating-Point
-              Arithmetic", IEEE Std 754-2019, DOI 10.1109/
-              IEEESTD.2019.8766229", July 2019,
-              <https://ieeexplore.ieee.org/document/8766229>.
+   [CoOpLang] Royer, D., "Internet Coordination Protocol (CO-OP)
+              Protocol Definition Language", independent, November 2026.
 
    [CoOpQUIC] Royer, D., "Internet Coordination Protocol (CO-OP) over
               QUIC", Work in Progress, Internet-Draft, draft-royer-coop-
@@ -2322,8 +2288,20 @@ Internet-Draft                    CO-OP                    November 2026
               mapping for CO-OP: connection establishment, the stream
               mapping, the HELLO handshake over QUIC, and datagrams.
 
-   [CoOpLang] Royer, D., "Internet Coordination Protocol (CO-OP)
-              Protocol Definition Language", independent, November 2026.
+
+
+
+
+
+Royer                      Expires 1 June 2027                 [Page 41]
+
+Internet-Draft                    CO-OP                    November 2026
+
+
+   [IEEE754]  IEEE, "IEEE, "IEEE Standard for Floating-Point
+              Arithmetic", IEEE Std 754-2019, DOI 10.1109/
+              IEEESTD.2019.8766229", July 2019,
+              <https://ieeexplore.ieee.org/document/8766229>.
 
    [KEYWORDS] Bradner, S., "Key words for use in RFCs to Indicate
               Requirement Levels", BCP 14, RFC 2119,
@@ -2344,15 +2322,10 @@ Internet-Draft                    CO-OP                    November 2026
               Standard", STD 67, RFC 4506, DOI 10.17487/RFC4506, May
               2006, <https://www.rfc-editor.org/info/rfc4506>.
 
-
-
-
-
-
-Royer                      Expires 1 June 2027                 [Page 42]
-
-Internet-Draft                    CO-OP                    November 2026
-
+   [RFC5545]  Desruisseaux, B., Ed., "Internet Calendaring and
+              Scheduling Core Object Specification (iCalendar)",
+              RFC 5545, DOI 10.17487/RFC5545, September 2009,
+              <https://www.rfc-editor.org/info/rfc5545>.
 
 Appendix A.  A Worked Example (Informative, Non-Normative)
 
@@ -2371,6 +2344,15 @@ Appendix A.  A Worked Example (Informative, Non-Normative)
       unpredictable, so it is streamed at a low rate, with interpolation
       on the receiving side.  Its care factor is high, but not 100,
       because a missed position update is corrected by the next one.
+
+
+
+
+
+Royer                      Expires 1 June 2027                 [Page 42]
+
+Internet-Draft                    CO-OP                    November 2026
+
 
    *  A thrown object is a predictable value: its initial record,
       carrying mass, force, and vector, is sent once, and every
@@ -2402,14 +2384,6 @@ Appendix B.  Open Questions
        Yes, for now.  Maybe later if we find out we do not need them. 3.
        Whether the breaking-change rule applies to unpublished drafts as
        well as published applications (Section 9.2). 4.  Whether CO-OP
-
-
-
-Royer                      Expires 1 June 2027                 [Page 43]
-
-Internet-Draft                    CO-OP                    November 2026
-
-
        names the whole protocol, or only the coordination layer
        described here, with transport and application layers named
        separately. 5.  The exact tolerance, if any, for approximate
@@ -2429,6 +2403,13 @@ Internet-Draft                    CO-OP                    November 2026
    or light-host sending the first HELLO when it sees a transport
    session join (Section 4.2).
 
+
+
+Royer                      Expires 1 June 2027                 [Page 43]
+
+Internet-Draft                    CO-OP                    November 2026
+
+
 Index
 
    R
@@ -2441,6 +2422,25 @@ Author's Address
 
    Doug Royer
    RiverExplorer LLC
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

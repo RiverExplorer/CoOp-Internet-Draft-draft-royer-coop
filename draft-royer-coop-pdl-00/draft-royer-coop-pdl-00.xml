@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- InternetDraftEditor 1.1.0 was used as an aid to create this document. https://github.com/RiverExplorer/InternetDraftEditor -->
+<!-- InternetDraftEditor 1.2.0 was used as an aid to create this document. https://github.com/RiverExplorer/InternetDraftEditor -->
 <rfc xmlns:xi="http://www.w3.org/2001/XInclude" docName="draft-royer-coop-pdl-00" category="std" ipr="trust200902" submissionType="IETF" consensus="true">
     <front>
         <title abbrev="CO-OP PDL">Internet Coordination Protocol (CO-OP) Protocol Definition Language</title>
@@ -7,7 +7,7 @@
         <author fullname="Doug Royer" initials="D." surname="Royer">
             <organization>RiverExplorer LLC</organization>
         </author>
-        <date day="27" month="November" year="2026"/>
+        <date day="28" month="November" year="2026"/>
         <area>General</area>
         <keyword>CO-OP</keyword>
         <keyword>Protocol Definition Language</keyword>
@@ -169,14 +169,12 @@ All CO-OP strings are made from UTF-8 char.
                         <li>Day (CBOR unsigned int)</li>
                     </ul>
                     <sourcecode type="xml" name="PDL Date" anchor="PDL_Date">
-&lt;Record name="DateRecord"&gt;
+&lt;Record name="Date"&gt;
  &lt;Field name="Year" type="int32"/&gt;
  &lt;Field name="Month" type="uint8" minInclusive="1"
     maxInclusive="12"/&gt;
  &lt;Field name="Day" type="uint8" minInclusive="1" maxInclusive="31"/&gt;
-&lt;/Record&gt;
-
-&lt;Typedef name="Date" type="DateRecord"/&gt;</sourcecode>
+&lt;/Record&gt;</sourcecode>
                 </section>
                 <section>
                     <name>Time</name>
@@ -187,12 +185,12 @@ All CO-OP strings are made from UTF-8 char.
                         <li>Second (CBOR unsigned int)</li>
                     </ul>
                     <sourcecode>
-&lt;Record name="TimeRecord"&gt;
+&lt;Record name="Time"&gt;
  &lt;Field name="Hour" type="uint8" maxInclusive="23"/&gt;
  &lt;Field name="Minute" type="uint8" maxInclusive="59"/&gt;
  &lt;Field name="Second" type="uint8" maxInclusive="60"/&gt;
 &lt;/Record&gt;
-&lt;Typedef name="Time" type="TimeRecord"/&gt;</sourcecode>
+</sourcecode>
                 </section>
                 <section>
                     <name>Date Time</name>
@@ -207,7 +205,7 @@ All CO-OP strings are made from UTF-8 char.
                     </ul>
                     <sourcecode>
 
-&lt;Record name="DateTimeRecord"&gt;
+&lt;Record name="DateTime"&gt;
   &lt;Field name="Year" type="int32"/&gt;
   &lt;Field name="Month" type="uint8" minInclusive="1"
    maxInclusive="12"/&gt;
@@ -216,12 +214,19 @@ All CO-OP strings are made from UTF-8 char.
   &lt;Field name="Minute" type="uint8" maxInclusive="59"/&gt;
   &lt;Field name="Second" type="uint8" maxInclusive="60"/&gt;
 &lt;/Record&gt;
-
-&lt;Typedef name="DateTime" type="DateTimeRecord"/&gt;</sourcecode>
-                    <t>(CBOR unsigned int)</t>
+</sourcecode>
                 </section>
                 <section>
                     <name>Duration</name>
+                    <t>A Duration  of time:</t>
+                    <sourcecode>&lt;Record name="Duration&gt;
+  &lt;Field name="Days" type="uint16" defautl="0"/&gt;
+  &lt;Field name="Weeks" type="uint16" default="0"/&gt;
+  &lt;Field name="Hours" type="uint16" defautl="0"/&gt;
+  &lt;Field name="Minutes" type="uint16" defautl="0"/&gt;
+  &lt;Field name="Seconds" type="uint16" defautl="0"/&gt;
+  &lt;Field name="Milliseconds type="uint64" defautl="0""/
+&lt;/Record&gt;</sourcecode>
                 </section>
             </section>
             <section anchor="FloatingPoint">

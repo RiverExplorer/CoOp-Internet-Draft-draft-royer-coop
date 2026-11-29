@@ -2110,14 +2110,54 @@ li > p:last-of-type:only-child {
           <h4 id="name-arrays">
 <a href="#section-10.2.1" class="section-number selfRef">10.2.1. </a><a href="#name-arrays" class="section-name selfRef">Arrays</a>
           </h4>
-<p id="section-10.2.1-1">An array's element count follows its declaration. A fixed-size array always carries its declared number of elements. The wire octets are not fixed by the element count: CBOR values use the shortest form that preserves the value, so an int16 or float32 element takes as many octets as its value needs, and a char element takes 1 to 4 octets. The declaration gives the element count, not an octet count.<a href="#section-10.2.1-1" class="pilcrow">¶</a></p>
-<p id="section-10.2.1-2">For example, char[10] means 10 UTF-8 characters, not 10 octets. Each of those 10 chars is variable, 1 to 4 octets, self-delimiting by its leading octet, so a char[10] on the wire is 10 to 40 octets in total, depending on the characters, not a fixed 10 octets. A fixed-size char array needs no extra length prefix and no null terminator to find its end: read exactly 10 chars, each self-delimiting, and the array ends after the 10th char. It is not 10 bytes with a null taking one of them.<a href="#section-10.2.1-2" class="pilcrow">¶</a></p>
-<p id="section-10.2.1-3">Fixed-size arrays are filled with binary zeros. If an application puts fewer elements into a fixed-size array than the declared count, the remaining slots, up to the declared count, are filled with binary zeros, and are transmitted as such, so the element count stays fixed at the declared count. A receiver always reads exactly the declared count, and <span class="bcp14">MUST</span> treat binary-zero filled slots as padding, not as meaningful data, except that a zero value itself is a valid value for numeric types. For a char array, binary zero means a zero octet, U+0000, as padding, not a terminator that shortens the array, and not a character that takes the place of a data character.<a href="#section-10.2.1-3" class="pilcrow">¶</a></p>
-<p id="section-10.2.1-4">The sender therefore has a choice, and must make it knowingly. If the sender wants to send fewer elements without padding, it <span class="bcp14">MUST</span> use a variable-size array, &lt;min,max&gt;, &lt;max&gt;, or &lt;&gt;, where the length prefix gives the exact element count, with no padding. If the sender uses a fixed-size array, it <span class="bcp14">MUST</span> be okay with padding: binary zeros will be transmitted for the remaining slots, the element count will stay fixed, and the receiver will treat those slots as padding.<a href="#section-10.2.1-4" class="pilcrow">¶</a></p>
-<p id="section-10.2.1-5">Variable-size arrays use a different notation, originally described in Sun XDR:<span>[<a href="#RFC4506" class="cite xref">RFC4506</a>]</span> angle brackets, &lt;min,max&gt; or &lt;max&gt;, instead of square brackets. Square brackets mean fixed size, with no length prefix. Angle brackets mean variable size, with a length prefix on the wire, giving the element count, and a receiver <span class="bcp14">MUST</span> validate that count against the declared range.<a href="#section-10.2.1-5" class="pilcrow">¶</a></p>
-<p id="section-10.2.1-6">A variable-length array of unspecified length, X&lt;&gt;, carries a length prefix on the wire, using the same CBOR unsigned integer encoding as string length in <a href="#Strings" class="auto internal xref">Section 10.2.8</a>, up to the 4-octet form, not the 8-octet very-long form, for a maximum element count of 4,294,967,295.<a href="#section-10.2.1-6" class="pilcrow">¶</a></p>
-<p id="section-10.2.1-7">For all variable-size forms, the length prefix is an element count, not an octet count, consistent with fixed arrays above. A Char X&lt;3,8&gt; therefore carries a length prefix of 3 to 8, elements, each Char variable 1 to 4 octets, so total wire octets vary beyond the element count.<a href="#section-10.2.1-7" class="pilcrow">¶</a></p>
-<p id="section-10.2.1-8">All variable arrays are preceded with their length on the wire. That length prefix, for &lt;min,max&gt;, &lt;max&gt;, and &lt;&gt;, alike, uses the same CBOR unsigned integer encoding as string length in <a href="#Strings" class="auto internal xref">Section 10.2.8</a>, up to the 4-octet form, not the 8-octet very-long form. For a bounded array, for example &lt;3,8&gt;, the CBOR element-count prefix is still sent, and a count outside the declared range is a protocol error.<a href="#section-10.2.1-8" class="pilcrow">¶</a></p>
+<p id="section-10.2.1-1">There are two types of arrays:<a href="#section-10.2.1-1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-10.2.1-2.1">Fixed size - A CBOR Major type 4<a href="#section-10.2.1-2.1" class="pilcrow">¶</a>
+</li>
+            <li class="normal" id="section-10.2.1-2.2">Variable size - A CBOR Major type 4<a href="#section-10.2.1-2.2" class="pilcrow">¶</a>
+</li>
+          </ul>
+<p id="section-10.2.1-3">The array is sent in CBOR format.<a href="#section-10.2.1-3" class="pilcrow">¶</a></p>
+<section id="section-10.2.1.1">
+            <h5 id="name-array-fixed-size">
+<a href="#section-10.2.1.1" class="section-number selfRef">10.2.1.1. </a><a href="#name-array-fixed-size" class="section-name selfRef">Array - Fixed Size</a>
+            </h5>
+<p id="section-10.2.1.1-1">A fixed size array is sent as a CBOR Type 4 array:<a href="#section-10.2.1.1-1" class="pilcrow">¶</a></p>
+<span id="name-array-fixed-size-2"></span><div id="ArrayFixedSize">
+<figure id="figure-1">
+              <div class="alignLeft art-ascii-art art-text artwork" id="section-10.2.1.1-2.1">
+<pre>+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Element Count (CBOR unsigned int)                             |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| data ...                                                    ...
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+</pre>
+</div>
+<figcaption><a href="#figure-1" class="selfRef">Figure 1</a>:
+<a href="#name-array-fixed-size-2" class="selfRef">Array - Fixed Size</a>
+              </figcaption></figure>
+</div>
+</section>
+<div id="array-variable-size">
+<section id="section-10.2.1.2">
+            <h5 id="name-array-variable-size">
+<a href="#section-10.2.1.2" class="section-number selfRef">10.2.1.2. </a><a href="#name-array-variable-size" class="section-name selfRef">Array  - Variable Size</a>
+            </h5>
+<p id="section-10.2.1.2-1">A variable size array is sent as a CBOR Type 4 array:<a href="#section-10.2.1.2-1" class="pilcrow">¶</a></p>
+<span id="name-array-varieble-size-over-te"></span><div id="ArrayFixedWire">
+<figure id="figure-2">
+              <div class="alignLeft art-ascii-art art-text artwork" id="section-10.2.1.2-2.1">
+<pre>+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Element Count (CBOR unsigned int)                             |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| data ...                                                    ...
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+</pre>
+</div>
+<figcaption><a href="#figure-2" class="selfRef">Figure 2</a>:
+<a href="#name-array-varieble-size-over-te" class="selfRef">Array - Varieble Size - Over te Wire</a>
+              </figcaption></figure>
+</div>
+</section>
+</div>
 </section>
 </div>
 <div id="Blobs">
@@ -2125,8 +2165,7 @@ li > p:last-of-type:only-child {
           <h4 id="name-blob">
 <a href="#section-10.2.2" class="section-number selfRef">10.2.2. </a><a href="#name-blob" class="section-name selfRef">Blob</a>
           </h4>
-<p id="section-10.2.2-1">Blob is a variable-length array of uint8, defined as uint8&lt;&gt; in the Protocol Definition Language <span>[<a href="#CoOpLang" class="cite xref">CoOpLang</a>]</span>, using the variable-size array notation in <a href="#Arrays" class="auto internal xref">Section 10.2.1</a>. Blob is not a separate wire format.<a href="#section-10.2.2-1" class="pilcrow">¶</a></p>
-<p id="section-10.2.2-2">On the wire, a Blob is a CBOR byte string, major type 2. The length is the CBOR byte string's own length argument, giving the element count; there is no separate length prefix. The length argument is followed by that many uint8 octets, in order. Because a uint8 element is exactly 1 octet, the element count for a Blob is also the octet count, unlike a char array, where element count and octet count differ. A Blob carries no extra header, no MIME type, and no encoding marker on the wire, unless the application protocol defines one as a separate field.<a href="#section-10.2.2-2" class="pilcrow">¶</a></p>
+<p id="section-10.2.2-1">Blob is a variable-length array of uint8 and sent as an <span><a href="#array-variable-size" class="internal xref">Array</a> (<a href="#array-variable-size" class="auto internal xref">Section 10.2.1.2</a>)</span>.<a href="#section-10.2.2-1" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="BoolBitPacked">
@@ -2135,12 +2174,7 @@ li > p:last-of-type:only-child {
 <a href="#section-10.2.3" class="section-number selfRef">10.2.3. </a><a href="#name-bool-1-bit-packed" class="section-name selfRef">Bool, 1 bit, packed</a>
           </h4>
 <p id="section-10.2.3-1">Bool is 1 bit, not 8 bits, and bools are packed, 8 bools per octet.<a href="#section-10.2.3-1" class="pilcrow">¶</a></p>
-<p id="section-10.2.3-2">Within a record, all bool fields are packed together as one group, at the start of that record's wire form, before the non-bool fields, and follow in data dictionary order. A non-bool field between two bools in dictionary order does not interrupt bool packing.<a href="#section-10.2.3-2" class="pilcrow">¶</a></p>
-<p id="section-10.2.3-3">Within that group, bools are packed in data dictionary order, lower numbers first, filtered to bool fields only. A new bool, in a compatible change, always gets a larger dictionary number than any existing bool, as defined in the Protocol Definition Language <span>[<a href="#CoOpLang" class="cite xref">CoOpLang</a>]</span>, so it always packs after existing bools, never in the middle, and old receivers can ignore trailing bits beyond the bools they know.<a href="#section-10.2.3-3" class="pilcrow">¶</a></p>
-<p id="section-10.2.3-4">Bit direction is network byte order, most significant bit first, as in standard CBOR. The first bool in dictionary order goes to the most significant bit of the first octet, and subsequent bools follow in decreasing bit order.<a href="#section-10.2.3-4" class="pilcrow">¶</a></p>
-<p id="section-10.2.3-5">If the number of bools in a group is not a multiple of 8, the final octet is padded with zero bits to fill it, and receivers <span class="bcp14">MUST</span> ignore padding bits. Old receivers <span class="bcp14">MUST</span> also ignore trailing bits beyond the bools they know.<a href="#section-10.2.3-5" class="pilcrow">¶</a></p>
-<p id="section-10.2.3-6">An optional bool that is absent still reserves its bit position in the packed group, sent as zero and ignored on receive, rather than being skipped and shifting later bools. Packing positions therefore do not move with presence.<a href="#section-10.2.3-6" class="pilcrow">¶</a></p>
-<p id="section-10.2.3-7">Each nested record packs its bools separately, within that nested record, in that record's dictionary order, not globally across the outer record.<a href="#section-10.2.3-7" class="pilcrow">¶</a></p>
+<p id="section-10.2.3-2">Bools are packed separately from their record. Packed in dictionary order for the object being sent. Right after the presence bits.<a href="#section-10.2.3-2" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="Chars">
@@ -2148,20 +2182,41 @@ li > p:last-of-type:only-child {
           <h4 id="name-char">
 <a href="#section-10.2.4" class="section-number selfRef">10.2.4. </a><a href="#name-char" class="section-name selfRef">Char</a>
           </h4>
-<p id="section-10.2.4-1">Char is encoded in UTF-8. Its encoding is variable, 8, 16, 24, or 32 bits, that is, 1, 2, 3, or 4 octets.<a href="#section-10.2.4-1" class="pilcrow">¶</a></p>
-<p id="section-10.2.4-2">A Char field is sent as a CBOR text string, major type 3, in the same form as a String in <a href="#Strings" class="auto internal xref">Section 10.2.8</a>. The length is the CBOR text string's own length argument, in octets; there is no separate length prefix. The length is the octet length of that character, 1 to 4, not a character count, followed by the UTF-8 octets of the single character. A Char is therefore not sent as raw self-delimiting UTF-8 bytes alone, with no length.<a href="#section-10.2.4-2" class="pilcrow">¶</a></p>
-<p id="section-10.2.4-3">Leading octet patterns, in full:<a href="#section-10.2.4-3" class="pilcrow">¶</a></p>
-<ul class="normal">
-<li class="normal" id="section-10.2.4-4.1">0xxxxxxx, 0x00 to 0x7F: 1 octet.<a href="#section-10.2.4-4.1" class="pilcrow">¶</a>
-</li>
-            <li class="normal" id="section-10.2.4-4.2">110xxxxx, 0xC2 to 0xDF: 2 octets. 0xC0 and 0xC1 are invalid leaders, as overlong forms, and <span class="bcp14">MUST</span> be rejected, not treated as 2-octet leaders.<a href="#section-10.2.4-4.2" class="pilcrow">¶</a>
-</li>
-            <li class="normal" id="section-10.2.4-4.3">1110xxxx, 0xE0 to 0xEF: 3 octets.<a href="#section-10.2.4-4.3" class="pilcrow">¶</a>
-</li>
-            <li class="normal" id="section-10.2.4-4.4">11110xxx, 0xF0 to 0xF4: 4 octets. 0xF5 to 0xFF are invalid leaders, and <span class="bcp14">MUST</span> be rejected.<a href="#section-10.2.4-4.4" class="pilcrow">¶</a>
-</li>
-          </ul>
-<p id="section-10.2.4-5">Continuation octets are always 10xxxxxx, and a receiver <span class="bcp14">MUST</span> validate them, and <span class="bcp14">MUST</span> reject overlong forms, UTF-16 surrogates, and values above U+10FFFF, otherwise the length of a char is ambiguous. Char is not one byte, and it is not one UTF-16 code unit.<a href="#section-10.2.4-5" class="pilcrow">¶</a></p>
+<p id="section-10.2.4-1">A CO-OP Char is encoded in UTF-8. Its encoding is variable, 8, 16, 24, or 32 bits, that is, 1, 2, 3, or 4 octets. Plus 1 octet for the length. Meaning the shortest wire length is 2 octets for one character, to 5 octets per character.<a href="#section-10.2.4-1" class="pilcrow">¶</a></p>
+<p id="section-10.2.4-2">A Char field is sent as a CBOR text string, major type 3, in the same form as a String in <a href="#Strings" class="auto internal xref">Section 10.2.8</a>. The length is the CBOR text string's own length argument, in octets; there is no separate length prefix. The length is the octet length of that character, 1 to 4, not a character count, followed by the UTF-8 octets of the single character. A Char is therefore not sent as raw self-delimiting UTF-8 bytes alone, with no length. A CO-OP Char is 2-5 octets in length.<a href="#section-10.2.4-2" class="pilcrow">¶</a></p>
+<p id="section-10.2.4-3">An alternate way could be for the protocol designers using CO-OP to transmits them as a Blob, declare something like a CBlob as a Blob to indicate that you are using it to transfer UTF-8 characters. The downside of a Blob is that both ends must agree that it will have to cast the data to and from their character arrays.<a href="#section-10.2.4-3" class="pilcrow">¶</a></p>
+<p id="section-10.2.4-4">CO-OP allows for both.<a href="#section-10.2.4-4" class="pilcrow">¶</a></p>
+<p id="section-10.2.4-5">For references, here is the UTF-8 Leading octet patterns, in full:<a href="#section-10.2.4-5" class="pilcrow">¶</a></p>
+<table class="center" id="table-2">
+            <caption><a href="#table-2" class="selfRef">Table 2</a></caption>
+<tbody>
+              <tr>
+                <td class="text-left" rowspan="1" colspan="1">0xxxxxxx</td>
+                <td class="text-left" rowspan="1" colspan="1">0x00 to 0x7F</td>
+                <td class="text-left" rowspan="1" colspan="1">1 octet</td>
+                <td class="text-left" rowspan="1" colspan="1"></td>
+              </tr>
+              <tr>
+                <td class="text-left" rowspan="1" colspan="1">110xxxxx</td>
+                <td class="text-left" rowspan="1" colspan="1">0xC2 to 0xDF</td>
+                <td class="text-left" rowspan="1" colspan="1">2 octets</td>
+                <td class="text-left" rowspan="1" colspan="1">0xC0 and 0xC1 are invalid leaders, as overlong forms, and MUST be rejected, not treated as 2-octet leaders.</td>
+              </tr>
+              <tr>
+                <td class="text-left" rowspan="1" colspan="1">1110xxxx</td>
+                <td class="text-left" rowspan="1" colspan="1">0xE0 to 0xEF</td>
+                <td class="text-left" rowspan="1" colspan="1">3 octets</td>
+                <td class="text-left" rowspan="1" colspan="1"></td>
+              </tr>
+              <tr>
+                <td class="text-left" rowspan="1" colspan="1">11110xxx</td>
+                <td class="text-left" rowspan="1" colspan="1">0xF0 to 0xF4</td>
+                <td class="text-left" rowspan="1" colspan="1">4 octets</td>
+                <td class="text-left" rowspan="1" colspan="1">0xF5 to 0xFF are invalid leaders, and MUST be rejected.</td>
+              </tr>
+            </tbody>
+          </table>
+<p id="section-10.2.4-7">Continuation octets are always 10xxxxxx, and a receiver <span class="bcp14">MUST</span> validate them, and <span class="bcp14">MUST</span> reject overlong forms, UTF-16 surrogates, and values above U+10FFFF, otherwise the length of a char is ambiguous. Char is not one byte, and it is not one UTF-16 code unit.<a href="#section-10.2.4-7" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="DataTimeDuration">
@@ -2171,12 +2226,13 @@ li > p:last-of-type:only-child {
           </h4>
 <p id="section-10.2.5-1">Calendar conversion,time zones, and leap second handling, are application responsibilities, not CO-OP responsibilities.The application worries about converting an its own calendar, year, month, day, hour, minute, second, for display or for its own logic, and about how it handles leap seconds, time zones, and daylight saving,<a href="#section-10.2.5-1" class="pilcrow">¶</a></p>
 <p id="section-10.2.5-2">CO-OP Date, Time, and DateTime are all in UTC (also called Z time).<a href="#section-10.2.5-2" class="pilcrow">¶</a></p>
+<p id="section-10.2.5-3">Date, Time, DateTime, and Duration are based on  <span><a href="#RFC5545" class="internal xref">[iCalendar]</a> [<a href="#RFC5545" class="cite xref">RFC5545</a>]</span> types, except sent in binary form.<a href="#section-10.2.5-3" class="pilcrow">¶</a></p>
 <section id="section-10.2.5.1">
             <h5 id="name-date">
 <a href="#section-10.2.5.1" class="section-number selfRef">10.2.5.1. </a><a href="#name-date" class="section-name selfRef">Date</a>
             </h5>
 <p id="section-10.2.5.1-1"> A CO-OP  Date is sent in this order:<a href="#section-10.2.5.1-1" class="pilcrow">¶</a></p>
-<span id="name-date-2"></span><figure id="figure-1">
+<span id="name-date-2"></span><figure id="figure-3">
               <div class="alignLeft art-ascii-art art-text artwork" id="section-10.2.5.1-2.1">
 <pre>+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Year (CBOR signed int)                                        |
@@ -2186,7 +2242,7 @@ li > p:last-of-type:only-child {
 | Day (CBOR unsigned int)                                       |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+</pre>
 </div>
-<figcaption><a href="#figure-1" class="selfRef">Figure 1</a>:
+<figcaption><a href="#figure-3" class="selfRef">Figure 3</a>:
 <a href="#name-date-2" class="selfRef">Date</a>
               </figcaption></figure>
 </section>
@@ -2196,7 +2252,7 @@ li > p:last-of-type:only-child {
             </h5>
 <p id="section-10.2.5.2-1">A CO-OP Time is sent in this order:<a href="#section-10.2.5.2-1" class="pilcrow">¶</a></p>
 <span id="name-time-2"></span><div id="figure">
-<figure id="figure-2">
+<figure id="figure-4">
               <div class="alignLeft art-ascii-art art-text artwork" id="section-10.2.5.2-2.1">
 <pre>+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Hour(CBOR unsigned signed int)                                |
@@ -2206,7 +2262,7 @@ li > p:last-of-type:only-child {
 | Seconds(CBOR unsigned int)                                    |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+</pre>
 </div>
-<figcaption><a href="#figure-2" class="selfRef">Figure 2</a>:
+<figcaption><a href="#figure-4" class="selfRef">Figure 4</a>:
 <a href="#name-time-2" class="selfRef">Time</a>
               </figcaption></figure>
 </div>
@@ -2217,7 +2273,7 @@ li > p:last-of-type:only-child {
             </h5>
 <p id="section-10.2.5.3-1">A CO-OP DateTime is sent in this order:<a href="#section-10.2.5.3-1" class="pilcrow">¶</a></p>
 <span id="name-datetime"></span><div id="datetime">
-<figure id="figure-3">
+<figure id="figure-5">
               <div class="alignLeft art-ascii-art art-text artwork" id="section-10.2.5.3-2.1">
 <pre>+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Year (CBOR signed int)                                        |
@@ -2233,7 +2289,7 @@ li > p:last-of-type:only-child {
 | Seconds(CBOR unsigned int)                                    |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+</pre>
 </div>
-<figcaption><a href="#figure-3" class="selfRef">Figure 3</a>:
+<figcaption><a href="#figure-5" class="selfRef">Figure 5</a>:
 <a href="#name-datetime" class="selfRef">DateTime</a>
               </figcaption></figure>
 </div>
@@ -2241,7 +2297,29 @@ li > p:last-of-type:only-child {
 <section id="section-10.2.5.4">
             <h5 id="name-duration">
 <a href="#section-10.2.5.4" class="section-number selfRef">10.2.5.4. </a><a href="#name-duration" class="section-name selfRef">Duration</a>
-          </h5>
+            </h5>
+<p id="section-10.2.5.4-1">A CO-OP Duration is sent in this order:<a href="#section-10.2.5.4-1" class="pilcrow">¶</a></p>
+<span id="name-duration-wire-format"></span><div id="DurarionWireFormat">
+<figure id="figure-6">
+              <div class="alignLeft art-ascii-art art-text artwork" id="section-10.2.5.4-2.1">
+<pre>+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Days (CBOR unsigned int)                                      |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Weeks (CBOR unsigned int)                                     |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Hours (CBOR unsigned int)                                     |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Minutes (CBOR unsigned int)                                   |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Seconds(CBOR unsigned signed int)                             |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Milliseconds(CBOR unsigned int)                               |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+</pre>
+</div>
+<figcaption><a href="#figure-6" class="selfRef">Figure 6</a>:
+<a href="#name-duration-wire-format" class="selfRef">Duration - Wire Format</a>
+              </figcaption></figure>
+</div>
 </section>
 </section>
 </div>
@@ -2251,14 +2329,14 @@ li > p:last-of-type:only-child {
 <a href="#section-10.2.6" class="section-number selfRef">10.2.6. </a><a href="#name-floating-point-numbers" class="section-name selfRef">Floating-point numbers</a>
           </h4>
 <p id="section-10.2.6-1">A float field is sent as a CBOR float, major type 7, using the shortest form that preserves the value, as defined in <span>[<a href="#RFC8949" class="cite xref">RFC8949</a>]</span> section 4.2.1, not as raw IEEE 754 bytes with no CBOR header. The forms are half precision (additional information 25), single precision (additional information 26), and double precision (additional information 27), plus the CO-OP float128 form (additional information 28) defined below. A float32 field's value is therefore sent as a float16 if the value is exactly representable in half precision, and a float64 field's value is sent as a float32 or float16 if exactly representable. The canonical NaN patterns below are the bit patterns of those CBOR float values.<a href="#section-10.2.6-1" class="pilcrow">¶</a></p>
-<p id="section-10.2.6-2">A float128 field is sent as a CBOR float, major type 7, additional information 28, header byte 0xFC, followed by 16 bytes of IEEE 754 binary128, as defined in <span>[<a href="#IEEE754" class="cite xref">IEEE754</a>]</span>: 1 sign bit, 15 exponent bits, and 112 significand bits, with a bias of 16383. The 16 value bytes are sent in network byte order, most significant byte first, like any other CBOR value. This is CO-OP's one addition beyond <span>[<a href="#RFC8949" class="cite xref">RFC8949</a>]</span>: additional information 28 is unassigned in <span>[<a href="#RFC8949" class="cite xref">RFC8949</a>]</span>, so this draft defines it for a 128-bit float. TODO: the canonical qNaN and sNaN bit patterns for float128 are not yet defined in this draft.<a href="#section-10.2.6-2" class="pilcrow">¶</a></p>
-<p id="section-10.2.6-3">NaN handling, settled in this draft: both kinds of NaN <span class="bcp14">MAY</span> be sent on the wire, and a receiver <span class="bcp14">MUST NOT</span> reject a record because a floating-point field contains a NaN. CO-OP documents both kinds, with canonical bit patterns, and the sender sends whichever kind it has, canonicalized to one of those patterns. Which kind of NaN an application cares about, and how it uses it, for a given field in a given application protocol, is defined by that application protocol, as defined in the Protocol Definition Language <span>[<a href="#CoOpLang" class="cite xref">CoOpLang</a>]</span>.<a href="#section-10.2.6-3" class="pilcrow">¶</a></p>
-<p id="section-10.2.6-4">Canonical qNaN, quiet NaN: exponent all 1s, mantissa most significant bit 1, rest 0. For float16, 0x7E00, for float32, 0x7FC00000, for float64, 0x7FF8000000000000.<a href="#section-10.2.6-4" class="pilcrow">¶</a></p>
-<p id="section-10.2.6-5">Canonical sNaN, signaling NaN: exponent all 1s, mantissa most significant bit 0, rest non-zero, with the smallest non-zero payload, 1 in the lowest mantissa bit, rest 0. For float16, 0x7C01, for float32, 0x7F800001, for float64, 0x7FF0000000000001.<a href="#section-10.2.6-5" class="pilcrow">¶</a></p>
-<p id="section-10.2.6-6">The sender, if a value IsNaN, and it is a qNaN internally, <span class="bcp14">MUST</span> send the canonical qNaN pattern for that type, and if it is an sNaN internally, <span class="bcp14">MUST</span> send the canonical sNaN pattern for that type, discarding any other payload bits, so there are only two NaN patterns on the wire, not an infinite variety of payloads. A receiver that cares about the distinction <span class="bcp14">MUST</span> check the raw bits before using the value as a float, because if it loads an sNaN into a normal float variable, its platform may convert it to a qNaN on first use, losing the distinction. A receiver that does not care about the distinction <span class="bcp14">MAY</span> treat both as NaN, with an IsNaN test, not with equality, because in IEEE 754, NaN is not equal to anything, including itself.<a href="#section-10.2.6-6" class="pilcrow">¶</a></p>
-<p id="section-10.2.6-7">TODO: reconcile the canonical NaN rule above ("send the canonical qNaN or sNaN pattern for that type") with the shortest-form rule: when the shortest form for a NaN value is narrower than the field's declared type (for example a float32 field's qNaN sent as a float16), confirm whether the sender sends the canonical pattern for the declared type or for the shortest wire form.<a href="#section-10.2.6-7" class="pilcrow">¶</a></p>
-<p id="section-10.2.6-8">NaN payloads beyond the canonical patterns above are NOT portable, and <span class="bcp14">MUST NOT</span> be relied upon for meaning. What a qNaN or an sNaN means for a given field is defined by the application protocol, as defined in the Protocol Definition Language <span>[<a href="#CoOpLang" class="cite xref">CoOpLang</a>]</span>.<a href="#section-10.2.6-8" class="pilcrow">¶</a></p>
-<p id="section-10.2.6-9">Half precision is commonly used in graphics, shader, mobile, and machine learning work, where wire size and memory size matter more than last-bit precision, and where values are commonly converted to float32 for computation.<a href="#section-10.2.6-9" class="pilcrow">¶</a></p>
+<p id="section-10.2.6-2">A float128 field is sent as a CBOR float, major type 7, additional information 28, header byte 0xFC, followed by 16 bytes of IEEE 754 binary128, as defined in <span>[<a href="#IEEE754" class="cite xref">IEEE754</a>]</span>: 1 sign bit, 15 exponent bits, and 112 significand bits, with a bias of 16383. The 16 value bytes are sent in network byte order, most significant byte first, like any other CBOR value. This is CO-OP's one addition beyond <span>[<a href="#RFC8949" class="cite xref">RFC8949</a>]</span>: additional information 28 is unassigned in <span>[<a href="#RFC8949" class="cite xref">RFC8949</a>]</span>, so this draft defines it for a 128-bit float.
+NaN handling: both kinds of NaN <span class="bcp14">MAY</span> be sent on the wire, and a receiver <span class="bcp14">MUST NOT</span> reject a record because a floating-point field contains a NaN. CO-OP documents both kinds, with canonical bit patterns, and the sender sends whichever kind it has, canonicalized to one of those patterns. Which kind of NaN an application cares about, and how it uses it, for a given field in a given application protocol, is defined by that application protocol, as defined in the Protocol Definition Language <span>[<a href="#CoOpLang" class="cite xref">CoOpLang</a>]</span>.<a href="#section-10.2.6-2" class="pilcrow">¶</a></p>
+<p id="section-10.2.6-3">Canonical qNaN, quiet NaN: exponent all 1s, mantissa most significant bit 1, rest 0. For float16, 0x7E00, for float32, 0x7FC00000, for float64, 0x7FF8000000000000, for float128, 0x7FFF8000000000000000000000000000.<a href="#section-10.2.6-3" class="pilcrow">¶</a></p>
+<p id="section-10.2.6-4">Canonical sNaN, signaling NaN: exponent all 1s, mantissa most significant bit 0, rest non-zero, with the smallest non-zero payload, 1 in the lowest mantissa bit, rest 0. For float16, 0x7C01, for float32, 0x7F800001, for float64, 0x7FF0000000000001, for float128, 0x7FFF0000000000000000000000000001.<a href="#section-10.2.6-4" class="pilcrow">¶</a></p>
+<p id="section-10.2.6-5">The sender, if a value IsNaN, and it is a qNaN internally, <span class="bcp14">MUST</span> send the canonical qNaN pattern for that type, and if it is an sNaN internally, <span class="bcp14">MUST</span> send the canonical sNaN pattern for that type, discarding any other payload bits, so there are only two NaN patterns on the wire, not an infinite variety of payloads. A receiver that cares about the distinction <span class="bcp14">MUST</span> check the raw bits before using the value as a float, because if it loads an sNaN into a normal float variable, its platform may convert it to a qNaN on first use, losing the distinction. A receiver that does not care about the distinction <span class="bcp14">MAY</span> treat both as NaN, with an IsNaN test, not with equality, because in IEEE 754, NaN is not equal to anything, including itself.<a href="#section-10.2.6-5" class="pilcrow">¶</a></p>
+<p id="section-10.2.6-6"><em>The shortest-form rule applies only when the value is exactly representable in the shorter form, and "exactly representable" means the value is preserved by conversion, including the NaN payload — not merely truncated. A qNaN is exactly representable in a narrower form, because the quiet bit (the most significant fraction bit) is preserved, so a float32 qNaN may be sent as a float16 qNaN. An sNaN whose payload is in the lowest fraction bit is not exactly representable in a narrower form, because narrowing would trim the payload bit rather than convert it, so it is sent in the declared type's form.</em><a href="#section-10.2.6-6" class="pilcrow">¶</a></p>
+<p id="section-10.2.6-7">NaN payloads beyond the canonical patterns above are NOT portable, and <span class="bcp14">MUST NOT</span> be relied upon for meaning. What a qNaN or an sNaN means for a given field is defined by the application protocol, as defined in the Protocol Definition Language <span>[<a href="#CoOpLang" class="cite xref">CoOpLang</a>]</span>.<a href="#section-10.2.6-7" class="pilcrow">¶</a></p>
+<p id="section-10.2.6-8">Half precision is commonly used in graphics, shader, mobile, and machine learning work, where wire size and memory size matter more than last-bit precision, and where values are commonly converted to float32 for computation.<a href="#section-10.2.6-8" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="Integers">
@@ -2318,7 +2396,7 @@ On the wire, a Vector field, for example Vector2 as X[2] and Vector3 as X[3], is
 </div>
 <p id="section-10.2.9.1-3">And over the wire:<a href="#section-10.2.9.1-3" class="pilcrow">¶</a></p>
 <span id="name-vector2-over-the-wire"></span><div id="Vector2Wire">
-<figure id="figure-4">
+<figure id="figure-7">
               <div class="alignLeft art-ascii-art art-text artwork" id="section-10.2.9.1-4.1">
 <pre>+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | x (CBOR float)                                                |
@@ -2327,7 +2405,7 @@ On the wire, a Vector field, for example Vector2 as X[2] and Vector3 as X[3], is
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 </pre>
 </div>
-<figcaption><a href="#figure-4" class="selfRef">Figure 4</a>:
+<figcaption><a href="#figure-7" class="selfRef">Figure 7</a>:
 <a href="#name-vector2-over-the-wire" class="selfRef">Vector2 - Over the wire</a>
               </figcaption></figure>
 </div>
@@ -2347,7 +2425,7 @@ On the wire, a Vector field, for example Vector2 as X[2] and Vector3 as X[3], is
 <p id="section-10.2.9.2-3">
 And over the wire:<a href="#section-10.2.9.2-3" class="pilcrow">¶</a></p>
 <span id="name-vector3-over-the-wire"></span><div id="Vector3Wire">
-<figure id="figure-5">
+<figure id="figure-8">
               <div class="alignLeft art-ascii-art art-text artwork" id="section-10.2.9.2-4.1">
 <pre>+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | x (CBOR float)                                                |
@@ -2358,7 +2436,7 @@ And over the wire:<a href="#section-10.2.9.2-3" class="pilcrow">¶</a></p>
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 </pre>
 </div>
-<figcaption><a href="#figure-5" class="selfRef">Figure 5</a>:
+<figcaption><a href="#figure-8" class="selfRef">Figure 8</a>:
 <a href="#name-vector3-over-the-wire" class="selfRef">Vector3 - Over the wire</a>
               </figcaption></figure>
 </div>
@@ -2434,7 +2512,7 @@ And over the wire:<a href="#section-10.2.9.2-3" class="pilcrow">¶</a></p>
         </h3>
 <p id="section-10.3-1">A Coop record is the outer envelope, with ids first, and the user record as the payload inside, as defined in <a href="#wire-protocol-record" class="auto internal xref">Section 10.3</a>. The envelope is the same for every record; only the header differs by record kind. The diagrams below show each kind, with its header, in wire order.<a href="#section-10.3-1" class="pilcrow">¶</a></p>
 <span id="name-the-coop-record-object-reco"></span><div id="fig-coop-record-object">
-<figure id="figure-6">
+<figure id="figure-9">
           <div class="alignLeft art-text artwork" id="section-10.3-2.1">
 <pre>
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -2454,12 +2532,12 @@ And over the wire:<a href="#section-10.2.9.2-3" class="pilcrow">¶</a></p>
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 </pre>
 </div>
-<figcaption><a href="#figure-6" class="selfRef">Figure 6</a>:
+<figcaption><a href="#figure-9" class="selfRef">Figure 9</a>:
 <a href="#name-the-coop-record-object-reco" class="selfRef">The Coop record: Object record</a>
           </figcaption></figure>
 </div>
 <span id="name-the-coop-record-client-reco"></span><div id="fig-coop-record-client">
-<figure id="figure-7">
+<figure id="figure-10">
           <div class="alignLeft art-text artwork" id="section-10.3-3.1">
 <pre>
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -2477,7 +2555,7 @@ And over the wire:<a href="#section-10.2.9.2-3" class="pilcrow">¶</a></p>
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 </pre>
 </div>
-<figcaption><a href="#figure-7" class="selfRef">Figure 7</a>:
+<figcaption><a href="#figure-10" class="selfRef">Figure 10</a>:
 <a href="#name-the-coop-record-client-reco" class="selfRef">The Coop record: Client record</a>
           </figcaption></figure>
 </div>
@@ -2510,7 +2588,7 @@ And over the wire:<a href="#section-10.2.9.2-3" class="pilcrow">¶</a></p>
         participant replies with its HELLO, including its
         assigned participant identifier.<a href="#section-10.4-1" class="pilcrow">¶</a></p>
 <span id="name-hello-2"></span><div id="fig-hello">
-<figure id="figure-8">
+<figure id="figure-11">
           <div class="alignLeft art-text artwork" id="section-10.4-2.1">
 <pre>
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -2526,7 +2604,7 @@ And over the wire:<a href="#section-10.2.9.2-3" class="pilcrow">¶</a></p>
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 </pre>
 </div>
-<figcaption><a href="#figure-8" class="selfRef">Figure 8</a>:
+<figcaption><a href="#figure-11" class="selfRef">Figure 11</a>:
 <a href="#name-hello-2" class="selfRef">HELLO</a>
           </figcaption></figure>
 </div>
@@ -2580,7 +2658,7 @@ And over the wire:<a href="#section-10.2.9.2-3" class="pilcrow">¶</a></p>
         </h3>
 <p id="section-10.6-1">A JOINED packet tells existing clients about a new participant, so they learn its address and can connect to it directly. The host sends it to all existing clients after replying to the new client with its HELLO and assigning it a client-id. The header is the command and the client-id; the payload is the IP address and the port.<a href="#section-10.6-1" class="pilcrow">¶</a></p>
 <span id="name-joined-2"></span><div id="fig-joined">
-<figure id="figure-9">
+<figure id="figure-12">
           <div class="alignLeft art-text artwork" id="section-10.6-2.1">
 <pre>
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -2596,7 +2674,7 @@ And over the wire:<a href="#section-10.2.9.2-3" class="pilcrow">¶</a></p>
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 </pre>
 </div>
-<figcaption><a href="#figure-9" class="selfRef">Figure 9</a>:
+<figcaption><a href="#figure-12" class="selfRef">Figure 12</a>:
 <a href="#name-joined-2" class="selfRef">JOINED</a>
           </figcaption></figure>
 </div>
@@ -2640,7 +2718,7 @@ And over the wire:<a href="#section-10.2.9.2-3" class="pilcrow">¶</a></p>
         </h3>
 <p id="section-10.8-1">PING is the failure-detection command, as defined in <a href="#host-and-light-host" class="auto internal xref">Section 5.3.4</a>. The command is the PING command from the command Enum, value 10, sent as a CBOR integer, as defined in <a href="#wire-protocol-command-enum" class="auto internal xref">Section 10.1</a>. PING is high priority for the host or light-host, the same as care 100, so a busy host answers promptly and does not look failed.<a href="#section-10.8-1" class="pilcrow">¶</a></p>
 <span id="name-ping-2"></span><div id="fig-ping">
-<figure id="figure-10">
+<figure id="figure-13">
           <div class="alignLeft art-text artwork" id="section-10.8-2.1">
 <pre>
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -2648,7 +2726,7 @@ And over the wire:<a href="#section-10.2.9.2-3" class="pilcrow">¶</a></p>
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 </pre>
 </div>
-<figcaption><a href="#figure-10" class="selfRef">Figure 10</a>:
+<figcaption><a href="#figure-13" class="selfRef">Figure 13</a>:
 <a href="#name-ping-2" class="selfRef">PING</a>
           </figcaption></figure>
 </div>
@@ -2663,7 +2741,7 @@ And over the wire:<a href="#section-10.2.9.2-3" class="pilcrow">¶</a></p>
         </h3>
 <p id="section-10.9-1">A SYNC packet carries one record update, as defined in <a href="#TheSyncPacket" class="auto internal xref">Section 5.4</a>. The header is the command, the sender client-id, and the two versions; the payload is the record envelope.<a href="#section-10.9-1" class="pilcrow">¶</a></p>
 <span id="name-sync-2"></span><div id="fig-sync">
-<figure id="figure-11">
+<figure id="figure-14">
           <div class="alignLeft art-text artwork" id="section-10.9-2.1">
 <pre>
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -2679,7 +2757,7 @@ And over the wire:<a href="#section-10.2.9.2-3" class="pilcrow">¶</a></p>
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 </pre>
 </div>
-<figcaption><a href="#figure-11" class="selfRef">Figure 11</a>:
+<figcaption><a href="#figure-14" class="selfRef">Figure 14</a>:
 <a href="#name-sync-2" class="selfRef">SYNC</a>
           </figcaption></figure>
 </div>
@@ -2697,7 +2775,7 @@ And over the wire:<a href="#section-10.2.9.2-3" class="pilcrow">¶</a></p>
         </h3>
 <p id="section-10.10-1">A TIEREPORT tells the host or light-host about a tie, as defined in <a href="#TieReportsAndDecisions" class="auto internal xref">Section 5.3.3</a>. The header is the command, the dictionary ID, and the two versions; the payload is the conflicting sets. The command is the TIEREPORT command from the command Enum, value 9, sent as a CBOR integer, as defined in <a href="#wire-protocol-command-enum" class="auto internal xref">Section 10.1</a>.<a href="#section-10.10-1" class="pilcrow">¶</a></p>
 <span id="name-tiereport-2"></span><div id="fig-tie-report">
-<figure id="figure-12">
+<figure id="figure-15">
           <div class="alignLeft art-text artwork" id="section-10.10-2.1">
 <pre>
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -2719,12 +2797,12 @@ And over the wire:<a href="#section-10.2.9.2-3" class="pilcrow">¶</a></p>
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 </pre>
 </div>
-<figcaption><a href="#figure-12" class="selfRef">Figure 12</a>:
+<figcaption><a href="#figure-15" class="selfRef">Figure 15</a>:
 <a href="#name-tiereport-2" class="selfRef">TIEREPORT</a>
           </figcaption></figure>
 </div>
 <span id="name-one-conflicting-set"></span><div id="fig-tie-report-set">
-<figure id="figure-13">
+<figure id="figure-16">
           <div class="alignLeft art-text artwork" id="section-10.10-3.1">
 <pre>
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -2736,7 +2814,7 @@ And over the wire:<a href="#section-10.2.9.2-3" class="pilcrow">¶</a></p>
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 </pre>
 </div>
-<figcaption><a href="#figure-13" class="selfRef">Figure 13</a>:
+<figcaption><a href="#figure-16" class="selfRef">Figure 16</a>:
 <a href="#name-one-conflicting-set" class="selfRef">One conflicting set</a>
           </figcaption></figure>
 </div>
@@ -2753,7 +2831,7 @@ And over the wire:<a href="#section-10.2.9.2-3" class="pilcrow">¶</a></p>
         </h3>
 <p id="section-10.11-1">TRANSFERHOST transfers the host role or the light-host role, as defined in <a href="#host-and-light-host" class="auto internal xref">Section 5.3.4</a>. The command is the TRANSFERHOST command from the command Enum, value 6, sent as a CBOR integer, as defined in <a href="#wire-protocol-command-enum" class="auto internal xref">Section 10.1</a>.<a href="#section-10.11-1" class="pilcrow">¶</a></p>
 <span id="name-transferhost-2"></span><div id="fig-transfer-host">
-<figure id="figure-14">
+<figure id="figure-17">
           <div class="alignLeft art-text artwork" id="section-10.11-2.1">
 <pre>
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -2765,7 +2843,7 @@ And over the wire:<a href="#section-10.2.9.2-3" class="pilcrow">¶</a></p>
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 </pre>
 </div>
-<figcaption><a href="#figure-14" class="selfRef">Figure 14</a>:
+<figcaption><a href="#figure-17" class="selfRef">Figure 17</a>:
 <a href="#name-transferhost-2" class="selfRef">TRANSFERHOST</a>
           </figcaption></figure>
 </div>
@@ -2804,18 +2882,18 @@ And over the wire:<a href="#section-10.2.9.2-3" class="pilcrow">¶</a></p>
 <a href="#section-13.1" class="section-number selfRef">13.1. </a><a href="#name-normative-references" class="section-name selfRef">Normative References</a>
         </h3>
 <dl class="references">
-<dt id="IEEE754">[IEEE754]</dt>
+<dt id="CoOpLang">[CoOpLang]</dt>
         <dd>
-<span class="refAuthor">IEEE</span>, <span class="refTitle">"IEEE, "IEEE Standard for Floating-Point Arithmetic", IEEE Std 754-2019, DOI 10.1109/IEEESTD.2019.8766229"</span>, <time datetime="2019-07" class="refDate">July 2019</time>, <span>&lt;<a href="https://ieeexplore.ieee.org/document/8766229">https://ieeexplore.ieee.org/document/8766229</a>&gt;</span>. </dd>
+<span class="refAuthor">Royer, D.</span>, <span class="refTitle">"Internet Coordination Protocol (CO-OP) Protocol Definition Language"</span>, <span class="stream">independent</span>, <time datetime="2026-11" class="refDate">November 2026</time>. </dd>
 <dd class="break"></dd>
 <dt id="I-D.royer-coop-quic">[CoOpQUIC]</dt>
         <dd>
 <span class="refAuthor">Royer, D.</span>, <span class="refTitle">"Internet Coordination Protocol (CO-OP) over QUIC"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-royer-coop-quic-00</span>, <time datetime="2026-11" class="refDate">November 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-royer-coop-quic-00">https://datatracker.ietf.org/doc/html/draft-royer-coop-quic-00</a>&gt;</span>. <span class="annotation">Work in progress. Defines the QUIC transport mapping for CO-OP: connection establishment, the stream mapping, the HELLO handshake over QUIC, and datagrams.</span>
           </dd>
 <dd class="break"></dd>
-<dt id="CoOpLang">[CoOpLang]</dt>
+<dt id="IEEE754">[IEEE754]</dt>
         <dd>
-<span class="refAuthor">Royer, D.</span>, <span class="refTitle">"Internet Coordination Protocol (CO-OP) Protocol Definition Language"</span>, <span class="stream">independent</span>, <time datetime="2026-11" class="refDate">November 2026</time>. </dd>
+<span class="refAuthor">IEEE</span>, <span class="refTitle">"IEEE, "IEEE Standard for Floating-Point Arithmetic", IEEE Std 754-2019, DOI 10.1109/IEEESTD.2019.8766229"</span>, <time datetime="2019-07" class="refDate">July 2019</time>, <span>&lt;<a href="https://ieeexplore.ieee.org/document/8766229">https://ieeexplore.ieee.org/document/8766229</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="RFC2119">[KEYWORDS]</dt>
         <dd>
@@ -2837,8 +2915,12 @@ And over the wire:<a href="#section-10.2.9.2-3" class="pilcrow">¶</a></p>
 <span class="refAuthor">Postel, J.</span>, <span class="refTitle">"Transmission Control Protocol"</span>, <time datetime="1981-09" class="refDate">September 1981</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc793">https://www.rfc-editor.org/info/rfc793</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="RFC4506">[RFC4506]</dt>
-      <dd>
+        <dd>
 <span class="refAuthor">Eisler, M., Ed.</span>, <span class="refTitle">"XDR: External Data Representation Standard"</span>, <span class="seriesInfo">STD 67</span>, <span class="seriesInfo">RFC 4506</span>, <span class="seriesInfo">DOI 10.17487/RFC4506</span>, <time datetime="2006-05" class="refDate">May 2006</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc4506">https://www.rfc-editor.org/info/rfc4506</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC5545">[RFC5545]</dt>
+      <dd>
+<span class="refAuthor">Desruisseaux, B., Ed.</span>, <span class="refTitle">"Internet Calendaring and Scheduling Core Object Specification (iCalendar)"</span>, <span class="seriesInfo">RFC 5545</span>, <span class="seriesInfo">DOI 10.17487/RFC5545</span>, <time datetime="2009-09" class="refDate">September 2009</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc5545">https://www.rfc-editor.org/info/rfc5545</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 </dl>
 </section>
