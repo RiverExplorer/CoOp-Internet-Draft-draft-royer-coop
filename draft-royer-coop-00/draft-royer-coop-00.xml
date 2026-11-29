@@ -7,7 +7,7 @@
         <author fullname="Doug Royer" initials="D." surname="Royer">
             <organization>RiverExplorer LLC</organization>
         </author>
-        <date day="28" month="November" year="2026"/>
+        <date day="29" month="November" year="2026"/>
         <area>General</area>
         <keyword>CO-OP</keyword>
         <keyword>QUIC</keyword>
@@ -44,7 +44,7 @@
                 </ul>
                 <t>CO-OP is layered on existing transports. It does not define its own packet format for the underlying network, its own congestion control, or its own encryption. It is designed to run over an existing reliable transport, an existing unreliable transport with selective reliability, or both at once, with the care factor choosing between them.</t>
                 <t>CO-OP is not an application framework. It does not define rendering, input, audio, or any domain-specific behavior. Those belong to the application that uses CO-OP.</t>
-                <t>A companion draft<xref target="I-D.royer-coop-quic"/> discusses one transport option.
+                <t>A companion drafts <xref target="I-D.royer-coop-quic"/> and transport<xref target="draft-royer-coop-transport"/>, discusses transport options.
 </t>
             </section>
         </section>
@@ -52,39 +52,44 @@
             <name>Terminology and Conventions</name>
             <t>The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT", "RECOMMENDED", "MAY", and "OPTIONAL" in this document are to be interpreted as described in RFC 2119<xref target="RFC2119"/>.</t>
             <dl newline="true">
-                <dt>Application identity</dt>
+                <dt><iref item="Application identity"/>Application identity</dt>
                 <dd>A name and version identifying a particular application and a particular version of its shared state. Two participants <bcp14>MUST NOT</bcp14> coordinate unless their application identities are compatible (<xref target="VersioningAndCompatability">Versioning</xref>)</dd>
-                <dt>Care factor</dt>
+                <dt><iref item="Care factor"/>Care factor</dt>
                 <dd>An integer from 0 to 100, declared once in the definition of a shared value, stating how much the application cares whether every participant sees every change to that value, promptly and exactly <xref target="TheCareFactor">(Care</xref>).</dd>
-                <dt>Client</dt>
+                <dt><iref item="Clien"/>Client</dt>
                 <dd>A communication endpoint that is not the Host.</dd>
-                <dt>Client Authority</dt>
+                <dt><iref item="Client Authority"/>Client Authority</dt>
                 <dd>A record with Client authority: The originating peer for the record has the final say when the value of a Field in a record has a conflict with any other Client or Host.</dd>
-                <dt>Data dictionary</dt>
+                <dt><iref item="Data dictionary"/>Data dictionary</dt>
                 <dd>The compile-time mapping from record and field names to the numbers sent on the wire (<xref target="CoOpLang">Dictionary</xref>).</dd>
-                <dt>Field</dt>
-                <dd>A single named member of a record. A field has a type, a name, and, once published, a stable field number (<xref target="CoOpLang">Field</xref>).</dd>
-                <dt>Host</dt>
+                <dt><iref item="Field"/>Field</dt>
+                <dd>A single named member of a record. A field has a type, a name, and, once published, a stable field number (<xref target="CoOpLang">Field</xref>). A also known as a variable (&lt;V&gt;).</dd>
+                <dt><iref item="Host"/>Host</dt>
                 <dd>In a session with a distinguished coordinator, the participant that coordinates ordering and authoritative correction. In a pure peer-to-peer session, there may be no host, or the host role may be held by agreement among peers. Where this document says "host", and the session has no host, the requirement applies to the participant or participants that perform that function.</dd>
-                <dt>Host Authority</dt>
+                <dt><iref item="Host Authority"/>Host Authority</dt>
                 <dd>A record with Host authority: The Host has the final say when the value of a Field in a record has a conflict with any Client.</dd>
-                <dt>Light-host</dt>
-                <dd>In a peer-to-peer session with no full host, a participant whose sole function is to decide tie-breakers. A light-host does not order all writes, does not authoritatively correct state, and does not own global values, as a full host does in a host-centric session. It only decides, deterministically, when two participants conflict and there is no other rule to decide, for example simultaneous conflicting writes to a global value, or simultaneous identifier assignments. If the light-host leaves, or fails, a new light-host is elected, by the same rule that elected the first one, and the session continues, with no full host ever taking over. How a light-host is elected, for example by lowest round-trip time (<iref item="RTT"/>RTT), in milliseconds, measured by a ping exchange, by lowest participant identifier, or by some other deterministic rule, is defined in the application specification, not in CO-OP, because there is no single industry standard metric for "fastest participant" that all applications agree on, and a light-host elected by RTT to one peer may not be the fastest to another peer.</dd>
-                <dt>Object Authority</dt>
+                <dt><iref item="Light-host"/>Light-host</dt>
+                <dd>In a peer-to-peer session with no full host, a participant whose sole function is to decide tie-breakers. A light-host does not order all writes, does not authoritatively correct state, and does not own global values, as a full host does in a host-centric session. It only decides, deterministically, when two participants conflict and there is no other rule to decide, for example simultaneous conflicting writes to a global value, or simultaneous identifier assignments. If the light-host leaves, or fails, a new light-host is elected, by the same rule that elected the first one, and the session continues, with no full host ever taking over. How a light-host is elected, for example by lowest round-trip time (RTT), in milliseconds, measured by a ping exchange, by lowest participant identifier, or by some other deterministic rule, is defined in the application specification, not in CO-OP, because there is no single industry standard metric for "fastest participant" that all applications agree on, and a light-host elected by RTT to one peer may not be the fastest to another peer.</dd>
+                <dt><iref item="Object Authority"/>Object Authority</dt>
                 <dd>A record with Object authority: The current owner of the object has the final say when the value of a Field in a record has a conflict with any other Client or Host.</dd>
-                <dt>Participant</dt>
+                <dt><iref item="Participant"/>Participant</dt>
                 <dd>An endpoint taking part in a coordination session. A participant may be a host, a client, or a peer, depending on the transport in use. The protocol does not assume a client-server topology. In this specification, a non-host participant is called a Client.</dd>
-                <dt>Participant Identifier</dt>
+                <dt><iref item="Participant Identifier"/>Participant Identifier</dt>
                 <dd>An unsigned 32-bit integer value that uniquely identifies a specific participant. Assigned by the host or light host.</dd>
-                <dt>Protocol-ID (PID)</dt>
+                <dt><iref item="Protocol-ID"/>Protocol-ID (<iref item="PID"/>PID)</dt>
                 <dd>An unsigned 32-bit integer value that uniquely identifies any single element of data exchanged.</dd>
-                <dt>Record</dt>
+                <dt><iref item="Record"/>Record (&lt;Record&gt;)</dt>
                 <dd>A named, structured value, declared in the application, consisting of primitive fields and nested records. A record is the unit of sharing. Records are deliberately small: primitives and nested records, not arbitrary objects, graphs, or code.</dd>
+                <dt><iref item="Variable"/>Variable (&lt;V&gt;)</dt>
+                <dd>Also known as a Field in a record.</dd>
             </dl>
         </section>
         <section anchor="ArchOverview">
             <name>Architecture Overview</name>
             <t>In CO-OP data is synchronized between clients, host or light-host. When one or more endpoints wishes to change a shared records data where it is not the authority, it changes its copy, then sends the change to the records authority on the next SYNC command that is sent. The authority then can accept the change, or refuse the change to the record.  If the authority rejects the change, it sends out the unaltered value only to the endpoint that proposed a change. If the authority accepts the change, the authority sends out the updated value to all endpoints. When the endpoint that made the request to change receives the update, it knows it does not own the record, and that it came from the records authority, so it accepts the record with whatever it contains.</t>
+            <t>If a client receives a SYNC for an object that it does not own, and is not sent from an authority, then the packet must be ignored.</t>
+            <t>All over the wire date is transferred with <xref target="RFC8949">CBOR</xref> encoding.
+</t>
             <section anchor="ownership">
                 <name>Ownership</name>
                 <t>Records can designated to be Client owned, Host owned, or Object owned. Assignment is done at the protocol design phase.</t>
@@ -96,13 +101,13 @@
                 <t>Host and Client owned records CAN NOT be transferred to other clients or the host.</t>
                 <t>A Light-Host is a host that only breaks ties between shared objects. In a scenario that uses a Light-Host, there MUST NOT be host owned records.</t>
                 <t>A relay can be used to relay packets between endpoints that can not directly communicate. A relay never acts on Client, Host, or Object owned authority. A relay is never an authority.
-</t>
-                <t>A Host is responsible for  host owned records. A host may be a function on one of the clients, or may be a separate local or remote system.
+
+A Host is responsible for  host owned records. A host may be a function on one of the clients, or may be a separate local or remote system.
 </t>
             </section>
         </section>
         <section anchor="HelloByteOrder">
-            <name>HELLO and Byte Order</name>
+            <name>HELLO</name>
             <t>To start a CO-OP session, the host or light-host sends the first HELLO packet to a participant when it sees that participant join the transport session. The host's HELLO packet identifies the host and carries an additional field, the new participant's assigned participant ID. The participant replies with its HELLO packet, including the assigned participant ID, and uses that ID in all future packets.</t>
             <section anchor="ByteOrder">
                 <name>Byte order</name>
@@ -113,24 +118,26 @@
                 <name>The HELLO message</name>
                 <t>HELLO is a CO-OP command. The host or light-host sends the first HELLO message to a participant when it sees that participant join the transport session, and the participant replies with its HELLO message. The HELLO message <bcp14>MUST</bcp14> contain:</t>
                 <ul>
-                    <li>the CO-OP version, that is, the version of this protocol specification, for wire compatibility of HELLO, records, and dictionary handling itself;</li>
-                    <li>the application identity;</li>
-                    <li>the application protocol version, that is, the version of that application's shared-state definition, meaning its records, fields, and dictionary, not the CO-OP version (<xref target="VersioningAndCompatability"/>).</li>
-                    <li>the participant identifier, as defined in <xref target="PID"/>.</li>
+                    <li>The CO-OP version, that is, the version of this protocol specification, for wire compatibility of HELLO, records, and dictionary handling itself. Applications conforming to the specification use one (1) and the CO-OP version.</li>
+                    <li>The application identity. An value agreed to by participating and compatible applications.</li>
+                    <li>The application protocol version, that is, the version of that application's shared-state definition, meaning its records, fields, and dictionary, not the CO-OP version (<xref target="VersioningAndCompatability"/>).</li>
+                    <li>The participant identifier, as defined in <xref target="PID"/>.</li>
                 </ul>
                 <t>A HELLO is identified by its command value 0x434F4F50, the ASCII characters "COOP" as a single 32-bit network-byte-order value, as defined in <xref target="wire-protocol-command-enum"/>. A packet whose command value is not 0x434F4F50 is not a HELLO.</t>
                 <t>Communications can be Client to Client, also known as Peer to Peer (P2P), or between Client and Host. In all cases, multi-byte values are sent in network byte order, as defined in <xref target="ByteOrder"/>.</t>
                 <t>When the host or light-host sees a participant join the transport session, it sends the first HELLO message to that participant. That HELLO message contains the new participant's assigned participant identifier. When a participant receives a HELLO message, it responds with its HELLO message, including its assigned participant identifier. The participant then uses this participant identifier in all subsequent packets to identify itself.</t>
-                <t>If the host or light-host receives no HELLO reply to its first HELLO, it re-sends the HELLO. A suggested starting point is a 2 second wait between sends, jittered by plus or minus 20 percent (1.6 to 2.4 seconds), with up to 3 retries, so about 6 seconds with no reply before the host or light-host gives up on that participant and drops it from the session. This is a suggested starting point, not a requirement: the delivery mechanism can be slow, for example over satellite or a slow network, so an implementation or application on a slow link uses longer values. The timeout also covers a participant that does not reply because it is the wrong application or an incompatible version.</t>
+                <t>If the host or light-host receives no HELLO reply to its first HELLO, it re-sends the HELLO. A suggested starting point is a 2 second wait between sends, plus or minus 20 percent (1.6 to 2.4 seconds), with up to 3 retries, so about 6 seconds with no reply before the host or light-host gives up on that participant and drops it from the session. This is a suggested starting point, not a requirement: the delivery mechanism can be slow, for example over satellite or a slow network, so an implementation or application on a slow link uses longer values. The timeout also covers a participant that does not reply because it is the wrong application or an incompatible version.</t>
             </section>
             <section anchor="PID">
                 <name>Participant identifiers</name>
-                <t>In Host centric communications, the host assigns an unused participant ID to the client. The host includes that PID in its first HELLO to the client and sends it to the client. A Host participant id is always 0. Clients get ids starting at 1, assigned by the Host. The Host may have a dual identity: a Host sends Host-owned records as participant 0. When the host is also a Client, it sends its own per-client records under its own client participant id.</t>
+                <t>In Host and light-host centric communications, the host assigns an unused participant ID to the client. The host includes that PID in its first HELLO to the client and sends it to the client. A Host participant id is always 0. Clients get ids starting at 1, assigned by the Host. The Host may have a dual identity: a Host sends Host-owned records as participant 0. When the host is also a Client, it sends its own per-client records under its own client participant id.</t>
                 <t>In a pure peer-to-peer session with no host, identifiers are assigned without collision by agreement among peers, using the Light-Host and version tie detection <xref target="host-and-light-host">method</xref>.</t>
             </section>
         </section>
         <section anchor="Synchronization">
             <name>Synchronization</name>
+            <t>Synchronization is the process of sharing data between participants and ensuring that only the authoritative source for the data changes the data.
+</t>
             <section anchor="AutoSynchronization">
                 <name>Automatic synchronization</name>
                 <t>When a shared value changes, the runtime synchronizes that change to the other participants, without an explicit send operation in application code. The runtime <bcp14>MAY</bcp14> batch changes, coalesce superseded changes, or delay a change, subject to the <xref target="TheCareFactor">care</xref> factor of the value in question.</t>
@@ -138,8 +145,8 @@
             </section>
             <section anchor="PerParticipantRecords">
                 <name>Per-participant records</name>
-                <t>Many shared values belong to one participant: that participant's position, its current selection, its status, and so on. Such values <bcp14>SHOULD</bcp14> be declared as per-participant records, carrying the participant identifier assigned at HELLO time (<xref target="PID"/>).</t>
-                <t>Per-participant records solve, for the common case, the problem of several participants writing to the same value at the same time: each participant writes only its own record, and other participants read it. A global shared value, by contrast, may be written by several participants, and its ordering is a host function (<xref target="OwnershipAndOrdering"/>).</t>
+                <t>Many shared values belong to one participant: that participant's position, its current selection, its status, and so on. Such values <bcp14>SHOULD</bcp14> be declared as Client owned records, carrying the participant identifier assigned at HELLO time (<xref target="PID"/>).</t>
+                <t>Client owned records solve, for the common case, the problem of several participants writing to the same value at the same time: each participant writes only its own record, and other participants read it. A global shared value, by contrast, may be written by several participants, and its ordering is a host function (<xref target="OwnershipAndOrdering"/>).</t>
                 <t>Application code <bcp14>SHOULD</bcp14> always use index 0, or the local participant alias provided by the application language, for the local participant's own per-participant record, so that the same code works for every participant. Host is 0, and player[0] is Self. See <xref target="PID"/>.</t>
             </section>
             <section anchor="OwnershipAndOrdering">
@@ -150,44 +157,29 @@
                 <t>How a participant, or a light-host, knows a value is disputed, rather than just a later sequential update, is by version, not by arrival time, because each client will not get writes at the same time, due to network latency. Each shared record has a version counter, starting at 0, incrementing by 1 on each accepted write, and a sender includes, in its sync message, both the base version it was based on, and the new version it is claiming. For example, Client A writes X = 3, base version 0, new version 1, and Client B writes X = 4, base version 0, new version 1, and a receiver sees two writes both claiming version 1, both based on version 0, and that is a tie, a dispute, even if the writes arrive at different times. If B writes X = 4, base version 1, new version 2, because B saw A's X = 3, version 1, then it is sequential, not a tie, and X = 4 supersedes X = 3. Previous-value-in-message and Lamport or vector clock methods are NOT used for this purpose in CO-OP, because version solves it with less code and protocol. A light-host that decides such a tie broadcasts its decision, for example X = 4 wins, as a single agreed value, to all participants.</t>
                 <section anchor="OwnershipTransfer">
                     <name>Ownership transfer commands</name>
-                    <t>Ownership transfer is a CO-OP mechanism, with operations GIVEOWNERSHIP, REQUESTOWNERSHIP, OWNERSHIPGRANTED, and OWNERSHIPDENIED.</t>
-                    <t>The command Enum is defined in <xref target="wire-protocol-command-enum"/>. All Coop commands are Coop commands. Applications define their own commands. Coop namespace records DO need a Host, Client, or Object tag in front, for now; the Coop namespace does NOT replace the tag. That requirement is provisional, and <bcp14>MAY</bcp14> be removed later if we find out we do not need them.</t>
-                    <t>An ownership transfer command is sent in a Coop record with a single enum field, the command, plus Object ID and new Owner ID in the Coop header, and no other fields.</t>
-                    <t>Any client can request ownership. The implementation <bcp14>MAY</bcp14> place restrictions on that, but Coop allows them to ask. GIVEOWNERSHIP follows the same answer: Coop allows it, and the implementation <bcp14>MAY</bcp14> place restrictions on who can send it. The owner or host, or light host, can send a deny, as needed by the implementation. The owner or host, or light host, can send a grant, by the same rule, as needed by the implementation.</t>
-                    <t>The grant would be sent to all clients, so everyone knows, then nothing extra is needed. Subsequent Object records use the new Owner ID in the Coop header. When OWNERSHIPDENIED is received, the owner stays unchanged, the requester knows the request was denied, and no other record is needed.</t>
+                    <t>Ownership transfer is a CO-OP mechanism, with operations <xref target="giveownership">GIVEOWNERSHIP</xref>, <xref target="requestownership">REQUESTOWNERSHIP</xref>, <xref target="ownershipgranted">OWNERSHIPGRANTED</xref>, and <xref target="ownershipdenied">OWNERSHIPDENIED</xref>.</t>
+                    <t>The command Enum is defined in <xref target="wire-protocol-command-enum"/>.  Applications define their own commands. 
+
+An ownership transfer command is sent in a CO-OP record with a single enum field, the command, plus Object ID and new Owner ID in the CO-OP header, and no other fields.</t>
+                    <t>Any client can request ownership. The implementation <bcp14>MAY</bcp14> place restrictions on that, but CO-OP allows them to ask. GIVEOWNERSHIP follows the same answer: CO-OP allows it, and the implementation <bcp14>MAY</bcp14> place restrictions on who can send it. The owner or host, or light host, can send a deny, as needed by the implementation. The owner or host, or light host, can send a grant, by the same rule, as needed by the implementation.</t>
+                    <t>The grant would be sent to all clients. Subsequent Object records use the new Owner ID in the Coop header. When OWNERSHIPDENIED is received, the owner stays unchanged, the requester knows the request was denied, and no other record is needed.</t>
                 </section>
                 <section anchor="AllKindsOfBye">
                     <name>Leave, good-by, and host leaves</name>
-                    <t>When an Object owner leaves or disconnects, what happens to that Object's ownership depends on the implementation and the object. The host, having however determined the client is gone, follows the implementation and reassigns objects, or deletes them from the clients.</t>
-                    <t>GOODBY is a Coop message, and a member of the command Enum in <xref target="wire-protocol-command-enum"/>. If the host determined that a client left without a good-by, it sends one on behalf of the client. When a client receives a good-by, it deletes any records unique to that client.</t>
-                    <t>When the host leaves, it issues TRANSFERHOST naming its successor, then GOODBY, as defined in <xref target="host-and-light-host"/>. The application <bcp14>MAY</bcp14> use TRANSFERHOST, or <bcp14>MAY</bcp14> close all connections, depending on the application rules. The TRANSFERHOST packet is defined in <xref target="wire-protocol-transfer-host"/>.</t>
-                    <t>If the host or light-host sends GOODBY without first sending TRANSFERHOST, that is tolerated: the next lowest participant id takes over and sends TRANSFERHOST to itself, so the other participants know what is happening, as defined in <xref target="host-and-light-host"/>.</t>
+                    <t>When an Object owner leaves or disconnects, what happens to that Object's ownership depends on the application specification, implementation, and the object.<xref target="goodbye">GOODBYE</xref> is a CO-OP message, and a member of the command Enum in <xref target="wire-protocol-command-enum"/>. 
+
+When the host leaves, it issues <xref target="wire-protocol-transfer-host">TRANSFERHOST</xref> naming its successor, then GOODBYE, as defined in <xref target="host-and-light-host"/>. The application <bcp14>MAY</bcp14> use TRANSFERHOST, or <bcp14>MAY</bcp14> close all connections, depending on the application rules. The TRANSFERHOST packet is defined in <xref target="wire-protocol-transfer-host"/>.</t>
+                    <t>If the host or light-host sends GOODBYE without first sending TRANSFERHOST, that is tolerated: the next lowest participant id takes over and sends TRANSFERHOST to itself, so the other participants know what is happening, as defined in <xref target="host-and-light-host"/>.</t>
+                    <t>If the host or light host has determines that a client is gone and has not issued a GOODBYE, the host may, depending on the applications specification send out a GOODBYE on behalf of the client, using the clients participant ID.</t>
+                    <t>The hos and clientst, having however determined the client is gone, follows the implementation and reassigns objects, or deletes them from its cache. </t>
                 </section>
                 <section anchor="TieReportsAndDecisions">
                     <name>Tie reports and decisions</name>
-                    <t>When a participant detects a tie as defined in <xref target="OwnershipAndOrdering"/>
-        that the deterministic local tie-break cannot settle, it notifies the host or light-host with a TIEREPORT packet. TODO: confirm the packet name; TIEREPORT is a working name.</t>
-                    <t>A TIEREPORT contains, in order: the TIEREPORT command from the command Enum, value 9, sent as a CBOR integer; the dictionary ID of the tied record; the base version the conflicting writes were based on;
-        the new version claimed, which is the same for all of them, base
-        version plus 1; and a list of two or more conflicting sets, one
-        per conflicting write. Each conflicting set contains the writer
-        client-id and the data that writer wrote, with presence bits set
-        only for the fields that writer changed, not the full record
-        state. The version information is the same across all sets; only
-        the data differs.</t>
-                    <t>The dictionary ID plus the base version identify the tie. The
-        host or light-host will receive one or more similar TIEREPORTS for the same tie, because several participants may detect it, and
-        <bcp14>MUST</bcp14> treat them as the same tie and decide once.</t>
-                    <t>The decision is winner take all. The loser's data is discarded
-        whole, and the winner's state stands. Merging is not
-        done: merging would require the host to know why the data was set
-        to those values, which is application knowledge a generic protocol
-        host cannot have. The loser re-applies its changes as a new write
-        based on the new version if it still wants them.</t>
-                    <t>The host or light-host broadcasts the decision as a SYNC
-        carrying the winning record state, as defined in the SYNC packet
-        section above.
-        No separate decision message is needed; clients apply the SYNC like any other update. The decision SYNC carries 0 as its sender client-id, whether the host or the light-host broadcasts it. A participant uses its own client-id when it acts on its own behalf, and id 0 when it acts as light-host. A decision from id 0 is authoritative and does not create a new tie. If it were sent from the light-host's own client-id, another client with a pending write to the same record could see a conflict and request a tie-break again; sending it from id 0 eliminates that race. TODO: a decision SYNC from the light-host carries sender id 0, but the transport identity behind it is the light-host. State how a receiver verifies that the sender is the elected light-host, as required by the Security section.</t>
+                    <t>When a participant detects a tie as defined in <xref target="OwnershipAndOrdering"/> that the deterministic local tie-break cannot settle, it notifies the host or light-host with a <xref target="wire-protocol-tie-report">TIEREPORT</xref> packet.</t>
+                    <t>A TIEREPORT contains, in order: the TIEREPORT command from the command Enum, sent as a CBOR integer; the dictionary ID of the tied record; the base version the conflicting writes were based on; the new version claimed, which is the same for all of them, base version plus 1; and a list of two or more conflicting sets, one per conflicting write. Each conflicting set contains the writer client-id and the data that writer wrote, with presence bits set only for the fields that writer changed, not the full record state. The version information is the same across all sets; only the data differs.</t>
+                    <t>The dictionary ID plus the base version identify the tie. The host or light-host will receive one or more similar TIEREPORTS for the same tie, because several participants may detect it, and <bcp14>MUST</bcp14> treat them as the same tie and decide once.</t>
+                    <t>The decision is winner take all. The loser's data is discarded whole, and the winner's state stands. Merging is not done: merging would require the host to know why the data was set to those values, which is application knowledge a generic protocol host cannot have. The loser re-applies its changes as a new write based on the new version if it still wants them.</t>
+                    <t>The host or light-host broadcasts the decision as a SYNC carrying the winning record state, as defined in the SYNC packet section above. No separate decision message is needed; clients apply the SYNC like any other update. The decision SYNC carries 0 as its sender client-id, whether the host or the light-host broadcasts it. A participant uses its own client-id when it acts on its own behalf, and id 0 when it acts as light-host. A decision from id 0 is authoritative and does not create a new tie. If it were sent from the light-host's own client-id, another client with a pending write to the same record could see a conflict and request a tie-break again; sending it from id 0 eliminates that race. TODO: a decision SYNC from the light-host carries sender id 0, but the transport identity behind it is the light-host. State how a receiver verifies that the sender is the elected light-host, as required by the Security section.</t>
                 </section>
                 <section anchor="host-and-light-host">
                     <name>Host and light-host</name>
@@ -243,7 +235,9 @@
             <section anchor="CareDefinitions">
                 <name>Definition</name>
                 <t>The care factor is an integer from 0 to 100, declared once in the definition of a shared value, and only there. A reference to that value in application code carries no care annotation; the runtime reads care from the definition.</t>
-                <t>The care factor states, in one number, how much the application cares whether every participant sees every change to that value, promptly and exactly. It is not a priority, a quality-of-service class, or a transport selection made by the developer at each send, because there is no send at which to make such a selection.</t>
+                <t>The care factor states, in one number, how much the application cares whether every participant sees every change to that value, promptly and exactly. It is not a priority, a quality-of-service class, or a transport selection made by the developer at each send, because there is no send at which to make such a selection.
+
+The behavior of care values 1 to 100 is defined by the application specification. Participants that disagree on it are <xref target="VersioningAndCompatability">incompatible</xref> applications. </t>
             </section>
             <section anchor="CareValueExtremes">
                 <name>The ends of the scale</name>
@@ -285,6 +279,8 @@
         </section>
         <section anchor="VersioningAndCompatability">
             <name>Versioning and Compatibility</name>
+            <t>All clients, host, and light-host must be agree or be compatible applications or they MUST NOT participate in the CO-OP session.
+</t>
             <section anchor="ApplicationIdentityAndVersion">
                 <name>Application identity and version</name>
                 <t>A shared-state definition carries an application identity and an application protocol version. The HELLO message carries those, plus the CO-OP version (<xref target="HELLO"/>). "Application protocol version" in this document means the version of that application's shared-state protocol, not the CO-OP version. A participant <bcp14>MUST NOT</bcp14> coordinate with another participant whose application identity differs, or whose application protocol version is incompatible with its own, as defined in <xref target="WhatIsIncompatible"/>, and <bcp14>MUST NOT</bcp14> coordinate with another participant whose CO-OP version is incompatible with its own.</t>
@@ -295,6 +291,7 @@
                 <ul>
                     <li>Adding a new record, a new field, or a new predefined type, without changing existing field numbers or meanings, is a compatible change. An older participant that does not know the new number <bcp14>MUST</bcp14> ignore it, as described in the Protocol Definition Language <xref target="CoOpLang"/>, and <bcp14>MUST NOT</bcp14> fail the session on that account alone.</li>
                     <li>Removing a record or field, changing a field's type, or changing a field number's meaning, is an incompatible change.</li>
+                    <li>Not agreeing on the <xref target="TheCareFactor">Care</xref> values or what they mean to the applications, is an incompatible change.</li>
                 </ul>
                 <t>An incompatible change <bcp14>MUST NOT</bcp14> be shipped as a new version of the same application. At compile time, the tooling <bcp14>SHOULD</bcp14> warn the developer, in words to the effect that a value used in previous versions has been deleted or changed, and ask whether that incompatibility is intended. At run time, a HELLO from a participant with an incompatible version <bcp14>MUST</bcp14> be refused cleanly, with a message to the effect that an update is required, not with a silent failure or a corrupt session.</t>
                 <t>A breaking change to shared state, in other words, creates a new application, with a new application identity, not a new version of the old application. Whether this rule applies only to a published application, or also to a draft that has never been published, is left open in this draft.</t>
@@ -312,28 +309,19 @@
      labelled with a bit width is a fixed-width field. -->
         <section anchor="wire-protocol">
             <name>Wire Protocol</name>
-            <t>This section gives the wire layout of each CO-OP packet, so
-    that an implementer can write a sender and a receiver from the
-    diagrams alone. The command Enum is defined in <xref target="wire-protocol-command-enum"/>. The other definitions live in the sections the diagrams point to; this section does not redefine them. The
-    SYNC packet is defined in <xref target="TheSyncPacket"/>, the TIEREPORT in <xref target="TieReportsAndDecisions"/>, the
-    HELLO message in <xref target="HELLO"/>, and the Coop record in <xref target="wire-protocol-record"/>. The wire encodings of the data types are in <xref target="wire-encodings-data-types"/>.</t>
-            <t>The diagrams are box diagrams in the style of the TCP
-    header in <xref target="RFC793"/>. Each box is one field, in
-    wire order, top to bottom. A box labelled CBOR is one CBOR
-    item of variable length; its length is carried in the item
-    itself, as defined in <xref target="RFC8949"/>. All integers in the packets below are CBOR values: CBOR unsigned integers for ids, versions, counts, and masks, and CBOR integers for signed values. The one exception is the HELLO constant, a raw 64-bit value sent in network byte order. CBOR values are sent in network byte order, most significant byte first, using the shortest form that preserves the value, as defined in <xref target="RFC8949"/>.</t>
-            <t>Each packet below is shown as a header followed by a
-    payload. The header is the fields that identify and route
-    the packet; the payload is the data it carries. The payload's
-    extent is given by its own length where it has one: a Coop
-    record carries a CBOR length at its head. Otherwise the
-    fields are self-delimiting, a CBOR item carrying its own length, so a receiver knows a packet is complete when its fields are consumed. CO-OP packets are carried as whole messages by
-    the transport; this section describes the packet contents,
-    not the transport framing, as defined in
-    <xref target="TransportConsiderations"/>.</t>
-            <t>This section diagrams the packets as defined. It does not
-    add a common packet header; each packet below carries the
-    fields its definition requires.</t>
+            <t>This section gives the wire layout of each CO-OP packet, so that an implementer can write a sender and a receiver from the diagrams alone. The command Enum is defined in <xref target="wire-protocol-command-enum"/>. The other definitions live in the sections the diagrams point to; this section does not redefine them. The SYNC packet is defined in <xref target="TheSyncPacket"/>, the TIEREPORT in <xref target="TieReportsAndDecisions"/>, the HELLO message in <xref target="HELLO"/>, and the Coop record in <xref target="wire-protocol-record"/>. The wire encodings of the data types are in <xref target="wire-encodings-data-types"/>.</t>
+            <t>The diagrams are box diagrams in the style of the TCP header in <xref target="RFC793"/>. Each box is one field, in wire order, top to bottom. A box labelled CBOR is one CBOR item of variable length; its length is carried in the item itself, as defined in <xref target="RFC8949"/>. All integers in the packets below are CBOR values: CBOR unsigned integers for ids, versions, counts, and masks, and CBOR integers for signed values. The one exception is the HELLO constant, a raw 64-bit value sent in network byte order. CBOR values are sent in network byte order, most significant byte first, using the shortest form that preserves the value, as defined in <xref target="RFC8949"/>.</t>
+            <t>Each packet below is shown as a header followed by a payload. The header is the fields that identify and route the packet; the payload is the data it carries. The payload's extent is given by its own length where it has one: a Coop record carries a CBOR length at its head. Otherwise the fields are self-delimiting, a CBOR item carrying its own length, so a receiver knows a packet is complete when its fields are consumed. CO-OP packets are carried as whole messages by the transport; this section describes the packet contents, not the transport framing, as defined in <xref target="TransportConsiderations"/>.</t>
+            <t>This section diagrams the packets as defined. It does not add a common packet header; each packet below carries the fields its definition requires.</t>
+            <section>
+                <name>Sessions</name>
+                <t>A session is started by an external event that informs the participating application that a CO-OP session is starting.  Authentication is performed by the external process in the transport<xref target="draft-royer-coop-transport"/> layer.</t>
+                <t>Once the session starts, the host or light-host sends a HELO packet to the new participant and the session starts being active.
+
+While in a session, if the host or light-host does not respond, and no TRANSFERHOST is received, within an application-defined timeout, the session has ended.</t>
+                <t>When eavesdropping is a concern, the session SHOULD BE over a secure connection.
+</t>
+            </section>
             <section anchor="wire-protocol-command-enum">
                 <name>The command Enum</name>
                 <t>CO-OP defines a command Enum for commands, in the Coop namespace, as defined in <xref target="OwnershipTransfer"/>. The command is sent as a CBOR integer, the Enum value of the command. The values are fixed and defined in table <xref target="t-coop-commands">COOP-COMMANDS</xref>.</t>
@@ -447,7 +435,7 @@
                 </section>
                 <section anchor="Blobs">
                     <name>Blob</name>
-                    <t>Blob is a variable-length array of uint8 and sent as an <xref target="array-variable-size">Array</xref>. </t>
+                    <t>Blob is a variable list of unspecified octets and is transmitted as a CBOR major type 2 byte string.</t>
                 </section>
                 <section anchor="BoolBitPacked">
                     <name>Bool, 1 bit, packed</name>
@@ -812,8 +800,8 @@ And over the wire:</t>
         separate length prefix, as defined in
         <xref target="Strings"/>.</t>
             </section>
-            <section>
-                <name>GOODBY</name>
+            <section anchor="goodbye">
+                <name>GOODBYE</name>
             </section>
             <section anchor="wire-protocol-joined">
                 <name>JOINED</name>
@@ -844,13 +832,13 @@ And over the wire:</t>
                 <section anchor="giveownership">
                     <name>GIVEOWNERSHIP</name>
                 </section>
-                <section>
+                <section anchor="ownershipdenied">
                     <name>OWNERSHIPDENIED</name>
                 </section>
-                <section>
+                <section anchor="ownershipgranted">
                     <name>OWNERSHIPGRANTED</name>
                 </section>
-                <section>
+                <section anchor="requestownership">
                     <name>REQUESTOWNERSHIP</name>
                 </section>
             </section>
@@ -952,6 +940,7 @@ And over the wire:</t>
                 </figure>
                 <t>The flag is a CBOR boolean: true if the transfer is of the host role, false if it is of the light-host role. The new holder client-id is a CBOR unsigned integer, the participant that receives the role. The sender is the current holder of the role, except when the next in line takes over after a failure, in which case the sender is the successor and the new holder is itself.</t>
                 <t>The flag and the new holder's client-id are the complete TRANSFERHOST packet. Additional fields are added in a later revision only if a need for them is found.</t>
+                <t>A participant that is not the owner or is no longer the owner MUST discard changes for that object. A participant with a pending change whose owner changes before acknowledgment re-sends it to the new owner.</t>
             </section>
         </section>
         <section anchor="SecurityConsiderations">
@@ -970,6 +959,7 @@ And over the wire:</t>
     <back>
         <displayreference target="RFC2119" to="KEYWORDS"/>
         <displayreference target="I-D.royer-coop-quic" to="CoOpQUIC"/>
+        <displayreference target="draft-royer-coop-transport" to="CoOpTransport"/>
         <references>
             <name>References</name>
             <references>
@@ -1002,6 +992,12 @@ And over the wire:</t>
                             <organization>RiverExplorer LLC</organization>
                         </author>
                         <date month="November" year="2026"/>
+                    </front>
+                </reference>
+                <reference anchor="draft-royer-coop-transport">
+                    <front>
+                        <title>CO-OP Transport</title>
+                        <author fullname="Doug Royer" initials="D." surname="Royer"/>
                     </front>
                 </reference>
                 <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.2119.xml"/>
