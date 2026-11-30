@@ -7,13 +7,14 @@
         <author fullname="Doug Royer" initials="D." surname="Royer">
             <organization>RiverExplorer LLC</organization>
         </author>
-        <date day="29" month="November" year="2026"/>
+        <date day="30" month="November" year="2026"/>
         <area>General</area>
         <keyword>CO-OP</keyword>
         <keyword>QUIC</keyword>
         <abstract>
             <t>This document describes a coordination protocol for distributed applications in which several participants share a common, evolving state. A participant declares state as records. A record that is marked for sharing is kept in step across participants by automatic synchronization, without an explicit send operation in application code. Each shared value carries a care factor, declared once in its definition, that states how much the application cares whether every participant sees every change to that value, promptly and exactly. The protocol is transport independent: the same record API is us ed whether the underlying transport is a reliable client-server channel, a peer-to-peer unreliable channel, or a mixture of the two.</t>
         </abstract>
+        <boilerplate><section><name>Boilerplate</name></section></boilerplate>
     </front>
     <middle>
         <section anchor="Intro">
@@ -303,9 +304,9 @@ The behavior of care values 1 to 100 is defined by the application specification
      labelled with a bit width is a fixed-width field. -->
         <section anchor="wire-protocol">
             <name>Wire Protocol</name>
-            <t>This section gives the wire layout of each CO-OP packet, so that an implementer can write a sender and a receiver from the diagrams alone. The command Enum is defined in <xref target="wire-protocol-command-enum"/>. The other definitions live in the sections the diagrams point to; this section does not redefine them. The SYNC packet is defined in <xref target="TheSyncPacket"/>, the TIEREPORT in <xref target="TieReportsAndDecisions"/>, the HELLO message in <xref target="HELLO"/>, and the Coop record in <xref target="wire-protocol-record"/>. The wire encodings of the data types are in <xref target="wire-encodings-data-types"/>.</t>
-            <t>The diagrams are box diagrams in the style of the TCP header in <xref target="RFC793"/>. Each box is one field, in wire order, top to bottom. A box labelled CBOR is one CBOR item of variable length; its length is carried in the item itself, as defined in <xref target="RFC8949"/>. All integers in the packets below are CBOR values: CBOR unsigned integers for ids, versions, counts, and masks, and CBOR integers for signed values. The one exception is the HELLO constant, a raw 64-bit value sent in network byte order. CBOR values are sent in network byte order, most significant byte first, using the shortest form that preserves the value, as defined in <xref target="RFC8949"/>.</t>
-            <t>Each packet below is shown as a header followed by a payload. The header is the fields that identify and route the packet; the payload is the data it carries. The payload's extent is given by its own length where it has one: a Coop record carries a CBOR length at its head. Otherwise the fields are self-delimiting, a CBOR item carrying its own length, so a receiver knows a packet is complete when its fields are consumed. CO-OP packets are carried as whole messages by the transport; this section describes the packet contents, not the transport framing, as defined in <xref target="TransportConsiderations"/>.</t>
+            <t>This section gives the wire layout of each CO-OP packet.</t>
+            <t>Each box is one field, in wire order, top to bottom. A box labeled CBOR is one CBOR item of variable length; its length is carried in the item itself, as defined in <xref target="RFC8949"/>. All integers in the packets below are CBOR values: CBOR unsigned integers for ids, versions, counts, and masks, and CBOR integers for signed values.  CBOR values are sent in network byte order, most significant byte first, using the shortest form that preserves the value, as defined in <xref target="RFC8949"/>.</t>
+            <t>Each packet is shown as a header followed by a payload. The header is the fields that identify and route the packet; the payload is the data it carries. The payload's extent is given by its own length where it has one: a Coop record carries a CBOR length at its head. Otherwise the fields are self-delimiting, a CBOR item carrying its own length, so a receiver knows a packet is complete when its fields are consumed. CO-OP packets are carried as whole messages by the transport; this section describes the packet contents, not the transport framing, as defined in <xref target="TransportConsiderations"/>.</t>
             <t>This section diagrams the packets as defined. It does not add a common packet header; each packet below carries the fields its definition requires.</t>
             <section>
                 <name>Sessions</name>
@@ -316,16 +317,75 @@ While in a session, if the host or light-host does not respond, and no TRANSFERH
                 <t>When eavesdropping is a concern, the session SHOULD BE over a secure connection.
 </t>
             </section>
+            <section anchor="wire-protocol-record">
+                <name>The Coop record</name>
+                <t>A Coop record is the outer envelope, with ids first, and the user record as the payload inside, as defined in <xref target="wire-protocol-record"/>. The envelope is the same for every packet; only the header differs by packet kind. The diagrams below show each kind, with its header, in wire order.</t>
+                <figure anchor="fig-coop-record-object">
+                    <name>The Coop packet: Object record</name>
+                    <artwork>
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Length (Major type 0, of what follows)                        |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Dictionary ID (Major type 0)                                  |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Creator ID (Major type 0)                                     |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Instance ID (Major type 0)                                    |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Owner ID (Major type 0)                                       |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Presence mask (Major type 4 of Major type 0)                  |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Bool group (Major type 4 of Major type 0)                     |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Field values (present only, dictionary order)                 |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</artwork>
+                </figure>
+                <figure anchor="fig-coop-record-client">
+                    <name>The Coop packet: Client record</name>
+                    <artwork>
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| CBOR length (Major type 0, of what follows)                   |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Dictionary ID (Major type 0)                                  |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Client ID (Major type 0)                                      |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Presence mask (Major type 4 of Major type 0)                  |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Bool group (Major type 4 of Major type 0)                     |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Field values (present only, dictionary order)                 |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+</artwork>
+                </figure>
+                <t>
+For an Object packet, the header is the Creator ID, then the Instance ID, then the Owner ID, as defined in <xref target="wire-protocol-record"/>. The Creator ID is the participant id of the participant that created the instance. The Instance ID is a per-creator sequence number assigned by the creator at creation, unique within that creator's namespace. The (Creator ID, Instance ID) pair uniquely identifies the instance and never changes, even when ownership transfers. The Owner ID is the participant id of the current owner, it is a client participant id, or the host participant id 0 if the host owns the instance, and it changes on ownership transfer. For a Client record, the header is only the Client ID, with no separate Owner ID.  
+
+The presence mask has one bit per field, in dictionary order, 1 meaning present, 0 meaning absent, as defined in <xref target="wire-protocol-record"/>. It is sent as a variable sized array of unsigned integer. Where there are unused bits, they are padded with zeros. Variables marked as 'NoSync' are not included.</t>
+                <t>The bool group packs all bool values in the packet together, in dictionary order, after the presence mask and before the non-bool fields, as defined in <xref target="wire-protocol-record"/>.  When the packet has no bool values then the bool group is sent as a 0 size variable array.  Where there are unused bits, they are padded with zeros.  Boolean variables marked a 'NoSync' are not included.
+
+The field values follow, present fields only, in dictionary order, with no per-field dictionary IDs sent, as defined in <xref target="wire-protocol-record"/>.</t>
+                <t>A nested record is inlined, with its own presence mask then its fields, and no separate dictionary ID or CBOR length, as defined in <xref target="wire-protocol-record"/>. Records marked a 'NoSync' are not included.</t>
+                <t>On the wire, a record is identified by its dictionary number, and each field by its dictionary number, not by a name, a path, or a platform-specific address. This keeps the wire small, and keeps it independent of the application platform: the same dictionary numbers are used whether the application runs on one engine, one operating system, or another.</t>
+                <t>Both sides of a session <bcp14>MUST</bcp14> hold the same, or a compatible, data dictionary (<xref target="VersioningAndCompatability">Compatibility</xref>). A participant that receives a dictionary number it does not recognize <bcp14>MUST NOT</bcp14> guess at its meaning; it <bcp14>MUST</bcp14> treat the message as incompatible.</t>
+                <t>Field wire order is definition order, as the fields appear in the Struct, direct and version-specific. No per-record Version ID is sent. </t>
+                <t>TODO: Rewrite this - it is confusing.
+Each {...} block, Struct, Version, Case, Default, nested record, and namespace with members, has its own presence mask and bool group for its members. A Switch itself has no presence mask, because each Case and Default has its own, so a Switch mask would have no meaning. A Switch has a presence bit marked in its block or container, and Kind is a normal field in the enclosing mask. Kind is sent as a normal field in dictionary order, then the matching Case block's fields are sent in place of the Switch, in definition order, after Kind, with no extra Case-chosen marker, because Kind tells the receiver. A Case block has its own presence mask, and its own bool group after its own mask. A Version block has its own presence mask and bool group. If no Case matches and no Default is provided, it is a protocol error, and the packet is NOT sent. If Default is provided and none match, Default is used. An empty Case block is accepted; it means mark it as skipped, with no variant fields for that discriminator value, only common fields sent. A namespace block with a direct field has its own presence mask and bool group, and is sent the same way a 1-member Struct would be sent.</t>
+                <t>An enum variable is sent by its value  ID and not as a string. 
+
+Null-allowed fields transmit null-status on the wire. A variable that is nonnull <bcp14>MUST</bcp14> be filled before serialization, and still-null at serializer time cannot be sent as absent. A deprecated item is sent, and its id or value is not reused. </t>
+            </section>
             <section anchor="wire-protocol-command-enum">
                 <name>The command Enum</name>
-                <t>CO-OP defines a command Enum for commands, in the Coop namespace, as defined in <xref target="OwnershipTransfer"/>. The command is sent as a CBOR integer, the Enum value of the command. The values are fixed and defined in table <xref target="t-coop-commands">COOP-COMMANDS</xref>.</t>
-                <table anchor="t-coop-commands">
+                <t>CO-OP defines a command Enum for commands. The command is sent as a CBOR integer. The values are fixed and defined in table <xref target="Coop-Commands">COOP-Commands</xref>:</t>
+                <table anchor="Coop-Commands">
                     <name>CO-OP Commands</name>
                     <thead>
                         <tr>
-                            <th>Value</th>
-                            <th>Command</th>
-                            <th>Defined in</th>
+                            <th align="center">Value</th>
+                            <th align="center">Command</th>
+                            <th align="center">Defined in</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -336,7 +396,7 @@ While in a session, if the host or light-host does not respond, and no TRANSFERH
                         </tr>
                         <tr>
                             <td>1</td>
-                            <td>GOODBY</td>
+                            <td>GOODBYE</td>
                             <td>Leave, good-by, and host leaves</td>
                         </tr>
                         <tr>
@@ -391,12 +451,11 @@ While in a session, if the host or light-host does not respond, and no TRANSFERH
                         </tr>
                     </tbody>
                 </table>
-                <t>Applications define their own commands. Those commands are outside the Coop namespace, and their values are defined by the application specification.  Application specific commands must be transferred in a SYNC in the payload.</t>
+                <t>Applications many have their own commands defined by the application specification.  Application specific commands must be transferred in a SYNC in the payload.</t>
             </section>
             <section anchor="wire-encodings-data-types">
                 <name>Wire Encodings of Data Types</name>
-                <t>This section gives the wire encoding of each data type. The types themselves - what a type is, how it is declared, and the values it may take - are defined in the Protocol Definition Language <xref target="CoOpLang"/>; this section defines only how a value of each type is sent on the wire. The wire values in this section are standard CBOR, in network byte order, using the shortest form that preserves the value, as defined in <xref target="RFC8949"/>.</t>
-                <t>Predefined record types for common data, such as a location reference, an audio sample reference, or a media reference, and any other primitive types not listed in this section, have no wire form defined in this draft and <bcp14>MUST NOT</bcp14> be used until defined.</t>
+                <t>This section gives the wire encoding of each data type. These data types are defined in the Protocol Definition Language <xref target="CoOpLang"/>.  The wire values in this section are standard CBOR, in network byte order, using the shortest form that preserves the value, as defined in <xref target="RFC8949"/>.</t>
                 <section anchor="Arrays">
                     <name>Arrays</name>
                     <t>There are two types of arrays:</t>
@@ -404,7 +463,7 @@ While in a session, if the host or light-host does not respond, and no TRANSFERH
                         <li>Fixed size - A CBOR Major type 4</li>
                         <li>Variable size - A CBOR Major type 4</li>
                     </ul>
-                    <t>The array is sent in CBOR format.
+                    <t>Arrays are sent in CBOR format.
 </t>
                     <section>
                         <name>Array - Fixed Size</name>
@@ -413,7 +472,7 @@ While in a session, if the host or light-host does not respond, and no TRANSFERH
                         <figure anchor="ArrayFixedSize">
                             <name>Array - Fixed Size</name>
                             <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Element Count (CBOR unsigned int)                             |
+| Type 4 + Element Count                                        |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | data ...                                                    ...
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+</artwork>
@@ -423,9 +482,9 @@ While in a session, if the host or light-host does not respond, and no TRANSFERH
                         <name>Array  - Variable Size</name>
                         <t>A variable size array is sent as a CBOR Type 4 array:</t>
                         <figure anchor="ArrayFixedWire">
-                            <name>Array - Varieble Size - Over te Wire</name>
+                            <name>Array - Variable Size - Over the Wire</name>
                             <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Element Count (CBOR unsigned int)                             |
+| Type 4 + Element Count                                        |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | data ...                                                    ...
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+</artwork>
@@ -435,21 +494,29 @@ While in a session, if the host or light-host does not respond, and no TRANSFERH
                 <section anchor="Blobs">
                     <name>Blob</name>
                     <t>Blob is a variable list of unspecified octets and is transmitted as a CBOR major type 2 byte string.</t>
+                    <figure anchor="Blob-Wire">
+                        <name>Blob - Over the Wire</name>
+                        <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Type 2 + Element Count                                        |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| data ...                                                    ...
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+</artwork>
+                    </figure>
                 </section>
                 <section anchor="BoolBitPacked">
-                    <name>Bool, 1 bit, packed</name>
+                    <name>Bool</name>
                     <t>Bool is 1 bit, not 8 bits, and bools are packed, 8 bools per octet.</t>
-                    <t>Bools are packed separately from their record. Packed in dictionary order for the object being sent. Right after the presence bits.
+                    <t>Bools are packed separately from their record. Packed in dictionary order for the object being sent. Right after the presence bits.</t>
+                    <t>They are placed in network byte order, lowest dictionary first. One bit per Bool.
 </t>
                 </section>
                 <section anchor="Chars">
                     <name>Char</name>
-                    <t>A CO-OP Char is encoded in UTF-8. Its encoding is variable, 8, 16, 24, or 32 bits, that is, 1, 2, 3, or 4 octets. Plus 1 octet for the length. Meaning the shortest wire length is 2 octets for one character, to 5 octets per character.</t>
-                    <t>A Char field is sent as a CBOR text string, major type 3, in the same form as a String in <xref target="Strings"/>. The length is the CBOR text string's own length argument, in octets; there is no separate length prefix. The length is the octet length of that character, 1 to 4, not a character count, followed by the UTF-8 octets of the single character. A Char is therefore not sent as raw self-delimiting UTF-8 bytes alone, with no length. A CO-OP Char is 2-5 octets in length.</t>
-                    <t>An alternate way could be for the protocol designers using CO-OP to transmits them as a Blob, declare something like a CBlob as a Blob to indicate that you are using it to transfer UTF-8 characters. The downside of a Blob is that both ends must agree that it will have to cast the data to and from their character arrays.</t>
-                    <t>CO-OP allows for both.</t>
-                    <t>For references, here is the UTF-8 Leading octet patterns, in full:</t>
+                    <t>A CO-OP Char is encoded in UTF-8. Its encoding is variable, 8, 16, 24, or 32 bits, that is, 1, 2, 3, or 4 octets.</t>
+                    <t>A CO-OP Char is sent as a <xref target="Strings"/>. A Char is therefore not sent as raw self-delimiting UTF-8 bytes alone. A CO-OP Char is 2-5 octets in length.</t>
+                    <t>For references, here is the UTF-8 Leading octet patterns:</t>
                     <table>
+                        <name>UTF-8 Leading Octet - Reference</name>
                         <tbody>
                             <tr>
                                 <td>0xxxxxxx</td>
@@ -480,264 +547,419 @@ While in a session, if the host or light-host does not respond, and no TRANSFERH
                     <t>Continuation octets are always 10xxxxxx, and a receiver <bcp14>MUST</bcp14> validate them, and <bcp14>MUST</bcp14> reject overlong forms, UTF-16 surrogates, and values above U+10FFFF, otherwise the length of a char is ambiguous. Char is not one byte, and it is not one UTF-16 code unit.</t>
                 </section>
                 <section anchor="DataTimeDuration">
-                    <name>Date, time, date-time, and duration</name>
-                    <t>Calendar conversion,time zones, and leap second handling, are application responsibilities, not CO-OP responsibilities.The application worries about converting an its own calendar, year, month, day, hour, minute, second, for display or for its own logic, and about how it handles leap seconds, time zones, and daylight saving, </t>
-                    <t>CO-OP Date, Time, and DateTime are all in UTC (also called Z time).</t>
-                    <t>Date, Time, DateTime, and Duration are based on  <xref target="RFC5545">[iCalendar]</xref> types, except sent in binary form.</t>
-                    <section>
-                        <name>Date</name>
-                        <t> A CO-OP  Date is sent in this order:
-</t>
-                        <figure>
-                            <name>Date</name>
-                            <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Year (CBOR signed int)                                        |
+                    <name>Date</name>
+                    <t> A CO-OP  Date.  The presence bit for a Date is for all of these values, or none of them.</t>
+                    <figure>
+                        <name>Date - Over the Wire</name>
+                        <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Year (Type 0 unsigned integer or type 1 negative integer)     |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Month (CBOR unsigned int)                                     |
+| Month (Type 0 unsigned integer)                               |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Day (CBOR unsigned int)                                       |
+| Day (Type 0 unsigned integer)                                 |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</artwork>
+                    </figure>
+                    <ul>
+                        <li><tt>Year can be a negative or positive integer. </tt></li>
+                        <li>Month has a range of 1 - 12 inclusive.</li>
+                        <li>Day has a range of 1-31 inclusive.</li>
+                    </ul>
+                </section>
+                <section>
+                    <name>DateTime</name>
+                    <t>A CO-OP DateTime is sent in this order:</t>
+                    <figure anchor="DateTime-Wire">
+                        <name>DateTime - Over the Wire</name>
+                        <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Year (Type 0 unsigned integer or type 1 negative integer)     |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Month (Type 0 unsigned integer)                               |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Day (Type 0 unsigned integer)                                 |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Hour(Type 0 unsigned integer)                                 |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Minute(Type 0 unsigned integer)                               |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Seconds(Type 0 unsigned integer)                              |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+</artwork>
-                        </figure>
-                    </section>
-                    <section>
-                        <name>Time</name>
-                        <t>A CO-OP Time is sent in this order:</t>
-                        <figure anchor="figure">
-                            <name>Time</name>
-                            <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Hour(CBOR unsigned signed int)                                |
+                    </figure>
+                    <ul>
+                        <li><tt>Year can be a negative or positive integer. </tt></li>
+                        <li>Month has a range of 1 - 12 inclusive.</li>
+                        <li>Day has a range of 1-31 inclusive.</li>
+                        <li>Hour has a range 0-23 inclusive.</li>
+                        <li>Minute has a range 0-59 inclusive.</li>
+                        <li>Seconds has a range 0-60 inclusive.</li>
+                    </ul>
+                </section>
+                <section>
+                    <name>Duration</name>
+                    <t>A CO-OP Duration is sent in this order:</t>
+                    <figure anchor="Duration-Wire">
+                        <name>Duration - Over the Wire</name>
+                        <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Days (Type 0 unsigned integer)                                |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Minute(CBOR unsigned int)                                     |
+| Weeks (Type 0 unsigned integer)                               |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Seconds(CBOR unsigned int)                                    |
+| Hours (Type 0 unsigned integer)                               |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Minutes (Type 0 unsigned integer)                             |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Seconds(Type 0 unsigned integer)                              |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Milliseconds(Type 0 unsigned integer)                         |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+</artwork>
-                        </figure>
-                    </section>
-                    <section>
-                        <name>Date Time</name>
-                        <t>A CO-OP DateTime is sent in this order:</t>
-                        <figure anchor="datetime">
-                            <name>DateTime</name>
-                            <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Year (CBOR signed int)                                        |
+                    </figure>
+                    <ul>
+                        <li><tt>Days - The duration in days.</tt></li>
+                        <li>Weeks - The duration in weeks.</li>
+                        <li>Hours - The duration in hours.</li>
+                        <li>Minutes - The duration in minutes.</li>
+                        <li>Seconds - The duration in seconds.</li>
+                        <li>Milliseconds - The duration in milliseconds.</li>
+                    </ul>
+                </section>
+                <section>
+                    <name>EulerD (Degree)</name>
+                    <t>A Euler angle, in degrees.   The presence bit for a EulerD is for all values, or none of them.
+The of the wire format for each of the EulerD  sizes is:</t>
+                    <figure anchor="EulerD16-Wire">
+                        <name>EulerD16 - Over the Wire</name>
+                        <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| X (CO-OP Float16)                                             |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Month (CBOR unsigned int)                                     |
+| Y (CO-OP Float16)                                             |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Day (CBOR unsigned int)                                       |
+| Z (CO-OP Float16)                                             |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Hour(CBOR unsigned signed int)                                |
+</artwork>
+                    </figure>
+                    <figure anchor="EulerD32-Wire">
+                        <name>EulerD32 - Over the Wire</name>
+                        <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| X (CO-OP Float32)                                             |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Minute(CBOR unsigned int)                                     |
+| Y (CO-OP Float32)                                             |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Seconds(CBOR unsigned int)                                    |
+| Z (CO-OP Float32)                                             |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</artwork>
+                    </figure>
+                    <figure anchor="EulerD64-Wire">
+                        <name>EulerD64 - Over the Wire</name>
+                        <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| X (CO-OP Float64)                                             |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Y (CO-OP Float64)                                             |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Z (CO-OP Float64)                                             |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</artwork>
+                    </figure>
+                    <figure anchor="EulerD128-Wire">
+                        <name>EulerD128 - Over the Wire</name>
+                        <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| X (CO-OP Float128)                                            |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Y (CO-OP Float128)                                            |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Z (CO-OP Float128)                                            |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+</artwork>
-                        </figure>
-                    </section>
-                    <section>
-                        <name>Duration</name>
-                        <t>A CO-OP Duration is sent in this order:</t>
-                        <figure anchor="DurarionWireFormat">
-                            <name>Duration - Wire Format</name>
-                            <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Days (CBOR unsigned int)                                      |
+                    </figure>
+                </section>
+                <section>
+                    <name>EulerR (Radian)</name>
+                    <t>A Euler angle, in Radians.  The presence bit for a EulerR is for all values, or none of them.
+The of the wire format for each of the EulerR  sizes is:</t>
+                    <figure anchor="EulerR16-Wire">
+                        <name>EulerR16 - Over the Wire</name>
+                        <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| X (CO-OP Float16)                                             |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Weeks (CBOR unsigned int)                                     |
+| Y (CO-OP Float16)                                             |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Hours (CBOR unsigned int)                                     |
+| Z (CO-OP Float16)                                             |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Minutes (CBOR unsigned int)                                   |
+</artwork>
+                    </figure>
+                    <figure anchor="EulerR32-Wire">
+                        <name>EulerR32 - Over the Wire</name>
+                        <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| X (CO-OP Float32)                                             |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Seconds(CBOR unsigned signed int)                             |
+| Y (CO-OP Float32)                                             |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Milliseconds(CBOR unsigned int)                               |
+| Z (CO-OP Float32)                                             |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</artwork>
+                    </figure>
+                    <figure anchor="EulerR64-Wire">
+                        <name>EulerR64 - Over the Wire</name>
+                        <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| X (CO-OP Float64)                                             |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Y (CO-OP Float64)                                             |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Z (CO-OP Float64)                                             |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</artwork>
+                    </figure>
+                    <figure anchor="EulerR128-Wire">
+                        <name>EulerR128 - Over the Wire</name>
+                        <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| X (CO-OP Float128)                                            |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Y (CO-OP Float128)                                            |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Z (CO-OP Float128)                                            |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+</artwork>
-                        </figure>
-                    </section>
+                    </figure>
                 </section>
                 <section anchor="FloatingPoint">
                     <name>Floating-point numbers</name>
-                    <t>A float field is sent as a CBOR float, major type 7, using the shortest form that preserves the value, as defined in <xref target="RFC8949"/> section 4.2.1, not as raw IEEE 754 bytes with no CBOR header. The forms are half precision (additional information 25), single precision (additional information 26), and double precision (additional information 27), plus the CO-OP float128 form (additional information 28) defined below. A float32 field's value is therefore sent as a float16 if the value is exactly representable in half precision, and a float64 field's value is sent as a float32 or float16 if exactly representable. The canonical NaN patterns below are the bit patterns of those CBOR float values.</t>
-                    <t>A float128 field is sent as a CBOR float, major type 7, additional information 28, header byte 0xFC, followed by 16 bytes of IEEE 754 binary128, as defined in <xref target="IEEE754"/>: 1 sign bit, 15 exponent bits, and 112 significand bits, with a bias of 16383. The 16 value bytes are sent in network byte order, most significant byte first, like any other CBOR value. This is CO-OP's one addition beyond <xref target="RFC8949"/>: additional information 28 is unassigned in <xref target="RFC8949"/>, so this draft defines it for a 128-bit float.
-NaN handling: both kinds of NaN <bcp14>MAY</bcp14> be sent on the wire, and a receiver <bcp14>MUST NOT</bcp14> reject a record because a floating-point field contains a NaN. CO-OP documents both kinds, with canonical bit patterns, and the sender sends whichever kind it has, canonicalized to one of those patterns. Which kind of NaN an application cares about, and how it uses it, for a given field in a given application protocol, is defined by that application protocol, as defined in the Protocol Definition Language <xref target="CoOpLang"/>.</t>
-                    <t>Canonical qNaN, quiet NaN: exponent all 1s, mantissa most significant bit 1, rest 0. For float16, 0x7E00, for float32, 0x7FC00000, for float64, 0x7FF8000000000000, for float128, 0x7FFF8000000000000000000000000000.</t>
-                    <t>Canonical sNaN, signaling NaN: exponent all 1s, mantissa most significant bit 0, rest non-zero, with the smallest non-zero payload, 1 in the lowest mantissa bit, rest 0. For float16, 0x7C01, for float32, 0x7F800001, for float64, 0x7FF0000000000001, for float128, 0x7FFF0000000000000000000000000001.</t>
-                    <t>The sender, if a value IsNaN, and it is a qNaN internally, <bcp14>MUST</bcp14> send the canonical qNaN pattern for that type, and if it is an sNaN internally, <bcp14>MUST</bcp14> send the canonical sNaN pattern for that type, discarding any other payload bits, so there are only two NaN patterns on the wire, not an infinite variety of payloads. A receiver that cares about the distinction <bcp14>MUST</bcp14> check the raw bits before using the value as a float, because if it loads an sNaN into a normal float variable, its platform may convert it to a qNaN on first use, losing the distinction. A receiver that does not care about the distinction <bcp14>MAY</bcp14> treat both as NaN, with an IsNaN test, not with equality, because in IEEE 754, NaN is not equal to anything, including itself.</t>
-                    <t><em>The shortest-form rule applies only when the value is exactly representable in the shorter form, and "exactly representable" means the value is preserved by conversion, including the NaN payload — not merely truncated. A qNaN is exactly representable in a narrower form, because the quiet bit (the most significant fraction bit) is preserved, so a float32 qNaN may be sent as a float16 qNaN. An sNaN whose payload is in the lowest fraction bit is not exactly representable in a narrower form, because narrowing would trim the payload bit rather than convert it, so it is sent in the declared type's form.</em></t>
-                    <t>NaN payloads beyond the canonical patterns above are NOT portable, and <bcp14>MUST NOT</bcp14> be relied upon for meaning. What a qNaN or an sNaN means for a given field is defined by the application protocol, as defined in the Protocol Definition Language <xref target="CoOpLang"/>.</t>
+                    <t>A float16, float32, or float64 field is sent as a CBOR float, major type 7, using the shortest form that preserves the value, as defined in [<xref target="RFC8949">RFC8949</xref>] Section 4.2.1.  The forms are half precision (additional information 25), single precision (additional information 26), and double precision (additional information 27).  A float32 field's value is therefore sent as a float16 if the value is exactly representable in half precision, and a float64 field's value is sent as a float32 or float16 if exactly representable.  A receiver MUST accept any of the three forms for a float16, float32, or float64 field, and MUST treat a value that cannot be represented in the field's declared type as an error.  A float128 field is sent as a tagged byte string, defined below.</t>
+                    <t>A float128 field is sent as an RFC 8746 typed array of one element: CBOR tag 83 (IEEE 754 binary128, big endian, Typed Array) [<xref target="RFC8746">RFC8746</xref>], enclosing a CBOR byte string (major type 2) of exactly 16 octets.  The 16 octets are the IEEE 754 binary128 value, as defined in [<xref target="IEEE754">IEEE754</xref>]: 1 sign bit, 15 exponent bits, and 112 significand bits, with a bias of 16383, most significant octet first.  On the wire this is the tag header 0xD8 0x53, the byte string header 0x50, then the 16 value octets, for 19 octets in all.  The shortest-form rule does not apply to float128: a float128 field is always sent in this form.  A receiver MUST treat a tag 83 byte string whose length is not 16 octets as an error for a float128 field.</t>
+                    <t>NaN handling: both kinds of NaN MAY be sent on the wire, and a receiver MUST NOT reject a record because a floating-point field contains a NaN.  If a value is a NaN, the sender MUST send the canonical pattern for its kind, discarding any other payload bits, so that only two NaN patterns appear on the wire for each type:</t>
+                    <table anchor="Float-qNaN">
+                        <name>Float - qNaN</name>
+                        <thead>
+                            <tr>
+                                <th align="center">Type</th>
+                                <th align="center">Canonical qNaN (quiet) </th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>float16</td>
+                                <td>0x7E00</td>
+                            </tr>
+                            <tr>
+                                <td>float32</td>
+                                <td>0x7FC00000</td>
+                            </tr>
+                            <tr>
+                                <td>float64</td>
+                                <td>0x7FF8000000000000</td>
+                            </tr>
+                            <tr>
+                                <td>float128</td>
+                                <td>0x7FFF8000000000000000000000000000</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <table anchor="Float-sNaN">
+                        <name>Float - sNaN</name>
+                        <thead>
+                            <tr>
+                                <th align="center">Type</th>
+                                <th align="center"> Canonical sNaN (signaling) </th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>float16</td>
+                                <td>0x7C01</td>
+                            </tr>
+                            <tr>
+                                <td>float32</td>
+                                <td>0x7F800001</td>
+                            </tr>
+                            <tr>
+                                <td>float64</td>
+                                <td>0x7FF0000000000001</td>
+                            </tr>
+                            <tr>
+                                <td>float128</td>
+                                <td>0x7FFF0000000000000000000000000001</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <t>The canonical qNaN has all exponent bits set, the most significant fraction bit set, and all other bits clear.  The canonical sNaN has all exponent bits set, the most significant fraction bit clear, and only the least significant fraction bit set.</t>
+                    <t>The shortest-form rule applies only when the value is exactly representable in the shorter form, meaning the conversion preserves the value, including the NaN payload, and does not merely truncate it.  A qNaN is exactly representable in a narrower form, because narrowing preserves the quiet bit, so a float32 or float64 qNaN MAY be sent as a float16 qNaN.  The canonical sNaN is not exactly representable in a narrower form, because narrowing would discard its only payload bit and turn it into an infinity, so an sNaN is sent in the field's declared form.</t>
+                    <t>A receiver that cares about the difference between qNaN and sNaN MUST examine the raw bits before loading the value into a floating-point variable, because many platforms convert an sNaN to a qNaN on first use.  A receiver that does not care about the difference MAY treat both as NaN, and MUST then test for NaN with an IsNaN operation, not with equality, because in IEEE 754 a NaN compares unequal to everything, including itself.</t>
+                    <t>NaN payloads other than the canonical patterns are not portable and MUST NOT be relied upon for meaning.  Which kind of NaN an application cares about, and what a qNaN or an sNaN means for a given field, is defined by the application protocol, as defined in the Protocol Definition Language [CoOpLang].</t>
                     <t>Half precision is commonly used in graphics, shader, mobile, and machine learning work, where wire size and memory size matter more than last-bit precision, and where values are commonly converted to float32 for computation.</t>
+                    <figure anchor="Float16-Wire">
+                        <name>Float16 - Over the Wire</name>
+                        <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Type 7, 25 (IEEE 754 Half-Precision Float)                    |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| 16 bits follow ...
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</artwork>
+                    </figure>
+                    <figure anchor="Float-Wire">
+                        <name>Float32 - Over the Wire</name>
+                        <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Type 7, 26 (IEEE 754 Half-Precision Float)                    |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| 32 bits follow ...
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</artwork>
+                    </figure>
+                    <figure anchor="Float64-Wire">
+                        <name>Float64 - Over the Wire</name>
+                        <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Type 7, 27 (IEEE 754 Half-Precision Float)                    |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| 64 bits follow ...
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</artwork>
+                    </figure>
+                    <figure anchor="Float128-Wire">
+                        <name>Float128 - Over the Wire</name>
+                        <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Type 2, 83 (IEEE 754 Float128 Big-Endian)                     |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| 16 octets follow ...
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</artwork>
+                    </figure>
                 </section>
                 <section anchor="Integers">
                     <name>Integers</name>
-                    <t>Over the wire, integers are sent as CBOR integers, as defined in <xref target="RFC8949"/>. A CBOR integer is a standard CBOR value: multi-byte values are in network byte order, most significant byte first, and the form used is the shortest form that preserves the value, as defined in <xref target="RFC8949"/> section 4.1.</t>
-                    <t>An unsigned integer is sent as a CBOR unsigned integer, major type 0. A negative integer is sent as a CBOR integer, major type 1, with the value encoded as -1 minus the integer, as defined in <xref target="RFC8949"/>: -1 is encoded as 0, -2 as 1, -128 as 127, and so on.</t>
-                    <t>The additional information in the initial byte gives the form of the value that follows: values 0 to 23 are carried directly in the initial byte; additional information 24 means 1 octet follows; 25 means 2 octets follow; 26 means 4 octets follow; and 27 means 8 octets follow. The form used is the shortest form that preserves the value, not the form for the field's declared integer type: a value that fits in the direct form is sent directly, a value that needs 1 octet uses additional information 24, and so on. The declared integer type (int8, int16, int32, int64, and the unsigned forms) gives the range of values the field may take, as defined in the Protocol Definition Language <xref target="CoOpLang"/>, but it does not fix the wire form; the wire form follows the value.</t>
-                    <t>A sender <bcp14>MUST</bcp14> send an integer in the shortest form that preserves its value. A receiver <bcp14>MUST</bcp14> read the form given in the initial byte and <bcp14>MUST</bcp14> treat a value that does not fit the declared type as an error.</t>
+                    <t>Over the wire, integers are sent as defined in <xref target="RFC8949"/>, and the form used is the shortest form that preserves the value, as defined in   <relref target="RFC8949" section="4.1"/></t>
+                    <t>An unsigned integer is sent as a CBOR unsigned integer, major type 0. A negative integer is sent as a major type 1.</t>
+                </section>
+                <section>
+                    <name>Quaternion</name>
+                    <t>A Quantitation.The presence bit for a each Quantitation is for all of these values, or none of them.
+The of the wire format for each of the Quantitation sizes is:</t>
+                    <t>A 16  bit Quantitation:</t>
+                    <figure anchor="QuantitationR16-Wire">
+                        <name>Quantitation16 - Over the Wire</name>
+                        <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| X (CO-OP Float16)                                             |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Y (CO-OP Float16)                                             |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Z (CO-OP Float16)                                             |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| W (CO-OP Float16)                                             |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</artwork>
+                    </figure>
+                    <t>A 32 bit Quantitation:</t>
+                    <figure anchor="QuantitationR32-Wire">
+                        <name>Quantitation32 - Over the Wire</name>
+                        <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| X (CO-OP Float32)                                             |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Y (CO-OP Float32)                                             |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Z (CO-OP Float32)                                             |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| W (CO-OP Float32)                                             |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</artwork>
+                    </figure>
+                    <t>A 64 bit Quantitation:</t>
+                    <figure anchor="QuantitationR64-Wire">
+                        <name>Quantitation64 - Over the Wire</name>
+                        <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| X (CO-OP Float64)                                             |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Y (CO-OP Float64)                                             |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Z (CO-OP Float64)                                             |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| W (CO-OP Float64)                                             |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</artwork>
+                    </figure>
+                    <t>A 128 bit Quantitation:</t>
+                    <figure anchor="QuantitationR128-Wire">
+                        <name>Quantitation128 - Over the Wire</name>
+                        <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| X (CO-OP Float128)                                            |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Y (CO-OP Float128)                                            |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Z (CO-OP Float128)                                            |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| W (CO-OP Float128)                                            |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+</artwork>
+                    </figure>
                 </section>
                 <section anchor="Strings">
                     <name>String</name>
-                    <t>String is encoded in UTF-8, in order. Its length on the wire is in octets, not in characters, otherwise sender and receiver will disagree on length whenever a non-ASCII character appears. Invalid UTF-8 handling, settled in this draft, follows Postel's Law, the Robustness Principle in RFC 793, Section 2.10: "TCP implementations will follow a general principle of robustness: be conservative in what you do, be liberal in what you accept from others." <xref target="RFC793"/> The commonly shortened form, "be liberal in what you accept, and conservative in what you send", is a paraphrase of that principle, not the exact wording in RFC 793, and is NOT quoted here as Postel's exact words. A receiver <bcp14>MUST</bcp14> accept invalid UTF-8, it <bcp14>MUST NOT</bcp14> reject a session or a record because a string contains invalid UTF-8. A sender <bcp14>MUST</bcp14> be conservative in what it sends, sending only valid UTF-8, unless the application protocol explicitly allows invalid UTF-8 for a given field. When a participant is acting as a relay, it <bcp14>MUST</bcp14> send invalid UTF-8 as-is, preserving the exact octets, not fixing, replacing, or rejecting them. When a participant is acting as the host authority, it <bcp14>MUST</bcp14> respond as defined in the application specification for that field, for example rejecting the value, replacing it, ignoring it, or reporting an error, as that application specification defines, not as CO-OP defines, because CO-OP does not define it.</t>
-                    <t>A String field is sent as a CBOR text string, major type 3. The length is the CBOR text string's own length argument, in octets, carried in the string's header; there is no separate length prefix. The length argument is a CBOR unsigned integer, as defined in <xref target="RFC8949"/>, but NOT the very long form. CBOR unsigned integer encoding is: values 0 to 23 directly in the initial byte, 24 followed by 1 octet, 25 followed by 2 octets, 26 followed by 4 octets, and 27 followed by 8 octets, the very long form. For CO-OP string length, only up to 26, the 4-octet form, is used, for a maximum string length of 4,294,967,295 octets. A string length that would need the 8-octet form, 27, is out of scope, and <bcp14>MUST</bcp14> be treated as an error. The string octets themselves follow the header, in UTF-8 order, with no byte order swapping.</t>
+                    <t>All String values are encoded in UTF-8, in order and sent as a CBOR major type 3 array.</t>
+                    <figure anchor="String-Wire">
+                        <name>String - Over the Wire</name>
+                        <artwork type="ascii-art">
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Major type 3 + Length                                         |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| UTF-8 string octets ...
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</artwork>
+                    </figure>
                 </section>
-                <section anchor="VectorsComplexData">
-                    <name>Vectors, transforms, Euler, and Quaternion</name>
-                    <t>A Vector2F32 is a Record with two members: x (Float32), y (Float32).</t>
-                    <t>A Vector3F32 is a Record with three members : x  (Float32), y  (Float32), z (Float32).</t>
-                    <t>A Transform32 is a Record with two members: Position (Vector3Float32), Rotation(Vector3Float32).</t>
-                    <t>A Euler angle has two forms: Radian (EulerR32), Degrees (EulerD32).
-
-A EulerR32 is a Record with three members: x  (Float32), y  (Float32), z (Float32).</t>
-                    <t>A EulerD32 is a Record with three members: x  (Float32), y  (Float32), z (Float32).</t>
-                    <t>A QuanternionF is a Record with four members: x  (Float32), y  (Float32), z (Float32), w (Float32) 
-
-On the wire, a Vector field, for example Vector2 as X[2] and Vector3 as X[3], is sent as a fixed array, with no length prefix, elements in order, with its values sent as CBOR values. A Transform field is sent in the same way, as a fixed array or nested record, elements in order, values as CBOR values, in the order defined in this section, with no change to the draft order.</t>
-                    <sourcecode>&lt;Record name="Vector2"&gt;
-  &lt;Field name="x" type="float32" default="0.0"/&gt;
-  &lt;Field name="y" type="float32" default="0.0"/&gt;  
-&lt;/Record&gt;
-</sourcecode>
-                    <t>Quaternion handling, settled in this draft: the sender <bcp14>MUST</bcp14> send a unit Quaternion. The receiver normalizes on receive, with tolerance, and rejects if far off. If a received Quaternion has a length that is non-zero and within tolerance of 1, for example within 1e-6 for float64 and within 1e-4 for float32, to allow for rounding, the receiver normalizes it, dividing all four components by its length, and uses the normalized version. If the length is zero, or if it is far from 1, outside that tolerance, the receiver rejects it as an error, it does not normalize it, because normalizing a zero Quaternion would divide by zero, and normalizing a far-off Quaternion would hide a sender bug. For interpolation, the receiver checks the dot product of the two Quaternions first, and if it is negative, negates the second Quaternion before interpolating, so it always takes the shortest path. For comparison and change detection, Q and minus Q are treated as equal, as defined in the Protocol Definition Language <xref target="CoOpLang"/>, because they represent the same rotation.</t>
-                    <section>
-                        <name>2D Vector - Float32</name>
-                        <t>The Protocol Definition Language for Vector2F32 is: </t>
-                        <sourcecode>&lt;Record name="Vector2F32"&gt;
-  &lt;Field name="x" type="float32" default="0.0"/&gt;
-  &lt;Field name="y" type="float32" default="0.0"/&gt;  
-&lt;/Record&gt;
-</sourcecode>
-                        <t>And over the wire:</t>
-                        <figure anchor="Vector2Wire">
-                            <name>Vector2 - Over the wire</name>
-                            <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| x (CBOR float)                                                |
+                <section>
+                    <name>Time</name>
+                    <t>A CO-OP Time is sent in this order:</t>
+                    <figure anchor="Time-Wire">
+                        <name>Time - Over the Wire</name>
+                        <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Hour(Type 0 unsigned integer)                                 |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| y (CBOR float)                                                |
+| Minute(Type 0 unsigned integer)                               |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Seconds(Type 0 unsigned integer)                              |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 </artwork>
-                        </figure>
-                    </section>
-                    <section>
-                        <name>3D Vector - Float32</name>
-                        <t>The Protocol Definition Language for Vector3F32 is: </t>
-                        <sourcecode>&lt;Record name="Vector2F32"&gt;
-  &lt;Field name="x" type="float32" default="0.0"/&gt;
-  &lt;Field name="y" type="float32" default="0.0"/&gt;
-  &lt;Field name="z" type="float32" default="0.0"/&gt;  
-&lt;/Record&gt;</sourcecode>
-                        <t>
-And over the wire:</t>
-                        <figure anchor="Vector3Wire">
-                            <name>Vector3 - Over the wire</name>
-                            <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| x (CBOR float)                                                |
-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| y (CBOR float)                                                |
-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Z (CBOR float)                                                |
-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-</artwork>
-                        </figure>
-                    </section>
-                    <section>
-                        <name>Transform - Float32</name>
-                        <t>The Protocol Definition Language for Transform32 is:</t>
-                        <sourcecode>&lt;Record name="Transform32"&gt;
- &lt;Field name="Position" type="Vector3F32"/&gt;
- &lt;Field name="Rotation" type="Vector3F32"/&gt;
-&lt;/Record&gt;
-
-
-</sourcecode>
-                    </section>
-                    <section>
-                        <name>Eulers</name>
-                        <section>
-                            <name>EulerR - Float32</name>
-                            <t>The Protocol Definition Language for EulerR32 is:</t>
-                            <sourcecode>&lt;Record name="EulerR32"&gt;
-  &lt;Field name="x" type="float32" default="0.0"/&gt;
-  &lt;Field name="y" type="float32" default="0.0"/&gt;
-  &lt;Field name="z" type="float32" default="0.0"/&gt;  
-&lt;/Record&gt;</sourcecode>
-                        </section>
-                        <section>
-                            <name>EulerD - Float32</name>
-                            <t>The Protocol Definition Language for EulerD32  is:</t>
-                            <sourcecode>&lt;Record name="EulerD32"&gt;
-  &lt;Field name="x" type="float32" default="0.0"/&gt;
-  &lt;Field name="y" type="float32" default="0.0"/&gt;
-  &lt;Field name="z" type="float32" default="0.0"/&gt;  
-&lt;/Record&gt;</sourcecode>
-                        </section>
-                    </section>
-                    <section>
-                        <name>Quaternion - Float32</name>
-                        <t>The Protocol Definition Language for Quanternion32 is:</t>
-                        <sourcecode>&lt;Record name="Quanternion32"&gt;
-  &lt;Field name="x" type="float32" default="0.0"/&gt;
-  &lt;Field name="y" type="float32" default="0.0"/&gt;
-  &lt;Field name="z" type="float32" default="0.0"/&gt; 
-  &lt;Field name="w" type="float32" default="0.0"/&gt; 
-&lt;/Record&gt;</sourcecode>
-                    </section>
+                    </figure>
+                    <ul>
+                        <li><tt>Hour has a range 0-23 inclusive.</tt></li>
+                        <li>Minute has a range 0-59 inclusive.</li>
+                        <li>Seconds has a range 0-60 inclusive.</li>
+                    </ul>
                 </section>
-            </section>
-            <section anchor="wire-protocol-record">
-                <name>The Coop record</name>
-                <t>A Coop record is the outer envelope, with ids first, and the user record as the payload inside, as defined in <xref target="wire-protocol-record"/>. The envelope is the same for every record; only the header differs by record kind. The diagrams below show each kind, with its header, in wire order.</t>
-                <figure anchor="fig-coop-record-object">
-                    <name>The Coop record: Object record</name>
-                    <artwork>
-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| CBOR length (uint, of what follows)                           |
-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Dictionary ID (CBOR uint)                                     |
-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Creator ID (CBOR uint)                                        |
-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Instance ID (CBOR uint)                                       |
-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Owner ID (CBOR uint)                                          |
-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Presence mask (CBOR uint)                                     |
-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Bool group (CBOR uint)                                        |
-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Field values (present only, dictionary order)                 |
-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-</artwork>
-                </figure>
-                <figure anchor="fig-coop-record-client">
-                    <name>The Coop record: Client record</name>
-                    <artwork>
-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| CBOR length (uint, of what follows)                           |
-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Dictionary ID (CBOR uint)                                     |
-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Client ID (CBOR uint)                                         |
-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Presence mask (CBOR uint)                                     |
-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Bool group (CBOR uint)                                        |
-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Field values (present only, dictionary order)                 |
-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-</artwork>
-                </figure>
-                <t>The CBOR length is a CBOR unsigned integer, in the same forms as String length, 0 to 23, 24, 25, and 26, with form 27 an error, and a maximum of 4,294,967,295, as defined in <xref target="wire-protocol-record"/>. It is the length in octets of what follows: the dictionary ID, the header, the presence mask, the bool group, and the field values.</t>
-                <t>The dictionary ID is the same CBOR unsigned form. It identifies the record type, and so the field count and the width of the presence mask.</t>
-                <t>For an Object record, the header is the Creator ID, then the Instance ID, then the Owner ID, as defined in <xref target="wire-protocol-record"/>. The Creator ID is the participant id of the participant that created the instance, a CBOR unsigned integer. The Instance ID is a per-creator sequence number assigned by the creator at creation, a CBOR unsigned integer, unique within that creator's namespace. The (Creator ID, Instance ID) pair uniquely identifies the instance and never changes, even when ownership transfers. The Owner ID is the participant id of the current owner, a CBOR unsigned integer; it is a client participant id, or the host participant id 0 if the host owns the instance, and it changes on ownership transfer. For a Client record, the header is only the Client ID, with no separate Owner ID, unless more data is later defined for the header, as defined in <xref target="wire-protocol-record"/>. All ids that are integers are CBOR encoded. TODO: the draft mentions a Host tag for Coop namespace records in <xref target="OwnershipTransfer"/>, but <xref target="wire-protocol-record"/> defines a header only for Object and Client records. If a Host record can be sent, define its header; if not, say so.</t>
-                <t>The presence mask has one bit per field, in dictionary order, 1 meaning present, 0 meaning absent, as defined in <xref target="wire-protocol-record"/>. It is sent as a CBOR unsigned integer, in network byte order, using the shortest form that preserves the value, expanded by the receiver to the known field count, padding with leading zeros. This CBOR form supersedes the raw bit-packed form formerly stated in Section 5.3; that text has been removed from this draft, and the Protocol Definition Language draft carries no mask encoding.</t>
-                <t>The bool group packs all bool values in the record together, in dictionary order, after the presence mask and before the non-bool fields, as defined in <xref target="wire-protocol-record"/>. TODO: confirm the bool group is a CBOR unsigned integer like the masks, or stays raw bit-packed bytes (the former Section 5.3 text said no CBOR is used for bools; that text has been removed from this draft); and whether a record with no bool fields sends an empty bool group or none.</t>
-                <t>The field values follow, present fields only, in dictionary order, with no per-field dictionary IDs sent, as defined in <xref target="wire-protocol-record"/>.</t>
-                <t>A nested record is inlined, with its own presence mask then its fields, and no separate dictionary ID or CBOR length, as defined in <xref target="wire-protocol-record"/>.</t>
-                <t>On the wire, a record is identified by its dictionary number, and each field by its dictionary number, not by a name, a path, or a platform-specific address. This keeps the wire small, and keeps it independent of the application platform: the same dictionary numbers are used whether the application runs on one engine, one operating system, or another.</t>
-                <t>Both sides of a session <bcp14>MUST</bcp14> hold the same, or a compatible, data dictionary (<xref target="VersioningAndCompatability">Compatibility</xref>). A participant that receives a dictionary number it does not recognize <bcp14>MUST NOT</bcp14> guess at its meaning; it <bcp14>MUST</bcp14> treat the message as incompatible.</t>
-                <t>Including all fields, even always-1 required fields, is deliberate: unpacking is in CO-OP code, and just looking at the bits in a full mask takes less time and code than figuring out, from the dictionary, which fields are optional and mapping an optional-only mask to those fields.</t>
-                <t>Field wire order is definition order, as the fields appear in the Struct, direct and version-specific. No per-record Version ID is sent.</t>
-                <t>Each {...} block, Struct, Version, Case, Default, nested record, and namespace with members, has its own presence mask and bool group for its members. A Switch itself has no presence mask, because each Case and Default has its own, so a Switch mask would have no meaning. A Switch has a presence bit marked in its block or container, and Kind is a normal field in the enclosing mask. Kind is sent as a normal field in dictionary order, then the matching Case block's fields are sent in place of the Switch, in definition order, after Kind, with no extra Case-chosen marker, because Kind tells the receiver. A Case block has its own presence mask, and its own bool group after its own mask. A Version block has its own presence mask and bool group. If no Case matches and no Default is provided, it is a protocol error, and the packet is NOT sent. If Default is provided and none match, Default is used. An empty Case block is accepted; it means mark it as skipped, with no variant fields for that discriminator value, only common fields sent. A namespace block with a direct field has its own presence mask and bool group, and is sent the same way a 1-member Struct would be sent.</t>
-                <t>An enum field is sent just like any other member's value would be sent. An enum value is sent as its ID and not as a string. That ID is sent as a CBOR unsigned integer, in the same forms as a record dictionary ID, with form 27 an error, and a maximum of 4,294,967,295. An enum with a Bool underlying type is sent in the bool bit, in the bool group, not as CBOR true or false.</t>
-                <t>Null-allowed fields transmit null-status on the wire. A field that is nonnull <bcp14>MUST</bcp14> be filled before serialization, and still-null at serializer time cannot be sent as absent. A deprecated item is not sent, and its id or value is not reused.</t>
+                <section>
+                    <name>Transform</name>
+                    <t>The Protocol Definition Language for Transform32 is:</t>
+                    <t><tt>&lt;Record name="Transform32"&gt;</tt></t>
+                    <t><tt> &lt;Field name="Position" type="Vector3F32"/&gt;</tt></t>
+                    <t><tt> &lt;Field name="Rotation" type="Vector3F32"/&gt;
+&lt;Field name="</tt>Scale<tt>" type="Vector3F32"/&gt;</tt></t>
+                    <t><tt>&lt;/Record&gt;</tt></t>
+                </section>
+                <section>
+                    <name>Vector2D</name>
+                    <t>The Protocol Definition Language for Vector2F32 is: </t>
+                    <t><tt>&lt;Record name="Vector2F32"&gt;</tt></t>
+                    <t><tt>  &lt;Field name="x" type="float32" default="0.0"/&gt;</tt></t>
+                    <t><tt>  &lt;Field name="y" type="float32" default="0.0"/&gt;  </tt></t>
+                    <t><tt>&lt;/Record&gt;</tt></t>
+                    <t>And over the wire:</t>
+                    <t><strong>Vector2 - Over the wire</strong></t>
+                    <t><tt>+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+</tt></t>
+                    <t><tt>| x (CBOR float)                                                |</tt></t>
+                    <t><tt>+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+</tt></t>
+                    <t><tt>| y (CBOR float)                                                |</tt></t>
+                    <t><tt>+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+</tt></t>
+                </section>
+                <section>
+                    <name>Vector3D</name>
+                    <t>The Protocol Definition Language for Vector3F32 is: </t>
+                    <t><tt>&lt;Record name="Vector2F32"&gt;</tt></t>
+                    <t><tt>  &lt;Field name="x" type="float32" default="0.0"/&gt;</tt></t>
+                    <t><tt>  &lt;Field name="y" type="float32" default="0.0"/&gt;</tt></t>
+                    <t><tt>  &lt;Field name="z" type="float32" default="0.0"/&gt;  </tt></t>
+                    <t><tt>&lt;/Record&gt;</tt></t>
+                    <t><br/>And over the wire:</t>
+                    <t><strong>Vector3 - Over the wire</strong></t>
+                    <t><tt>+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+</tt></t>
+                    <t><tt>| x (CBOR float)                                                |</tt></t>
+                    <t><tt>+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+</tt></t>
+                    <t><tt>| y (CBOR float)                                                |</tt></t>
+                    <t><tt>+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+</tt></t>
+                    <t><tt>| Z (CBOR float)                                                |</tt></t>
+                    <t><tt>+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+</tt></t>
+                </section>
             </section>
             <section anchor="wire-protocol-hello">
                 <name>HELLO</name>
@@ -1042,6 +1264,7 @@ And over the wire:</t>
                 </reference>
                 <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.2119.xml"/>
                 <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.8949.xml"/>
+                <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.8746.xml"/>
             </references>
             <references>
                 <name>Informative References</name>
