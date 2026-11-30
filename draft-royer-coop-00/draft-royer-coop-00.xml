@@ -87,7 +87,7 @@
         <section anchor="ArchOverview">
             <name>Architecture Overview</name>
             <t>In CO-OP data is synchronized between clients, host or light-host. When one or more endpoints wishes to change a shared records data where it is not the authority, it changes its copy, then sends the change to the records authority on the next SYNC command that is sent. The authority then can accept the change, or refuse the change to the record.  If the authority rejects the change, it sends out the unaltered value only to the endpoint that proposed a change. If the authority accepts the change, the authority sends out the updated value to all endpoints. When the endpoint that made the request to change receives the update, it knows it does not own the record, and that it came from the records authority, so it accepts the record with whatever it contains.</t>
-            <t>If a client receives a SYNC for an object that it does not own, and is not sent from an authority, then the packet must be ignored.</t>
+            <t>If a client receives a SYNC for an object that it does not own, and is not sent from an authority, then the packet must be ignored, except that a SYNC the receiver cannot yet apply is held for the hold timeout instead of ignored, as defined in <xref target="OwnershipTransfer"/>.</t>
             <t>All over the wire date is transferred with <xref target="RFC8949">CBOR</xref> encoding.
 </t>
             <section anchor="ownership">
@@ -162,7 +162,10 @@ A Host is responsible for  host owned records. A host may be a function on one o
 
 An ownership transfer command is sent in a CO-OP record with a single enum field, the command, plus Creator ID, Instance ID, and new Owner ID in the CO-OP header, and no other fields. The Creator ID and the Instance ID identify the instance and do not change on transfer; only the Owner ID changes, from the old owner to the new owner.</t>
                     <t>Any client can request ownership. The implementation <bcp14>MAY</bcp14> place restrictions on that, but CO-OP allows them to ask. GIVEOWNERSHIP follows the same answer: CO-OP allows it, and the implementation <bcp14>MAY</bcp14> place restrictions on who can send it. The owner or host, or light host, can send a deny, as needed by the implementation. The owner or host, or light host, can send a grant, by the same rule, as needed by the implementation.</t>
-                    <t>The grant would be sent to all clients. Subsequent Object records use the new Owner ID in the Coop header, with the same Creator ID and Instance ID. When OWNERSHIPDENIED is received, the owner stays unchanged, the requester knows the request was denied, and no other record is needed.</t>
+                    <t>The grant would be sent to all clients. Subsequent Object records use the new Owner ID in the Coop header, with the same Creator ID and Instance ID.</t>
+                    <t>The grant carries a Handoff version, the last version the old owner may send for the instance, as defined in <xref target="ownershipgranted"/>. The new owner's first change is Handoff version plus 1. Every receiver follows the same rule, whatever order the messages arrive in: from the old owner, accept versions up to and including the Handoff version; from the new owner, accept versions Handoff version plus 1 and later. The old owner MUST NOT send anything past the Handoff version. Because the version ranges do not overlap, every receiver converges to the same state regardless of the order in which the SYNCs and the grant arrive.</t>
+                    <t>A receiver that receives a SYNC it cannot yet apply — because the sender is not yet the current owner, or because the SYNC's base version is ahead of the version the receiver holds — MUST hold the SYNC instead of discarding it, for a hold timeout of about 12 seconds, defined as 2 times the timeout (the HELLO and PING timeout is a 2-second interval with 3 retries, about 6 seconds total). If the grant or the missing versions arrive within the hold, the receiver applies the handoff-version rule. If the hold expires and the grant still has not arrived, the receiver sends WHOISTHEOWNER to the host, as defined in <xref target="whoistheowner"/>, and the host replies by re-sending the OWNERSHIPGRANTED for that instance.</t>
+                    <t>When OWNERSHIPDENIED is received, the owner stays unchanged, the requester knows the request was denied, and no other record is needed.</t>
                 </section>
                 <section anchor="AllKindsOfBye">
                     <name>Leave, good-by, and host leaves</name>
@@ -207,7 +210,7 @@ When the host leaves, it issues <xref target="wire-protocol-transfer-host">TRANS
                     <t>The version counter is per record, starting at 0,
         incrementing by 1 on each accepted write, as defined in <xref target="OwnershipAndOrdering"/>. A receiver applies a SYNC whose base version
         matches the version it holds; a SYNC whose base version is
-        older is stale, and a SYNC whose base version equals another
+        older is stale, a SYNC whose base version is ahead of the version the receiver holds cannot be applied yet, and the receiver holds it for the hold timeout defined in <xref target="OwnershipTransfer"/> instead of discarding it, so that the missing versions can arrive, and a SYNC whose base version equals another
         write's base version with the same new version is a tie, as defined in <xref target="OwnershipAndOrdering"/>.</t>
                 </section>
                 <section anchor="TheChangedMask">
@@ -389,6 +392,11 @@ While in a session, if the host or light-host does not respond, and no TRANSFERH
                             <td>10</td>
                             <td>PING</td>
                             <td>PING</td>
+                        </tr>
+                        <tr>
+                            <td>11</td>
+                            <td>WHOISTHEOWNER</td>
+                            <td>Ownership transfer commands</td>
                         </tr>
                     </tbody>
                 </table>
@@ -839,9 +847,42 @@ And over the wire:</t>
                 </section>
                 <section anchor="ownershipgranted">
                     <name>OWNERSHIPGRANTED</name>
+                    <figure anchor="fig-ownership-granted">
+                        <name>OWNERSHIPGRANTED</name>
+                        <artwork>
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| OWNERSHIPGRANTED Command (CBOR int, from the command Enum)    |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Creator ID (CBOR uint)                                        |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Instance ID (CBOR uint)                                       |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| New Owner ID (CBOR uint)                                      |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Handoff version (CBOR uint)                                   |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</artwork>
+                    </figure>
+                    <t>OWNERSHIPGRANTED grants ownership of an object to a new owner, as defined in <xref target="OwnershipTransfer"/>. The command is the OWNERSHIPGRANTED command from the command Enum, value 4, sent as a CBOR integer, as defined in <xref target="wire-protocol-command-enum"/>. The Creator ID and the Instance ID are CBOR unsigned integers, identifying the instance: the (Creator ID, Instance ID) pair uniquely identifies the instance and never changes. The New Owner ID is a CBOR unsigned integer, the participant id of the new owner. The Handoff version is a CBOR unsigned integer, the last version the old owner may send for this instance; the new owner's first change is Handoff version plus 1. The grant is sent to all participants.</t>
                 </section>
                 <section anchor="requestownership">
                     <name>REQUESTOWNERSHIP</name>
+                </section>
+                <section anchor="whoistheowner">
+                    <name>WHOISTHEOWNER</name>
+                    <figure anchor="fig-whoistheowner">
+                        <name>WHOISTHEOWNER</name>
+                        <artwork>
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| WHOISTHEOWNER Command (CBOR int, from the command Enum)       |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Creator ID (CBOR uint)                                        |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Instance ID (CBOR uint)                                       |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</artwork>
+                    </figure>
+                    <t>WHOISTHEOWNER asks the host who owns an object, as defined in <xref target="OwnershipTransfer"/>. The command is the WHOISTHEOWNER command from the command Enum, value 11, sent as a CBOR integer, as defined in <xref target="wire-protocol-command-enum"/>. The Creator ID and the Instance ID are CBOR unsigned integers, identifying the object: the (Creator ID, Instance ID) pair uniquely identifies the instance and never changes. A participant sends WHOISTHEOWNER to the host when it has held an out-of-order SYNC past the hold timeout and still has not seen the grant for that instance. The host replies by re-sending the OWNERSHIPGRANTED for that instance, as defined in <xref target="ownershipgranted"/>, which carries the Creator ID, the Instance ID, the New Owner ID, and the Handoff version. TODO: if the host also missed the transfer, it cannot answer authoritatively; state what the host replies in that case, or how the receiver recovers.</t>
                 </section>
             </section>
             <section anchor="wire-protocol-ping">
@@ -948,7 +989,7 @@ And over the wire:</t>
                 </figure>
                 <t>The flag is a CBOR boolean: true if the transfer is of the host role, false if it is of the light-host role. The new holder client-id is a CBOR unsigned integer, the participant that receives the role. The sender is the current holder of the role, except when the next in line takes over after a failure, in which case the sender is the successor and the new holder is itself.</t>
                 <t>The flag and the new holder's client-id are the complete TRANSFERHOST packet. Additional fields are added in a later revision only if a need for them is found.</t>
-                <t>A participant that is not the owner or is no longer the owner MUST discard changes for that object. A participant with a pending change whose owner changes before acknowledgment re-sends it to the new owner.</t>
+                <t>A participant that is not the owner or is no longer the owner MUST NOT apply changes for that object. A receiver that receives a SYNC it cannot yet apply — because the sender is not yet the current owner, or because the SYNC's base version is ahead of the version the receiver holds — MUST hold the SYNC instead of discarding it, for the hold timeout defined in <xref target="OwnershipTransfer"/>; if the grant or the missing versions arrive within the hold, the receiver applies the handoff-version rule, and if the hold expires, the receiver sends WHOISTHEOWNER to the host as defined in <xref target="whoistheowner"/>. A participant with a pending change whose owner changes before acknowledgment re-sends it to the new owner.</t>
             </section>
         </section>
         <section anchor="SecurityConsiderations">
