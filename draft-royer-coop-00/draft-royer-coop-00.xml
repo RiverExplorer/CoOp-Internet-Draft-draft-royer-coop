@@ -200,18 +200,8 @@ When the host leaves, it issues <xref target="wire-protocol-transfer-host">TRANS
                 <t>A SYNC packet carries one record update. It is the packet the runtime sends when a shared value changes, and the packet a participant applies when it receives one.</t>
                 <section anchor="PacketPayload">
                     <name>Packet layout</name>
-                    <t>A SYNC packet contains, in order: the SYNC command from the command Enum in <xref target="wire-protocol-command-enum"/>; the sender client-id; the base
-        version the update was based on; the new version the update
-        claims; and the record envelope. The base version and the new
-        version are fixed uint32s. The record envelope is the CBOR
-        length of the record, the dictionary ID of the record type, and
-        the record body as defined in <xref target="wire-protocol-record"/>: presence mask, then
-        only the present fields, in dictionary order.</t>
-                    <t>The version counter is per record, starting at 0,
-        incrementing by 1 on each accepted write, as defined in <xref target="OwnershipAndOrdering"/>. A receiver applies a SYNC whose base version
-        matches the version it holds; a SYNC whose base version is
-        older is stale, a SYNC whose base version is ahead of the version the receiver holds cannot be applied yet, and the receiver holds it for the hold timeout defined in <xref target="OwnershipTransfer"/> instead of discarding it, so that the missing versions can arrive, and a SYNC whose base version equals another
-        write's base version with the same new version is a tie, as defined in <xref target="OwnershipAndOrdering"/>.</t>
+                    <t>A SYNC packet contains, in order: the SYNC command from the command Enum in <xref target="wire-protocol-command-enum"/>; the sender client-id; the base version the update was based on; the new version the update claims; and the record envelope. The base version and the new version are CBOR uint. The record envelope is the CBOR length of the record, the dictionary ID of the record type, and the record body as defined in <xref target="wire-protocol-record"/>: presence mask, then only the present fields, in dictionary order.</t>
+                    <t>The version counter is per instance, starting at 0, incrementing by 1 on each accepted write, as defined in <xref target="OwnershipAndOrdering"/>. A receiver applies a SYNC whose base version matches the version it holds; a SYNC whose base version is older is stale, a SYNC whose base version is ahead of the version the receiver holds cannot be applied yet, and the receiver holds it for the hold timeout defined in <xref target="OwnershipTransfer"/> instead of discarding it, so that the missing versions can arrive, and a SYNC whose base version equals another write's base version with the same new version is a tie, as defined in <xref target="OwnershipAndOrdering"/>.</t>
                 </section>
                 <section anchor="TheChangedMask">
                     <name>The changed mask</name>
@@ -882,7 +872,7 @@ And over the wire:</t>
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 </artwork>
                     </figure>
-                    <t>WHOISTHEOWNER asks the host who owns an object, as defined in <xref target="OwnershipTransfer"/>. The command is the WHOISTHEOWNER command from the command Enum, value 11, sent as a CBOR integer, as defined in <xref target="wire-protocol-command-enum"/>. The Creator ID and the Instance ID are CBOR unsigned integers, identifying the object: the (Creator ID, Instance ID) pair uniquely identifies the instance and never changes. A participant sends WHOISTHEOWNER to the host when it has held an out-of-order SYNC past the hold timeout and still has not seen the grant for that instance. The host replies by re-sending the OWNERSHIPGRANTED for that instance, as defined in <xref target="ownershipgranted"/>, which carries the Creator ID, the Instance ID, the New Owner ID, and the Handoff version. TODO: if the host also missed the transfer, it cannot answer authoritatively; state what the host replies in that case, or how the receiver recovers.</t>
+                    <t>WHOISTHEOWNER asks the host who owns an object, as defined in <xref target="OwnershipTransfer"/>. The command is the WHOISTHEOWNER command, sent as a CBOR integer, as defined in <xref target="wire-protocol-command-enum"/>. The Creator ID and the Instance ID are CBOR unsigned integers, identifying the object: the (Creator ID, Instance ID) pair uniquely identifies the instance and never changes. A participant sends WHOISTHEOWNER to the host when it has held an out-of-order SYNC past the hold timeout and still has not seen the grant for that instance. The host replies by re-sending the OWNERSHIPGRANTED for that instance to the requesting client, as defined in <xref target="ownershipgranted"/>, which carries the Creator ID, the Instance ID, the New Owner ID, and the Handoff version. </t>
                 </section>
             </section>
             <section anchor="wire-protocol-ping">
