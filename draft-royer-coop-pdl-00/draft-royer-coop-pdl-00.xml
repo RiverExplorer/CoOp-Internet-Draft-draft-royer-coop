@@ -7,21 +7,30 @@
         <author fullname="Doug Royer" initials="D." surname="Royer">
             <organization>RiverExplorer LLC</organization>
         </author>
-        <date day="28" month="November" year="2026"/>
+        <date day="29" month="November" year="2026"/>
         <area>General</area>
         <keyword>CO-OP</keyword>
         <keyword>Protocol Definition Language</keyword>
         <abstract>
-            <t>This document defines the Protocol Definition Language (PDL) for the Internet Coordination Protocol (CO-OP). The PDL is the text file that describes what a protocol is: it declares the data types, records, fields, enumerations, and dictionary numbers of an application protocol, in XML, so that a CO-OP compiler can generate the corresponding code in an application language. The PDL does not describe the wire format or bits on the wire. How the declared records and fields are encoded for transmission is defined in the companion CO-OP document, <xref target="I-D.royer-coop"/>.</t>
+            <t>This document defines the Protocol Definition Language (PDL) for the Internet Coordination Protocol (CO-OP). The PDL is the text file that describes what a protocol is: it declares the data types, records, variables, enumerations, and dictionary numbers of an application protocol, in XML, so that a CO-OP compiler can generate the corresponding code in an application language. The PDL does not describe the wire format or bits on the wire. How the declared records and variables are encoded for transmission is defined in the companion CO-OP document, <xref target="I-D.royer-coop"/>.</t>
         </abstract>
     </front>
     <middle>
         <section anchor="Intro">
             <name>Introduction</name>
-            <t>The Protocol Definition Language (PDL) is the text file that describes what a protocol is. A protocol is described by declaring its data types (<xref target="DataTypes"/>), its records and their fields (<xref target="Records"/>), and the dictionary numbers assigned to those records and fields (<xref target="TheDataDictionary"/> and <xref target="FieldNumbers"/>).</t>
-            <t>A PDL definition is written in XML. A record declaration names the record, names each field, and gives each field a type; field types are the primitive types of <xref target="DataTypes"/> and nested records. A CO-OP compiler reads the definition and generates the record in the application language the developer is using, with the runtime hooks that automatic synchronization requires. Definition files use the file extension .coop.</t>
-            <t>The PDL does not describe the wire format or bits on the wire. How the declared records and fields are encoded for transmission is defined in the companion CO-OP document, <xref target="I-D.royer-coop"/>. This document defines what a protocol is; that document defines how it is sent.</t>
-            <t>The key words <bcp14>MUST</bcp14>, <bcp14>MUST NOT</bcp14>, <bcp14>REQUIRED</bcp14>, <bcp14>SHALL</bcp14>, <bcp14>SHALL NOT</bcp14>, <bcp14>SHOULD</bcp14>, <bcp14>SHOULD NOT</bcp14>, <bcp14>RECOMMENDED</bcp14>, <bcp14>NOT RECOMMENDED</bcp14>, <bcp14>MAY</bcp14>, and <bcp14>OPTIONAL</bcp14> in this document are to be interpreted as described in BCP 14 <xref target="RFC2119"/> when, and only when, they appear in all capitals, as shown here.</t>
+            <t>The Protocol Definition Language (PDL) is the text file that describes what a protocol is. A protocol is described by declaring its data types (<xref target="DataTypes"/>), its records and their variables (<xref target="Records"/>), and the dictionary numbers (Dictid) assigned to those records and variables (<xref target="TheDataDictionary"/> and <xref target="FieldNumbers"/>). The dictionary numbers may be assigned prior to compilation, all unasigned  Dictid are assigned by the compiler.</t>
+            <t>A PDL definition is written in XML. A record declaration names the record, names each variable, and gives each variable a type; variable types are the primitive types of <xref target="DataTypes"/> and nested records. A CO-OP compiler reads the definition and generates the record in the application language the developer is using, with the runtime hooks that automatic synchronization requires. Definition files use the file extension .coop.</t>
+            <t>The PDL does not describe the wire format or bits on the wire. How the declared records and variables are encoded for transmission is defined in the companion CO-OP document, <xref target="I-D.royer-coop"/>. This document defines what a protocol is; that document defines how it is sent.</t>
+        </section>
+        <section>
+            <name>Terminology and Conventions</name>
+            <t>The key words <strong>MUST</strong>, <strong>MUST NOT</strong>, <strong>REQUIRED</strong>, <strong>SHALL</strong>, <strong>SHALL NOT</strong>, <strong>SHOULD</strong>, <strong>SHOULD NOT</strong>, <strong>RECOMMENDED</strong>, <strong>NOT RECOMMENDED</strong>, <strong>MAY</strong>, and <strong>OPTIONAL</strong> in this document are to be interpreted as described in BCP 14 [KEYWORDS] when, and only when, they appear in all capitals, as shown here.</t>
+            <dl>
+                <dt anchor="DataDictionary"><iref item="Dictid"/>Data Dictionary</dt>
+                <dd>A mapping of names to identifiers (Dictid).</dd>
+                <dt anchor="Dictid"><iref item="Dictid"/>Dictid</dt>
+                <dd>Each data Record has a unique ID in the protocol that is defined in the data dictionary, this is a Dictid. Each variable in a Record has a Dicid, Each Enum type has a Dictid. Each member of an Enum has a Dictid. This uniquely identifies the type of data.</dd>
+            </dl>
         </section>
         <section anchor="DataTypes">
             <name>Data Types</name>
@@ -29,25 +38,25 @@
             <ul>
                 <li>Primitive types: int8, float32, strings ...</li>
                 <li>Record - a set of one or more primitive types.</li>
-                <li>Typedef - a shorthand for a more complex type: typedef uint8[1024] GifHeader</li>
+                <li>Typedef - a shorthand for a more complex type: &lt;Typedef Name="GifHeader" Type="uint8" Size="1024"/&gt;</li>
             </ul>
             <t>And they can be fixed-size or variable-size arrays of the data types.</t>
             <t>A record may contain references to other records.</t>
-            <t>Data types in the protocol definition language are XML 'Field' elements with XML attributes. Record examples:</t>
-            <sourcecode>&lt;Field name="Age" type="uint8" minInclusive="0" maxInclusive="130" 
- default="0"/&gt; 
+            <t>Data types in the protocol definition language are XML '&lt;V&gt;' elements with XML attributes. Record examples:</t>
+            <sourcecode>&lt;V id="Age" Type="uint8" MinInclusive="0" MaxInclusive="130"
+ Default="0"/&gt;
 
-&lt;Field name="DateOfBirth" type="datetime"
-  minInclusive="19200101T000000Z"/&gt;
+&lt;V id="DateOfBirth" Type="DateTime"
+  MinInclusive="19200101T000000Z"/&gt;
 
-&lt;Field name="DataPoints" type="float32" arraysize="100"/&gt;
+&lt;V id="DataPoints" Type="float32" Size="100"/&gt;
 
-&lt;Field name="DailyTemperature" type="float16" minInclusive="-200" 
-  maxInclusive="200" minArraySize="1"/&gt;
+&lt;V id="DailyTemperature" Type="float16" MinInclusive="-200"
+  MaxInclusive="200" MinSize="1"/&gt;
 
-&lt;Field name="LastName" type="string"/&gt;
+&lt;V id="LastName" Type="string"/&gt;
 </sourcecode>
-            <t>This section defines the data types that may be used as record fields. A field type is defined by:</t>
+            <t>This section defines the data types that may be used as record variables. A variable type is defined by:</t>
             <ul>
                 <li>Its data type (int, float, string, ...)</li>
                 <li>Its name</li>
@@ -58,32 +67,32 @@
                 <li>Importance value (care value)</li>
             </ul>
             <t>A Typedef is a shorthand for a declaration.</t>
-            <sourcecode>&lt;Typedef name="TemperatureReading" type="float16"
-  minInclusive="-200" maxInclusive="200"/&gt;
+            <sourcecode>&lt;Typedef Name="TemperatureReading" Type="float16"
+  MinInclusive="-200" MaxInclusive="200"/&gt;
 
-&lt;Field name="DailyTemperature" type="TemperatureReading" 
-  minArraySize="1"/&gt;
+&lt;V id="DailyTemperature" Type="TemperatureReading"
+  MinSize="1"/&gt;
 
 A Record is a collection of types:
 
-&lt;Record name="TemperatureRecordings"&gt;
-    &lt;Field name="DailyHigh" type="TemperatureReading"/&gt;
-    &lt;Field name="NightlyLow" type="TemperatureReading"/&gt;
-    &lt;Field name="HighTime" type="datetime"/&gt;
-    &lt;Field name="LowTime" type="datetime"/&gt;
+&lt;Record Name="TemperatureRecordings"&gt;
+    &lt;V id="DailyHigh" Type="TemperatureReading"/&gt;
+    &lt;V id="NightlyLow" Type="TemperatureReading"/&gt;
+    &lt;V id="HighTime" Type="DateTime"/&gt;
+    &lt;V id="LowTime" Type="DateTime"/&gt;
 &lt;/Record&gt;
 </sourcecode>
             <t>Records may contain records:</t>
-            <sourcecode>&lt;Typedef name="PersonAge" minInclusive="0" maxInclusive="130"/&gt;
+            <sourcecode>&lt;Typedef Name="PersonAge" MinInclusive="0" MaxInclusive="130"/&gt;
 
-&lt;Record name="Person"&gt;
-  &lt;Field name="Name" type="string"/&gt;
-  &lt;Field name="Age" type="PersonAge"/&gt;
+&lt;Record Name="Person"&gt;
+  &lt;V id="Name" Type="string"/&gt;
+  &lt;V id="Age" Type="PersonAge"/&gt;
 &lt;/Record&gt;
 
-&lt;Record name="Teacher"&gt;
-  &lt;Field name="Who" type="Person"/&gt;
-  &lt;Field name="ClassRoom" type="string"/&gt;
+&lt;Record Name="Teacher"&gt;
+  &lt;V id="Who" Type="Person"/&gt;
+  &lt;V id="ClassRoom" Type="string"/&gt;
 &lt;/Record&gt;
 </sourcecode>
             <section anchor="Arrays">
@@ -99,36 +108,36 @@ A Record is a collection of types:
 </t>
                 <section>
                     <name>Fixed Size Arrays</name>
-                    <t>A fixed size array is a &lt;Field&gt; element with the size attribute.
-The data type for the size attribute is uint8, where the value MUST BE greater than zero. A fixed size array of zero elements has no meaning.</t>
-                    <sourcecode>&lt;Field Name="CatNames" type="uint8" size="10"/&gt;
+                    <t>A fixed size array is a &lt;V&gt; element with the Size attribute.
+The data type for the Size attribute is uint8, where the value MUST BE greater than zero. A fixed size array of zero elements has no meaning.</t>
+                    <sourcecode>&lt;V id="CatNames" Type="uint8" Size="10"/&gt;
 </sourcecode>
                     <t>Would be an array of 10 uint8 characters, 10 octets in size, and must alway have 10 entries. If padding is needed in some cases the unused entries must have a value of zero (0x00). And how the application determines if they are values or padding is specific to an application and not defined in CO-OP. If the application needs variables number of entries, it might choose a variable size array over padding a fixed size array.</t>
                     <t>Fixed size array rules:</t>
                     <ul>
                         <li>The size must be greater than zero.</li>
-                        <li>MUST NOT have a maxSize attribute</li>
-                        <li>MUST NOT have a minSize attribute</li>
+                        <li>MUST NOT have a MaxSize attribute</li>
+                        <li>MUST NOT have a MinSize attribute</li>
                     </ul>
                 </section>
                 <section>
                     <name>Variable Size Arrays</name>
-                    <t>A variable sized array is a &lt;Field&gt; element with one or both of 'minSize' or 'maxSize' attributes. The data type for the size attribute is uint8.</t>
+                    <t>A variable sized array is a &lt;V&gt; element with one or both of 'MinSize' or 'MaxSize' attributes. The data type for the Size attribute is uint8.</t>
                     <t>Variable size array rules:</t>
                     <ul>
-                        <li>MUST NOT have a size attribute</li>
-                        <li>When both are present, the minSize value must be less then the maxSize value, or both must be zero (0).</li>
-                        <li>A minSize without a maxSize means it has a minimum of minSize entries, an up to an unlimited amount of entries.</li>
-                        <li>A maxSize without a minSize means it has a minimum sizeof zero (0) entries and up to maxSize entries.</li>
-                        <li>A minSize of zero (0) and a maxSize of zero (0), means it is a variable array, with no minimum and maximum size.</li>
+                        <li>MUST NOT have a Size attribute</li>
+                        <li>When both are present, the MinSize value must be less then the MaxSize value, or both must be zero (0).</li>
+                        <li>A MinSize without a MaxSize means it has a minimum of MinSize entries, an up to an unlimited amount of entries.</li>
+                        <li>A MaxSize without a MinSize means it has a minimum of zero (0) entries and up to MaxSize entries.</li>
+                        <li>A MinSize of zero (0) and a MaxSize of zero (0), means it is a variable array, with no minimum and maximum size.</li>
                     </ul>
-                    <sourcecode>&lt;Field Name="Hats" minSize="3" maxSize="10 type="string"/&gt;</sourcecode>
+                    <sourcecode>&lt;V id="Hats" Type="string" MinSize="3" MaxSize="10"/&gt;</sourcecode>
                     <t>Is a variable size array with at least 3 UTF-8 strings, and has up to 10 UTF-8 strings.</t>
-                    <sourcecode>&lt;Typedef name="LimitedString" type="string" minIncludes="3" 
-  maxIncludes="10"/&gt;
+                    <sourcecode>&lt;Typedef Name="LimitedString" Type="string" MinInclusive="3"
+  MaxInclusive="10"/&gt;
 
-&lt;Field name="LimitedHats" type="LimitedString" minSize="3"
-  maxSize="10/&gt;</sourcecode>
+&lt;V id="LimitedHats" Type="LimitedString" MinSize="3"
+  MaxSize="10"/&gt;</sourcecode>
                     <t>Would be no less than 3 constricted size LimitedStrings, and no more then 10.
 </t>
                 </section>
@@ -136,12 +145,12 @@ The data type for the size attribute is uint8, where the value MUST BE greater t
             <section anchor="Blobs">
                 <name>Blob</name>
                 <t>A Blob is a predefined Typedef for a variable sized uint8 array:</t>
-                <sourcecode>&lt;Typedef name="Blob" type="uint8" minSize="0"/&gt;
+                <sourcecode>&lt;Typedef Name="Blob" Type="uint8" MinSize="0"/&gt;
 </sourcecode>
                 <t>A Blob is how opaque data is sent. CO-OP does understand the content at all, it is some length of octets.</t>
                 <t>Example of Blob, and example of overriding the minimum size:</t>
-                <sourcecode>&lt;Blob name="Data"/&gt;
-&lt;Blob name="WAVPCM" minSize="44"/&gt;
+                <sourcecode>&lt;Blob Name="Data"/&gt;
+&lt;Blob Name="WAVPCM" MinSize="44"/&gt;
 </sourcecode>
             </section>
             <section anchor="BoolBitPacked">
@@ -156,8 +165,8 @@ All CO-OP strings are made from UTF-8 char.
 </t>
             </section>
             <section anchor="DataTimeDuration">
-                <name>Date, time, date-time, and duration</name>
-                <t>Date, time, date-time, and duration are defined here. The CO-OP protocol facilitates the transfer date, date-time, and time.  It is based on iCalendar <xref target="RFC5545"/> date time. Except CO-OP is in binary format. And always in  UTC (also known as Z time).</t>
+                <name>Date, time, DateTime, and duration</name>
+                <t>Date, time, DateTime, and duration are defined here. The CO-OP protocol facilitates the transfer date, DateTime, and time.  It is based on iCalendar <xref target="RFC5545"/> date time. Except CO-OP is in binary format. And always in  UTC (also known as Z time).</t>
                 <t>The year, month, day, hour, minutes, second, are all an unsigned CBOR integer.</t>
                 <t>Calendar conversion, and leap second handling, are application responsibilities, not CO-OP responsibilities. Participants in the same application protocol <bcp14>MUST</bcp14> agree on calendar conversion and leap second and leap year handling. The application is also responsible for converting any local times to and from UTC.</t>
                 <section>
@@ -169,11 +178,11 @@ All CO-OP strings are made from UTF-8 char.
                         <li>Day (CBOR unsigned int)</li>
                     </ul>
                     <sourcecode type="xml" name="PDL Date" anchor="PDL_Date">
-&lt;Record name="Date"&gt;
- &lt;Field name="Year" type="int32"/&gt;
- &lt;Field name="Month" type="uint8" minInclusive="1"
-    maxInclusive="12"/&gt;
- &lt;Field name="Day" type="uint8" minInclusive="1" maxInclusive="31"/&gt;
+&lt;Record Name="Date"&gt;
+ &lt;V id="Year" Type="int32"/&gt;
+ &lt;V id="Month" Type="uint8" MinInclusive="1"
+    MaxInclusive="12"/&gt;
+ &lt;V id="Day" Type="uint8" MinInclusive="1" MaxInclusive="31"/&gt;
 &lt;/Record&gt;</sourcecode>
                 </section>
                 <section>
@@ -185,10 +194,10 @@ All CO-OP strings are made from UTF-8 char.
                         <li>Second (CBOR unsigned int)</li>
                     </ul>
                     <sourcecode>
-&lt;Record name="Time"&gt;
- &lt;Field name="Hour" type="uint8" maxInclusive="23"/&gt;
- &lt;Field name="Minute" type="uint8" maxInclusive="59"/&gt;
- &lt;Field name="Second" type="uint8" maxInclusive="60"/&gt;
+&lt;Record Name="Time"&gt;
+ &lt;V id="Hour" Type="uint8" MaxInclusive="23"/&gt;
+ &lt;V id="Minute" Type="uint8" MaxInclusive="59"/&gt;
+ &lt;V id="Second" Type="uint8" MaxInclusive="60"/&gt;
 &lt;/Record&gt;
 </sourcecode>
                 </section>
@@ -205,35 +214,35 @@ All CO-OP strings are made from UTF-8 char.
                     </ul>
                     <sourcecode>
 
-&lt;Record name="DateTime"&gt;
-  &lt;Field name="Year" type="int32"/&gt;
-  &lt;Field name="Month" type="uint8" minInclusive="1"
-   maxInclusive="12"/&gt;
-  &lt;Field name="Day" type="uint8" minInclusive="1" maxInclusive="31"/&gt;
-  &lt;Field name="Hour" type="uint8" maxInclusive="23"/&gt;
-  &lt;Field name="Minute" type="uint8" maxInclusive="59"/&gt;
-  &lt;Field name="Second" type="uint8" maxInclusive="60"/&gt;
+&lt;Record Name="DateTime"&gt;
+  &lt;V id="Year" Type="int32"/&gt;
+  &lt;V id="Month" Type="uint8" MinInclusive="1"
+   MaxInclusive="12"/&gt;
+  &lt;V id="Day" Type="uint8" MinInclusive="1" MaxInclusive="31"/&gt;
+  &lt;V id="Hour" Type="uint8" MaxInclusive="23"/&gt;
+  &lt;V id="Minute" Type="uint8" MaxInclusive="59"/&gt;
+  &lt;V id="Second" Type="uint8" MaxInclusive="60"/&gt;
 &lt;/Record&gt;
 </sourcecode>
                 </section>
                 <section>
                     <name>Duration</name>
                     <t>A Duration  of time and is sent in this order:</t>
-                    <sourcecode>&lt;Record name="Duration"&gt;
-  &lt;Field name="Days" type="uint16" default="0"/&gt;
-  &lt;Field name="Weeks" type="uint16" default="0"/&gt;
-  &lt;Field name="Hours" type="uint16" default="0"/&gt;
-  &lt;Field name="Minutes" type="uint16" default="0"/&gt;
-  &lt;Field name="Seconds" type="uint16" default="0"/&gt;
-  &lt;Field name="Milliseconds" type="uint64" default="0"/&gt;
+                    <sourcecode>&lt;Record Name="Duration"&gt;
+  &lt;V id="Days" Type="uint16" Default="0"/&gt;
+  &lt;V id="Weeks" Type="uint16" Default="0"/&gt;
+  &lt;V id="Hours" Type="uint16" Default="0"/&gt;
+  &lt;V id="Minutes" Type="uint16" Default="0"/&gt;
+  &lt;V id="Seconds" Type="uint16" Default="0"/&gt;
+  &lt;V id="Milliseconds" Type="uint64" Default="0"/&gt;
 &lt;/Record&gt;</sourcecode>
                 </section>
             </section>
             <section anchor="FloatingPoint">
                 <name>Floating-point numbers</name>
                 <t>Floating-point types are IEEE 754 binary formats, as defined in <xref target="IEEE754"/>, named by bits, consistent with integer naming, with infinity, NaN, signed zero, and subnormals as defined by IEEE 754.</t>
-                <t>NaN handling: the application developer worries about, and defines, which kind of NaN they care about and how they use it, for a given field in a given application protocol.</t>
-                <t>CO-OP does not define what a qNaN or an sNaN means, in general, and does not treat a NaN as an error in itself. The application developer defines, for a given field in a given application protocol, which kind they care about and how they use it, for example a qNaN as a sentinel for missing, unknown, or not applicable, and an sNaN as an error signal, or vice versa, or both as simply NaN, and all participants in a session with that application protocol <bcp14>MUST</bcp14> use that definition, otherwise they are incompatible, as in <xref target="I-D.royer-coop"/>.</t>
+                <t>NaN handling: the application developer worries about, and defines, which kind of NaN they care about and how they use it, for a given variable in a given application protocol.</t>
+                <t>CO-OP does not define what a qNaN or an sNaN means, in general, and does not treat a NaN as an error in itself. The application developer defines, for a given variable in a given application protocol, which kind they care about and how they use it, for example a qNaN as a sentinel for missing, unknown, or not applicable, and an sNaN as an error signal, or vice versa, or both as simply NaN, and all participants in a session with that application protocol <bcp14>MUST</bcp14> use that definition, otherwise they are incompatible, as in <xref target="I-D.royer-coop"/>.</t>
                 <ul>
                     <li>float16: 16 bits, half precision, IEEE 754 binary16, as defined in <xref target="IEEE754"/>, 1 sign bit, 5 exponent bits, 10 mantissa bits. This means IEEE 754 binary16, NOT bfloat16, which is also 16 bits but with 1 sign, 8 exponent, and 7 mantissa bits. Bfloat16, if ever needed, is a separate type with its own name, not a variant of float16.</li>
                     <li>float32: 32 bits, single precision, IEEE 754 binary32, as defined in <xref target="IEEE754"/>, 1 sign bit, 8 exponent bits, 23 mantissa bits.</li>
@@ -313,12 +322,12 @@ All CO-OP strings are made from UTF-8 char.
             </section>
             <section anchor="Strings">
                 <name>String</name>
-                <t>String is a sequence of Unicode scalar values. It is not signed or unsigned, and it is not a fixed number of bits. The application decides what invalid UTF-8 means, for a given field in a given application protocol.</t>
+                <t>String is a sequence of Unicode scalar values. It is not signed or unsigned, and it is not a fixed number of bits. The application decides what invalid UTF-8 means, for a given variable in a given application protocol.</t>
             </section>
             <section anchor="VectorsComplexData">
                 <name>Vectors, transforms, Euler, and Quaternion</name>
-                <t>A vector is a 1-dimensional array of its component type, with size equal to the number of components. A Vector2 is the same as X[2], components X[0], X[1], and a Vector3 is the same as X[3], components X[0], X[1], X[2]. A Vector2 is a 2-element array, not a 2-dimensional array, and a Vector3 is a 3-element array, not a 3-dimensional array.</t>
-                <t>A transform of a position vector plus a rotation vector, where rotation is Euler, is a 2-dimensional array, X[2][3], first index selecting which vector, position first, rotation second, second index selecting the component. A transform where rotation is Quaternion cannot be a single rectangular array, because position has 3 components and Quaternion has 4, so it is a record with two fields, a position Vector3 and a Quaternion, not a single X[ ][ ].</t>
+                <t>A vector is a 1-dimensional array of its component type, with Size equal to the number of components. A Vector2 is a 2-element array, with components 0 and 1, and a Vector3 is a 3-element array, with components 0, 1, and 2. A Vector2 is a 2-element array, not a 2-dimensional array, and a Vector3 is a 3-element array, not a 3-dimensional array.</t>
+                <t>A transform of a position vector plus a rotation vector plus a scale vector, where rotation is Euler, is a 2-dimensional array of 3 rows of 3 components, first index selecting which vector, position first, rotation second, scale third, second index selecting the component. A transform where rotation is Quaternion cannot be a single rectangular array, because position has 3 components and Quaternion has 4, so it is a record with two variables, a position Vector3 and a Quaternion, not a single rectangular array.</t>
                 <t>There are 3 rotation types in CO-OP:</t>
                 <ul>
                     <li>EulerR: Euler angles in radians, components X, Y, Z, as a Vector3, wrap modulo 2 pi, applied Z, then Y, then X, intrinsic, as settled below.</li>
@@ -339,119 +348,115 @@ All CO-OP strings are made from UTF-8 char.
         </section>
         <section anchor="Records">
             <name>Records</name>
-            <t>This section describes how a record is declared in the Protocol Definition Language: the record, its fields, and the declaration-time properties of each field, including sharing, care, ownership, versions, and deprecation.</t>
+            <t>This section describes how a record is declared in the Protocol Definition Language: the record, its variables, and the declaration-time properties of each variable, including sharing, care, ownership, versions, and deprecation.</t>
             <section anchor="DeclaringARecord">
                 <name>Declaring a record</name>
                 <t>There is no application language in ordinary use that allows a record to be declared with the markings CO-OP requires: shared marking, care factor, and the other declaration-time properties in this section. A record therefore is NOT declared in the application's own language, in the form that language provides.</t>
-                <t>Instead, a record is declared as an XML object in a CO-OP schema, defined in this section. A record declaration in that language names the record, names each field, and gives each field a type. Field types are primitives (integers, floating-point numbers, strings, booleans, and the other types in the data types section) and nested records.</t>
+                <t>Instead, a record is declared as an XML object in a CO-OP schema, defined in this section. A record declaration in that language names the record, names each variable, and gives each variable a type. Variable types are primitives (integers, floating-point numbers, strings, booleans, and the other types in the data types section) and nested records.</t>
                 <t>A CO-OP compiler makes a new file in the application language the developer is using, from that definition. A sample implementation of the compiler will be provided. The target language depends on how the compiler is called: for example, the same definition may be compiled to C, to C#, to Python, and to other languages, as the invocation directs. The new file provides the record in the application's own language, with the runtime hooks that automatic synchronization requires. The compiler does not edit an existing application file in place; its output is a new, generated file. For each record, the compiler <bcp14>MUST</bcp14> generate a constructor, a serializer, a deserializer, and a destructor (<xref target="GeneratedCode"/>).</t>
-                <t>A record declaration <bcp14>MAY</bcp14> mark a record, or a field, as shared. The marking is part of the declaration, not part of every reference to the value. A reference to a shared value in application code, as generated by the compiler, is written exactly as a reference to a local value would be written. The runtime, not the developer, decides when a change to that value is sent.</t>
+                <t>A record declaration <bcp14>MAY</bcp14> mark a record, or a variable, as shared. The marking is part of the declaration, not part of every reference to the value. A reference to a shared value in application code, as generated by the compiler, is written exactly as a reference to a local value would be written. The runtime, not the developer, decides when a change to that value is sent.</t>
                 <section anchor="Record-Syntax">
                     <name>Syntax</name>
-                    <sourcecode type="c++" name="Sample Struct 1" markers="true">  &lt;Record name="Int32Sample" 
+                    <sourcecode type="xml" name="Sample Record 1" markers="true">  &lt;Record Name="Int32Sample"
             xml:id="Int32Sample"
-            dictid="10"
+            Dictid="10"
             Authority="Host"
             Sealed="false"&gt;
-      &lt;Field name="File.Offset" type="int32" dictid="11"/&gt;
+      &lt;V id="File.Offset" Type="int32" Dictid="11"/&gt;
     &lt;/Record&gt;
   </sourcecode>
-                    <t>The same form applies to enums (<xref target="Enums"/>):</t>
-                    <sourcecode type="c++"> &lt;enum name="Status" type="uint8"&gt;
-      &lt;Member name="Offline" value="0"/&gt;
-      &lt;Member name="Online" value="1"/&gt;
-      &lt;Member name="Away" value="2"/&gt;
-   &lt;/enum&gt;
+                    <t>The same form applies to Enums (<xref target="Enums"/>):</t>
+                    <sourcecode type="xml"> &lt;Enum Name="Status" Type="uint8"&gt;
+      &lt;Member Name="Offline" Value="0"/&gt;
+      &lt;Member Name="Online" Value="1"/&gt;
+      &lt;Member Name="Away" Value="2"/&gt;
+   &lt;/Enum&gt;
 </sourcecode>
                     <t>Comments are XML comments: &lt;!-- This is a comment --&gt;</t>
-                    <t>A Record definition with no fields is a compiler error.
-An empty enum, with no members, is a compiler error.</t>
+                    <t>A Record definition with no variables is a compiler error.
+An empty Enum, with no members, is a compiler error.</t>
                     <sourcecode src="Examples/TestFile.cpp"/>
                 </section>
                 <section anchor="RecordIncludesNamespaces">
                     <name>Includes, namespaces, and using</name>
-                    <t>An include is NOT C-style #include, because developers might think the C preprocessor can be used, which would introduce new symbols. It is a no-# include, keeping the C meanings of "" and &lt;&gt;: "" means the including file's directory first, then include paths, and &lt;&gt; means include paths only, for example:</t>
-                    <sourcecode>include "Vector3.coop";</sourcecode>
+                    <t>An include is an &lt;Include&gt; element, not a C-style #include, because developers might think the C preprocessor can be used, which would introduce new symbols. The File attribute value keeps the C meanings of "" and &lt;&gt;: "" means the including file's directory first, then include paths, and &lt;&gt; means include paths only, for example:</t>
+                    <sourcecode>&lt;Include File="Vector3.coop"/&gt;</sourcecode>
                     <t>The file extension is .coop. The compiler includes a file once, and ignores duplicate includes; no pragma once or ifdef is needed.</t>
                     <t>Namespaces are developer-created, C++ and C# style, dotted:</t>
-                    <sourcecode>namespace ItsName.subname... {}</sourcecode>
+                    <sourcecode>&lt;Namespace Name="ItsName.subname"&gt;...&lt;/Namespace&gt;</sourcecode>
                     <t>Nested namespace blocks are also allowed, and are equivalent to the dotted form:</t>
-                    <sourcecode>namespace ItsName { namespace subname {}}</sourcecode>
+                    <sourcecode>&lt;Namespace Name="ItsName"&gt;
+ &lt;Namespace Name="subname"&gt;...&lt;/Namespace&gt;&lt;/Namespace&gt;</sourcecode>
                     <t>All namespaces starting with Coop are reserved for CO-OP housekeeping; developers <bcp14>MUST NOT</bcp14> use them for application types. Dictionary numbers are global and unique, and namespaces are name-resolution only. Types from another namespace <bcp14>MUST</bcp14> be written fully qualified, for example RiverStudio.World.PlayerPos.</t>
-                    <t>A namespace block can contain a field directly, outside any Struct, as a namespace-level global, for example:</t>
-                    <sourcecode>Sync int8 SuperDuperValue;</sourcecode>
-                    <t>A namespace-level field gets its own ID, and the namespace, for example Foo, also has its own dictionary ID, recorded in the dictionary exported, so that future versions reference the same namespace.</t>
-                    <t>A using statement is written with the word namespace:</t>
-                    <sourcecode>using namespace MyNamespace;</sourcecode>
-                    <t>Types still <bcp14>MUST</bcp14> be fully qualified. A using statement is a notice to the implementor, and a way to find the correct included file when it is not included. The compiler has a default location for system namespaces and one for the developer, for a library outside the current project; using a namespace makes the compiler include {UsersNamesSpaceLocation}/&lt;Namespace&gt;.coop. A dot is a folder: using namespace RiverStudio.World; includes {Location}/RiverStudio/World.coop.</t>
-                    <t>The developer location is set with -I, like C compilers, NOT with an environment variable, which can get messy when working on unrelated projects. The system location is the same as in C, searched like C system includes, after the -I paths. Multiple -I paths are searched in the order given, first to last, and the first match wins. A duplicate using namespace generates a warning, and is otherwise ignored.</t>
+                    <t>A Namespace element can contain a &lt;V&gt; directly, outside any Record, as a namespace-level global, for example:</t>
+                    <sourcecode>&lt;V id="SuperDuperValue" Type="int8" Sync="true"/&gt;</sourcecode>
+                    <t>A namespace-level V gets its own Dictid, and the Namespace, for example Foo, also has its own Dictid, recorded in the dictionary exported, so that future versions reference the same Namespace.</t>
+                    <t>A using statement names a Namespace:</t>
+                    <sourcecode>&lt;Using Namespace="MyNamespace"/&gt;</sourcecode>
+                    <t>Types still <bcp14>MUST</bcp14> be fully qualified. A using statement is a notice to the implementor, and a way to find the correct included file when it is not included. The compiler has a default location for system namespaces and one for the developer, for a library outside the current project; using a Namespace makes the compiler include {UsersNamesSpaceLocation}/&lt;Namespace&gt;.coop. A dot is a folder: &lt;Using Namespace="RiverStudio.World"/&gt; includes {Location}/RiverStudio/World.coop.</t>
+                    <t>The developer location is set with -I, like C compilers, NOT with an environment variable, which can get messy when working on unrelated projects. The system location is the same as in C, searched like C system includes, after the -I paths. Multiple -I paths are searched in the order given, first to last, and the first match wins. A duplicate Using element generates a warning, and is otherwise ignored.</t>
                 </section>
                 <section anchor="RecordIdentifiers">
                     <name>Identifiers and reserved words</name>
-                    <t>Identifiers are letters, digits, and underscores, starting with a letter or underscore, case-sensitive, like C. All identifiers <bcp14>MUST</bcp14> be unique in a namespace; a collision is an error. Member, enum, and struct names share the same naming rules, and Version identifiers are unquoted identifiers with those same rules, for example Version V1.</t>
-                    <t>The following are reserved words to the compiler, and <bcp14>MUST NOT</bcp14> be used as identifiers: Struct, enum, namespace, Version, Switch, Case, Default, optional, Care, Deprecated, Sync, Host, Client, and Object. CO-OP type names are also reserved, and <bcp14>MUST NOT</bcp14> be used as identifiers: int8, uint8, float32, string, Char, Bool, Vector2, Vector3, Transform, Date, Date-time, Time, Duration, and Blob, and the other type names in <xref target="DataTypes"/>.</t>
-                    <t>Duplicate-name errors, all compiler errors: a duplicate member name in the same Struct or Version block; a duplicate Struct name in the same namespace (the same name in different namespaces is allowed, and the fully qualified name differs); a Struct and enum name collision in the same namespace; a duplicate enum member name in the same enum; a member named the same as its own Struct; and a member named the same as its field type.</t>
+                    <t>Identifiers are letters, digits, and underscores, starting with a letter or underscore, case-sensitive, like C. All identifiers <bcp14>MUST</bcp14> be unique in a namespace; a collision is an error. Member, Enum, and Record names share the same naming rules, and Version identifiers follow those same rules, for example &lt;Version Name="V1"/&gt;.</t>
+                    <t>The following are reserved words to the compiler, and <bcp14>MUST NOT</bcp14> be used as identifiers: Record, Enum, Namespace, Version, Switch, Case, Default, Optional, Care, Deprecated, Sync, Host, Client, and Object. CO-OP type names are also reserved, and <bcp14>MUST NOT</bcp14> be used as identifiers: int8, uint8, float32, string, Char, Bool, Vector2, Vector3, Transform, Date, Date-time, Time, Duration, and Blob, and the other type names in <xref target="DataTypes"/>.</t>
+                    <t>Duplicate-name errors, all compiler errors: a duplicate member name in the same Record; a duplicate Record name in the same Namespace (the same name in different Namespaces is allowed, and the fully qualified name differs); a Record and Enum name collision in the same Namespace; a duplicate Enum member name in the same Enum; a member named the same as its own Record; and a member named the same as its variable type.</t>
                 </section>
                 <section anchor="RecordSyncCare">
-                    <name>Sync, Care, prefixes, defaults, and null</name>
+                    <name>Sync, Care, defaults, and null</name>
                     <t>Sync and Care are NOT the same thing. Sync, or shared, is yes or no, whether a value is synchronized at all. Care, 0 to 100, is how promptly, exactly, and reliably a synced value is synchronized. Care 0 is still synced, as an impulse, with no correction.</t>
-                    <t>Sync goes on the record, with a record DefaultCare. A Host, Client, or Object tag implies Sync; Sync is never needed without a tag (<xref target="Ownership"/>).</t>
-                    <t>Prefixes on a field are optional and care. Care is written with curly braces, to keep it distinct from the default value in parentheses after the member name, for example:</t>
-                    <sourcecode>Care{50} float32 Health(0) = 2;</sourcecode>
-                    <t>DefaultCare is likewise written with braces, for example Client Struct PlayerPos DefaultCare{50} {...};. The compiler accepts both optional Care{50}... and Care{50} optional..., and writes optional first on write-back. With Deprecated, the canonical prefix order on write-back is Deprecated optional Care{50}..., for example Deprecated optional Care{50} float32 Health(0) = 2;. Deprecated goes first; the compiler accepts it in any place among the prefixes, and writes it first.</t>
-                    <t>Care{101} and Care{-1}, out of 0 to 100, are a compiler error, not clamped.</t>
-                    <t>A field default is in parentheses after the member name, before the dictionary id, for example int8 Count(0) = 2;. An enum field default is the enum member name in parentheses. A string field default is a quoted string, and an empty string default is allowed, for example string Name("") = 2;. An array field default is zero-fill, as memset(ptr, 0, sizeof(ptr)), with no explicit list default syntax. Array-of-records elements are filled with binary 0, as memset(ptr, 0, sizeof(*ptr)).</t>
-                    <t>In C, an embedded record is a pointer, not a wire-form duplicate. Record pointer fields are null allowed by default. Nonnull replaces the default in the parentheses slot, for example Vector3 Post(nonnull) = 4;, meaning it <bcp14>MUST</bcp14> be filled before serialization. Care and null are independent. Optional plus nonnull on one field is impossible; that combination is a compiler error.</t>
-                    <t>Care resolution, child overrides parent, in order: (1) the member's own Care{}; (2) its Version block's DefaultCare; (3) its Struct's DefaultCare; (4) the Struct containing the record's Care{}; (5) 100. A tagged Struct with no DefaultCare{} gives fields without their own Care{} a care of 100. A Version block can have its own DefaultCare, overriding the Struct's for that version's fields only.</t>
-                    <t>Array bounds are declared as in <xref target="Arrays"/>: fixed [10], variable &lt;&gt;, bounded &lt;3,8&gt;, and &lt;8&gt; = &lt;0,8&gt;.</t>
+                    <t>Sync goes on the Record, with a Record DefaultCare. A Host, Client, or Object Authority implies Sync; Sync is never needed without an Authority (<xref target="Ownership"/>).</t>
+                    <t>Care is an attribute on the &lt;V&gt; element, for example:</t>
+                    <sourcecode>&lt;V id="Health" Type="float32" Care="50" Default="0" Dictid="2"/&gt;</sourcecode>
+                    <t>DefaultCare is an attribute on the Record, for example &lt;Record Name="PlayerPos" Authority="Client" DefaultCare="50"&gt;...&lt;/Record&gt;. The compiler accepts the Optional, Care, and Deprecated attributes in any order on a &lt;V&gt;, and writes them in the canonical order Deprecated, Optional, Care on write-back, for example &lt;V id="Health" Type="float32" Deprecated="true" Optional="true" Care="50" Default="0" Dictid="2"/&gt;. Deprecated goes first.</t>
+                    <t>Care="101" and Care="-1", out of 0 to 100, are a compiler error, not clamped.</t>
+                    <t>A variable default is the Default attribute on the &lt;V&gt;, for example &lt;V id="Count" Type="int8" Default="0" Dictid="2"/&gt;. An enum variable default is the enum member name, in the Default attribute. A string variable default is a quoted string, and an empty string default is allowed, for example &lt;V id="Name" Type="string" Default="" Dictid="2"/&gt;. An array variable default is zero-fill, as memset(ptr, 0, sizeof(ptr)), with no explicit list default syntax. Array-of-records elements are filled with binary 0, as memset(ptr, 0, sizeof(*ptr)).</t>
+                    <t>In C, an embedded record is a pointer, not a wire-form duplicate. Record pointer variables are null allowed by default. NonNull is an attribute on the &lt;V&gt; instead of a Default, for example &lt;V id="Post" Type="Vector3" NonNull="true" Dictid="4"/&gt;, meaning it <bcp14>MUST</bcp14> be filled before serialization. Care and null are independent. Optional plus NonNull on one variable is impossible; that combination is a compiler error.</t>
+                    <t>Care resolution, child overrides parent, in order: (1) the V's own Care attribute; (2) its Record's DefaultCare; (3) the Record containing the record's Care; (4) 100. A tagged Record with no DefaultCare gives Vs without their own Care a care of 100.</t>
+                    <t>Array bounds are declared as in <xref target="Arrays"/>: a fixed array carries a Size attribute, and a variable array carries MinSize and/or MaxSize attributes.</t>
                 </section>
                 <section anchor="Enums">
                     <name>Enums</name>
-                    <t>An enum is written:</t>
-                    <sourcecode>enum EName:Uint8 {...}</sourcecode>
-                    <t>The underlying type is any CO-OP type, including strings, for example enum Status:String {...}, and including Bool (for the wire treatment of Bool enums, see <xref target="I-D.royer-coop"/>). The underlying type cannot be an array. String is shorthand for Char&lt;&gt;.</t>
-                    <t>Enum member values are assigned by the developer, NOT by the compiler, because they may need to match Unreal, Unity, RGB, or other outside meanings. Enum members are scoped to their enum, for example EName.Red.</t>
-                    <t>An enum value has its own dictionary id.</t>
+                    <t>An Enum is written:</t>
+                    <sourcecode type="xml">&lt;Enum Name="EName" Type="uint8"&gt;...&lt;/Enum&gt;</sourcecode>
+                    <t>The underlying type is any CO-OP type, including strings, for example &lt;Enum Name="Status" Type="string"&gt;...&lt;/Enum&gt;, and including Bool (for the wire treatment of Bool enums, see <xref target="I-D.royer-coop"/>). The underlying type cannot be an array. String is shorthand for Char&lt;&gt;.</t>
+                    <t>Enum member values are assigned by the developer, NOT by the compiler, because they may need to match Unreal, Unity, RGB, or other outside meanings. Enum members are scoped to their Enum, for example EName.Red.</t>
+                    <t>An Enum value has its own Dictid.</t>
                 </section>
                 <section anchor="SwitchAndCase">
                     <name>Switch and Case</name>
                     <t>A Switch is written:</t>
-                    <sourcecode type="abnf">Switch(Kind) { Case 3: {...} Case 4: {...}... Default: {...}}</sourcecode>
-                    <t>Kind, in parentheses, <bcp14>MUST</bcp14> be a member name of that record. A Switch is only in a Struct. A Version block inside a Struct is still inside that Struct, so a Switch inside a Version counts as in a Struct, and Kind is a member of that version's record. Kind need not be defined before the Switch, as long as it is defined when compiled, in that Struct. Kind is limited to non-arrays and non-records, a scalar discriminator.</t>
+                    <sourcecode type="xml">&lt;Switch Kind="Kind"&gt;
+  &lt;Case Value="3"&gt;...&lt;/Case&gt;
+  &lt;Case Value="4"&gt;...&lt;/Case&gt;
+  &lt;Default&gt;...&lt;/Default&gt;
+&lt;/Switch&gt;</sourcecode>
+                    <t>Kind, in the Kind attribute, <bcp14>MUST</bcp14> be a member name of that Record. A Switch lives inside a Record. Kind need not be defined before the Switch, as long as it is defined when compiled, in that Record. Kind is limited to non-arrays and non-records, a scalar discriminator.</t>
                     <t>Only one Default is allowed per Switch. A Switch with only Default, and no Cases, is a compiler error, because it would mean nothing; the record or item <bcp14>SHOULD</bcp14> be included directly instead.</t>
-                    <t>A Case block cannot contain a Struct or enum definition; define it outside, and use it by name inside. Case values can be enum names, not only numbers. A single Case can handle multiple discriminator values, for example Case 3, 4: {...}. A duplicate Case value in a Switch is a compiler error.</t>
-                </section>
-                <section anchor="RecordVersions">
-                    <name>Versions inside records</name>
-                    <t>A Version block is written, with identifiers unquoted, for example:</t>
-                    <sourcecode>Sync struct PlayerPos { Version V1 {...} = 2;
-Version V2 {..., new field} = 4; };</sourcecode>
-                    <t>The number after a Version block is that version's own dictionary id, added by the compiler.</t>
-                    <t>Version names are NOT scoped per Struct. V1 is unique in a protocol. Several blocks may use V1, and it means the same version. A V1 in one struct is not a different version than a V1 in another struct. A duplicate Version V1 block within the same Struct is still a compiler error.</t>
-                    <t>If a field in a new version has the same name AND the same type as an earlier field, the compiler gives it the same id automatically. The developer is NOT responsible for correct numbers. The same name with a different type does NOT get the same id.</t>
-                    <t>Structs <bcp14>MAY</bcp14> mix direct fields and Version blocks. Direct fields are common to all versions, and Version blocks hold version-specific fields.</t>
-                    <t>The version order is the order they were defined in the original compile or export of their dictionary. The oldest version has the lowest number, because it was defined first.</t>
+                    <t>A Case block cannot contain a Record or Enum definition; define it outside, and use it by name inside. Case values can be enum names, not only numbers. A single Case can handle multiple discriminator values, for example &lt;Case Value="3, 4"&gt;...&lt;/Case&gt;. A duplicate Case value in a Switch is a compiler error.</t>
                 </section>
                 <section anchor="Ownership">
-                    <name>Ownership kinds, tags, and instances</name>
+                    <name>Ownership kinds, Authority, and instances</name>
                     <t>Records need host-owned, player-owned, and housekeeping kinds. The kinds are "Host", "Client", and "Object". Client is used because the spec <bcp14>MUST NOT</bcp14> say Player; Object is for things, for example a ray gun.</t>
-                    <t>Housekeeping needs no special tag: Coop itself does what it needs, and code ensures it. Coop records are in effect sealed and immutable to clients.</t>
-                    <t>The syntax is a tag before Struct:</t>
-                    <sourcecode>Host Struct... , Client Struct... , Object Struct...</sourcecode>
-                    <t>A tag implies Sync. An untagged Struct can only be used within a tagged record; it takes ownership from the enclosing tagged record, for example Vector3 inside PlayerPos.</t>
-                    <t>Instances: all Host records are owned by the host. Client records are per-client records; the Client tag IS the per-participant marking.</t>
-                    <t>An Object instance is identified by an implied Creator ID and an implied Instance ID, not developer-written. The Creator ID is the participant id of the participant that created the instance. The Instance ID is a per-creator sequence number assigned by the creator at creation, unique within that creator's namespace. The (Creator ID, Instance ID) pair uniquely identifies the instance and never changes, even when ownership transfers. Objects also have an owner id. The Owner ID is the participant id of the current owning client, and changes on transfer. Implied IDs are dynamic. Implied IDs are NOT compiler-assigned dictionary ids.</t>
-                    <t>The implied Creator ID, Instance ID, and owner-id member names are CreatorID, InstanceID, and OwnerID. Applications get them by member name CreatorID, InstanceID, and OwnerID.</t>
+                    <t>Housekeeping needs no special Authority: Coop itself does what it needs, and code ensures it. Coop records are in effect sealed and immutable to clients.</t>
+                    <t>The syntax is an Authority attribute on the Record:</t>
+                    <sourcecode>&lt;Record Name="..." Authority="Host"&gt;...&lt;/Record&gt;
+&lt;Record Name="..." Authority="Client"&gt;...&lt;/Record&gt;
+&lt;Record Name="..." Authority="Object"&gt;...&lt;/Record&gt;</sourcecode>
+                    <t>An Authority implies Sync. An untagged Record can only be used within a tagged Record; it takes ownership from the enclosing tagged Record, for example Vector3 inside PlayerPos.</t>
+                    <t>Instances: all Host records are owned by the host. Client records are per-client records; the Client Authority IS the per-participant marking.</t>
+                    <t>An Object instance is identified by an implied member ID, not developer-written. Objects also need an owner id. The Object ID identifies the object, and never changes; the owner id identifies the current owning client, and changes on transfer. Implied IDs are dynamic. Implied IDs are NOT compiler-assigned Dictids.</t>
+                    <t>The implied ID and owner-id member names are ID and OwnerID. Applications get them by member name ID, and OwnerID.</t>
                 </section>
                 <section anchor="Deprecation">
                     <name>Deprecation</name>
-                    <t>Deprecation in ALL places, field, Version, Struct, enum, and single enum member, is the keyword Deprecated in front of the item, with its original dictionary id or value preserved, NOT set to 0. 0 <bcp14>MUST NOT</bcp14> be used for deprecation, because 0 may be a valid value.</t>
-                    <t>A field is deprecated in a version. If the developer still supports an older version, using a Deprecated field is not an error. If the older version is NOT supported, using it is an error.</t>
-                    <t>How the compiler knows what version is supported is by a compiler directive, defined in <xref target="VirsionDirective"/>. If it is older than the version directive, it is an error.</t>
+                    <t>Deprecation in ALL places, V, Version, Record, Enum, and single Enum member, is the Deprecated attribute on the item, with its original Dictid or value preserved, NOT set to 0. 0 <bcp14>MUST NOT</bcp14> be used for deprecation, because 0 may be a valid value.</t>
+                    <t>A variable is deprecated in a version. If the developer still supports an older version, using a Deprecated variable is not an error. If the older version is NOT supported, using it is an error.</t>
+                    <t>How the compiler knows what version is supported is by a compiler directive, defined in <xref target="VersionDirective"/>. If it is older than the version directive, it is an error.</t>
                 </section>
                 <section anchor="GeneratedCode">
                     <name>Generated code</name>
-                    <t>Per Struct, the compiler <bcp14>MUST</bcp14> generate a constructor, a serializer, a deserializer, and a destructor.</t>
+                    <t>Per Record, the compiler <bcp14>MUST</bcp14> generate a constructor, a serializer, a deserializer, and a destructor.</t>
                     <t>Generated names use a uniform scheme, with a desire to make them look the same, for readability, across languages. In C the form is &lt;Type&gt;_Create, &lt;Type&gt;_Serialize, &lt;Type&gt;_Deserialize, and &lt;Type&gt;_Destroy, for example PlayerPos_Create, and the same pattern is adapted per target language.</t>
                     <t>Native namespace generation is determined by the implementation of the target language compiler, and is not specified in this draft. Names <bcp14>SHOULD</bcp14> be preserved in the same order, for example RiverStudio.World keeps RiverStudio then World.</t>
                 </section>
@@ -459,13 +464,16 @@ Version V2 {..., new field} = 4; };</sourcecode>
                     <name>Compiler errors and warnings</name>
                     <t>At compile time, all dictionary ids <bcp14>MUST</bcp14> be unique, unique per compiled protocol, a protocol being a collection of records and files. No person could keep them coordinated by hand, so the compiler <bcp14>MUST</bcp14> enforce it.</t>
                     <t>The compiler continues for as long as it can. If things get messy, like missing closing '" ; } )', then the compiler implementation <bcp14>MAY</bcp14> stop at those.</t>
-                    <t>A duplicate using namespace generates a warning, and is otherwise ignored (<xref target="RecordIncludesNamespaces"/>).</t>
+                    <t>A duplicate Using element generates a warning, and is otherwise ignored (<xref target="RecordIncludesNamespaces"/>).</t>
                 </section>
-                <section anchor="VirsionDirective">
+                <section anchor="VersionDirective">
                     <name>Versions directive</name>
-                    <t>The supported versions are declared with a versions directive, at the top of the file, before any Struct, namespace, or include:</t>
-                    <sourcecode>versions v1, v3, v12; // The supported versions.</sourcecode>
-                    <t>The directive is both in the file and on the command line, with the command line overriding it, with a warning.</t>
+                    <t>The supported versions are declared with &lt;Version&gt; elements, at the top of the file, before any Record, Namespace, or Include:</t>
+                    <sourcecode>&lt;!-- The supported versions. --&gt;
+&lt;Version Name="V1"/&gt;
+&lt;Version Name="V3"/&gt;
+&lt;Version Name="V12"/&gt;</sourcecode>
+                    <t>The list of supported versions is both in the file and on the command line, with the command line overriding it, with a warning.</t>
                     <t>Each included file needs one, for the versions it supported. A conflict is an error.</t>
                 </section>
                 <section anchor="DictionaryInFile">
@@ -475,16 +483,16 @@ Version V2 {..., new field} = 4; };</sourcecode>
             </section>
             <section anchor="TheDataDictionary">
                 <name>The data dictionary</name>
-                <t>At application compile time, each record and each field in the application's shared state is assigned a unique number. The collection of those numbers is the data dictionary for that application version.</t>
-                <t>The compiler, or other means, will also generate a CO-OP readable dictionary file, that is also human readable. That file is an annotated version of the original record definition file, with the dictionary numbers filled in as annotations. A developer reading it sees the original definition, plus the numbers assigned at compile and publish time, right there in the file, and a later CO-OP compiler importing it reads those annotations and uses those numbers, instead of assigning new numbers to existing fields.</t>
-                <t>The dictionary number goes into the definition file itself, to keep the definition file and the dictionary file together, as in Care{50} float32 Health = 12;. The first time there are no numbers: the developer writes the definition without = number, and the compiler adds the numbers, writing them into the file. Later compiles preserve existing numbers, and assign new larger numbers only to new fields. The same applies to Version ids and to struct and enum ids. Uniqueness is global across the whole dictionary, not per record. The same field in two versions of the same record keeps the same number. Preserving numbers is handled by a comment to the developer, not to delete or change enum values, in all C-style definition files generated by the compiler. An untagged Struct gets its own dictionary id, as it could be used multiple times.</t>
-                <t>This matters because, on the Internet, new applications may be written that did not exist when the application protocol was designed and first implemented. Such a new application can import the annotated dictionary file, compile it to its own target language, and thereby comply with a protocol that was implemented before that new application was designed, with the same dictionary numbers. Interoperation with the original implementations is defined in <xref target="I-D.royer-coop"/>. A new application importing an annotated dictionary file <bcp14>MUST NOT</bcp14> reassign numbers to existing records or fields, and <bcp14>MUST</bcp14> only assign new, larger numbers to new records or fields it adds, if it extends the protocol compatibly.</t>
+                <t>At application compile time, each record and each variable in the application's shared state is assigned a unique number. The collection of those numbers is the data dictionary for that application version.</t>
+                <t>The compiler, or other means, will also generate a CO-OP readable dictionary file, that is also human readable. That file is an annotated version of the original record definition file, with the dictionary numbers filled in as annotations. A developer reading it sees the original definition, plus the numbers assigned at compile and publish time, right there in the file, and a later CO-OP compiler importing it reads those annotations and uses those numbers, instead of assigning new numbers to existing variables.</t>
+                <t>The dictionary number goes into the definition file itself, to keep the definition file and the dictionary file together, as in &lt;V id="Health" Type="float32" Care="50" Dictid="12"/&gt;. The first time there are no numbers: the developer writes the definition without Dictid attributes, and the compiler adds the numbers, writing them into the file. Later compiles preserve existing numbers, and assign new larger numbers only to new variables. The same applies to Version Dictids and to Record and Enum Dictids. Uniqueness is global across the whole dictionary, not per record. The same variable in two versions of the same record keeps the same number. Preserving numbers is handled by a comment to the developer, not to delete or change enum values, in all definition files generated by the compiler. An untagged Record gets its own Dictid, as it could be used multiple times.</t>
+                <t>This matters because, on the Internet, new applications may be written that did not exist when the application protocol was designed and first implemented. Such a new application can import the annotated dictionary file, compile it to its own target language, and thereby comply with a protocol that was implemented before that new application was designed, with the same dictionary numbers. Interoperation with the original implementations is defined in <xref target="I-D.royer-coop"/>. A new application importing an annotated dictionary file <bcp14>MUST NOT</bcp14> reassign numbers to existing records or variables, and <bcp14>MUST</bcp14> only assign new, larger numbers to new records or variables it adds, if it extends the protocol compatibly.</t>
             </section>
             <section anchor="FieldNumbers">
                 <name>Field numbers</name>
                 <t>Field numbers are assigned by the development tooling, in the background, as hidden markers, and are frozen at publish time. The developer does not set field numbers by hand.</t>
-                <t>The tooling <bcp14>MUST</bcp14> separate display order from wire order: fields <bcp14>MAY</bcp14> be displayed in any order, for example alphabetically, without changing their wire numbers. A later compile of the same application <bcp14>MUST</bcp14> load the previous published dictionary, carry field numbers forward by name and stable identity, and assign new numbers only to new fields.</t>
-                <t>A field number, once published, <bcp14>MUST NOT</bcp14> be reused for a different field, and <bcp14>MUST NOT</bcp14> change its meaning.</t>
+                <t>The tooling <bcp14>MUST</bcp14> separate display order from wire order: variables <bcp14>MAY</bcp14> be displayed in any order, for example alphabetically, without changing their wire numbers. A later compile of the same application <bcp14>MUST</bcp14> load the previous published dictionary, carry field numbers forward by name and stable identity, and assign new numbers only to new variables.</t>
+                <t>A field number, once published, <bcp14>MUST NOT</bcp14> be reused for a different variable, and <bcp14>MUST NOT</bcp14> change its meaning.</t>
             </section>
         </section>
         <section anchor="SecurityConsiderations">
@@ -512,7 +520,7 @@ Version V2 {..., new field} = 4; };</sourcecode>
                         <date month="November" year="2026"/>
                     </front>
                     <seriesInfo name="Internet-Draft" value="draft-royer-coop-00"/>
-                    <annotation>Work in progress. Defines the CO-OP wire encoding for the records, fields, and types declared in this document.</annotation>
+                    <annotation>Work in progress. Defines the CO-OP wire encoding for the records, variables, and types declared in this document.</annotation>
                 </reference>
                 <reference anchor="IEEE754" target="https://ieeexplore.ieee.org/document/8766229">
                     <front>

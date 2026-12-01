@@ -60,19 +60,17 @@
                 <dt><iref item="Clien"/>Client</dt>
                 <dd>A communication endpoint that is not the Host.</dd>
                 <dt><iref item="Client Authority"/>Client Authority</dt>
-                <dd>A record with Client authority: The originating peer for the record has the final say when the value of a Field in a record has a conflict with any other Client or Host.</dd>
+                <dd>A record with Client authority: The originating peer for the record has the final say when the value of a Variable in a record has a conflict with any other Client or Host.</dd>
                 <dt><iref item="Data dictionary"/>Data dictionary</dt>
-                <dd>The compile-time mapping from record and field names to the numbers sent on the wire (<xref target="CoOpLang">Dictionary</xref>).</dd>
-                <dt><iref item="Field"/>Field</dt>
-                <dd>A single named member of a record. A field has a type, a name, and, once published, a stable field number (<xref target="CoOpLang">Field</xref>). A also known as a variable (&lt;V&gt;).</dd>
+                <dd>The compile-time mapping from record and variable names to the numbers sent on the wire (<xref target="CoOpLang">Dictionary</xref>).</dd>
                 <dt><iref item="Host"/>Host</dt>
                 <dd>In a session with a distinguished coordinator, the participant that coordinates ordering and authoritative correction. In a pure peer-to-peer session, there may be no host, or the host role may be held by agreement among peers. Where this document says "host", and the session has no host, the requirement applies to the participant or participants that perform that function.</dd>
                 <dt><iref item="Host Authority"/>Host Authority</dt>
-                <dd>A record with Host authority: The Host has the final say when the value of a Field in a record has a conflict with any Client.</dd>
+                <dd>A record with Host authority: The Host has the final say when the value of a Variable in a record has a conflict with any Client.</dd>
                 <dt><iref item="Light-host"/>Light-host</dt>
                 <dd>In a peer-to-peer session with no full host, a participant whose sole function is to decide tie-breakers. A light-host does not order all writes, does not authoritatively correct state, and does not own global values, as a full host does in a host-centric session. It only decides, deterministically, when two participants conflict and there is no other rule to decide, for example simultaneous conflicting writes to a global value, or simultaneous identifier assignments. If the light-host leaves, or fails, a new light-host is elected, by the same rule that elected the first one, and the session continues, with no full host ever taking over. How a light-host is elected, for example by lowest round-trip time (RTT), in milliseconds, measured by a ping exchange, by lowest participant identifier, or by some other deterministic rule, is defined in the application specification, not in CO-OP, because there is no single industry standard metric for "fastest participant" that all applications agree on, and a light-host elected by RTT to one peer may not be the fastest to another peer.</dd>
                 <dt><iref item="Object Authority"/>Object Authority</dt>
-                <dd>A record with Object authority: The current owner of the object has the final say when the value of a Field in a record has a conflict with any other Client or Host.</dd>
+                <dd>A record with Object authority: The current owner of the object has the final say when the value of a Variable in a record has a conflict with any other Client or Host.</dd>
                 <dt><iref item="Participant"/>Participant</dt>
                 <dd>An endpoint taking part in a coordination session. A participant may be a host, a client, or a peer, depending on the transport in use. The protocol does not assume a client-server topology. In this specification, a non-host participant is called a Client.</dd>
                 <dt><iref item="Participant Identifier"/>Participant Identifier</dt>
@@ -80,9 +78,9 @@
                 <dt><iref item="Protocol-ID"/>Protocol-ID (<iref item="PID"/>PID)</dt>
                 <dd>An unsigned 32-bit integer value that uniquely identifies any single element of data exchanged.</dd>
                 <dt><iref item="Record"/>Record (&lt;Record&gt;)</dt>
-                <dd>A named, structured value, declared in the application, consisting of primitive fields and nested records. A record is the unit of sharing. Records are deliberately small: primitives and nested records, not arbitrary objects, graphs, or code.</dd>
+                <dd>A named, structured value, declared in the application, consisting of primitive variables and nested records. A record is the unit of sharing. Records are deliberately small: primitives and nested records, not arbitrary objects, graphs, or code.</dd>
                 <dt><iref item="Variable"/>Variable (&lt;V&gt;)</dt>
-                <dd>Also known as a Field in a record.</dd>
+                <dd>A single named member of a record. A variable has a type, a name, and, once published, a stable field number (<xref target="CoOpLang">Variable</xref>).</dd>
             </dl>
         </section>
         <section anchor="ArchOverview">
@@ -121,7 +119,7 @@ A Host is responsible for  host owned records. A host may be a function on one o
                 <ul>
                     <li>The CO-OP version, that is, the version of this protocol specification, for wire compatibility of HELLO, records, and dictionary handling itself. Applications conforming to the specification use one (1) and the CO-OP version.</li>
                     <li>The application identity. An value agreed to by participating and compatible applications.</li>
-                    <li>The application protocol version, that is, the version of that application's shared-state definition, meaning its records, fields, and dictionary, not the CO-OP version (<xref target="VersioningAndCompatability"/>).</li>
+                    <li>The application protocol version, that is, the version of that application's shared-state definition, meaning its records, variables, and dictionary, not the CO-OP version (<xref target="VersioningAndCompatability"/>).</li>
                     <li>The participant identifier, as defined in <xref target="PID"/>.</li>
                 </ul>
                 <t>A HELLO is identified by its command value 0x434F4F50, the ASCII characters "COOP" as a single 32-bit network-byte-order value, as defined in <xref target="wire-protocol-command-enum"/>. A packet whose command value is not 0x434F4F50 is not a HELLO.</t>
@@ -180,7 +178,7 @@ When the host leaves, it issues <xref target="wire-protocol-transfer-host">TRANS
                 <section anchor="TieReportsAndDecisions">
                     <name>Tie reports and decisions</name>
                     <t>When a participant detects a tie as defined in <xref target="OwnershipAndOrdering"/> that the deterministic local tie-break cannot settle, it notifies the host or light-host with a <xref target="wire-protocol-tie-report">TIEREPORT</xref> packet.</t>
-                    <t>A TIEREPORT contains, in order: the TIEREPORT command from the command Enum, sent as a CBOR integer; the dictionary ID of the tied record; the Creator ID and the Instance ID of the tied instance; the Owner ID, the participant id of the current owner; the base version the conflicting writes were based on; the new version claimed, which is the same for all of them, base version plus 1; and a list of two or more conflicting sets, one per conflicting write. Each conflicting set contains the writer client-id and the data that writer wrote, with presence bits set only for the fields that writer changed, not the full record state. The version information is the same across all sets; only the data differs.</t>
+                    <t>A TIEREPORT contains, in order: the TIEREPORT command from the command Enum, sent as a CBOR integer; the dictionary ID of the tied record; the Creator ID and the Instance ID of the tied instance; the Owner ID, the participant id of the current owner; the base version the conflicting writes were based on; the new version claimed, which is the same for all of them, base version plus 1; and a list of two or more conflicting sets, one per conflicting write. Each conflicting set contains the writer client-id and the data that writer wrote, with presence bits set only for the variables that writer changed, not the full record state. The version information is the same across all sets; only the data differs.</t>
                     <t>The dictionary ID, the Creator ID, and the Instance ID, plus the base version, identify the tie. The host or light-host will receive one or more similar TIEREPORTS for the same tie, because several participants may detect it, and <bcp14>MUST</bcp14> treat them as the same tie and decide once.</t>
                     <t>The decision is winner take all. The loser's data is discarded whole, and the winner's state stands. Merging is not done: merging would require the host to know why the data was set to those values, which is application knowledge a generic protocol host cannot have. The loser re-applies its changes as a new write based on the new version if it still wants them.</t>
                     <t>The host or light-host broadcasts the decision as a SYNC carrying the winning record state, as defined in the SYNC packet section above. No separate decision message is needed; clients apply the SYNC like any other update. The decision SYNC carries 0 as its sender client-id, whether the host or the light-host broadcasts it. A participant uses its own client-id when it acts on its own behalf, and id 0 when it acts as light-host. A decision from id 0 is authoritative and does not create a new tie. If it were sent from the light-host's own client-id, another client with a pending write to the same record could see a conflict and request a tie-break again; sending it from id 0 eliminates that race. TODO: a decision SYNC from the light-host carries sender id 0, but the transport identity behind it is the light-host. State how a receiver verifies that the sender is the elected light-host, as required by the Security section.</t>
@@ -201,24 +199,23 @@ When the host leaves, it issues <xref target="wire-protocol-transfer-host">TRANS
                 <t>A SYNC packet carries one record update. It is the packet the runtime sends when a shared value changes, and the packet a participant applies when it receives one.</t>
                 <section anchor="PacketPayload">
                     <name>Packet layout</name>
-                    <t>A SYNC packet contains, in order: the SYNC command from the command Enum in <xref target="wire-protocol-command-enum"/>; the sender client-id; the base version the update was based on; the new version the update claims; and the record envelope. The base version and the new version are CBOR uint. The record envelope is the CBOR length of the record, the dictionary ID of the record type, and the record body as defined in <xref target="wire-protocol-record"/>: presence mask, then only the present fields, in dictionary order.</t>
-                    <t>The version counter is per instance, starting at 0, incrementing by 1 on each accepted write, as defined in <xref target="OwnershipAndOrdering"/>. A receiver applies a SYNC whose base version matches the version it holds; a SYNC whose base version is older is stale; a SYNC whose base version is ahead of the version the receiver holds <bcp14>MAY</bcp14> be applied anyway, skipping the missed versions, if it carries the full record — the receiver sets its version to the new version; if the SYNC is a delta, carrying only the changed fields, the receiver cannot skip ahead, and holds it for the hold timeout defined in <xref target="OwnershipTransfer"/> instead of discarding it, so that the missing versions can arrive; and a SYNC whose base version equals another write's base version with the same new version is a tie, as defined in <xref target="OwnershipAndOrdering"/>.</t>
-                    <t>In cases where part of the record must be kept in sync, the protocol designer <bcp14>MUST</bcp14> mark all fields in a record that must be kept in sync as not optional; the record instance itself <bcp14>MAY</bcp14> be optional.  For example, a vector <bcp14>MUST</bcp14> send x, y, and z, or not send the vector at all. This is what makes skipping ahead safe: a SYNC that carries a record always carries the whole record, so a receiver that skips ahead has the complete state.</t>
+                    <t>A SYNC packet contains, in order: the SYNC command from the command Enum in <xref target="wire-protocol-command-enum"/>; the sender client-id; the base version the update was based on; the new version the update claims; and the record envelope. The base version and the new version are CBOR uint. The record envelope is the CBOR length of the record, the dictionary ID of the record type, and the record body as defined in <xref target="wire-protocol-record"/>: presence mask, then only the present variables, in dictionary order.</t>
+                    <t>The version counter is per instance, starting at 0, incrementing by 1 on each accepted write, as defined in <xref target="OwnershipAndOrdering"/>. A receiver applies a SYNC whose base version matches the version it holds; a SYNC whose base version is older is stale; a SYNC whose base version is ahead of the version the receiver holds <bcp14>MAY</bcp14> be applied anyway, skipping the missed versions, if it carries the full record — the receiver sets its version to the new version; if the SYNC is a delta, carrying only the changed variables, the receiver cannot skip ahead, and holds it for the hold timeout defined in <xref target="OwnershipTransfer"/> instead of discarding it, so that the missing versions can arrive; and a SYNC whose base version equals another write's base version with the same new version is a tie, as defined in <xref target="OwnershipAndOrdering"/>.</t>
+                    <t>In cases where part of the record must be kept in sync, the protocol designer <bcp14>MUST</bcp14> mark all variables in a record that must be kept in sync as not optional; the record instance itself <bcp14>MAY</bcp14> be optional.  For example, a vector <bcp14>MUST</bcp14> send x, y, and z, or not send the vector at all. This is what makes skipping ahead safe: a SYNC that carries a record always carries the whole record, so a receiver that skips ahead has the complete state.</t>
                 </section>
                 <section anchor="TheChangedMask">
                     <name>The changed mask</name>
-                    <t>A SYNC that carries only the fields that changed, a delta,
-        includes a changed mask in addition to the presence mask defined in <xref target="wire-protocol-record"/>. The changed mask has one bit per field,
-        in the same field order as the presence mask. A changed bit of
-        1 means the field is in this update; a changed bit of 0 means
-        the field is unchanged, and the receiver keeps its old value
+                    <t>A SYNC that carries only the variables that changed, a delta,
+        includes a changed mask in addition to the presence mask defined in <xref target="wire-protocol-record"/>. The changed mask has one bit per variable,
+        in the same variable order as the presence mask. A changed bit of
+        1 means the variable is in this update; a changed bit of 0 means
+        the variable is unchanged, and the receiver keeps its old value
         for it.</t>
                     <t>The presence mask keeps its own meaning in a delta: a
-        presence bit of 1 means the field has a value in this update,
-        and a presence bit of 0 means it has none. An optional field
-        going from a value to absent is therefore sent with its
+        presence bit of 1 means the variable has a value in this update,
+        and a presence bit of 0 means it has none. An optional variable going from a value to absent is therefore sent with its
         changed bit set and its presence bit clear, and the receiver
-        clears the field, rather than keeping the old value.</t>
+        clears the variable, rather than keeping the old value.</t>
                     <t>The changed mask uses the same encoding as the presence
         mask: a CBOR unsigned integer, expanded by the receiver to
         the known field count, padding with leading zeros.</t>
@@ -284,8 +281,8 @@ The behavior of care values 1 to 100 is defined by the application specification
                 <name>Compatible and incompatible changes</name>
                 <t>Updates to shared state <bcp14>MUST</bcp14> be backward compatible, in the following sense:</t>
                 <ul>
-                    <li>Adding a new record, a new field, or a new predefined type, without changing existing field numbers or meanings, is a compatible change. An older participant that does not know the new number <bcp14>MUST</bcp14> ignore it, as described in the Protocol Definition Language <xref target="CoOpLang"/>, and <bcp14>MUST NOT</bcp14> fail the session on that account alone.</li>
-                    <li>Removing a record or field, changing a field's type, or changing a field number's meaning, is an incompatible change.</li>
+                    <li>Adding a new record, a new variable, or a new predefined type, without changing existing field numbers or meanings, is a compatible change. An older participant that does not know the new number <bcp14>MUST</bcp14> ignore it, as described in the Protocol Definition Language <xref target="CoOpLang"/>, and <bcp14>MUST NOT</bcp14> fail the session on that account alone.</li>
+                    <li>Removing a record or variable, changing a variable's type, or changing a field number's meaning, is an incompatible change.</li>
                     <li>Not agreeing on the <xref target="TheCareFactor">Care</xref> values or what they mean to the applications, is an incompatible change.</li>
                 </ul>
                 <t>An incompatible change <bcp14>MUST NOT</bcp14> be shipped as a new version of the same application. At compile time, the tooling <bcp14>SHOULD</bcp14> warn the developer, in words to the effect that a value used in previous versions has been deleted or changed, and ask whether that incompatibility is intended. At run time, a HELLO from a participant with an incompatible version <bcp14>MUST</bcp14> be refused cleanly, with a message to the effect that an update is required, not with a silent failure or a corrupt session.</t>
@@ -338,7 +335,7 @@ While in a session, if the host or light-host does not respond, and no TRANSFERH
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Bool group (Major type 4 of Major type 0)                     |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Field values (present only, dictionary order)                 |
+| Variable values (present only, dictionary order)                 |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 </artwork>
                 </figure>
@@ -356,25 +353,25 @@ While in a session, if the host or light-host does not respond, and no TRANSFERH
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Bool group (Major type 4 of Major type 0)                     |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Field values (present only, dictionary order)                 |
+| Variable values (present only, dictionary order)                 |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+</artwork>
                 </figure>
                 <t>
 For an Object packet, the header is the Creator ID, then the Instance ID, then the Owner ID, as defined in <xref target="wire-protocol-record"/>. The Creator ID is the participant id of the participant that created the instance. The Instance ID is a per-creator sequence number assigned by the creator at creation, unique within that creator's namespace. The (Creator ID, Instance ID) pair uniquely identifies the instance and never changes, even when ownership transfers. The Owner ID is the participant id of the current owner, it is a client participant id, or the host participant id 0 if the host owns the instance, and it changes on ownership transfer. For a Client record, the header is only the Client ID, with no separate Owner ID.  
 
-The presence mask has one bit per field, in dictionary order, 1 meaning present, 0 meaning absent, as defined in <xref target="wire-protocol-record"/>. It is sent as a variable sized array of unsigned integer. Where there are unused bits, they are padded with zeros. Variables marked as 'NoSync' are not included.</t>
-                <t>The bool group packs all bool values in the packet together, in dictionary order, after the presence mask and before the non-bool fields, as defined in <xref target="wire-protocol-record"/>.  When the packet has no bool values then the bool group is sent as a 0 size variable array.  Where there are unused bits, they are padded with zeros.  Boolean variables marked a 'NoSync' are not included.
+The presence mask has one bit per variable, in dictionary order, 1 meaning present, 0 meaning absent, as defined in <xref target="wire-protocol-record"/>. It is sent as a variable sized array of unsigned integer. Where there are unused bits, they are padded with zeros. Variables marked as 'NoSync' are not included.</t>
+                <t>The bool group packs all bool values in the packet together, in dictionary order, after the presence mask and before the non-bool variables, as defined in <xref target="wire-protocol-record"/>.  When the packet has no bool values then the bool group is sent as a 0 size variable array.  Where there are unused bits, they are padded with zeros.  Boolean variables marked a 'NoSync' are not included.
 
-The field values follow, present fields only, in dictionary order, with no per-field dictionary IDs sent, as defined in <xref target="wire-protocol-record"/>.</t>
-                <t>A nested record is inlined, with its own presence mask then its fields, and no separate dictionary ID or CBOR length, as defined in <xref target="wire-protocol-record"/>. Records marked a 'NoSync' are not included.</t>
-                <t>On the wire, a record is identified by its dictionary number, and each field by its dictionary number, not by a name, a path, or a platform-specific address. This keeps the wire small, and keeps it independent of the application platform: the same dictionary numbers are used whether the application runs on one engine, one operating system, or another.</t>
+The variable values follow, present variables only, in dictionary order, with no per-variable dictionary IDs sent, as defined in <xref target="wire-protocol-record"/>.</t>
+                <t>A nested record is inlined, with its own presence mask then its variables, and no separate dictionary ID or CBOR length, as defined in <xref target="wire-protocol-record"/>. Records marked a 'NoSync' are not included.</t>
+                <t>On the wire, a record is identified by its dictionary number, and each variable by its dictionary number, not by a name, a path, or a platform-specific address. This keeps the wire small, and keeps it independent of the application platform: the same dictionary numbers are used whether the application runs on one engine, one operating system, or another.</t>
                 <t>Both sides of a session <bcp14>MUST</bcp14> hold the same, or a compatible, data dictionary (<xref target="VersioningAndCompatability">Compatibility</xref>). A participant that receives a dictionary number it does not recognize <bcp14>MUST NOT</bcp14> guess at its meaning; it <bcp14>MUST</bcp14> treat the message as incompatible.</t>
-                <t>Field wire order is definition order, as the fields appear in the Struct, direct and version-specific. No per-record Version ID is sent. </t>
+                <t>Variable wire order is definition order, as the variables appear in the Struct, direct and version-specific. No per-record Version ID is sent. </t>
                 <t>TODO: Rewrite this - it is confusing.
-Each {...} block, Struct, Version, Case, Default, nested record, and namespace with members, has its own presence mask and bool group for its members. A Switch itself has no presence mask, because each Case and Default has its own, so a Switch mask would have no meaning. A Switch has a presence bit marked in its block or container, and Kind is a normal field in the enclosing mask. Kind is sent as a normal field in dictionary order, then the matching Case block's fields are sent in place of the Switch, in definition order, after Kind, with no extra Case-chosen marker, because Kind tells the receiver. A Case block has its own presence mask, and its own bool group after its own mask. A Version block has its own presence mask and bool group. If no Case matches and no Default is provided, it is a protocol error, and the packet is NOT sent. If Default is provided and none match, Default is used. An empty Case block is accepted; it means mark it as skipped, with no variant fields for that discriminator value, only common fields sent. A namespace block with a direct field has its own presence mask and bool group, and is sent the same way a 1-member Struct would be sent.</t>
+Each {...} block, Struct, Version, Case, Default, nested record, and namespace with members, has its own presence mask and bool group for its members. A Switch itself has no presence mask, because each Case and Default has its own, so a Switch mask would have no meaning. A Switch has a presence bit marked in its block or container, and Kind is a normal variable in the enclosing mask. Kind is sent as a normal variable in dictionary order, then the matching Case block's variables are sent in place of the Switch, in definition order, after Kind, with no extra Case-chosen marker, because Kind tells the receiver. A Case block has its own presence mask, and its own bool group after its own mask. A Version block has its own presence mask and bool group. If no Case matches and no Default is provided, it is a protocol error, and the packet is NOT sent. If Default is provided and none match, Default is used. An empty Case block is accepted; it means mark it as skipped, with no variant variables for that discriminator value, only common variables sent. A namespace block with a direct variable has its own presence mask and bool group, and is sent the same way a 1-member Struct would be sent.</t>
                 <t>An enum variable is sent by its value  ID and not as a string. 
 
-Null-allowed fields transmit null-status on the wire. A variable that is nonnull <bcp14>MUST</bcp14> be filled before serialization, and still-null at serializer time cannot be sent as absent. A deprecated item is sent, and its id or value is not reused. </t>
+Null-allowed variables transmit null-status on the wire. A variable that is nonnull <bcp14>MUST</bcp14> be filled before serialization, and still-null at serializer time cannot be sent as absent. A deprecated item is sent, and its id or value is not reused. </t>
             </section>
             <section anchor="wire-protocol-command-enum">
                 <name>The command Enum</name>
@@ -720,9 +717,9 @@ The of the wire format for each of the EulerR  sizes is:</t>
                 </section>
                 <section anchor="FloatingPoint">
                     <name>Floating-point numbers</name>
-                    <t>A float16, float32, or float64 field is sent as a CBOR float, major type 7, using the shortest form that preserves the value, as defined in [<xref target="RFC8949">RFC8949</xref>] Section 4.2.1.  The forms are half precision (additional information 25), single precision (additional information 26), and double precision (additional information 27).  A float32 field's value is therefore sent as a float16 if the value is exactly representable in half precision, and a float64 field's value is sent as a float32 or float16 if exactly representable.  A receiver MUST accept any of the three forms for a float16, float32, or float64 field, and MUST treat a value that cannot be represented in the field's declared type as an error.  A float128 field is sent as a tagged byte string, defined below.</t>
-                    <t>A float128 field is sent as an RFC 8746 typed array of one element: CBOR tag 83 (IEEE 754 binary128, big endian, Typed Array) [<xref target="RFC8746">RFC8746</xref>], enclosing a CBOR byte string (major type 2) of exactly 16 octets.  The 16 octets are the IEEE 754 binary128 value, as defined in [<xref target="IEEE754">IEEE754</xref>]: 1 sign bit, 15 exponent bits, and 112 significand bits, with a bias of 16383, most significant octet first.  On the wire this is the tag header 0xD8 0x53, the byte string header 0x50, then the 16 value octets, for 19 octets in all.  The shortest-form rule does not apply to float128: a float128 field is always sent in this form.  A receiver MUST treat a tag 83 byte string whose length is not 16 octets as an error for a float128 field.</t>
-                    <t>NaN handling: both kinds of NaN MAY be sent on the wire, and a receiver MUST NOT reject a record because a floating-point field contains a NaN.  If a value is a NaN, the sender MUST send the canonical pattern for its kind, discarding any other payload bits, so that only two NaN patterns appear on the wire for each type:</t>
+                    <t>A float16, float32, or float64 variable is sent as a CBOR float, major type 7, using the shortest form that preserves the value, as defined in [<xref target="RFC8949">RFC8949</xref>] Section 4.2.1.  The forms are half precision (additional information 25), single precision (additional information 26), and double precision (additional information 27).  A float32 variable's value is therefore sent as a float16 if the value is exactly representable in half precision, and a float64 variable's value is sent as a float32 or float16 if exactly representable.  A receiver MUST accept any of the three forms for a float16, float32, or float64 variable, and MUST treat a value that cannot be represented in the variable's declared type as an error.  A float128 variable is sent as a tagged byte string, defined below.</t>
+                    <t>A float128 variable is sent as an RFC 8746 typed array of one element: CBOR tag 83 (IEEE 754 binary128, big endian, Typed Array) [<xref target="RFC8746">RFC8746</xref>], enclosing a CBOR byte string (major type 2) of exactly 16 octets.  The 16 octets are the IEEE 754 binary128 value, as defined in [<xref target="IEEE754">IEEE754</xref>]: 1 sign bit, 15 exponent bits, and 112 significand bits, with a bias of 16383, most significant octet first.  On the wire this is the tag header 0xD8 0x53, the byte string header 0x50, then the 16 value octets, for 19 octets in all.  The shortest-form rule does not apply to float128: a float128 variable is always sent in this form.  A receiver MUST treat a tag 83 byte string whose length is not 16 octets as an error for a float128 variable.</t>
+                    <t>NaN handling: both kinds of NaN MAY be sent on the wire, and a receiver MUST NOT reject a record because a floating-point variable contains a NaN.  If a value is a NaN, the sender MUST send the canonical pattern for its kind, discarding any other payload bits, so that only two NaN patterns appear on the wire for each type:</t>
                     <table anchor="Float-qNaN">
                         <name>Float - qNaN</name>
                         <thead>
@@ -778,9 +775,9 @@ The of the wire format for each of the EulerR  sizes is:</t>
                         </tbody>
                     </table>
                     <t>The canonical qNaN has all exponent bits set, the most significant fraction bit set, and all other bits clear.  The canonical sNaN has all exponent bits set, the most significant fraction bit clear, and only the least significant fraction bit set.</t>
-                    <t>The shortest-form rule applies only when the value is exactly representable in the shorter form, meaning the conversion preserves the value, including the NaN payload, and does not merely truncate it.  A qNaN is exactly representable in a narrower form, because narrowing preserves the quiet bit, so a float32 or float64 qNaN MAY be sent as a float16 qNaN.  The canonical sNaN is not exactly representable in a narrower form, because narrowing would discard its only payload bit and turn it into an infinity, so an sNaN is sent in the field's declared form.</t>
+                    <t>The shortest-form rule applies only when the value is exactly representable in the shorter form, meaning the conversion preserves the value, including the NaN payload, and does not merely truncate it.  A qNaN is exactly representable in a narrower form, because narrowing preserves the quiet bit, so a float32 or float64 qNaN MAY be sent as a float16 qNaN.  The canonical sNaN is not exactly representable in a narrower form, because narrowing would discard its only payload bit and turn it into an infinity, so an sNaN is sent in the variable's declared form.</t>
                     <t>A receiver that cares about the difference between qNaN and sNaN MUST examine the raw bits before loading the value into a floating-point variable, because many platforms convert an sNaN to a qNaN on first use.  A receiver that does not care about the difference MAY treat both as NaN, and MUST then test for NaN with an IsNaN operation, not with equality, because in IEEE 754 a NaN compares unequal to everything, including itself.</t>
-                    <t>NaN payloads other than the canonical patterns are not portable and MUST NOT be relied upon for meaning.  Which kind of NaN an application cares about, and what a qNaN or an sNaN means for a given field, is defined by the application protocol, as defined in the Protocol Definition Language [CoOpLang].</t>
+                    <t>NaN payloads other than the canonical patterns are not portable and MUST NOT be relied upon for meaning.  Which kind of NaN an application cares about, and what a qNaN or an sNaN means for a given variable, is defined by the application protocol, as defined in the Protocol Definition Language [CoOpLang].</t>
                     <t>Half precision is commonly used in graphics, shader, mobile, and machine learning work, where wire size and memory size matter more than last-bit precision, and where values are commonly converted to float32 for computation.</t>
                     <figure anchor="Float16-Wire">
                         <name>Float16 - Over the Wire</name>
@@ -921,18 +918,18 @@ The of the wire format for each of the Quantitation sizes is:</t>
                 <section>
                     <name>Transform</name>
                     <t>The Protocol Definition Language for Transform32 is:</t>
-                    <t><tt>&lt;Record name="Transform32"&gt;</tt></t>
-                    <t><tt> &lt;Field name="Position" type="Vector3F32"/&gt;</tt></t>
-                    <t><tt> &lt;Field name="Rotation" type="Vector3F32"/&gt;
-&lt;Field name="</tt>Scale<tt>" type="Vector3F32"/&gt;</tt></t>
+                    <t><tt>&lt;Record Name="Transform32"&gt;</tt></t>
+                    <t><tt> &lt;V id="Position" Type="Vector3F32"/&gt;</tt></t>
+                    <t><tt> &lt;V id="Rotation" Type="Vector3F32"/&gt;
+&lt;V id="Scale" Type="Vector3F32"/&gt;</tt></t>
                     <t><tt>&lt;/Record&gt;</tt></t>
                 </section>
                 <section>
                     <name>Vector2D</name>
                     <t>The Protocol Definition Language for Vector2F32 is: </t>
-                    <t><tt>&lt;Record name="Vector2F32"&gt;</tt></t>
-                    <t><tt>  &lt;Field name="x" type="float32" default="0.0"/&gt;</tt></t>
-                    <t><tt>  &lt;Field name="y" type="float32" default="0.0"/&gt;  </tt></t>
+                    <t><tt>&lt;Record Name="Vector2F32"&gt;</tt></t>
+                    <t><tt>  &lt;V id="x" Type="float32" Default="0.0"/&gt;</tt></t>
+                    <t><tt>  &lt;V id="y" Type="float32" Default="0.0"/&gt;  </tt></t>
                     <t><tt>&lt;/Record&gt;</tt></t>
                     <t>And over the wire:</t>
                     <t><strong>Vector2 - Over the wire</strong></t>
@@ -945,10 +942,10 @@ The of the wire format for each of the Quantitation sizes is:</t>
                 <section>
                     <name>Vector3D</name>
                     <t>The Protocol Definition Language for Vector3F32 is: </t>
-                    <t><tt>&lt;Record name="Vector2F32"&gt;</tt></t>
-                    <t><tt>  &lt;Field name="x" type="float32" default="0.0"/&gt;</tt></t>
-                    <t><tt>  &lt;Field name="y" type="float32" default="0.0"/&gt;</tt></t>
-                    <t><tt>  &lt;Field name="z" type="float32" default="0.0"/&gt;  </tt></t>
+                    <t><tt>&lt;Record Name="Vector2F32"&gt;</tt></t>
+                    <t><tt>  &lt;V id="x" Type="float32" Default="0.0"/&gt;</tt></t>
+                    <t><tt>  &lt;V id="y" Type="float32" Default="0.0"/&gt;</tt></t>
+                    <t><tt>  &lt;V id="z" Type="float32" Default="0.0"/&gt;  </tt></t>
                     <t><tt>&lt;/Record&gt;</tt></t>
                     <t><br/>And over the wire:</t>
                     <t><strong>Vector3 - Over the wire</strong></t>
@@ -1135,7 +1132,7 @@ The of the wire format for each of the Quantitation sizes is:</t>
                 <t>The sender client-id is a CBOR unsigned integer.</t>
                 <t>The base version and the new version are CBOR unsigned integers. The version counter is per instance, starting at 0, incrementing by 1 on each accepted write, as defined in <xref target="OwnershipAndOrdering"/>.</t>
                 <t>The record envelope is the Coop record shown in <xref target="wire-protocol-record"/>.</t>
-                <t>A SYNC that carries only the fields that changed, a delta, includes a changed mask in addition to the presence mask, as defined in <xref target="TheChangedMask"/>. The changed mask has one bit per field, in the same field order as the presence mask. TODO: where the changed mask sits in the record envelope, before or after the presence mask, is not specified.</t>
+                <t>A SYNC that carries only the variables that changed, a delta, includes a changed mask in addition to the presence mask, as defined in <xref target="TheChangedMask"/>. The changed mask has one bit per variable, in the same variable order as the presence mask. TODO: where the changed mask sits in the record envelope, before or after the presence mask, is not specified.</t>
             </section>
             <section anchor="wire-protocol-tie-report">
                 <name>TIEREPORT</name>
@@ -1174,14 +1171,14 @@ The of the wire format for each of the Quantitation sizes is:</t>
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Writer client-id (CBOR uint)                                  |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Presence mask (CBOR uint; bits only for changed fields)       |
+| Presence mask (CBOR uint; bits only for changed variables)       |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Changed field values (present only, dictionary order)         |
+| Changed variable values (present only, dictionary order)         |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 </artwork>
                 </figure>
                 <t>The dictionary ID is a CBOR unsigned integer, identifying the record the tie is on. The Creator ID and the Instance ID are CBOR unsigned integers, identifying the tied instance: the (Creator ID, Instance ID) pair uniquely identifies the instance and never changes. The Owner ID is a CBOR unsigned integer, the participant id of the current owner at the time of the report. The base version and the new version are CBOR unsigned integers, the same versions the conflicting writes claimed: the base version the writes were based on, and the new version, base version plus 1.</t>
-                <t>Each conflicting set carries the writer's client-id, a CBOR unsigned integer, and the data that writer wrote, with the presence bit on only for the conflicting data, as defined in <xref target="TieReportsAndDecisions"/>. The presence mask in a set is a CBOR unsigned integer, covering the record's fields. The changed field values follow, present fields only, in dictionary order.</t>
+                <t>Each conflicting set carries the writer's client-id, a CBOR unsigned integer, and the data that writer wrote, with the presence bit on only for the conflicting data, as defined in <xref target="TieReportsAndDecisions"/>. The presence mask in a set is a CBOR unsigned integer, covering the record's variables. The changed variable values follow, present variables only, in dictionary order.</t>
                 <t>The host or light-host picks a winner, tosses the loser's data whole, and broadcasts the winner's state in a SYNC, as defined in <xref target="TieReportsAndDecisions"/>. The decision SYNC's sender client-id is 0, whether the host or the light-host broadcasts it. A participant uses its own client-id when it acts on its own behalf, and id 0 when it acts as light-host. A decision from id 0 is authoritative and does not create a new tie, so it cannot re-trigger a tie-break.</t>
                 <t>TODO: how a receiver knows how many conflicting sets there are is not specified. Either a count is sent before the sets, or the receiver reads sets until the end of the transport message.</t>
             </section>
