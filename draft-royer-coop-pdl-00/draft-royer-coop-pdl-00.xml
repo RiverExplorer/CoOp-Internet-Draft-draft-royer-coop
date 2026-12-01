@@ -36,38 +36,38 @@
             <name>Data Types</name>
             <t>Data types are one of:</t>
             <ul>
-                <li>Primitive types: int8, float32, strings ...</li>
+                <li>Primitive types: Int8, Float32, Strings ...</li>
                 <li>Record - a set of one or more primitive types.</li>
-                <li>Typedef - a shorthand for a more complex type: &lt;Typedef Name="GifHeader" Type="uint8" Size="1024"/&gt;</li>
+                <li>Typedef - a shorthand for a more complex type: &lt;Typedef Name="GifHeader" Type="UInt8" Size="1024"/&gt;</li>
             </ul>
             <t>And they can be fixed-size or variable-size arrays of the data types.</t>
             <t>A record may contain references to other records.</t>
             <t>Data types in the protocol definition language are XML '&lt;V&gt;' elements with XML attributes. Record examples:</t>
-            <sourcecode>&lt;V id="Age" Type="uint8" MinInclusive="0" MaxInclusive="130"
+            <sourcecode>&lt;V id="Age" Type="UInt8" MinInclusive="0" MaxInclusive="130"
  Default="0"/&gt;
 
 &lt;V id="DateOfBirth" Type="DateTime"
   MinInclusive="19200101T000000Z"/&gt;
 
-&lt;V id="DataPoints" Type="float32" Size="100"/&gt;
+&lt;V id="DataPoints" Type="Float32" Size="100"/&gt;
 
-&lt;V id="DailyTemperature" Type="float16" MinInclusive="-200"
+&lt;V id="DailyTemperature" Type="Float16" MinInclusive="-200"
   MaxInclusive="200" MinSize="1"/&gt;
 
-&lt;V id="LastName" Type="string"/&gt;
+&lt;V id="LastName" Type="String"/&gt;
 </sourcecode>
             <t>This section defines the data types that may be used as record variables. A variable type is defined by:</t>
             <ul>
-                <li>Its data type (int, float, string, ...)</li>
+                <li>Its data type (int, float, String, ...)</li>
                 <li>Its name</li>
-                <li>Its size in bits (int8, int32, ...)</li>
+                <li>Its size in bits (Int8, Int32, ...)</li>
                 <li>For integers, whether it is signed or unsigned. (uint vs int)</li>
                 <li>Optional range of values.</li>
                 <li>Optional array size.</li>
                 <li>Importance value (care value)</li>
             </ul>
             <t>A Typedef is a shorthand for a declaration.</t>
-            <sourcecode>&lt;Typedef Name="TemperatureReading" Type="float16"
+            <sourcecode>&lt;Typedef Name="TemperatureReading" Type="Float16"
   MinInclusive="-200" MaxInclusive="200"/&gt;
 
 &lt;V id="DailyTemperature" Type="TemperatureReading"
@@ -86,13 +86,13 @@ A Record is a collection of types:
             <sourcecode>&lt;Typedef Name="PersonAge" MinInclusive="0" MaxInclusive="130"/&gt;
 
 &lt;Record Name="Person"&gt;
-  &lt;V id="Name" Type="string"/&gt;
+  &lt;V id="Name" Type="String"/&gt;
   &lt;V id="Age" Type="PersonAge"/&gt;
 &lt;/Record&gt;
 
 &lt;Record Name="Teacher"&gt;
   &lt;V id="Who" Type="Person"/&gt;
-  &lt;V id="ClassRoom" Type="string"/&gt;
+  &lt;V id="ClassRoom" Type="String"/&gt;
 &lt;/Record&gt;
 </sourcecode>
             <section anchor="Arrays">
@@ -103,16 +103,16 @@ A Record is a collection of types:
                     <li>A variable sized array can have from zero (0) to an unlimited number of elements.</li>
                     <li>An array size in a declaration is an element count, not an octet count, for every element type.</li>
                 </ul>
-                <t>For example, a fixed size <strong>char</strong> array of 10 elements means 10 UTF-8 characters, not 10 octets. It holds 10 characters, and each UTF-8 character can be be from 1 to 4 octets in size, each. So the fixed array size is 10, and it can be from 10 to 40 octets in size.</t>
-                <t>A fixed size uint8 array of 10 elements means 10 uint8 octets, and is always 10 octets in size.
+                <t>For example, a fixed size <strong>Char</strong> array of 10 elements means 10 UTF-8 characters, not 10 octets. It holds 10 characters, and each UTF-8 character can be be from 1 to 4 octets in size, each. So the fixed array size is 10, and it can be from 10 to 40 octets in size.</t>
+                <t>A fixed size UInt8 array of 10 elements means 10 UInt8 octets, and is always 10 octets in size.
 </t>
                 <section>
                     <name>Fixed Size Arrays</name>
                     <t>A fixed size array is a &lt;V&gt; element with the Size attribute.
-The data type for the Size attribute is uint8, where the value MUST BE greater than zero. A fixed size array of zero elements has no meaning.</t>
-                    <sourcecode>&lt;V id="CatNames" Type="uint8" Size="10"/&gt;
+The data type for the Size attribute is UInt8, where the value MUST BE greater than zero. A fixed size array of zero elements has no meaning.</t>
+                    <sourcecode>&lt;V id="CatNames" Type="UInt8" Size="10"/&gt;
 </sourcecode>
-                    <t>Would be an array of 10 uint8 characters, 10 octets in size, and must alway have 10 entries. If padding is needed in some cases the unused entries must have a value of zero (0x00). And how the application determines if they are values or padding is specific to an application and not defined in CO-OP. If the application needs variables number of entries, it might choose a variable size array over padding a fixed size array.</t>
+                    <t>Would be an array of 10 UInt8 characters, 10 octets in size, and must alway have 10 entries. If padding is needed in some cases the unused entries must have a value of zero (0x00). And how the application determines if they are values or padding is specific to an application and not defined in CO-OP. If the application needs variables number of entries, it might choose a variable size array over padding a fixed size array.</t>
                     <t>Fixed size array rules:</t>
                     <ul>
                         <li>The size must be greater than zero.</li>
@@ -122,7 +122,7 @@ The data type for the Size attribute is uint8, where the value MUST BE greater t
                 </section>
                 <section>
                     <name>Variable Size Arrays</name>
-                    <t>A variable sized array is a &lt;V&gt; element with one or both of 'MinSize' or 'MaxSize' attributes. The data type for the Size attribute is uint8.</t>
+                    <t>A variable sized array is a &lt;V&gt; element with one or both of 'MinSize' or 'MaxSize' attributes. The data type for the Size attribute is UInt8.</t>
                     <t>Variable size array rules:</t>
                     <ul>
                         <li>MUST NOT have a Size attribute</li>
@@ -131,9 +131,9 @@ The data type for the Size attribute is uint8, where the value MUST BE greater t
                         <li>A MaxSize without a MinSize means it has a minimum of zero (0) entries and up to MaxSize entries.</li>
                         <li>A MinSize of zero (0) and a MaxSize of zero (0), means it is a variable array, with no minimum and maximum size.</li>
                     </ul>
-                    <sourcecode>&lt;V id="Hats" Type="string" MinSize="3" MaxSize="10"/&gt;</sourcecode>
-                    <t>Is a variable size array with at least 3 UTF-8 strings, and has up to 10 UTF-8 strings.</t>
-                    <sourcecode>&lt;Typedef Name="LimitedString" Type="string" MinInclusive="3"
+                    <sourcecode>&lt;V id="Hats" Type="String" MinSize="3" MaxSize="10"/&gt;</sourcecode>
+                    <t>Is a variable size array with at least 3 UTF-8 Strings, and has up to 10 UTF-8 Strings.</t>
+                    <sourcecode>&lt;Typedef Name="LimitedString" Type="String" MinInclusive="3"
   MaxInclusive="10"/&gt;
 
 &lt;V id="LimitedHats" Type="LimitedString" MinSize="3"
@@ -144,8 +144,8 @@ The data type for the Size attribute is uint8, where the value MUST BE greater t
             </section>
             <section anchor="Blobs">
                 <name>Blob</name>
-                <t>A Blob is a predefined Typedef for a variable sized uint8 array:</t>
-                <sourcecode>&lt;Typedef Name="Blob" Type="uint8" MinSize="0"/&gt;
+                <t>A Blob is a predefined Typedef for a variable sized UInt8 array:</t>
+                <sourcecode>&lt;Typedef Name="Blob" Type="UInt8" MinSize="0"/&gt;
 </sourcecode>
                 <t>A Blob is how opaque data is sent. CO-OP does understand the content at all, it is some length of octets.</t>
                 <t>Example of Blob, and example of overriding the minimum size:</t>
@@ -156,17 +156,17 @@ The data type for the Size attribute is uint8, where the value MUST BE greater t
             <section anchor="BoolBitPacked">
                 <name>Bool</name>
                 <t>A Bool has only two states (0) false, and (1) true. A Bool is 1 bit in size on the wire.</t>
-                <t>A new bool, in a compatible change, always gets a larger dictionary number than any existing bool. Inserting a bool with a smaller dictionary number, or reusing a dictionary number, would shift packing and break compatibility, and is forbidden by the field number rule for compatible changes, and by the breaking-change rule for incompatible changes. The packing consequence is defined in <xref target="I-D.royer-coop"/>.</t>
+                <t>A new Bool, in a compatible change, always gets a larger dictionary number than any existing Bool. Inserting a Bool with a smaller dictionary number, or reusing a dictionary number, would shift packing and break compatibility, and is forbidden by the field number rule for compatible changes, and by the breaking-change rule for incompatible changes. The packing consequence is defined in <xref target="I-D.royer-coop"/>.</t>
             </section>
             <section anchor="Chars">
                 <name>Char</name>
                 <t>Char is a single UTF-8 <xref target="RFC3629"/> character. It is not signed or unsigned, it can be from 1 to 4 octets in size.
-All CO-OP strings are made from UTF-8 char.
+All CO-OP Strings are made from UTF-8 Char.
 </t>
             </section>
             <section anchor="DataTimeDuration">
-                <name>Date, time, DateTime, and duration</name>
-                <t>Date, time, DateTime, and duration are defined here. The CO-OP protocol facilitates the transfer date, DateTime, and time.  It is based on iCalendar <xref target="RFC5545"/> date time. Except CO-OP is in binary format. And always in  UTC (also known as Z time).</t>
+                <name>Date, Time, DateTime, and Duration</name>
+                <t>Date, Time, DateTime, and Duration are defined here. The CO-OP protocol facilitates the transfer Date, DateTime, and Time.  It is based on iCalendar <xref target="RFC5545"/> date time. Except CO-OP is in binary format. And always in  UTC (also known as Z time).</t>
                 <t>The year, month, day, hour, minutes, second, are all an unsigned CBOR integer.</t>
                 <t>Calendar conversion, and leap second handling, are application responsibilities, not CO-OP responsibilities. Participants in the same application protocol <bcp14>MUST</bcp14> agree on calendar conversion and leap second and leap year handling. The application is also responsible for converting any local times to and from UTC.</t>
                 <section>
@@ -179,10 +179,10 @@ All CO-OP strings are made from UTF-8 char.
                     </ul>
                     <sourcecode type="xml" name="PDL Date" anchor="PDL_Date">
 &lt;Record Name="Date"&gt;
- &lt;V id="Year" Type="int32"/&gt;
- &lt;V id="Month" Type="uint8" MinInclusive="1"
+ &lt;V id="Year" Type="Int32"/&gt;
+ &lt;V id="Month" Type="UInt8" MinInclusive="1"
     MaxInclusive="12"/&gt;
- &lt;V id="Day" Type="uint8" MinInclusive="1" MaxInclusive="31"/&gt;
+ &lt;V id="Day" Type="UInt8" MinInclusive="1" MaxInclusive="31"/&gt;
 &lt;/Record&gt;</sourcecode>
                 </section>
                 <section>
@@ -195,9 +195,9 @@ All CO-OP strings are made from UTF-8 char.
                     </ul>
                     <sourcecode>
 &lt;Record Name="Time"&gt;
- &lt;V id="Hour" Type="uint8" MaxInclusive="23"/&gt;
- &lt;V id="Minute" Type="uint8" MaxInclusive="59"/&gt;
- &lt;V id="Second" Type="uint8" MaxInclusive="60"/&gt;
+ &lt;V id="Hour" Type="UInt8" MaxInclusive="23"/&gt;
+ &lt;V id="Minute" Type="UInt8" MaxInclusive="59"/&gt;
+ &lt;V id="Second" Type="UInt8" MaxInclusive="60"/&gt;
 &lt;/Record&gt;
 </sourcecode>
                 </section>
@@ -215,13 +215,13 @@ All CO-OP strings are made from UTF-8 char.
                     <sourcecode>
 
 &lt;Record Name="DateTime"&gt;
-  &lt;V id="Year" Type="int32"/&gt;
-  &lt;V id="Month" Type="uint8" MinInclusive="1"
+  &lt;V id="Year" Type="Int32"/&gt;
+  &lt;V id="Month" Type="UInt8" MinInclusive="1"
    MaxInclusive="12"/&gt;
-  &lt;V id="Day" Type="uint8" MinInclusive="1" MaxInclusive="31"/&gt;
-  &lt;V id="Hour" Type="uint8" MaxInclusive="23"/&gt;
-  &lt;V id="Minute" Type="uint8" MaxInclusive="59"/&gt;
-  &lt;V id="Second" Type="uint8" MaxInclusive="60"/&gt;
+  &lt;V id="Day" Type="UInt8" MinInclusive="1" MaxInclusive="31"/&gt;
+  &lt;V id="Hour" Type="UInt8" MaxInclusive="23"/&gt;
+  &lt;V id="Minute" Type="UInt8" MaxInclusive="59"/&gt;
+  &lt;V id="Second" Type="UInt8" MaxInclusive="60"/&gt;
 &lt;/Record&gt;
 </sourcecode>
                 </section>
@@ -229,12 +229,12 @@ All CO-OP strings are made from UTF-8 char.
                     <name>Duration</name>
                     <t>A Duration  of time and is sent in this order:</t>
                     <sourcecode>&lt;Record Name="Duration"&gt;
-  &lt;V id="Days" Type="uint16" Default="0"/&gt;
-  &lt;V id="Weeks" Type="uint16" Default="0"/&gt;
-  &lt;V id="Hours" Type="uint16" Default="0"/&gt;
-  &lt;V id="Minutes" Type="uint16" Default="0"/&gt;
-  &lt;V id="Seconds" Type="uint16" Default="0"/&gt;
-  &lt;V id="Milliseconds" Type="uint64" Default="0"/&gt;
+  &lt;V id="Days" Type="UInt16" Default="0"/&gt;
+  &lt;V id="Weeks" Type="UInt16" Default="0"/&gt;
+  &lt;V id="Hours" Type="UInt16" Default="0"/&gt;
+  &lt;V id="Minutes" Type="UInt16" Default="0"/&gt;
+  &lt;V id="Seconds" Type="UInt16" Default="0"/&gt;
+  &lt;V id="Milliseconds" Type="UInt64" Default="0"/&gt;
 &lt;/Record&gt;</sourcecode>
                 </section>
             </section>
@@ -244,12 +244,12 @@ All CO-OP strings are made from UTF-8 char.
                 <t>NaN handling: the application developer worries about, and defines, which kind of NaN they care about and how they use it, for a given variable in a given application protocol.</t>
                 <t>CO-OP does not define what a qNaN or an sNaN means, in general, and does not treat a NaN as an error in itself. The application developer defines, for a given variable in a given application protocol, which kind they care about and how they use it, for example a qNaN as a sentinel for missing, unknown, or not applicable, and an sNaN as an error signal, or vice versa, or both as simply NaN, and all participants in a session with that application protocol <bcp14>MUST</bcp14> use that definition, otherwise they are incompatible, as in <xref target="I-D.royer-coop"/>.</t>
                 <ul>
-                    <li>float16: 16 bits, half precision, IEEE 754 binary16, as defined in <xref target="IEEE754"/>, 1 sign bit, 5 exponent bits, 10 mantissa bits. This means IEEE 754 binary16, NOT bfloat16, which is also 16 bits but with 1 sign, 8 exponent, and 7 mantissa bits. Bfloat16, if ever needed, is a separate type with its own name, not a variant of float16.</li>
-                    <li>float32: 32 bits, single precision, IEEE 754 binary32, as defined in <xref target="IEEE754"/>, 1 sign bit, 8 exponent bits, 23 mantissa bits.</li>
-                    <li>float64: 64 bits, double precision, IEEE 754 binary64, as defined in <xref target="IEEE754"/>, 1 sign bit, 11 exponent bits, 52 mantissa bits.</li>
-                    <li>float128: 128 bits, quadruple precision, IEEE 754 binary128, as defined in <xref target="IEEE754"/>, 1 sign bit, 15 exponent bits, 112 significand bits, exponent bias 16383, approximately 34 decimal digits of precision.</li>
+                    <li>Float16: 16 bits, half precision, IEEE 754 binary16, as defined in <xref target="IEEE754"/>, 1 sign bit, 5 exponent bits, 10 mantissa bits. This means IEEE 754 binary16, NOT bfloat16, which is also 16 bits but with 1 sign, 8 exponent, and 7 mantissa bits. Bfloat16, if ever needed, is a separate type with its own name, not a variant of Float16.</li>
+                    <li>Float32: 32 bits, single precision, IEEE 754 binary32, as defined in <xref target="IEEE754"/>, 1 sign bit, 8 exponent bits, 23 mantissa bits.</li>
+                    <li>Float64: 64 bits, double precision, IEEE 754 binary64, as defined in <xref target="IEEE754"/>, 1 sign bit, 11 exponent bits, 52 mantissa bits.</li>
+                    <li>Float128: 128 bits, quadruple precision, IEEE 754 binary128, as defined in <xref target="IEEE754"/>, 1 sign bit, 15 exponent bits, 112 significand bits, exponent bias 16383, approximately 34 decimal digits of precision.</li>
                 </ul>
-                <t>floating-point types names are by bits, not by bytes: float16 means 16 bits, not 16 octets, and so on for every floating-point type in this section.</t>
+                <t>floating-point types names are by bits, not by bytes: Float16 means 16 bits, not 16 octets, and so on for every floating-point type in this section.</t>
             </section>
             <section anchor="Integers">
                 <name>Integers</name>
@@ -269,56 +269,56 @@ All CO-OP strings are made from UTF-8 char.
                             <td>Range</td>
                         </tr>
                         <tr>
-                            <td>int8</td>
+                            <td>Int8</td>
                             <td>8 bits</td>
                             <td>signed</td>
                             <td>-128 to 127</td>
                         </tr>
                         <tr>
-                            <td>uint8</td>
+                            <td>UInt8</td>
                             <td>8 bits</td>
                             <td>unsigned</td>
                             <td>0 to 255</td>
                         </tr>
                         <tr>
-                            <td>int16</td>
+                            <td>Int16</td>
                             <td>16 bits</td>
                             <td>signed</td>
                             <td>-32,768 to 32,76</td>
                         </tr>
                         <tr>
-                            <td>uint16</td>
+                            <td>UInt16</td>
                             <td>16 bits</td>
                             <td>unsigned</td>
                             <td>0 to 65,535</td>
                         </tr>
                         <tr>
-                            <td>int32</td>
+                            <td>Int32</td>
                             <td>32 bits</td>
                             <td>signed</td>
                             <td>-2,147,483,648 to 2,147,483,647</td>
                         </tr>
                         <tr>
-                            <td>uint32</td>
+                            <td>UInt32</td>
                             <td>32 bits</td>
                             <td>unsigned</td>
                             <td>0 to 4,294,967,295</td>
                         </tr>
                         <tr>
-                            <td>int64</td>
+                            <td>Int64</td>
                             <td>64 bits</td>
                             <td>signed</td>
                             <td>-9,223,372,036,854,775,808 to 9,223,372,036,854,775,807</td>
                         </tr>
                         <tr>
-                            <td>uint64</td>
+                            <td>UInt64</td>
                             <td>64 bits</td>
                             <td>unsigned</td>
                             <td>0 to 18,446,744,073,709,551,615</td>
                         </tr>
                     </tbody>
                 </table>
-                <t>Integer names are by bits, not by bytes: int8 means 8 bits, not 8 bytes, and so on for every integer in this section.</t>
+                <t>Integer names are by bits, not by bytes: Int8 means 8 bits, not 8 bytes, and so on for every integer in this section.</t>
             </section>
             <section anchor="Strings">
                 <name>String</name>
@@ -332,7 +332,7 @@ All CO-OP strings are made from UTF-8 char.
                 <ul>
                     <li>EulerR: Euler angles in radians, components X, Y, Z, as a Vector3, wrap modulo 2 pi, applied Z, then Y, then X, intrinsic, as settled below.</li>
                     <li>EulerD: Euler angles in degrees, components X, Y, Z, as a Vector3, wrap modulo 360, applied Z, then Y, then X, intrinsic, as settled below. EulerD is the most compatible with Unity and Unreal, both of which use degrees for Euler angles, while EulerR is for applications that work in radians, so a receiver knows from the type name itself which unit it is getting.</li>
-                    <li>Quaternion: a rotation defined by four components, in X, Y, Z, W order, scalar last, as a Vector4, with unit length, W squared plus X squared plus Y squared plus Z squared equals 1. X, Y, Z, W is the most compatible order with Unity and Unreal, both of which use Quaternion(x, y, z, w) and FQuat(X, Y, Z, W), scalar last. There is no QuaternionR and no QuaternionD, because Quaternion components are not angles, they are dimensionless numbers, -1 to 1, so a radians or degrees suffix would be misleading. Precision, for example float32 versus float64 components, is the useful distinction for Quaternion, not units.</li>
+                    <li>Quaternion: a rotation defined by four components, in X, Y, Z, W order, scalar last, as a Vector4, with unit length, W squared plus X squared plus Y squared plus Z squared equals 1. X, Y, Z, W is the most compatible order with Unity and Unreal, both of which use Quaternion(x, y, z, w) and FQuat(X, Y, Z, W), scalar last. There is no QuaternionR and no QuaternionD, because Quaternion components are not angles, they are dimensionless numbers, -1 to 1, so a radians or degrees suffix would be misleading. Precision, for example Float32 versus Float64 components, is the useful distinction for Quaternion, not units.</li>
                 </ul>
                 <t>Euler application order, settled in this draft: Euler angles are applied Z, then Y, then X, intrinsic, that is, first rotate about Z, then about Y in its new orientation, then about X in its new orientation. This is yaw, pitch, roll order. It is stated here as settled for this draft, not as TODO, and not as a proposal for debate. After submission, experts may debate it and consensus may change it in a later revision, as with any part of this draft, but for this draft, Z, then Y, then X, intrinsic, is the order.</t>
                 <t>A Quaternion Q and its negation, minus Q, represent the same rotation. For comparison and change detection, Q and minus Q <bcp14>MUST</bcp14> be treated as equal, because they represent the same rotation.</t>
@@ -352,7 +352,7 @@ All CO-OP strings are made from UTF-8 char.
             <section anchor="DeclaringARecord">
                 <name>Declaring a record</name>
                 <t>There is no application language in ordinary use that allows a record to be declared with the markings CO-OP requires: shared marking, care factor, and the other declaration-time properties in this section. A record therefore is NOT declared in the application's own language, in the form that language provides.</t>
-                <t>Instead, a record is declared as an XML object in a CO-OP schema, defined in this section. A record declaration in that language names the record, names each variable, and gives each variable a type. Variable types are primitives (integers, floating-point numbers, strings, booleans, and the other types in the data types section) and nested records.</t>
+                <t>Instead, a record is declared as an XML object in a CO-OP schema, defined in this section. A record declaration in that language names the record, names each variable, and gives each variable a type. Variable types are primitives (integers, floating-point numbers, Strings, Booleans, and the other types in the data types section) and nested records.</t>
                 <t>A CO-OP compiler makes a new file in the application language the developer is using, from that definition. A sample implementation of the compiler will be provided. The target language depends on how the compiler is called: for example, the same definition may be compiled to C, to C#, to Python, and to other languages, as the invocation directs. The new file provides the record in the application's own language, with the runtime hooks that automatic synchronization requires. The compiler does not edit an existing application file in place; its output is a new, generated file. For each record, the compiler <bcp14>MUST</bcp14> generate a constructor, a serializer, a deserializer, and a destructor (<xref target="GeneratedCode"/>).</t>
                 <t>A record declaration <bcp14>MAY</bcp14> mark a record, or a variable, as shared. The marking is part of the declaration, not part of every reference to the value. A reference to a shared value in application code, as generated by the compiler, is written exactly as a reference to a local value would be written. The runtime, not the developer, decides when a change to that value is sent.</t>
                 <section anchor="Record-Syntax">
@@ -362,11 +362,11 @@ All CO-OP strings are made from UTF-8 char.
             Dictid="10"
             Authority="Host"
             Sealed="false"&gt;
-      &lt;V id="File.Offset" Type="int32" Dictid="11"/&gt;
+      &lt;V id="File.Offset" Type="Int32" Dictid="11"/&gt;
     &lt;/Record&gt;
   </sourcecode>
                     <t>The same form applies to Enums (<xref target="Enums"/>):</t>
-                    <sourcecode type="xml"> &lt;Enum Name="Status" Type="uint8"&gt;
+                    <sourcecode type="xml"> &lt;Enum Name="Status" Type="UInt8"&gt;
       &lt;Member Name="Offline" Value="0"/&gt;
       &lt;Member Name="Online" Value="1"/&gt;
       &lt;Member Name="Away" Value="2"/&gt;
@@ -389,7 +389,7 @@ An empty Enum, with no members, is a compiler error.</t>
  &lt;Namespace Name="subname"&gt;...&lt;/Namespace&gt;&lt;/Namespace&gt;</sourcecode>
                     <t>All namespaces starting with Coop are reserved for CO-OP housekeeping; developers <bcp14>MUST NOT</bcp14> use them for application types. Dictionary numbers are global and unique, and namespaces are name-resolution only. Types from another namespace <bcp14>MUST</bcp14> be written fully qualified, for example RiverStudio.World.PlayerPos.</t>
                     <t>A Namespace element can contain a &lt;V&gt; directly, outside any Record, as a namespace-level global, for example:</t>
-                    <sourcecode>&lt;V id="SuperDuperValue" Type="int8" Sync="true"/&gt;</sourcecode>
+                    <sourcecode>&lt;V id="SuperDuperValue" Type="Int8" Sync="true"/&gt;</sourcecode>
                     <t>A namespace-level V gets its own Dictid, and the Namespace, for example Foo, also has its own Dictid, recorded in the dictionary exported, so that future versions reference the same Namespace.</t>
                     <t>A using statement names a Namespace:</t>
                     <sourcecode>&lt;Using Namespace="MyNamespace"/&gt;</sourcecode>
@@ -399,7 +399,7 @@ An empty Enum, with no members, is a compiler error.</t>
                 <section anchor="RecordIdentifiers">
                     <name>Identifiers and reserved words</name>
                     <t>Identifiers are letters, digits, and underscores, starting with a letter or underscore, case-sensitive, like C. All identifiers <bcp14>MUST</bcp14> be unique in a namespace; a collision is an error. Member, Enum, and Record names share the same naming rules, and Version identifiers follow those same rules, for example &lt;Version Name="V1"/&gt;.</t>
-                    <t>The following are reserved words to the compiler, and <bcp14>MUST NOT</bcp14> be used as identifiers: Record, Enum, Namespace, Version, Switch, Case, Default, Optional, Care, Deprecated, Sync, Host, Client, and Object. CO-OP type names are also reserved, and <bcp14>MUST NOT</bcp14> be used as identifiers: int8, uint8, float32, string, Char, Bool, Vector2, Vector3, Transform, Date, Date-time, Time, Duration, and Blob, and the other type names in <xref target="DataTypes"/>.</t>
+                    <t>The following are reserved words to the compiler, and <bcp14>MUST NOT</bcp14> be used as identifiers: Record, Enum, Namespace, Version, Switch, Case, Default, Optional, Care, Deprecated, Sync, Host, Client, and Object. CO-OP type names are also reserved, and <bcp14>MUST NOT</bcp14> be used as identifiers: Int8, UInt8, Float32, String, Char, Bool, Vector2, Vector3, Transform, Date, DateTime, Time, Duration, and Blob, and the other type names in <xref target="DataTypes"/>.</t>
                     <t>Duplicate-name errors, all compiler errors: a duplicate member name in the same Record; a duplicate Record name in the same Namespace (the same name in different Namespaces is allowed, and the fully qualified name differs); a Record and Enum name collision in the same Namespace; a duplicate Enum member name in the same Enum; a member named the same as its own Record; and a member named the same as its variable type.</t>
                 </section>
                 <section anchor="RecordSyncCare">
@@ -407,10 +407,10 @@ An empty Enum, with no members, is a compiler error.</t>
                     <t>Sync and Care are NOT the same thing. Sync, or shared, is yes or no, whether a value is synchronized at all. Care, 0 to 100, is how promptly, exactly, and reliably a synced value is synchronized. Care 0 is still synced, as an impulse, with no correction.</t>
                     <t>Sync goes on the Record, with a Record DefaultCare. A Host, Client, or Object Authority implies Sync; Sync is never needed without an Authority (<xref target="Ownership"/>).</t>
                     <t>Care is an attribute on the &lt;V&gt; element, for example:</t>
-                    <sourcecode>&lt;V id="Health" Type="float32" Care="50" Default="0" Dictid="2"/&gt;</sourcecode>
-                    <t>DefaultCare is an attribute on the Record, for example &lt;Record Name="PlayerPos" Authority="Client" DefaultCare="50"&gt;...&lt;/Record&gt;. The compiler accepts the Optional, Care, and Deprecated attributes in any order on a &lt;V&gt;, and writes them in the canonical order Deprecated, Optional, Care on write-back, for example &lt;V id="Health" Type="float32" Deprecated="true" Optional="true" Care="50" Default="0" Dictid="2"/&gt;. Deprecated goes first.</t>
+                    <sourcecode>&lt;V id="Health" Type="Float32" Care="50" Default="0" Dictid="2"/&gt;</sourcecode>
+                    <t>DefaultCare is an attribute on the Record, for example &lt;Record Name="PlayerPos" Authority="Client" DefaultCare="50"&gt;...&lt;/Record&gt;. The compiler accepts the Optional, Care, and Deprecated attributes in any order on a &lt;V&gt;, and writes them in the canonical order Deprecated, Optional, Care on write-back, for example &lt;V id="Health" Type="Float32" Deprecated="true" Optional="true" Care="50" Default="0" Dictid="2"/&gt;. Deprecated goes first.</t>
                     <t>Care="101" and Care="-1", out of 0 to 100, are a compiler error, not clamped.</t>
-                    <t>A variable default is the Default attribute on the &lt;V&gt;, for example &lt;V id="Count" Type="int8" Default="0" Dictid="2"/&gt;. An enum variable default is the enum member name, in the Default attribute. A string variable default is a quoted string, and an empty string default is allowed, for example &lt;V id="Name" Type="string" Default="" Dictid="2"/&gt;. An array variable default is zero-fill, as memset(ptr, 0, sizeof(ptr)), with no explicit list default syntax. Array-of-records elements are filled with binary 0, as memset(ptr, 0, sizeof(*ptr)).</t>
+                    <t>A variable default is the Default attribute on the &lt;V&gt;, for example &lt;V id="Count" Type="Int8" Default="0" Dictid="2"/&gt;. An enum variable default is the enum member name, in the Default attribute. A String variable default is a quoted String, and an empty String default is allowed, for example &lt;V id="Name" Type="String" Default="" Dictid="2"/&gt;. An array variable default is zero-fill, as memset(ptr, 0, sizeof(ptr)), with no explicit list default syntax. Array-of-records elements are filled with binary 0, as memset(ptr, 0, sizeof(*ptr)).</t>
                     <t>In C, an embedded record is a pointer, not a wire-form duplicate. Record pointer variables are null allowed by default. NonNull is an attribute on the &lt;V&gt; instead of a Default, for example &lt;V id="Post" Type="Vector3" NonNull="true" Dictid="4"/&gt;, meaning it <bcp14>MUST</bcp14> be filled before serialization. Care and null are independent. Optional plus NonNull on one variable is impossible; that combination is a compiler error.</t>
                     <t>Care resolution, child overrides parent, in order: (1) the V's own Care attribute; (2) its Record's DefaultCare; (3) the Record containing the record's Care; (4) 100. A tagged Record with no DefaultCare gives Vs without their own Care a care of 100.</t>
                     <t>Array bounds are declared as in <xref target="Arrays"/>: a fixed array carries a Size attribute, and a variable array carries MinSize and/or MaxSize attributes.</t>
@@ -418,8 +418,8 @@ An empty Enum, with no members, is a compiler error.</t>
                 <section anchor="Enums">
                     <name>Enums</name>
                     <t>An Enum is written:</t>
-                    <sourcecode type="xml">&lt;Enum Name="EName" Type="uint8"&gt;...&lt;/Enum&gt;</sourcecode>
-                    <t>The underlying type is any CO-OP type, including strings, for example &lt;Enum Name="Status" Type="string"&gt;...&lt;/Enum&gt;, and including Bool (for the wire treatment of Bool enums, see <xref target="I-D.royer-coop"/>). The underlying type cannot be an array. String is shorthand for Char&lt;&gt;.</t>
+                    <sourcecode type="xml">&lt;Enum Name="EName" Type="UInt8"&gt;...&lt;/Enum&gt;</sourcecode>
+                    <t>The underlying type is any CO-OP type, including Strings, for example &lt;Enum Name="Status" Type="String"&gt;...&lt;/Enum&gt;, and including Bool (for the wire treatment of Bool enums, see <xref target="I-D.royer-coop"/>). The underlying type cannot be an array. String is shorthand for Char&lt;&gt;.</t>
                     <t>Enum member values are assigned by the developer, NOT by the compiler, because they may need to match Unreal, Unity, RGB, or other outside meanings. Enum members are scoped to their Enum, for example EName.Red.</t>
                     <t>An Enum value has its own Dictid.</t>
                 </section>
@@ -485,7 +485,7 @@ An empty Enum, with no members, is a compiler error.</t>
                 <name>The data dictionary</name>
                 <t>At application compile time, each record and each variable in the application's shared state is assigned a unique number. The collection of those numbers is the data dictionary for that application version.</t>
                 <t>The compiler, or other means, will also generate a CO-OP readable dictionary file, that is also human readable. That file is an annotated version of the original record definition file, with the dictionary numbers filled in as annotations. A developer reading it sees the original definition, plus the numbers assigned at compile and publish time, right there in the file, and a later CO-OP compiler importing it reads those annotations and uses those numbers, instead of assigning new numbers to existing variables.</t>
-                <t>The dictionary number goes into the definition file itself, to keep the definition file and the dictionary file together, as in &lt;V id="Health" Type="float32" Care="50" Dictid="12"/&gt;. The first time there are no numbers: the developer writes the definition without Dictid attributes, and the compiler adds the numbers, writing them into the file. Later compiles preserve existing numbers, and assign new larger numbers only to new variables. The same applies to Version Dictids and to Record and Enum Dictids. Uniqueness is global across the whole dictionary, not per record. The same variable in two versions of the same record keeps the same number. Preserving numbers is handled by a comment to the developer, not to delete or change enum values, in all definition files generated by the compiler. An untagged Record gets its own Dictid, as it could be used multiple times.</t>
+                <t>The dictionary number goes into the definition file itself, to keep the definition file and the dictionary file together, as in &lt;V id="Health" Type="Float32" Care="50" Dictid="12"/&gt;. The first time there are no numbers: the developer writes the definition without Dictid attributes, and the compiler adds the numbers, writing them into the file. Later compiles preserve existing numbers, and assign new larger numbers only to new variables. The same applies to Version Dictids and to Record and Enum Dictids. Uniqueness is global across the whole dictionary, not per record. The same variable in two versions of the same record keeps the same number. Preserving numbers is handled by a comment to the developer, not to delete or change enum values, in all definition files generated by the compiler. An untagged Record gets its own Dictid, as it could be used multiple times.</t>
                 <t>This matters because, on the Internet, new applications may be written that did not exist when the application protocol was designed and first implemented. Such a new application can import the annotated dictionary file, compile it to its own target language, and thereby comply with a protocol that was implemented before that new application was designed, with the same dictionary numbers. Interoperation with the original implementations is defined in <xref target="I-D.royer-coop"/>. A new application importing an annotated dictionary file <bcp14>MUST NOT</bcp14> reassign numbers to existing records or variables, and <bcp14>MUST</bcp14> only assign new, larger numbers to new records or variables it adds, if it extends the protocol compatibly.</t>
             </section>
             <section anchor="FieldNumbers">
