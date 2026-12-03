@@ -7,79 +7,400 @@
         <author fullname="Doug Royer" initials="D." surname="Royer">
             <organization>RiverExplorer LLC</organization>
         </author>
-        <date day="29" month="November" year="2026"/>
+        <date day="3" month="December" year="2026"/>
         <area>General</area>
         <keyword>CO-OP</keyword>
         <keyword>Flow Definition Language</keyword>
         <abstract>
-            <t>This document defines the Flow Definition Language (FDL) for the Internet Coordination Protocol (CO-OP). The FDL is the text file that describes what a protocol is: it declares the data types, records, variables, enumerations, and dictionary numbers of an application protocol, in XML, so that a CO-OP compiler can generate the corresponding code in an application language. The FDL does not describe the wire format or bits on the wire. How the declared records and variables are encoded for transmission is defined in the companion CO-OP document, <xref target="I-D.royer-coop"/>.</t>
+            <t>This document defines the Flow Definition Language (FDL) for the Internet Coordination Protocol (CO-OP). The FDL is the text file that describes what a protocol is: it declares the data types, records, variables, enumerations, and dictionary numbers of an application protocol, in XML, so that a CO-OP compiler can generate the corresponding code in an application language. The FDL does not describe the wire format or bits on the wire. How the declared records and variables are encoded for transmission is defined in the companion CO-OP document, <xref target="CO-OP"/>.</t>
         </abstract>
     </front>
     <middle>
         <section anchor="Intro">
             <name>Introduction</name>
-            <t>The Flow Definition Language (FDL) is the text file that describes what a protocol is. A protocol is described by declaring its data types (<xref target="DataTypes"/>), its records and their variables (<xref target="Records"/>), and the dictionary numbers (Dictid) assigned to those records and variables (<xref target="TheDataDictionary"/> and <xref target="FieldNumbers"/>). The dictionary numbers may be assigned prior to compilation, all unasigned  Dictid are assigned by the compiler.</t>
-            <t>A FDL definition is written in XML. A record declaration names the record, names each variable, and gives each variable a type; variable types are the primitive types of <xref target="DataTypes"/> and nested records. A CO-OP compiler reads the definition and generates the record in the application language the developer is using, with the runtime hooks that automatic synchronization requires. Definition files use the file extension .coop.</t>
-            <t>The FDL does not describe the wire format or bits on the wire. How the declared records and variables are encoded for transmission is defined in the companion CO-OP document, <xref target="I-D.royer-coop"/>. This document defines what a protocol is; that document defines how it is sent.</t>
+            <t>The Flow Definition Language (FDL) is an XML text file that describes the Flow language. The raw XML files can be edited with any text editor. Or a Flow editor could be used.
+
+The Flow language implements data synchronization and control across network connected applications. Allows actions to be taken when events or data change. Flow contains variables, conditions, condition testing and control as you would expect from any language. Tasks can be created that perform actions when started or triggered.</t>
+            <t>Flow has data types (<xref target="DataTypes"/>). These data types apply to variables. Related variables can be contained in a <xref target="Records"/> groups. Actions can be assigned to operate on these records and control the flow of data an implementation.</t>
+            <t>A record declaration names the record, names each variable, and gives each variable a type; variable types are the primitive types of <xref target="DataTypes"/> and nested records. A FDL compiler reads the definition and generates the record in the application language the developer is using, with the runtime hooks that automatic synchronization requires. Definition files use the file extension .coop. for example if the output process is set to "C", then "C" code will be generated.</t>
+            <t>This FDL specification does not describe the wire format or bits on the wire. How the declared records and variables are encoded for transmission is defined in the companion <xref target="CO-OP"/> document. This document defines what a protocol is; that document defines how it is sent.</t>
+            <t>When local or over the networks data  changed happen, Event's can be invoked. The implementation can watch and wait for these events, and perform the tasks that are needed </t>
         </section>
         <section>
             <name>Terminology and Conventions</name>
             <t>The key words <strong>MUST</strong>, <strong>MUST NOT</strong>, <strong>REQUIRED</strong>, <strong>SHALL</strong>, <strong>SHALL NOT</strong>, <strong>SHOULD</strong>, <strong>SHOULD NOT</strong>, <strong>RECOMMENDED</strong>, <strong>NOT RECOMMENDED</strong>, <strong>MAY</strong>, and <strong>OPTIONAL</strong> in this document are to be interpreted as described in BCP 14 [KEYWORDS] when, and only when, they appear in all capitals, as shown here.</t>
             <dl>
-                <dt anchor="DataDictionary"><iref item="Dictid"/>Data Dictionary</dt>
+                <dt anchor="DataDictionary"><iref item="Dictid" subitem="Definition"/>Data Dictionary</dt>
                 <dd>A mapping of names to identifiers (Dictid).</dd>
-                <dt anchor="Dictid"><iref item="Dictid"/>Dictid</dt>
-                <dd>Each data Record has a unique ID in the protocol that is defined in the data dictionary, this is a Dictid. Each variable in a Record has a Dicid, Each Enum type has a Dictid. Each member of an Enum has a Dictid. This uniquely identifies the type of data.</dd>
+                <dt anchor="Dictid"><iref item="Dictid" subitem="Definition"/>Dictid</dt>
+                <dd>Each data Record has a unique ID in the protocol that is defined in the data dictionary, this is a Dictid. Each variable in a Record has a Dictid, Each Enum type has a Dictid. Each member of an Enum has a Dictid. This uniquely identifies the type of data.</dd>
+                <dt><iref item="Presence Mask" subitem="Definition"/>Presence Mask</dt>
+                <dd>A set of bits that indicates which variables and records are included in the data that follows.</dd>
+                <dt><iref item="Record" subitem="Definition"/>Record</dt>
+                <dd>A collection of variables. An optionally task to perform when that act those variables, or are invoked when the variables change.</dd>
+                <dt><iref item="Thread" subitem="Definition"/>Thread</dt>
+                <dd>A subroutine that runs in the background and performs a specific task. It may or might not be a processor or operating system thread.</dd>
             </dl>
+            <t>Traditionally there are some basic types of protocol definitions languages:</t>
+            <ol>
+                <li>Positional. The records consist of variables, there type and order are fixed and they are all sent or none is sent. Pro: Easy to write. Con: All record data is sent if any of the data is sent.</li>
+                <li>Self describing; text or binary.  JSON text and XML text object contain the object value and its name. At runtime the code parses both and knows how to use them.  Binary protocols tag the data over the wire. Pro: Easy to read. Con: uses a lot more bandwidth by repeating the same descriptors over and over.</li>
+                <li>Dynamic content, the types are predefined and an algorithm determines the contents at run time. Some tag the data with a unique ID followed by the data. And another dynamic type is the type <xref target="CO-OP">CO-OP</xref> and Flow use, predefined data dictionaries, and bit masks that describe what data is included in the packet.</li>
+            </ol>
+            <t>Flow uses a dynamic content, data dictionary, and what is included bit mask called the Presence Mask. Each object that can be shared is assigned a unique protocol identifier. This identifiers is an unsigned integer. The data dictionary maps the variable to its id.</t>
+        </section>
+        <section anchor="broadcast">
+            <name>Broadcast</name>
+            <t><iref item="Broadcast" subitem="Broadcast"/>Broadcast is method to notify related code that a value changed or something needs attention. In addition to synchronizing variables and records across a network, when the recipient of a change on a variable with <iref item="BroadcastOnChange" subitem="Broadcast"/>BroadcastOnChange set to true, the Flow implementation sends an <iref item="Event" subitem="Broadcast"/>Event. A broadcast can be initiated from the Flow implementation or by invoking it in the Flow user source code.
+
+A broadcast is not sent across the network. It is local to the recipient. By setting the BroadcastOnChange attribute on a variable, then an event will be broadcast. The name of the Event is "VariableChanged:{TheVariableName}", with one parameters, the new value of the variable.</t>
+            <t>A Flow implementation can be spread across multiple files. This tells Flow that this file will care about this variable changing. This must be in each file that wishes to catch this Event. The VariableChanged Event is broadcast by the Flow implementation or by code that could be in another file. Example:</t>
+            <sourcecode>&lt;Event id="VariableChanged:Temperature"&gt;
+    &lt;Param Name="Value" Type="Float16"/&gt;
+&lt;/Event&gt;    </sourcecode>
+            <t>
+Example, if a variable named "Temperature" changes. The change can come from the local system, or it could have been synchronized from any peer in the session. The variable (&lt;V&gt;) could have been declared in the same file, another file, or could be part of a synchronized &lt;Record&gt; across the network.</t>
+            <sourcecode>&lt;V id="Temperature" Type="Float16" BroadcastOnChange="true".../&gt;
+
+</sourcecode>
+            <t>When Temperature changes, an event is fired. It is only fired after the Flow implementation has determined that the variable has the BroadcastOnChange="true" attribute, and that the source of the change is from a authoritative source.</t>
+            <sourcecode>Event Name: OnVariableChanged
+Parameter VariableName: Temperature
+Parameter Value:  102.3
+</sourcecode>
+            <t>The implementer could have written this &lt;<iref item="Thread" subitem="Broadcast"/>Thread&gt;. A Thread is a special subroutine does some specific task.</t>
+            <sourcecode>
+&lt;Thread&gt; id="TemperatureWatcher"&gt;
+    &lt;!-- This thread does nothing, until this event arrives.--&gt;
+    &lt;Wait EventRef="VariableChanged:Temperature"/&gt;
+    &lt;Call CallableRef="HandleTempChange"&gt;
+        &lt;Param Name="Value" Value="${Temperature}"/&gt;
+    &lt;/Call&gt;
+&lt;/Thread&gt;
+</sourcecode>
+            <t>"HandleTempChange" could be a Flow subroutine, or it could be a "C" or other language entry point. See <xref target="Callable"/> for details.</t>
+        </section>
+        <section anchor="Callable">
+            <name>Callable</name>
+            <t>A &lt;<iref item="Callable" subitem="Callable"/>Callable&gt; is a subroutine that the Flow code can call. It cat take zero or more parameters. The purpose of a callable is to avoid having to repeat the same sequence of code multiple times.</t>
+            <t>A Callable is called by a &lt;<iref item="Call" subitem="Callable"/>Call&gt; element.</t>
+            <t>This callable declares that the HandleTempChanged is a callable routine. It declares that it is called with one paramater (Value) and that Value is a Float 16.
+
+This callable has no body. So this would call the implementations language code API. If the language is a "C" library, then at runtime, it will call the "C" entry point named "HandleTempChanged".</t>
+            <sourcecode>&lt;Callable id="HandleTempChanged"&gt;
+    &lt;Param Name="Value" type="Float16"/&gt;
+    &lt;!-- No body --&gt;
+&lt;Callable&gt;
+
+</sourcecode>
+            <t>Here the callable has a body, so no "C" API will be called:</t>
+            <sourcecode>&lt;Callable id="HandleTempChanged"&gt;
+    &lt;Param Name="Value" type="Float16"/&gt;
+    &lt;!-- Begin body --&gt;  
+    &lt;If VarRef="${Value}" op="&gt;78.0"&gt;
+        &lt;Then&gt;
+            &lt;!-- 
+                This could be an application entry point,
+                or anohter Flow callable routine.
+            --&gt;
+            &lt;Call CallableRef="TurnOnAC"/&gt;
+        &lt;/Then&gt;
+    &lt;Else&gt;
+        &lt;If VarRef=${Value} op="&lt;60"&gt;
+            &lt;Then&gt;
+                &lt;!-- 
+                    This could be an application entry point,
+                    or anohter Flow callable routine.
+                --&gt;
+                &lt;Call CallableRef="TurnOnHeader"\&gt;
+        &lt;/If&gt;
+    &lt;/Else&gt;
+    &lt;/If&gt;
+&lt;/Callable&gt;</sourcecode>
+        </section>
+        <section anchor="CareFactor">
+            <name>Care Factor</name>
+            <t>Real time interactions require prioritizing information. At times when the processes or network is congested, lesser important information gets processed after more important information. This is <iref item="Care" subitem="CareFactor"/>Care factor. It is a value from 0-100. </t>
+            <t>Some information rarely changes, like user preferences. A record that contains information about a user may also contain their preferences.  Within a Record, some data may be significant, perhaps notifications. In this example, the record 'Person' has a care value of 100. And the preferences record inside it may have a value of 15. </t>
+            <t>This Flow process allows for parts of a Record to be transmitted. Along with the Record is a <iref item="Presence Mask" subitem="Care Factor"/>Presence Mask. Using this as the example:</t>
+            <sourcecode name="Care Factor Example">&lt;Record id="Preferenecs" ...&gt;
+    &lt;V id="Name" Type="String" Value="Doug" .../&gt;
+    &lt;V id="Theme" Type="String" Value="Dark" .../&gt;
+    &lt;V id="OnlineStatus" Type="Bool" Default="false" .../&gt;
+    ...
+&lt;/Record&gt;
+
+&lt;Record id="Person" Care="100" ...&gt;
+    &lt;!-- Display name almost never chagnes --&gt;
+    &lt;V id="DisplayName" Type="String" Care="15" ...&gt;
+    
+    &lt;!-- Must be as close to live as possible --&gt;
+    &lt;V id="MicAudio" Type="Stream" Value="Mic1" ... /&gt;
+
+    &lt;!-- Almost never changes --&gt;
+    &lt;V id="Prefs" Type="Preferences" Care="15" .../&gt;
+    ...
+&lt;/Record&gt;
+
+&lt;Record id-"PersonUpdate"  Care="100" ...&gt;
+    &lt;V id="Who" Type="Person" ...&gt;
+    &lt;V id="Status" Type="CurrentStatus" ...&gt;
+&lt;/Record&gt;</sourcecode>
+            <t>When any record is sent the record data is proceeded by a <xref target="PresenceMask">Presence Mask</xref>. This specifies which parts of the next record will be sent. The first time the record is sent, if the load is low and the network is not congested, all members of PersonUpdate, Person, and Preferences will be sent.</t>
+            <t>If the system load or network is busy, records with the lower Care get skipped.</t>
+            <t>If a lower Care value changes, and the network is busy, it may only get sent once every 10 ticks or runs of the send process. While Care value at 100 always get sent when they change.</t>
+            <t>When a PersonUpdate record is sent. 
+</t>
         </section>
         <section anchor="DataTypes">
             <name>Data Types</name>
-            <t>Data types are one of:</t>
+            <t>The predefined data types are:</t>
             <ul>
-                <li>Primitive types: Int8, Float32, Strings ...</li>
-                <li>Record - a set of one or more primitive types.</li>
-                <li>Typedef - a shorthand for a more complex type: &lt;Typedef Name="GifHeader" Type="UInt8" Size="1024"/&gt;</li>
+                <li>Bits: One or more bits.</li>
+                <li>Bool: True or false, an implementation of Bits, with 1 bit</li>
+                <li>Char: A single UTF-8 character, 1 - 4 octets in length.</li>
+                <li>Date: Year, Month, Day - in UTC</li>
+                <li>DateTime: Year, Month, Day, Hour, Minute, Second - in UTC</li>
+                <li>Duration: A period of Months, Weeks, Days, Hours, Minutes, Seconds, Milliseconds.</li>
+                <li>EulerD: A degree Euler, in 16, 32, 64, and 128 bit precision variations.</li>
             </ul>
-            <t>And they can be fixed-size or variable-size arrays of the data types.</t>
-            <t>A record may contain references to other records.</t>
-            <t>Data types in the protocol definition language are XML '&lt;V&gt;' elements with XML attributes. Record examples:</t>
-            <sourcecode>&lt;V id="Age" Type="UInt8" MinInclusive="0" MaxInclusive="130"
- Default="0"/&gt;
+            <table>
+                <name>Euler - Degrees - Variations</name>
+                <thead>
+                    <tr>
+                        <th align="center">Data Type</th>
+                        <th align="center">Precision</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td align="left">EulerD16</td>
+                        <td align="left">16-bit half precision</td>
+                    </tr>
+                    <tr>
+                        <td align="left">EulerD32</td>
+                        <td align="left">32-bit single precision</td>
+                    </tr>
+                    <tr>
+                        <td align="left">EulerD64</td>
+                        <td align="left">64-bit double precision</td>
+                    </tr>
+                    <tr>
+                        <td align="left">EulerD128</td>
+                        <td align="left">128-bit quadruple precision</td>
+                    </tr>
+                </tbody>
+            </table>
+            <ul>
+                <li>EulerR: A radian Euler, in 16, 32, 64, and 128 bit precision variations.</li>
+            </ul>
+            <table>
+                <name>Euler - Radians - Variations</name>
+                <thead>
+                    <tr>
+                        <th align="center">Data Type</th>
+                        <th align="center">Precision</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>EulerR16</td>
+                        <td>16-bit half precision</td>
+                    </tr>
+                    <tr>
+                        <td>EulerR32</td>
+                        <td>32-bit single precision</td>
+                    </tr>
+                    <tr>
+                        <td>EulerR64</td>
+                        <td>64-bit double precision</td>
+                    </tr>
+                    <tr>
+                        <td>EulerR128</td>
+                        <td>128-bit quadruple precision</td>
+                    </tr>
+                </tbody>
+            </table>
+            <ul>
+                <li>Float: A floating point number, in 16, 32, 64, and 128 bit precision variations.</li>
+            </ul>
+            <table>
+                <name>Float - Variations</name>
+                <thead>
+                    <tr>
+                        <th align="center">Data Type</th>
+                        <th align="center">Precision</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Float16</td>
+                        <td>16-bit half precision</td>
+                    </tr>
+                    <tr>
+                        <td>Float32</td>
+                        <td>32-bit single precision</td>
+                    </tr>
+                    <tr>
+                        <td>Float64</td>
+                        <td>64-bin double precision</td>
+                    </tr>
+                    <tr>
+                        <td>Float128</td>
+                        <td>128-bit quadruple precision</td>
+                    </tr>
+                </tbody>
+            </table>
+            <ul>
+                <li>Integers</li>
+            </ul>
+            <table>
+                <name>Integer - Variations</name>
+                <thead>
+                    <tr>
+                        <th align="center">Unsigned Integer</th>
+                        <th align="center">Bits</th>
+                        <th align="center">Signed Integer</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>UInt8</td>
+                        <td>8-bit</td>
+                        <td>Int8</td>
+                    </tr>
+                    <tr>
+                        <td>UInt16</td>
+                        <td>16-bit</td>
+                        <td>Int16</td>
+                    </tr>
+                    <tr>
+                        <td>UInt32</td>
+                        <td>32-bit</td>
+                        <td>Int32</td>
+                    </tr>
+                    <tr>
+                        <td>UInt64</td>
+                        <td>64-bit</td>
+                        <td>Int64</td>
+                    </tr>
+                    <tr>
+                        <td>UInt128</td>
+                        <td>128-bit</td>
+                        <td>Int128</td>
+                    </tr>
+                </tbody>
+            </table>
+            <ul>
+                <li>Mime: MIME body parts.</li>
+                <li>String: A UTF-8 string.</li>
+                <li>Time: Hour, Minute, Second - in UTC.</li>
+                <li>Transform: Position, Rotation, and Scale, in 16, 32, 64, and 128 bit precision variations.</li>
+            </ul>
+            <table>
+                <name>Transform - Variations</name>
+                <thead>
+                    <tr>
+                        <th align="center">Data Type</th>
+                        <th align="center">Precision</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Transform16</td>
+                        <td>16-bit half precision</td>
+                    </tr>
+                    <tr>
+                        <td>Transform32</td>
+                        <td>32-bit single precision</td>
+                    </tr>
+                    <tr>
+                        <td>Transform64</td>
+                        <td>64-bit double precision</td>
+                    </tr>
+                    <tr>
+                        <td>Transform128</td>
+                        <td>128-bit quadruple precision</td>
+                    </tr>
+                </tbody>
+            </table>
+            <ul>
+                <li>Vector2D: In 16, 32, 64, and 128 bit precision variations. With X and Y values.</li>
+            </ul>
+            <table>
+                <name>Vector2D - Variations</name>
+                <thead>
+                    <tr>
+                        <th align="center">Data Type</th>
+                        <th align="center">Precision</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Vector2D16</td>
+                        <td>16-bit half precision</td>
+                    </tr>
+                    <tr>
+                        <td>Vector2D32</td>
+                        <td>32-bit single precision</td>
+                    </tr>
+                    <tr>
+                        <td>Vector2D64</td>
+                        <td>64-bit double precision</td>
+                    </tr>
+                    <tr>
+                        <td>Vector2D128</td>
+                        <td>128-bit quadruple precision</td>
+                    </tr>
+                </tbody>
+            </table>
+            <ul>
+                <li>Vector3D: In 16, 32, 64, and 128 bit precision variations. With X, Y, and Z values.</li>
+            </ul>
+            <table>
+                <name>Vector3D - Variations</name>
+                <thead>
+                    <tr>
+                        <th align="center">Data Type</th>
+                        <th align="center">Precision</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Vector3D16</td>
+                        <td>16-bit half precision</td>
+                    </tr>
+                    <tr>
+                        <td>Vector3D32</td>
+                        <td>32-bit single precision</td>
+                    </tr>
+                    <tr>
+                        <td>Vector3D64</td>
+                        <td>64-bit double precision</td>
+                    </tr>
+                    <tr>
+                        <td>Vector3D128</td>
+                        <td>128-bit quadruple precision</td>
+                    </tr>
+                </tbody>
+            </table>
+            <t>Variables arrays of data types. These arrays can be fixed-size or variable-size arrays. </t>
+            <sourcecode>&lt;!--
+     A fixed sized array with 40 entries.
+ --&gt;
+&lt;V id="DataPoints" Type="Float32" Size="40"/&gt;
 
-&lt;V id="DateOfBirth" Type="DateTime"
-  MinInclusive="19200101T000000Z"/&gt;
-
-&lt;V id="DataPoints" Type="Float32" Size="100"/&gt;
-
-&lt;V id="DailyTemperature" Type="Float16" MinInclusive="-200"
-  MaxInclusive="200" MinSize="1"/&gt;
-
-&lt;V id="LastName" Type="String"/&gt;
+&lt;!--
+    A variable sized array, with at least 2
+    and no more than 10 entries.
+--&gt;
+&lt;V id="SpeedCurve" Type="Float64" MinSize="2" MaxSize=10"/&gt;
 </sourcecode>
-            <t>This section defines the data types that may be used as record variables. A variable type is defined by:</t>
-            <ul>
-                <li>Its data type (int, float, String, ...)</li>
-                <li>Its name</li>
-                <li>Its size in bits (Int8, Int32, ...)</li>
-                <li>For integers, whether it is signed or unsigned. (uint vs int)</li>
-                <li>Optional range of values.</li>
-                <li>Optional array size.</li>
-                <li>Importance value (care value)</li>
-            </ul>
-            <t>A Typedef is a shorthand for a declaration.</t>
-            <sourcecode>&lt;Typedef Name="TemperatureReading" Type="Float16"
-  MinInclusive="-200" MaxInclusive="200"/&gt;
-
-&lt;V id="DailyTemperature" Type="TemperatureReading"
-  MinSize="1"/&gt;
-
-A Record is a collection of types:
-
-&lt;Record Name="TemperatureRecordings"&gt;
-    &lt;V id="DailyHigh" Type="TemperatureReading"/&gt;
-    &lt;V id="NightlyLow" Type="TemperatureReading"/&gt;
-    &lt;V id="HighTime" Type="DateTime"/&gt;
-    &lt;V id="LowTime" Type="DateTime"/&gt;
+            <t>
+Variables can be grouped together into Records:</t>
+            <sourcecode>&lt;Record id="Data"&gt;
+    &lt;V id="Speed" Type="Float32" MinSize="2" MaxSize=10"/&gt;
+    &lt;V id="TakenAt" Type="Time" MinSize="2" MaxSize=10"/&gt;
 &lt;/Record&gt;
 </sourcecode>
             <t>Records may contain records:</t>
@@ -109,20 +430,20 @@ A Record is a collection of types:
                 <section>
                     <name>Fixed Size Arrays</name>
                     <t>A fixed size array is a &lt;V&gt; element with the Size attribute.
-The data type for the Size attribute is UInt8, where the value MUST BE greater than zero. A fixed size array of zero elements has no meaning.</t>
+The data type for the Size attribute is UInt32, where the value MUST BE greater than zero. A fixed size array of zero elements has no meaning.</t>
                     <sourcecode>&lt;V id="CatNames" Type="UInt8" Size="10"/&gt;
 </sourcecode>
-                    <t>Would be an array of 10 UInt8 characters, 10 octets in size, and must alway have 10 entries. If padding is needed in some cases the unused entries must have a value of zero (0x00). And how the application determines if they are values or padding is specific to an application and not defined in CO-OP. If the application needs variables number of entries, it might choose a variable size array over padding a fixed size array.</t>
+                    <t>Would be an array of 10 UInt8 characters, 10 octets in size, and must always have 10 entries. If padding is needed in some cases the unused entries must have a value of zero (0x00). And how the application determines if they are values or padding is specific to an application and not defined in FDL. If the application needs variables number of entries, it might choose a variable size array over padding a fixed size array.</t>
                     <t>Fixed size array rules:</t>
                     <ul>
-                        <li>The size must be greater than zero.</li>
+                        <li>The Size value must be greater than zero.</li>
                         <li>MUST NOT have a MaxSize attribute</li>
                         <li>MUST NOT have a MinSize attribute</li>
                     </ul>
                 </section>
                 <section>
                     <name>Variable Size Arrays</name>
-                    <t>A variable sized array is a &lt;V&gt; element with one or both of 'MinSize' or 'MaxSize' attributes. The data type for the Size attribute is UInt8.</t>
+                    <t>A variable sized array is a &lt;V&gt; element with one or both of 'MinSize' or 'MaxSize' attributes. The data type for the MinSize and MaxSize attributes is UInt32.</t>
                     <t>Variable size array rules:</t>
                     <ul>
                         <li>MUST NOT have a Size attribute</li>
@@ -138,30 +459,317 @@ The data type for the Size attribute is UInt8, where the value MUST BE greater t
 
 &lt;V id="LimitedHats" Type="LimitedString" MinSize="3"
   MaxSize="10"/&gt;</sourcecode>
-                    <t>Would be no less than 3 constricted size LimitedStrings, and no more then 10.
+                    <t>Would be no less than 3 constricted size LimitedStrings, and no more then 10, and each string would be from 3 to 10 UTF-8 characters long.
 </t>
                 </section>
             </section>
+            <section anchor="Bits">
+                <name>Bits</name>
+                <t>Bits is from 1 to many 1-bit values that are grouped together.</t>
+                <t>Example usage:</t>
+                <sourcecode>
+&lt;V id="DeviceStatus" Type="Bits" Width="4" 
+    Default="1000b" Sync="Sync"/&gt;
+ </sourcecode>
+                <table>
+                    <name>Bits Element - Valid Attributes</name>
+                    <thead>
+                        <tr>
+                            <th align="center">Attribute Name</th>
+                            <th align="center">Description</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><iref item="BroadcastOnChange" subitem="Bits"/>BroadcastOnChange</td>
+                            <td>When true, <xref target="broadcast">broadcast</xref> an <xref target="event">Event</xref> to the Flow system, that this variable value has changed. Default is false.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="Care" subitem="Bits"/>Care</td>
+                            <td>The <xref target="CareFactor">care factor</xref>. A (-1) Means use the default set on the Record, when in a Record. Default is (-1).</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="Default" subitem="Bits"/>Default</td>
+                            <td>When supplied, the default value for the variable. Can be entered in HEX, Octal, Decimal, or Binary. Default value is 0. Not uses with arrays.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="Deprecated" subitem="Bits"/>Deprecated</td>
+                            <td>When true, it is strongly suggested that this variable no be used any more. Default is false.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="Dictid" subitem="Bits"/>Dictid</td>
+                            <td>The dictionary ID for this variable - READ ONLY.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="Size" subitem="Bits"/>Size</td>
+                            <td>When an array, this value will be &gt; 0, and the fixed number of elements. Default is not supplied. When 0, the variable is not a fixed size array. MUST BE 0 if MaxSize or MinSize is non-zero.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="id" subitem="Bits"/>id</td>
+                            <td>The protocol unique <xref target="element-identifiers-id">identifier</xref> for this variable. No default, MUST BE supplied.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="NonNull" subitem="Bits"/>NonNull</td>
+                            <td>When true, this variable must be set. When false the variable might not have a value. Default is true.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="MaxSize" subitem="Bits"/>MaxSize</td>
+                            <td>When a variable sized array, the maximum number of elements in the array. Default is not supplied.</td>
+                        </tr>
+                        <tr>
+                            <td>MaxExclusive</td>
+                            <td>NOT VALID</td>
+                        </tr>
+                        <tr>
+                            <td>MaxInclusive</td>
+                            <td>NOT VALID</td>
+                        </tr>
+                        <tr>
+                            <td>Mime</td>
+                            <td>NOT VALID</td>
+                        </tr>
+                        <tr>
+                            <td>MinExclusive</td>
+                            <td>NOT VALID</td>
+                        </tr>
+                        <tr>
+                            <td>MinInclusive</td>
+                            <td>NOT VALID</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="MinSize" subitem="Bits"/>MinSize</td>
+                            <td>When a variable sized array, the minimum number of elements in the array. Default is not supplied.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="Optional" subitem="Bits"/>Optional</td>
+                            <td>When false (the default), this variable MUST BE sent each time, even when its values has not changed.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="Persist" subitem="Bits"/>Persist</td>
+                            <td>When true, this variable remembers its value across instances of the applications. Default is false.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="Public" subitem="Bits"/>Public</td>
+                            <td>When true, this variable is viewable outside of its namespace. When false, it can only be accessed withing its own namespace.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="Sync" subitem="Bits"/>Sync</td>
+                            <td><xref target="sync">One of 'Record', 'Sync' or 'NoSync'</xref> When Sync, it will be kept in sync with other networked participants. When NoSync, it will not be synchronized. When Record, it will use the Records Sync attribute value.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="Width" subitem="Bits"/>Width</td>
+                            <td>The number of bits in the value. (# Bits)</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="Value" subitem="Bits"/>Value</td>
+                            <td>The value of the variable. Not used with arrays.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </section>
             <section anchor="Blobs">
                 <name>Blob</name>
-                <t>A Blob is a predefined Typedef for a variable sized UInt8 array:</t>
-                <sourcecode>&lt;Typedef Name="Blob" Type="UInt8" MinSize="0"/&gt;
+                <t>A Blob is how opaque data is sent. A Blob is a Major type 2.
+
+Example of Blob, and example of overriding the minimum size:</t>
+                <sourcecode>&lt;Blob id="Data"/&gt;
+&lt;Blob id="WAVPCMFile" MinSize="44" Mime="audio/x-wav"/&gt;
 </sourcecode>
-                <t>A Blob is how opaque data is sent. CO-OP does understand the content at all, it is some length of octets.</t>
-                <t>Example of Blob, and example of overriding the minimum size:</t>
-                <sourcecode>&lt;Blob Name="Data"/&gt;
-&lt;Blob Name="WAVPCM" MinSize="44"/&gt;
-</sourcecode>
+                <table>
+                    <name>Blob Element - Valid Attributes</name>
+                    <thead>
+                        <tr>
+                            <th align="center">Attribute Name</th>
+                            <th align="center">Description</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><iref item="BroadcastOnChange" subitem="Blob"/>BroadcastOnChange</td>
+                            <td>When true, <xref target="broadcast">broadcast</xref> an <xref target="event">Event</xref> to the Flow system, that this variable value has changed. Default is false.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="Care" subitem="Blob"/>Care</td>
+                            <td>The <xref target="CareFactor">care factor</xref>. A (-1) Means use the default set on the Record, when in a Record. Default is (-1).</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="Default" subitem="Blob"/>Default</td>
+                            <td>NOT VALID</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="Deprecated" subitem="Blob"/>Deprecated</td>
+                            <td>When true, it is strongly suggested that this variable no be used any more. Default is false.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="Dictid" subitem="Blob"/>Dictid</td>
+                            <td>The dictionary ID for this variable - READ ONLY.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="Size" subitem="Blob"/>Size</td>
+                            <td>When an array, this value will be &gt; 0, and the fixed number of elements. Default is not supplied. When 0, the variable is not a fixed size array. MUST BE 0 if MaxSize or MinSize is non-zero.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="id" subitem="Blob"/>id</td>
+                            <td>The protocol unique <xref target="element-identifiers-id">identifier</xref> for this variable. No default, MUST BE supplied.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="NonNull" subitem="Blob"/>NonNull</td>
+                            <td>When true, this variable must be set. When false the variable might not have a value. Default is true.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="MaxSize" subitem="Blob"/>MaxSize</td>
+                            <td>To make a maximum Blob size, set this to the maximum size. When set to 0, there is no maximum size.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="MaxExclusive" subitem="Blob"/>MaxExclusive</td>
+                            <td>NOT VALID</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="MaxInclusive" subitem="Blob"/>MaxInclusive</td>
+                            <td>NOT VALID</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="MinExclusive" subitem="Blob"/>MinExclusive</td>
+                            <td>NOT VALID</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="MinInclusive" subitem="Blob"/>MinInclusive</td>
+                            <td>NOT VALID</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="MinSize" subitem="Blob"/>MinSize</td>
+                            <td>To make this a variable sized array with a minimum size, set this to the minimum size. 0 means non minimum size.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="Optional" subitem="Blob"/>Optional</td>
+                            <td>When false (the default), this variable MUST BE sent each time, even when its values has not changed.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="Persist" subitem="Blob"/>Persist</td>
+                            <td>When true, this variable remembers its value across instances of the applications. Default is false.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="Public" subitem="Blob"/>Public</td>
+                            <td>When true, this variable is viewable outside of its namespace. When false, it can only be accessed withing its own namespace.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="Sync" subitem="Blob"/>Sync</td>
+                            <td><xref target="sync">One of 'Record', 'Sync' or 'NoSync'</xref> When Sync, it will be kept in sync with other networked participants. When NoSync, it will not be synchronized. When Record, it will use the Records Sync attribute value.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="Width" subitem="Blob"/>Width</td>
+                            <td>NOT VALID</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="Value" subitem="Blob"/>Value</td>
+                            <td>The value of the variable. Not used with arrays.</td>
+                        </tr>
+                    </tbody>
+                </table>
             </section>
             <section anchor="BoolBitPacked">
                 <name>Bool</name>
-                <t>A Bool has only two states (0) false, and (1) true. A Bool is 1 bit in size on the wire.</t>
-                <t>A new Bool, in a compatible change, always gets a larger dictionary number than any existing Bool. Inserting a Bool with a smaller dictionary number, or reusing a dictionary number, would shift packing and break compatibility, and is forbidden by the field number rule for compatible changes, and by the breaking-change rule for incompatible changes. The packing consequence is defined in <xref target="I-D.royer-coop"/>.</t>
+                <t>A Bool has only two states (0) false, and (1) true. A Bool is 1 bit in size on the wire.
+
+Example of Bool, and example of overriding the minimum size:</t>
+                <sourcecode>&lt;Bool id="IsActive" Default="false" Value="true"/&gt;
+
+</sourcecode>
+                <table>
+                    <name>Bool Element - Valid Attributes</name>
+                    <thead>
+                        <tr>
+                            <th align="center">Attribute Name</th>
+                            <th align="center">Description</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><iref item="BroadcastOnChange" subitem="Bool"/>BroadcastOnChange</td>
+                            <td>When true, <xref target="broadcast">broadcast</xref> an <xref target="event">Event</xref> to the Flow system, that this variable value has changed. Default is false.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="Care" subitem="Bool"/>Care</td>
+                            <td>The <xref target="CareFactor">care factor</xref>. A (-1) Means use the default set on the Record, when in a Record. Default is (-1)</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="Default" subitem="Bool"/>Default</td>
+                            <td>When supplied, the default value for the variable. The Default can be 'false' or 'true'. When not supplied the default is 'false'.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="Deprecated" subitem="Bool"/>Deprecated</td>
+                            <td>When true, it is strongly suggested that this variable no be used any more. Default is false.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="Dictid" subitem="Bool"/>Dictid</td>
+                            <td>The dictionary ID for this variable - READ ONLY.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="Size" subitem="Bool"/>Size</td>
+                            <td>When an array, this value will be &gt; 0, and the fixed number of elements. Default is not supplied. When 0, the variable is not a fixed size array. MUST BE 0 if MaxSize or MinSize is non-zero.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="id" subitem="Bool"/>id</td>
+                            <td>The protocol unique <xref target="element-identifiers-id">identifier</xref> for this variable. No default, MUST BE supplied.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="NonNull" subitem="Bool"/>NonNull</td>
+                            <td>NOT VALID - A Bool is a 1-bit 0 or 1, so it is always set.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="MaxSize" subitem="Bool"/>MaxSize</td>
+                            <td>To make a maximum Bool array size, set this to the maximum size. When set to 0, there is no maximum size. MUST BE zero when Size is &gt; 0.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="MaxExclusive" subitem="Bool"/>MaxExclusive</td>
+                            <td>NOT VALID</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="MaxInclusive" subitem="Bool"/>MaxInclusive</td>
+                            <td>NOT VALID</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="MinExclusive" subitem="Bool"/>MinExclusive</td>
+                            <td>NOT VALID</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="MinInclusive" subitem="Bool"/>MinInclusive</td>
+                            <td>NOT VALID</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="MinSize" subitem="Bool"/>MinSize</td>
+                            <td>To make a minimum sized Bool array, set this to the minimum size. When set to 0, there is no minimum size. MUST BE zero when Size is &gt; 0.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="Optional" subitem="Bool"/>Optional</td>
+                            <td>When false (the default), this variable MUST BE sent each time, even when its values has not changed.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="Persist" subitem="Bool"/>Persist</td>
+                            <td>When true, this variable remembers its value across instances of the applications. Default is false.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="Public" subitem="Bool"/>Public</td>
+                            <td>When true, this variable is viewable outside of its namespace. When false, it can only be accessed withing its own namespace.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="Sync" subitem="Bool"/>Sync</td>
+                            <td><xref target="sync">One of 'Record', 'Sync' or 'NoSync'</xref> When Sync, it will be kept in sync with other networked participants. When NoSync, it will not be synchronized. When Record, it will use the Records Sync attribute value.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="Width" subitem="Bool"/>Width</td>
+                            <td>NOT VALID</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="Value" subitem="Bool"/>Value</td>
+                            <td>The value of the variable. Not used with arrays.</td>
+                        </tr>
+                    </tbody>
+                </table>
             </section>
             <section anchor="Chars">
                 <name>Char</name>
-                <t>Char is a single UTF-8 <xref target="RFC3629"/> character. It is not signed or unsigned, it can be from 1 to 4 octets in size.
-All CO-OP Strings are made from UTF-8 Char.
+                <t>Char is a single UTF-8 <xref target="RFC3629"/> character. It is not signed or unsigned, it can be from 1 to 4 octets in size. A Char is a one UTF-8 character <xref target="Strings">String</xref>. Char takes the same attributes as String.
 </t>
             </section>
             <section anchor="DataTimeDuration">
@@ -171,23 +779,115 @@ All CO-OP Strings are made from UTF-8 Char.
                 <t>Calendar conversion, and leap second handling, are application responsibilities, not CO-OP responsibilities. Participants in the same application protocol <bcp14>MUST</bcp14> agree on calendar conversion and leap second and leap year handling. The application is also responsible for converting any local times to and from UTC.</t>
                 <section>
                     <name>Date</name>
-                    <t>Date is sent in this order:</t>
+                    <t>Date in UTC is sent in this order:</t>
                     <ul>
-                        <li>Year - with negative numbers for B.C. (CBOR signed int)</li>
-                        <li>Month (CBOR unsigned int)</li>
-                        <li>Day (CBOR unsigned int)</li>
+                        <li>Year - with negative numbers for B.C.</li>
+                        <li>Month</li>
+                        <li>Day</li>
                     </ul>
                     <sourcecode type="xml" name="FDL Date" anchor="FDL_Date">
 &lt;Record Name="Date"&gt;
- &lt;V id="Year" Type="Int32"/&gt;
+ &lt;V id="Year" Type="Int32" Default="0"/&gt;
  &lt;V id="Month" Type="UInt8" MinInclusive="1"
-    MaxInclusive="12"/&gt;
- &lt;V id="Day" Type="UInt8" MinInclusive="1" MaxInclusive="31"/&gt;
+    MaxInclusive="12" Default="1"/&gt;
+ &lt;V id="Day" Type="UInt8" MinInclusive="1" 
+    MaxInclusive="31" Default="1"/&gt;
 &lt;/Record&gt;</sourcecode>
+                    <table>
+                        <name>Date Element - Valid Attributes</name>
+                        <thead>
+                            <tr>
+                                <th align="center">Attribute Name</th>
+                                <th align="center">Description</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><iref item="BroadcastOnChange" subitem="Bits"/>BroadcastOnChange</td>
+                                <td>When true, <xref target="broadcast">broadcast</xref> an <xref target="event">Event</xref> to the Flow system, that this variable value has changed. Default is false.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="Care" subitem="Date"/>Care</td>
+                                <td>The <xref target="CareFactor">care factor</xref>. A (-1) Means use the default set on the Record, when in a Record. Default is (-1).</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="Default" subitem="Date"/>Default</td>
+                                <td>When supplied, the default value for the variable. </td>
+                            </tr>
+                            <tr>
+                                <td><iref item="Deprecated" subitem="Date"/>Deprecated</td>
+                                <td>When true, it is strongly suggested that this variable no be used any more. Default is false.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="Dictid" subitem="Date"/>Dictid</td>
+                                <td>The dictionary ID for this variable - READ ONLY.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="Size" subitem="Date"/>Size</td>
+                                <td>When an array, this value will be &gt; 0, and the fixed number of elements. Default is not supplied. When 0, the variable is not a fixed size array. MUST BE 0 if MaxSize or MinSize is non-zero.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="id" subitem="Date"/>id</td>
+                                <td>The protocol unique <xref target="element-identifiers-id">identifier</xref> for this variable. No default, MUST BE supplied.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="NonNull" subitem="Date"/>NonNull</td>
+                                <td>When true, this variable must be set. When false the variable might not have a value. Default is true.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="MaxSize" subitem="Date"/>MaxSize</td>
+                                <td>To make a maximum Date array size, set this to the maximum size. When set to 0, there is no maximum size. MUST BE zero when Size is &gt; 0.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="MaxExclusive" subitem="Date"/>MaxExclusive</td>
+                                <td>When set, the time must be less than this value. Not used with arrays. </td>
+                            </tr>
+                            <tr>
+                                <td><iref item="MaxInclusive" subitem="Date"/>MaxInclusive</td>
+                                <td>When set, the value of this variable must be less than or equal to this value. Not used with arrays.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="MinExclusive" subitem="Date"/>MinExclusive</td>
+                                <td>When set, the value of this variable must be greater than this value. Not used with arrays.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="MinInclusive" subitem="Date"/>MinInclusive</td>
+                                <td>When set, the value of this variable must be greater than or equal to this value. Not used with arrays.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="MinSize" subitem="Date"/>MinSize</td>
+                                <td>To make a minimum sized Date array, set this to the minimum size. When set to 0, there is no minimum size. MUST BE zero when Size is &gt; 0.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="Optional" subitem="Date"/>Optional</td>
+                                <td>When false (the default), this variable MUST BE sent each time, even when its values has not changed.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="Persist" subitem="Date"/>Persist</td>
+                                <td>When true, this variable remembers its value across instances of the applications. Default is false.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="Public" subitem="Date"/>Public</td>
+                                <td>When true, this variable is viewable outside of its namespace. When false, it can only be accessed withing its own namespace.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="Sync" subitem="Date"/>Sync</td>
+                                <td><xref target="sync">One of 'Record', 'Sync' or 'NoSync'</xref> When Sync, it will be kept in sync with other networked participants. When NoSync, it will not be synchronized. When Record, it will use the Records Sync attribute value.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="Width" subitem="Date"/>Width</td>
+                                <td>NOT VALID</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="Value" subitem="Date"/>Value</td>
+                                <td>The value of the variable. Not used with arrays.</td>
+                            </tr>
+                        </tbody>
+                    </table>
                 </section>
                 <section>
                     <name>Time</name>
-                    <t>Time is sent in this order:</t>
+                    <t>Time in UTC is sent in this order:</t>
                     <ul>
                         <li>Hour - 24 hour format. (CBOR unsigned int)</li>
                         <li>Minute (CBOR unsigned int)</li>
@@ -195,15 +895,106 @@ All CO-OP Strings are made from UTF-8 Char.
                     </ul>
                     <sourcecode>
 &lt;Record Name="Time"&gt;
- &lt;V id="Hour" Type="UInt8" MaxInclusive="23"/&gt;
- &lt;V id="Minute" Type="UInt8" MaxInclusive="59"/&gt;
- &lt;V id="Second" Type="UInt8" MaxInclusive="60"/&gt;
+ &lt;V id="Hour" Type="UInt8" MaxInclusive="23" Default="0"/&gt;
+ &lt;V id="Minute" Type="UInt8" MaxInclusive="59" Default="0"/&gt;
+ &lt;V id="Second" Type="UInt8" MaxInclusive="60" Default="0"/&gt;
 &lt;/Record&gt;
 </sourcecode>
+                    <table>
+                        <name>Time Element - Valid Attributes</name>
+                        <thead>
+                            <tr>
+                                <th align="center">Attribute Name</th>
+                                <th align="center">Description</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><iref item="BroadcastOnChange" subitem="Time"/>BroadcastOnChange</td>
+                                <td>When true, <xref target="broadcast">broadcast</xref> an <xref target="event">Event</xref> to the Flow system, that this variable value has changed. Default is false.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="Care" subitem="Time"/>Care</td>
+                                <td>The <xref target="CareFactor">care factor</xref>. A (-1) Means use the default set on the Record, when in a Record. Default is (-1).</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="Default" subitem="Time"/>Default</td>
+                                <td>When supplied, the default value for the variable.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="Deprecated" subitem="Time"/>Deprecated</td>
+                                <td>When true, it is strongly suggested that this variable no be used any more. Default is false.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="Dictid" subitem="Time"/>Dictid</td>
+                                <td>The dictionary ID for this variable - READ ONLY.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="Size" subitem="Time"/>Size</td>
+                                <td>When an array, this value will be &gt; 0, and the fixed number of elements. Default is not supplied. When 0, the variable is not a fixed size array. MUST BE 0 if MaxSize or MinSize is non-zero.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="id" subitem="Time"/>id</td>
+                                <td>The protocol unique <xref target="element-identifiers-id">identifier</xref> for this variable. No default, MUST BE supplied.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="NonNull" subitem="Time"/>NonNull</td>
+                                <td>NOT VALID - A Bool is a 1-bit 0 or 1, so it is always set.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="MaxSize" subitem="Time"/>MaxSize</td>
+                                <td>To make a maximum Time array size, set this to the maximum size. When set to 0, there is no maximum size. MUST BE zero when Size is &gt; 0.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="MaxExclusive" subitem="Time"/>MaxExclusive</td>
+                                <td>NOT VALID</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="MaxInclusive" subitem="Time"/>MaxInclusive</td>
+                                <td>NOT VALID</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="MinExclusive" subitem="Time"/>MinExclusive</td>
+                                <td>NOT VALID</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="MinInclusive" subitem="Time"/>MinInclusive</td>
+                                <td>NOT VALID</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="MinSize" subitem="Time"/>MinSize</td>
+                                <td>To make a minimum sized Time array, set this to the minimum size. When set to 0, there is no minimum size. MUST BE zero when Size is &gt; 0.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="Optional" subitem="Time"/>Optional</td>
+                                <td>When false (the default), this variable MUST BE sent each time, even when its values has not changed.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="Persist" subitem="Time"/>Persist</td>
+                                <td>When true, this variable remembers its value across instances of the applications. Default is false.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="Public" subitem="Time"/>Public</td>
+                                <td>When true, this variable is viewable outside of its namespace. When false, it can only be accessed withing its own namespace.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="Sync" subitem="Time"/>Sync</td>
+                                <td><xref target="sync">One of 'Record', 'Sync' or 'NoSync'</xref> When Sync, it will be kept in sync with other networked participants. When NoSync, it will not be synchronized. When Record, it will use the Records Sync attribute value.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="Width" subitem="Time"/>Width</td>
+                                <td>NOT VALID</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="Value" subitem="Time"/>Value</td>
+                                <td>The value of the variable. Not used with arrays.</td>
+                            </tr>
+                        </tbody>
+                    </table>
                 </section>
                 <section>
-                    <name>Date Time</name>
-                    <t>DateTime is sent in this order.:</t>
+                    <name>DateTime</name>
+                    <t>DateTime in UTC is sent in this order.:</t>
                     <ul>
                         <li>Year - with negative numbers for B.C. (CBOR signed int)</li>
                         <li>Month (CBOR unsigned int)</li>
@@ -215,15 +1006,107 @@ All CO-OP Strings are made from UTF-8 Char.
                     <sourcecode>
 
 &lt;Record Name="DateTime"&gt;
-  &lt;V id="Year" Type="Int32"/&gt;
+  &lt;V id="Year" Type="Int32" Default="0"/&gt;
   &lt;V id="Month" Type="UInt8" MinInclusive="1"
-   MaxInclusive="12"/&gt;
-  &lt;V id="Day" Type="UInt8" MinInclusive="1" MaxInclusive="31"/&gt;
-  &lt;V id="Hour" Type="UInt8" MaxInclusive="23"/&gt;
-  &lt;V id="Minute" Type="UInt8" MaxInclusive="59"/&gt;
-  &lt;V id="Second" Type="UInt8" MaxInclusive="60"/&gt;
+   MaxInclusive="12" Default="1"/&gt;
+  &lt;V id="Day" Type="UInt8" MinInclusive="1" 
+    MaxInclusive="31" Default="1"/&gt;
+  &lt;V id="Hour" Type="UInt8" MaxInclusive="23" Default="0"/&gt;
+  &lt;V id="Minute" Type="UInt8" MaxInclusive="59" Default="0"/&gt;
+  &lt;V id="Second" Type="UInt8" MaxInclusive="60" Default="0"/&gt;
 &lt;/Record&gt;
 </sourcecode>
+                    <table>
+                        <name>DateTime Element - Valid Attributes</name>
+                        <thead>
+                            <tr>
+                                <th align="center">Attribute Name</th>
+                                <th align="center">Description</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><iref item="BroadcastOnChange" subitem="DateTime"/>BroadcastOnChange</td>
+                                <td>When true, <xref target="broadcast">broadcast</xref> an <xref target="event">Event</xref> to the Flow system, that this variable value has changed. Default is false.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="Care" subitem="DateTime"/>Care</td>
+                                <td>The <xref target="CareFactor">care factor</xref>. A (-1) Means use the default set on the Record, when in a Record.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="Default" subitem="DateTime"/>Default</td>
+                                <td>When supplied, the default value for the variable.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="Deprecated" subitem="DateTime"/>Deprecated</td>
+                                <td>When true, it is strongly suggested that this variable no be used any more. Default is false.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="Dictid" subitem="DateTime"/>Dictid</td>
+                                <td>The dictionary ID for this variable - READ ONLY.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="Size" subitem="DateTime"/>Size</td>
+                                <td>When an array, this value will be &gt; 0, and the fixed number of elements. Default is not supplied. When 0, the variable is not a fixed size array. MUST BE 0 if MaxSize or MinSize is non-zero.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="id" subitem="DateTime"/>id</td>
+                                <td>The protocol unique <xref target="element-identifiers-id">identifier</xref> for this variable. No default, MUST BE supplied.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="NonNull" subitem="DateTime"/>NonNull</td>
+                                <td>When true the value must be supplied. When false the value does not have to be supplied.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="MaxSize" subitem="DateTime"/>MaxSize</td>
+                                <td>To make a maximum DateTime array size, set this to the maximum size. When set to 0, there is no maximum size. MUST BE zero when Size is &gt; 0.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="MaxExclusive" subitem="DateTime"/>MaxExclusive</td>
+                                <td>When supplied and not an array, the value must be less than this value.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="MaxInclusive" subitem="DateTime"/>MaxInclusive</td>
+                                <td>When supplied and not an array, the value must be less than or equal to this value.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="MinExclusive" subitem="DateTime"/>MinExclusive</td>
+                                <td>When supplied and not an array, the value must be greater than this value.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="MinInclusive" subitem="DateTime"/>MinInclusive</td>
+                                <td>When supplied and not an array, the value must be greater than or equal to this value.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="MinSize" subitem="DateTime"/>MinSize</td>
+                                <td>To make a minimum sized DateTime array, set this to the minimum size. When set to 0, there is no minimum size. MUST BE zero when Size is &gt; 0.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="Optional" subitem="DateTime"/>Optional</td>
+                                <td>When false (the default), this variable MUST BE sent each time, even when its values has not changed.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="Persist" subitem="DateTime"/>Persist</td>
+                                <td>When true, this variable remembers its value across instances of the applications. Default is false.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="Public" subitem="DateTime"/>Public</td>
+                                <td>When true, this variable is viewable outside of its namespace. When false, it can only be accessed withing its own namespace.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="Sync" subitem="DateTime"/>Sync</td>
+                                <td><xref target="sync">One of 'Record', 'Sync' or 'NoSync'</xref> When Sync, it will be kept in sync with other networked participants. When NoSync, it will not be synchronized. When Record, it will use the Records Sync attribute value.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="Width" subitem="DateTime"/>Width</td>
+                                <td>NOT VALID</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="Value" subitem="DateTime"/>Value</td>
+                                <td>The value of the variable. Not used with arrays.</td>
+                            </tr>
+                        </tbody>
+                    </table>
                 </section>
                 <section>
                     <name>Duration</name>
@@ -236,93 +1119,542 @@ All CO-OP Strings are made from UTF-8 Char.
   &lt;V id="Seconds" Type="UInt16" Default="0"/&gt;
   &lt;V id="Milliseconds" Type="UInt64" Default="0"/&gt;
 &lt;/Record&gt;</sourcecode>
+                    <table>
+                        <name>Duration Element - Valid Attributes</name>
+                        <thead>
+                            <tr>
+                                <th align="center">Attribute Name</th>
+                                <th align="center">Description</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><iref item="BroadcastOnChange" subitem="Duration"/>BroadcastOnChange</td>
+                                <td>When true, <xref target="broadcast">broadcast</xref> an <xref target="event">Event</xref> to the Flow system, that this variable value has changed. Default is false.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="Care" subitem="Duration"/>Care</td>
+                                <td>The <xref target="CareFactor">care factor</xref>. A (-1) Means use the default set on the Record, when in a Record. Default is (-1).</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="Default" subitem="Duration"/>Default</td>
+                                <td>When supplied, the default value for the variable.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="Deprecated" subitem="Duration"/>Deprecated</td>
+                                <td>When true, it is strongly suggested that this variable no be used any more. Default is false.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="Dictid" subitem="Duration"/>Dictid</td>
+                                <td>The dictionary ID for this variable - READ ONLY.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="Size" subitem="Duration"/>Size</td>
+                                <td>When an array, this value will be &gt; 0, and the fixed number of elements. Default is not supplied. When 0, the variable is not a fixed size array. MUST BE 0 if MaxSize or MinSize is non-zero.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="id" subitem="Duration"/>id</td>
+                                <td>The protocol unique <xref target="element-identifiers-id">identifier</xref> for this variable. No default, MUST BE supplied.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="NonNull" subitem="Duration"/>NonNull</td>
+                                <td>When true the value must be supplied. When false the value does not have to be supplied.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="MaxSize" subitem="Duration"/>MaxSize</td>
+                                <td>To make a maximum Duration array size, set this to the maximum size. When set to 0, there is no maximum size. MUST BE zero when Size is &gt; 0.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="MaxExclusive" subitem="Duration"/>MaxExclusive</td>
+                                <td>When supplied the value must be less than this value.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="MaxInclusive" subitem="Duration"/>MaxInclusive</td>
+                                <td>When supplied the value must be less than or equal to this value.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="MinExclusive" subitem="Duration"/>MinExclusive</td>
+                                <td>When supplied the value must be greater that this value.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="MinInclusive" subitem="Duration"/>MinInclusive</td>
+                                <td>When supplied the value must be greater that or equal to this value.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="MinSize" subitem="Duration"/>MinSize</td>
+                                <td>To make a minimum sized Duration array, set this to the minimum size. When set to 0, there is no minimum size. MUST BE zero when Size is &gt; 0.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="Optional" subitem="Duration"/>Optional</td>
+                                <td>When false (the default), this variable MUST BE sent each time, even when its values has not changed.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="Persist" subitem="Duration"/>Persist</td>
+                                <td>When true, this variable remembers its value across instances of the applications. Default is false.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="Public" subitem="Duration"/>Public</td>
+                                <td>When true, this variable is viewable outside of its namespace. When false, it can only be accessed withing its own namespace.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="Sync" subitem="Duration"/>Sync</td>
+                                <td><xref target="sync">One of 'Record', 'Sync' or 'NoSync'</xref> When Sync, it will be kept in sync with other networked participants. When NoSync, it will not be synchronized. When Record, it will use the Records Sync attribute value.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="Width" subitem="Duration"/>Width</td>
+                                <td>NOT VALID</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="Value" subitem="Duration"/>Value</td>
+                                <td>The value of the variable. Not used with arrays.</td>
+                            </tr>
+                        </tbody>
+                    </table>
                 </section>
             </section>
             <section anchor="FloatingPoint">
                 <name>Floating-point numbers</name>
                 <t>Floating-point types are IEEE 754 binary formats, as defined in <xref target="IEEE754"/>, named by bits, consistent with integer naming, with infinity, NaN, signed zero, and subnormals as defined by IEEE 754.</t>
                 <t>NaN handling: the application developer worries about, and defines, which kind of NaN they care about and how they use it, for a given variable in a given application protocol.</t>
-                <t>CO-OP does not define what a qNaN or an sNaN means, in general, and does not treat a NaN as an error in itself. The application developer defines, for a given variable in a given application protocol, which kind they care about and how they use it, for example a qNaN as a sentinel for missing, unknown, or not applicable, and an sNaN as an error signal, or vice versa, or both as simply NaN, and all participants in a session with that application protocol <bcp14>MUST</bcp14> use that definition, otherwise they are incompatible, as in <xref target="I-D.royer-coop"/>.</t>
-                <ul>
-                    <li>Float16: 16 bits, half precision, IEEE 754 binary16, as defined in <xref target="IEEE754"/>, 1 sign bit, 5 exponent bits, 10 mantissa bits. This means IEEE 754 binary16, NOT bfloat16, which is also 16 bits but with 1 sign, 8 exponent, and 7 mantissa bits. Bfloat16, if ever needed, is a separate type with its own name, not a variant of Float16.</li>
-                    <li>Float32: 32 bits, single precision, IEEE 754 binary32, as defined in <xref target="IEEE754"/>, 1 sign bit, 8 exponent bits, 23 mantissa bits.</li>
-                    <li>Float64: 64 bits, double precision, IEEE 754 binary64, as defined in <xref target="IEEE754"/>, 1 sign bit, 11 exponent bits, 52 mantissa bits.</li>
-                    <li>Float128: 128 bits, quadruple precision, IEEE 754 binary128, as defined in <xref target="IEEE754"/>, 1 sign bit, 15 exponent bits, 112 significand bits, exponent bias 16383, approximately 34 decimal digits of precision.</li>
-                </ul>
-                <t>floating-point types names are by bits, not by bytes: Float16 means 16 bits, not 16 octets, and so on for every floating-point type in this section.</t>
-            </section>
-            <section anchor="Integers">
-                <name>Integers</name>
-                <t>Integers are fixed size. Integers are in two's complement form for signed types, and in binary form for unsigned types.</t>
+                <t>FDL does not define what a qNaN or an sNaN means, in general, and does not treat a NaN as an error in itself. The application developer defines, for a given variable in a given application protocol, which kind they care about and how they use it, for example a qNaN as a sentinel for missing, unknown, or not applicable, and an sNaN as an error signal, or vice versa, or both as simply NaN, and all participants in a session with that application protocol <bcp14>MUST</bcp14> use that definition, otherwise they are incompatible.</t>
                 <table>
-                    <name>Integer Types</name>
+                    <name>Float 16 - Floating Point Types</name>
                     <thead>
                         <tr>
-                            <th align="center" colspan="4">Integer Data Types</th>
+                            <th align="center">Data Type</th>
+                            <th align="center">Precision</th>
                         </tr>
                     </thead>
                     <tbody>
                         <tr>
-                            <td>Type</td>
-                            <td>Bit Count</td>
-                            <td/>
-                            <td>Range</td>
+                            <td>Float16</td>
+                            <td>16-bits  half precision</td>
                         </tr>
                         <tr>
-                            <td>Int8</td>
-                            <td>8 bits</td>
-                            <td>signed</td>
-                            <td>-128 to 127</td>
-                        </tr>
-                        <tr>
-                            <td>UInt8</td>
-                            <td>8 bits</td>
-                            <td>unsigned</td>
-                            <td>0 to 255</td>
-                        </tr>
-                        <tr>
-                            <td>Int16</td>
-                            <td>16 bits</td>
-                            <td>signed</td>
-                            <td>-32,768 to 32,76</td>
-                        </tr>
-                        <tr>
-                            <td>UInt16</td>
-                            <td>16 bits</td>
-                            <td>unsigned</td>
-                            <td>0 to 65,535</td>
-                        </tr>
-                        <tr>
-                            <td>Int32</td>
-                            <td>32 bits</td>
-                            <td>signed</td>
-                            <td>-2,147,483,648 to 2,147,483,647</td>
-                        </tr>
-                        <tr>
-                            <td>UInt32</td>
-                            <td>32 bits</td>
-                            <td>unsigned</td>
-                            <td>0 to 4,294,967,295</td>
-                        </tr>
-                        <tr>
-                            <td>Int64</td>
-                            <td>64 bits</td>
-                            <td>signed</td>
-                            <td>-9,223,372,036,854,775,808 to 9,223,372,036,854,775,807</td>
-                        </tr>
-                        <tr>
-                            <td>UInt64</td>
-                            <td>64 bits</td>
-                            <td>unsigned</td>
-                            <td>0 to 18,446,744,073,709,551,615</td>
+                            <td colspan="2">Informative notes:<br/><br/>IEEE 754 binary16, as defined in [IEEE754], 1 sign bit, 5 exponent bits, 10 mantissa bits. This means IEEE 754 binary16.<br/><br/>-Most negative finite value: -65504.0<br/><br/>-Smallest positive normal value: 2-14 (6.103515625e-05, or 1/16384)<br/><br/>-Smallest positive subnormal value: 2-24(5.960464477539063e-08, or 1/16777216)<br/><br/>-Largest finite value: 65504.0 (hex bit pattern 0x7BFF)<br/><br/>-Smallest value that overflows to +∞ : 65520.0 (under default round-to-nearest-even</td>
                         </tr>
                     </tbody>
                 </table>
-                <t>Integer names are by bits, not by bytes: Int8 means 8 bits, not 8 bytes, and so on for every integer in this section.</t>
+                <table>
+                    <name>Float 16 - Floating Point Types</name>
+                    <thead>
+                        <tr>
+                            <th align="center">Data Type</th>
+                            <th align="center">Precision</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Float16</td>
+                            <td>16-bits  half precision</td>
+                        </tr>
+                        <tr>
+                            <td colspan="2">Informative notes:<br/><br/>IEEE 754 binary16, as defined in [IEEE754], 1 sign bit, 5 exponent bits, 10 mantissa bits. This means IEEE 754 binary16. <br/><br/>-Most negative finite value: -65504.0<br/><br/>-Smallest positive normal value: 2-14 (6.103515625e-05, or 1/16384)<br/><br/>-Smallest positive subnormal value: 2-24(5.960464477539063e-08, or 1/16777216)<br/><br/>-Largest finite value: 65504.0 (hex bit pattern 0x7BFF)<br/><br/>-Smallest value that overflows to +∞ : 65520.0 (under default round-to-nearest-even</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <table>
+                    <name>Float32 - Floating Point Types</name>
+                    <thead>
+                        <tr>
+                            <th align="center">Data Type</th>
+                            <th align="center">Precision</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Float32</td>
+                            <td>32- bits single precision</td>
+                        </tr>
+                        <tr>
+                            <td colspan="2">Informative notes:<br/><br/>IEEE 754 binary32, as defined in [IEEE754], 1 sign bit, 8 exponent bits, 23 mantissa bits.<br/><br/>-Most negative finite value. -3.4028235e+38<br/><br/>-Smallest positive normal value. 2-126<br/><br/>-Smallest positive subnormal value. 2-149<br/><br/>-Most negative overall value.  -∞<br/><br/>-Largest finite value. 3.4028234663852886e+38<br/>-Smallest value that overflows to +∞. 3.4028235677973366e+38<br/><br/>-Positive infinity: +∞)</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <table>
+                    <name>Float64 - Floating Point Types</name>
+                    <thead>
+                        <tr>
+                            <th align="center">Data Type</th>
+                            <th align="center">Precision</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Float64</td>
+                            <td>64-bits double precision</td>
+                        </tr>
+                        <tr>
+                            <td colspan="2">Informative notes:<br/><br/>IEEE 754 binary64, as defined in [IEEE754], 1 sign bit, 11 exponent bits, 52 mantissa bits.<br/><br/>-Most negative finite value. -1.7976931348623157e+308<br/><br/>-Smallest positive normal value. 2-1022<br/><br/>-Smallest positive subnormal value. 2-1074<br/><br/>-Most negative overall value.-∞)<br/><br/>-Largest finite value. 1.7976931348623157e+308<br/><br/>-Smallest value that overflows to +∞). 1.7976931348623159e+308<br/><br/>-Most negative overall value. -∞)</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <table>
+                    <name>Float128 - Floating Point Types</name>
+                    <thead>
+                        <tr>
+                            <th align="center">Data Type</th>
+                            <th align="center">Precision</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Float128</td>
+                            <td>128-bits quadruple precision</td>
+                        </tr>
+                        <tr>
+                            <td colspan="2">Informative notes:<br/><br/>IEEE 754 binary128, as defined in [IEEE754], 1 sign bit, 15 exponent bits, 112 significand bits, exponent bias 16383, approximately 34 decimal digits of precision.<br/><br/>-Most negative finite value. -1.189731495357231765085759326628007016e+4932<br/><br/>-Smallest positive normal value. 2-16382<br/><br/>-Smallest positive subnormal value. 2-16494<br/><br/>-Most negative overall value. -∞)<br/><br/>-Largest finite value. 1.189731495357231765085759326628007016e+4932<br/><br/>-Smallest value that overflows to +∞). (2 - 2-113) × 216383<br/><br/>-Positive infinity+∞)</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <t>
+Float Attributes:</t>
+                <table>
+                    <name>Float Element - Valid Attributes</name>
+                    <thead>
+                        <tr>
+                            <th align="center">Attribute Name</th>
+                            <th align="center">Description</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><iref item="BroadcastOnChange" subitem="Floating Point"/>BroadcastOnChange</td>
+                            <td>When true, <xref target="broadcast">broadcast</xref> an <xref target="event">Event</xref> to the Flow system, that this variable value has changed. Default is false.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="Care" subitem="Floating Point"/>Care</td>
+                            <td>The <xref target="CareFactor">care factor</xref>. A (-1) Means use the default set on the Record, when in a Record. Default is (-1).</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="Default" subitem="Floating Point"/>Default</td>
+                            <td>When supplied, the default value for the variable.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="Deprecated" subitem="Floating Point"/>Deprecated</td>
+                            <td>When true, it is strongly suggested that this variable no be used any more. Default is false.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="Dictid" subitem="Floating Point"/>Dictid</td>
+                            <td>The dictionary ID for this variable - READ ONLY.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="Size" subitem="Floating Point"/>Size</td>
+                            <td>When an array, this value will be &gt; 0, and the fixed number of elements. Default is not supplied. When 0, the variable is not a fixed size array. MUST BE 0 if MaxSize or MinSize is non-zero.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="id" subitem="Floating Point"/>id</td>
+                            <td>The protocol unique <xref target="element-identifiers-id">identifier</xref> for this variable. No default, MUST BE supplied.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="NonNull" subitem="Floating Point"/>NonNull</td>
+                            <td>When true the value must be supplied. When false the value does not have to be supplied.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="MaxSize" subitem="Floating Point"/>MaxSize</td>
+                            <td>To make a maximum array size, set this to the maximum size. When set to 0, there is no maximum size. MUST BE zero when Size is &gt; 0.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="MaxExclusive" subitem="Floating Point"/>MaxExclusive</td>
+                            <td>When supplied the value must be less than this value.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="MaxInclusive" subitem="Floating Point"/>MaxInclusive</td>
+                            <td>When supplied the value must be less than or equal to this value.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="MinExclusive" subitem="Floating Point"/>MinExclusive</td>
+                            <td>When supplied the value must be greater that this value.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="MinInclusive" subitem="Floating Point"/>MinInclusive</td>
+                            <td>When supplied the value must be greater that or equal to this value.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="MinSize" subitem="Floating Point"/>MinSize</td>
+                            <td>To make a minimum sized array, set this to the minimum size. When set to 0, there is no minimum size. MUST BE zero when Size is &gt; 0.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="Optional" subitem="Floating Point"/>Optional</td>
+                            <td>When false (the default), this variable MUST BE sent each time, even when its values has not changed.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="Persist" subitem="Floating Point"/>Persist</td>
+                            <td>When true, this variable remembers its value across instances of the applications. Default is false.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="Public" subitem="Floating Point"/>Public</td>
+                            <td>When true, this variable is viewable outside of its namespace. When false, it can only be accessed withing its own namespace.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="Sync" subitem="Floating Point"/>Sync</td>
+                            <td><xref target="sync">One of 'Record', 'Sync' or 'NoSync'</xref> When Sync, it will be kept in sync with other networked participants. When NoSync, it will not be synchronized. When Record, it will use the Records Sync attribute value.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="Width" subitem="Floating Point"/>Width</td>
+                            <td>NOT VALID</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="Value" subitem="Floating Point"/>Value</td>
+                            <td>The value of the variable. Not used with arrays.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </section>
+            <section anchor="Integers">
+                <name>Integers</name>
+                <t>Integers are fixed size. Integers are in two's complement form for signed types, and in binary form for unsigned types.</t>
+                <table align="center">
+                    <name>Integer Types</name>
+                    <thead>
+                        <tr>
+                            <th align="center" colspan="3">Integer Data Types</th>
+                            <th/>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Data Type</td>
+                            <td>Bits</td>
+                            <td align="center">Low Range</td>
+                            <td align="center">High Range</td>
+                        </tr>
+                        <tr>
+                            <td>Int8</td>
+                            <td align="center">8</td>
+                            <td align="center">-128</td>
+                            <td align="center">127</td>
+                        </tr>
+                        <tr>
+                            <td>UInt8</td>
+                            <td align="center">8</td>
+                            <td align="center">0</td>
+                            <td align="center">255</td>
+                        </tr>
+                        <tr>
+                            <td>Int16</td>
+                            <td align="center">16</td>
+                            <td align="center">-32,768</td>
+                            <td align="center">32,767</td>
+                        </tr>
+                        <tr>
+                            <td>UInt16</td>
+                            <td align="center">16</td>
+                            <td align="center">0</td>
+                            <td align="center">65,535</td>
+                        </tr>
+                        <tr>
+                            <td>Int32</td>
+                            <td align="center">32</td>
+                            <td align="center">-2,147,483,648</td>
+                            <td align="center"> 2,147,483,647</td>
+                        </tr>
+                        <tr>
+                            <td>UInt32</td>
+                            <td align="center">32</td>
+                            <td align="center">0</td>
+                            <td align="center"> 4,294,967,295</td>
+                        </tr>
+                        <tr>
+                            <td>Int64</td>
+                            <td align="center">64</td>
+                            <td align="center">-9,223,372,036,854,775,808</td>
+                            <td align="center">9,223,372,036,854,775,807</td>
+                        </tr>
+                        <tr>
+                            <td>UInt64</td>
+                            <td align="center">64</td>
+                            <td align="center">0</td>
+                            <td align="center">18,446,744,073,709,551,615</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <table>
+                    <name>Integer Elements - Valid Attributes</name>
+                    <thead>
+                        <tr>
+                            <th align="center">Attribute Name</th>
+                            <th align="center">Description</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><iref item="BroadcastOnChange" subitem="Integers"/>BroadcastOnChange</td>
+                            <td>When true, <xref target="broadcast">broadcast</xref> an <xref target="event">Event</xref> to the Flow system, that this variable value has changed. Default is false.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="Care" subitem="Integers"/>Care</td>
+                            <td>The <xref target="CareFactor">care factor</xref>. A (-1) Means use the default set on the Record, when in a Record. Default is (-1).</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="Default" subitem="Integers"/>Default</td>
+                            <td>When supplied, the default value for the variable.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="Deprecated" subitem="Integers"/>Deprecated</td>
+                            <td>When true, it is strongly suggested that this variable no be used any more. Default is false.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="Integers" subitem="Floating Point"/>Dictid</td>
+                            <td>The dictionary ID for this variable - READ ONLY.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="Size" subitem="Integers"/>Size</td>
+                            <td>When an array, this value will be &gt; 0, and the fixed number of elements. Default is not supplied. When 0, the variable is not a fixed size array. MUST BE 0 if MaxSize or MinSize is non-zero.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="id" subitem="Integers"/>id</td>
+                            <td>The protocol unique <xref target="element-identifiers-id">identifier</xref> for this variable. No default, MUST BE supplied.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="NonNull" subitem="Integers"/>NonNull</td>
+                            <td>When true the value must be supplied. When false the value does not have to be supplied.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="MaxSize" subitem="Integers"/>MaxSize</td>
+                            <td>To make a maximum array size, set this to the maximum size. When set to 0, there is no maximum size. MUST BE zero when Size is &gt; 0.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="MaxExclusive" subitem="Integers"/>MaxExclusive</td>
+                            <td>When supplied the value must be less than this value.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="MaxInclusive" subitem="Integers"/>MaxInclusive</td>
+                            <td>When supplied the value must be less than or equal to this value.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="MinExclusive" subitem="Integers"/>MinExclusive</td>
+                            <td>When supplied the value must be greater that this value.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="MinInclusive" subitem="Floating Point"/>MinInclusive</td>
+                            <td>When supplied the value must be greater that or equal to this value.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="MinSize" subitem="Integers"/>MinSize</td>
+                            <td>To make a minimum sized array, set this to the minimum size. When set to 0, there is no minimum size. MUST BE zero when Size is &gt; 0.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="Optional" subitem="Integers"/>Optional</td>
+                            <td>When false (the default), this variable MUST BE sent each time, even when its values has not changed.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="Persist" subitem="Integers"/>Persist</td>
+                            <td>When true, this variable remembers its value across instances of the applications. Default is false.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="Public" subitem="Integers"/>Public</td>
+                            <td>When true, this variable is viewable outside of its namespace. When false, it can only be accessed withing its own namespace.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="Sync" subitem="Integers"/>Sync</td>
+                            <td><xref target="sync">One of 'Record', 'Sync' or 'NoSync'</xref> When Sync, it will be kept in sync with other networked participants. When NoSync, it will not be synchronized. When Record, it will use the Records Sync attribute value.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="Width" subitem="Integers"/>Width</td>
+                            <td>NOT VALID</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="Value" subitem="Integers"/>Value</td>
+                            <td>The value of the variable. Not used with arrays.</td>
+                        </tr>
+                    </tbody>
+                </table>
             </section>
             <section anchor="Strings">
                 <name>String</name>
-                <t>String is a sequence of Unicode scalar values. It is not signed or unsigned, and it is not a fixed number of bits. The application decides what invalid UTF-8 means, for a given variable in a given application protocol.</t>
+                <t>String is a sequence of UTF-8 characters. It is not signed or unsigned, and it is not a fixed number of bits. <xref target="RFC3629"/></t>
+                <table>
+                    <name>String Element - Valid Attributes</name>
+                    <thead>
+                        <tr>
+                            <th align="center">Attribute Name</th>
+                            <th align="center">Description</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><iref item="BroadcastOnChange" subitem="String"/>BroadcastOnChange</td>
+                            <td>When true, <xref target="broadcast">broadcast</xref> an <xref target="event">Event</xref> to the Flow system, that this variable value has changed. Default is false.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="Care" subitem="String"/>Care</td>
+                            <td>The <xref target="CareFactor">care factor</xref>. A (-1) Means use the default set on the Record, when in a Record. Default is (-1).</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="Default" subitem="String"/>Default</td>
+                            <td>When supplied, the default value for the variable.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="Deprecated" subitem="String"/>Deprecated</td>
+                            <td>When true, it is strongly suggested that this variable no be used any more. Default is false.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="String" subitem="Floating Point"/>Dictid</td>
+                            <td>The dictionary ID for this variable - READ ONLY.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="Size" subitem="String"/>Size</td>
+                            <td>When an array, this value will be &gt; 0, and the fixed number of elements. Default is not supplied. When 0, the variable is not a fixed size array. MUST BE 0 if MaxSize or MinSize is non-zero.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="id" subitem="String"/>id</td>
+                            <td>The protocol unique <xref target="element-identifiers-id">identifier</xref> for this variable. No default, MUST BE supplied.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="NonNull" subitem="String"/>NonNull</td>
+                            <td>When true the value must be supplied. When false the value does not have to be supplied.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="MaxSize" subitem="String"/>MaxSize</td>
+                            <td>To make a maximum array size, set this to the maximum size. When set to 0, there is no maximum size. MUST BE zero when Size is &gt; 0.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="MaxExclusive" subitem="String"/>MaxExclusive</td>
+                            <td>When supplied the value must be less than this value.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="MaxInclusive" subitem="String"/>MaxInclusive</td>
+                            <td>When supplied the value must be less than or equal to this value.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="MinExclusive" subitem="String"/>MinExclusive</td>
+                            <td>When supplied the value must be greater that this value.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="MinInclusive" subitem="Floating Point"/>MinInclusive</td>
+                            <td>When supplied the value must be greater that or equal to this value.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="MinSize" subitem="String"/>MinSize</td>
+                            <td>To make a minimum sized array, set this to the minimum size. When set to 0, there is no minimum size. MUST BE zero when Size is &gt; 0.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="Optional" subitem="String"/>Optional</td>
+                            <td>When false (the default), this variable MUST BE sent each time, even when its values has not changed.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="Persist" subitem="String"/>Persist</td>
+                            <td>When true, this variable remembers its value across instances of the applications. Default is false.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="Public" subitem="String"/>Public</td>
+                            <td>When true, this variable is viewable outside of its namespace. When false, it can only be accessed withing its own namespace.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="Sync" subitem="String"/>Sync</td>
+                            <td><xref target="sync">One of 'Record', 'Sync' or 'NoSync'</xref> When Sync, it will be kept in sync with other networked participants. When NoSync, it will not be synchronized. When Record, it will use the Records Sync attribute value.</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="Width" subitem="String"/>Width</td>
+                            <td>NOT VALID</td>
+                        </tr>
+                        <tr>
+                            <td><iref item="Value" subitem="String"/>Value</td>
+                            <td>The value of the variable. Not used with arrays.</td>
+                        </tr>
+                    </tbody>
+                </table>
             </section>
             <section anchor="VectorsComplexData">
                 <name>Vectors, transforms, Euler, and Quaternion</name>
@@ -341,10 +1673,19 @@ All CO-OP Strings are made from UTF-8 Char.
                 <name>TODO: other types</name>
                 <t>The following types are TODO, and <bcp14>MUST NOT</bcp14> be used until they are defined in a later revision of this draft:</t>
                 <ul indent="6" anchor="Junk1">
-                    <li>Predefined record types for common data, such as a location reference, an audio sample reference, or a media reference, in a reserved, stable namespace, as mentioned in <xref target="DeclaringARecord"/>. Their definitions are not yet defined. All Coop commands are Coop commands, defined in the Coop namespace (see <xref target="I-D.royer-coop"/>). Applications define their own records and commands.</li>
+                    <li>Predefined record types for common data, such as a location reference, an audio sample reference, or a media reference, in a reserved, stable namespace, as mentioned in <xref target="DeclaringARecord"/>. Their definitions are not yet defined. All Coop commands are Coop commands, defined in the Coop namespace (see <xref target="CO-OP"/>). Applications define their own records and commands.</li>
                     <li>Any other primitive types not listed in <xref target="DataTypes"/>, if the community demonstrates a need for them.</li>
                 </ul>
             </section>
+        </section>
+        <section anchor="element-identifiers-id">
+            <name>Element identifiers (id)</name>
+        </section>
+        <section anchor="event">
+            <name>Event</name>
+        </section>
+        <section anchor="PresenceMask">
+            <name>Presence Mask</name>
         </section>
         <section anchor="Records">
             <name>Records</name>
@@ -419,7 +1760,7 @@ An empty Enum, with no members, is a compiler error.</t>
                     <name>Enums</name>
                     <t>An Enum is written:</t>
                     <sourcecode type="xml">&lt;Enum Name="EName" Type="UInt8"&gt;...&lt;/Enum&gt;</sourcecode>
-                    <t>The underlying type is any CO-OP type, including Strings, for example &lt;Enum Name="Status" Type="String"&gt;...&lt;/Enum&gt;, and including Bool (for the wire treatment of Bool enums, see <xref target="I-D.royer-coop"/>). The underlying type cannot be an array. String is shorthand for Char&lt;&gt;.</t>
+                    <t>The underlying type is any CO-OP type, including Strings, for example &lt;Enum Name="Status" Type="String"&gt;...&lt;/Enum&gt;, and including Bool (for the wire treatment of Bool enums, see <xref target="CO-OP"/>). The underlying type cannot be an array. String is shorthand for Char&lt;&gt;.</t>
                     <t>Enum member values are assigned by the developer, NOT by the compiler, because they may need to match Unreal, Unity, RGB, or other outside meanings. Enum members are scoped to their Enum, for example EName.Red.</t>
                     <t>An Enum value has its own Dictid.</t>
                 </section>
@@ -486,7 +1827,7 @@ An empty Enum, with no members, is a compiler error.</t>
                 <t>At application compile time, each record and each variable in the application's shared state is assigned a unique number. The collection of those numbers is the data dictionary for that application version.</t>
                 <t>The compiler, or other means, will also generate a CO-OP readable dictionary file, that is also human readable. That file is an annotated version of the original record definition file, with the dictionary numbers filled in as annotations. A developer reading it sees the original definition, plus the numbers assigned at compile and publish time, right there in the file, and a later CO-OP compiler importing it reads those annotations and uses those numbers, instead of assigning new numbers to existing variables.</t>
                 <t>The dictionary number goes into the definition file itself, to keep the definition file and the dictionary file together, as in &lt;V id="Health" Type="Float32" Care="50" Dictid="12"/&gt;. The first time there are no numbers: the developer writes the definition without Dictid attributes, and the compiler adds the numbers, writing them into the file. Later compiles preserve existing numbers, and assign new larger numbers only to new variables. The same applies to Version Dictids and to Record and Enum Dictids. Uniqueness is global across the whole dictionary, not per record. The same variable in two versions of the same record keeps the same number. Preserving numbers is handled by a comment to the developer, not to delete or change enum values, in all definition files generated by the compiler. An untagged Record gets its own Dictid, as it could be used multiple times.</t>
-                <t>This matters because, on the Internet, new applications may be written that did not exist when the application protocol was designed and first implemented. Such a new application can import the annotated dictionary file, compile it to its own target language, and thereby comply with a protocol that was implemented before that new application was designed, with the same dictionary numbers. Interoperation with the original implementations is defined in <xref target="I-D.royer-coop"/>. A new application importing an annotated dictionary file <bcp14>MUST NOT</bcp14> reassign numbers to existing records or variables, and <bcp14>MUST</bcp14> only assign new, larger numbers to new records or variables it adds, if it extends the protocol compatibly.</t>
+                <t>This matters because, on the Internet, new applications may be written that did not exist when the application protocol was designed and first implemented. Such a new application can import the annotated dictionary file, compile it to its own target language, and thereby comply with a protocol that was implemented before that new application was designed, with the same dictionary numbers. Interoperation with the original implementations is defined in <xref target="CO-OP"/>. A new application importing an annotated dictionary file <bcp14>MUST NOT</bcp14> reassign numbers to existing records or variables, and <bcp14>MUST</bcp14> only assign new, larger numbers to new records or variables it adds, if it extends the protocol compatibly.</t>
             </section>
             <section anchor="FieldNumbers">
                 <name>Field numbers</name>
@@ -495,10 +1836,16 @@ An empty Enum, with no members, is a compiler error.</t>
                 <t>A field number, once published, <bcp14>MUST NOT</bcp14> be reused for a different variable, and <bcp14>MUST NOT</bcp14> change its meaning.</t>
             </section>
         </section>
+        <section anchor="sync">
+            <name>Sync</name>
+        </section>
+        <section>
+            <name>Tasks</name>
+        </section>
         <section anchor="SecurityConsiderations">
             <name>Security Considerations</name>
             <t>A FDL definition file is input to a compiler that generates application code from it, so a definition file from an untrusted source should be treated with the same care as any other untrusted code input: review it before compiling it, and compile it only in an environment where generated code cannot harm the host.</t>
-            <t>The FDL itself defines no network behavior, so it introduces no network security considerations of its own. The security properties of synchronization, ownership, and participant identity for the records a FDL file declares are defined in <xref target="I-D.royer-coop"/>.</t>
+            <t>The FDL itself defines no network behavior, so it introduces no network security considerations of its own. The security properties of synchronization, ownership, and participant identity for the records a FDL file declares are defined in <xref target="CO-OP"/>.</t>
         </section>
         <section anchor="IANAConsiderations">
             <name>IANA Considerations</name>
@@ -511,17 +1858,6 @@ An empty Enum, with no members, is a compiler error.</t>
             <name>References</name>
             <references>
                 <name>Normative References</name>
-                <reference anchor="I-D.royer-coop">
-                    <front>
-                        <title>Internet Coordination Protocol (CO-OP)</title>
-                        <author fullname="Doug Royer" initials="D." surname="Royer">
-                            <organization>RiverExplorer LLC</organization>
-                        </author>
-                        <date month="November" year="2026"/>
-                    </front>
-                    <seriesInfo name="Internet-Draft" value="draft-royer-coop-00"/>
-                    <annotation>Work in progress. Defines the CO-OP wire encoding for the records, variables, and types declared in this document.</annotation>
-                </reference>
                 <reference anchor="IEEE754" target="https://ieeexplore.ieee.org/document/8766229">
                     <front>
                         <title>IEEE, "IEEE Standard for Floating-Point Arithmetic", IEEE Std 754-2019, DOI 10.1109/IEEESTD.2019.8766229</title>
@@ -535,6 +1871,17 @@ An empty Enum, with no members, is a compiler error.</t>
             </references>
             <references>
                 <name>Informative References</name>
+                <reference anchor="CO-OP">
+                    <front>
+                        <title>Internet Coordination Protocol (CO-OP)</title>
+                        <author fullname="Doug Royer" initials="D." surname="Royer">
+                            <organization>RiverExplorer LLC</organization>
+                        </author>
+                        <date month="November" year="2026"/>
+                    </front>
+                    <seriesInfo name="Internet-Draft" value="draft-royer-coop-00"/>
+                    <annotation>Work in progress. Defines the CO-OP wire encoding for the records, variables, and types declared in this document.</annotation>
+                </reference>
                 <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.4506.xml"/>
                 <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.5545.xml"/>
                 <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.3629.xml"/>
