@@ -887,7 +887,9 @@ Example of Bool, and example of overriding the minimum size:</t>
                 </section>
                 <section>
                     <name>Time</name>
-                    <t>Time in UTC is sent in this order:</t>
+                    <t>The value for time is an hour, minute, Second value, or the word 'now'.
+
+Time in UTC is sent in this order:</t>
                     <ul>
                         <li>Hour - 24 hour format. (CBOR unsigned int)</li>
                         <li>Minute (CBOR unsigned int)</li>
@@ -899,6 +901,10 @@ Example of Bool, and example of overriding the minimum size:</t>
  &lt;V id="Minute" Type="UInt8" MaxInclusive="59" Default="0"/&gt;
  &lt;V id="Second" Type="UInt8" MaxInclusive="60" Default="0"/&gt;
 &lt;/Record&gt;
+
+&lt;V id="When" Type="Time" ...&gt;
+    &lt;!-- This is an example of Time --&gt;
+&lt;/V&gt;
 </sourcecode>
                     <table>
                         <name>Time Element - Valid Attributes</name>
@@ -1842,12 +1848,15 @@ An empty Enum, with no members, is a compiler error.</t>
             <t>Examples of live data carried by a Stream are a live microphone or video feed, and data that keeps getting updated, where missing one update is less significant than missing the next one. Sequential encoded data, where every record must be consumed in order, is also carried by a Stream. Which of these a Stream carries is decided by the application, not by Flow: this protocol is being designed to accommodate the needs of an unknown application, so a Stream must express, per Stream, at least its loss tolerance and whether every record must be consumed in order.</t>
             <section anchor="Streams-Declaring">
                 <name>Declaring a Stream</name>
-                <t>A Stream is declared as a &lt;V&gt;, with a boolean Stream attribute. The Type attribute is the payload data type, not the Stream itself. A Stream carries no payload type of its own, so Type="Stream" <bcp14>MUST NOT</bcp14> be used as a type name. For example, a microphone feed is a Blob, and sequential data is a Float32:</t>
-                <sourcecode type="xml">&lt;V id="Mic" Type="Blob" Stream="true" Value="mic-channel" Care="0" Sync="reliable"/&gt;
-&lt;V id="Encoded" Type="Float32" Stream="true" Value="encoded-channel" Care="100" Sync="reliable"/&gt;</sourcecode>
+                <t>A Stream is declared as a &lt;V&gt;, with a boolean Stream attribute. The Type attribute is the payload data type, not the Stream itself.  For example, a microphone feed is a Blob, and sequential data is a Float32:</t>
+                <sourcecode type="xml">&lt;V id="Mic" Type="Blob" Stream="true" Value="mic-channel"
+     Care="0" Sync="Sync"/&gt;
+&lt;V id="Encoded" Type="Float32" Stream="true" Value="encoded-channel"
+     Care="100" Sync="Sync"/&gt;
+</sourcecode>
                 <t>The payload type in Type <bcp14>MAY</bcp14> also be a record name, for a Stream that carries snapshots of that record (<xref target="Streams-Wire"/>).</t>
                 <t>The Value attribute is the channel name to listen on. A Stream has no Default: a Stream <bcp14>MUST NOT</bcp14> carry a Default attribute, because there is no stored value to default to, only a live channel.</t>
-                <t>A Stream reuses the existing Care and Sync attributes on the &lt;V&gt; (<xref target="RecordSyncCare"/> and <xref target="CareFactor"/>). No Stream-specific attribute is needed for delivery. Sync is whether the value is synchronized at all, and Care, 0 to 100, is how promptly, exactly, and reliably it is synchronized. Care 0 is still synced, as an impulse, with no correction, and a Care 0 Stream is sent unreliably, with no retransmission, even though its Sync says "reliable". A Care 100 Stream is consumed by the reader as an ordered queue of every record, with no skipping, even if a newer record has already arrived. Care values between 1 and 99 have no fixed bands in this document; their meaning for a Stream is decided by the application, as it is for any other variable.</t>
+                <t>A Stream reuses the existing Care and Sync attributes on the &lt;V&gt; (<xref target="RecordSyncCare"/> and <xref target="CareFactor"/>). No Stream-specific attribute is needed for delivery. Sync is whether the value is synchronized at all, and Care, 0 to 100, is how promptly, exactly, and reliably it is synchronized. Care 0 is still synced, as an impulse, with no correction, and a Care 0 Stream is sent unreliably, with no retransmission. A Care 100 Stream is consumed by the reader as an ordered queue of every record, with no skipping, even if a newer record has already arrived. Care values between 1 and 99 have no fixed bands in this document; their meaning for a Stream is decided by the application, as it is for any other variable.</t>
                 <t>Persist on a Stream would not be valid: live data is not persisted. A Stream with Persist="true" is a compiler error, and the editor <bcp14>MUST</bcp14> refuse it. Public on a Stream means the same as for any &lt;V&gt;: the Stream is visible in other namespaces (Scopes). A Stream that is not Public is local to its own Scope.</t>
                 <t>BroadcastOnChange on a Stream does not fire an event for each record that arrives: the records do not go through Flow, so Flow has no per-record change to broadcast. Instead, BroadcastOnChange on a Stream sends a connect event and a disconnect (ended) event, defined in <xref target="Streams-Events"/>.</t>
             </section>
