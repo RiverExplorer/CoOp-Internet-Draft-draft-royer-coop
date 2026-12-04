@@ -1,0 +1,1734 @@
+<!DOCTYPE html>
+<html lang="en" class="Internet-Draft">
+<head>
+<meta charset="utf-8">
+<meta content="Common,Latin" name="scripts">
+<meta content="initial-scale=1.0" name="viewport">
+<title>Internet Coordination Protocol (CO-OP) over QUIC</title>
+<meta content="Doug Royer" name="author">
+<meta content="
+       This document defines how the Internet Coordination Protocol (CO-OP) runs over QUIC version 1. CO-OP itself is transport independent; it is defined in a separate document. This document is the QUIC mapping: how a CO-OP participant opens a QUIC connection, how CO-OP messages are carried on QUIC streams, how the Hello handshake works over that connection, and how a connection is closed. In this first version, all CO-OP traffic rides reliable QUIC streams. Unreliable delivery of low-care traffic over QUIC datagrams is a later step, and is described here only as future work. 
+    " name="description">
+<meta content="xml2rfc 3.35.0" name="generator">
+<meta content="CO-OP" name="keyword">
+<meta content="QUIC" name="keyword">
+<meta content="draft-royer-coop-quic-00" name="ietf.draft">
+<!-- Generator version information:
+  xml2rfc 3.35.0
+    Python 3.14.3
+    ConfigArgParse 1.10.1
+    google-i18n-address 3.1.1
+    intervaltree 3.2.1
+    Jinja2 3.1.6
+    lxml 6.1.3
+    natsort 8.4.0
+    platformdirs 4.14.5
+    pycountry 26.2.16
+    PyYAML 6.0.3
+    requests 2.34.2
+    wcwidth 0.9.4
+    weasyprint 70.0
+-->
+<link href="draft-royer-coop-quic-00.xml" rel="alternate" type="application/rfc+xml">
+<link href="#copyright" rel="license">
+<style type="text/css">/*
+
+  NOTE: Changes at the bottom of this file overrides some earlier settings.
+
+  Once the style has stabilized and has been adopted as an official RFC style,
+  this can be consolidated so that style settings occur only in one place, but
+  for now the contents of this file consists first of the initial CSS work as
+  provided to the RFC Formatter (xml2rfc) work, followed by itemized and
+  commented changes found necessary during the development of the v3
+  formatters.
+
+*/
+
+/* fonts */
+@import url('https://static.ietf.org/fonts/noto-sans/import.css'); /* Sans-serif */
+@import url('https://static.ietf.org/fonts/noto-serif/import.css'); /* Serif (print) */
+@import url('https://static.ietf.org/fonts/roboto-mono/import.css'); /* Monospace */
+
+:root {
+  --font-sans: 'Noto Sans', Arial, Helvetica, sans-serif;
+  --font-serif: 'Noto Serif', 'Times', 'Times New Roman', serif;
+  --font-mono: 'Roboto Mono', Courier, 'Courier New', monospace;
+}
+
+@viewport {
+  zoom: 1.0;
+}
+@-ms-viewport {
+  width: extend-to-zoom;
+  zoom: 1.0;
+}
+/* general and mobile first */
+html {
+}
+body {
+  max-width: 90%;
+  margin: 1.5em auto;
+  color: #222;
+  background-color: #fff;
+  font-size: 14px;
+  font-family: var(--font-sans);
+  line-height: 1.6;
+  scroll-behavior: smooth;
+  overflow-wrap: break-word;
+}
+.ears {
+  display: none;
+}
+
+/* headings */
+#title, h1, h2, h3, h4, h5, h6 {
+  margin: 1em 0 0.5em;
+  font-weight: bold;
+  line-height: 1.3;
+}
+#title {
+  clear: both;
+  border-bottom: 1px solid #ddd;
+  margin: 0 0 0.5em 0;
+  padding: 1em 0 0.5em;
+}
+.author {
+  padding-bottom: 4px;
+}
+h1 {
+  font-size: 26px;
+  margin: 1em 0;
+}
+h2 {
+  font-size: 22px;
+  margin-top: -20px;  /* provide offset for in-page anchors */
+  padding-top: 33px;
+}
+h3 {
+  font-size: 18px;
+  margin-top: -36px;  /* provide offset for in-page anchors */
+  padding-top: 42px;
+}
+h4 {
+  font-size: 16px;
+  margin-top: -36px;  /* provide offset for in-page anchors */
+  padding-top: 42px;
+}
+h5, h6 {
+  font-size: 14px;
+}
+#n-copyright-notice {
+  border-bottom: 1px solid #ddd;
+  padding-bottom: 1em;
+  margin-bottom: 1em;
+}
+/* general structure */
+p {
+  padding: 0;
+  margin: 0 0 1em 0;
+  text-align: left;
+}
+div, span {
+  position: relative;
+}
+div {
+  margin: 0;
+}
+.alignRight.art-text {
+  background-color: #f9f9f9;
+  border: 1px solid #eee;
+  border-radius: 3px;
+  padding: 1em 1em 0;
+  margin-bottom: 1.5em;
+}
+.alignRight.art-text pre {
+  padding: 0;
+}
+.alignRight {
+  margin: 1em 0;
+}
+.alignRight > *:first-child {
+  border: none;
+  margin: 0;
+  float: right;
+  clear: both;
+}
+.alignRight > *:nth-child(2) {
+  clear: both;
+  display: block;
+  border: none;
+}
+svg {
+  display: block;
+}
+@media print {
+  svg {
+    max-height: 850px;
+    max-width: 660px;
+  }
+}
+svg[font-family~="serif" i], svg [font-family~="serif" i] {
+  font-family: var(--font-serif);
+}
+svg[font-family~="sans-serif" i], svg [font-family~="sans-serif" i] {
+  font-family: var(--font-sans);
+}
+svg[font-family~="monospace" i], svg [font-family~="monospace" i] {
+  font-family: var(--font-mono);
+}
+.alignCenter.art-text {
+  background-color: #f9f9f9;
+  border: 1px solid #eee;
+  border-radius: 3px;
+  padding: 1em 1em 0;
+  margin-bottom: 1.5em;
+}
+.alignCenter.art-text pre {
+  padding: 0;
+}
+.alignCenter {
+  margin: 1em 0;
+}
+.alignCenter > *:first-child {
+  display: table;
+  border: none;
+  margin: 0 auto;
+}
+
+/* lists */
+ol, ul {
+  padding: 0;
+  margin: 0 0 1em 2em;
+}
+ol ol, ul ul, ol ul, ul ol {
+  margin-left: 1em;
+}
+li {
+  margin: 0 0 0.25em 0;
+}
+.ulCompact li {
+  margin: 0;
+}
+ul.empty, .ulEmpty {
+  list-style-type: none;
+}
+ul.empty li, .ulEmpty li {
+  margin-top: 0.5em;
+}
+ul.ulBare, li.ulBare {
+  margin-left: 0em !important;
+}
+ul.compact, .ulCompact,
+ol.compact, .olCompact {
+  line-height: 100%;
+  margin: 0 0 0 2em;
+}
+
+/* definition lists */
+dl {
+}
+dl > dt {
+  float: left;
+  margin-right: 1em;
+}
+/* 
+dl.nohang > dt {
+  float: none;
+}
+*/
+dl > dd {
+  margin-bottom: .8em;
+  min-height: 1.3em;
+}
+dl.compact > dd, .dlCompact > dd {
+  margin-bottom: 0em;
+}
+dl > dd > dl {
+  margin-top: 0.5em;
+  margin-bottom: 0em;
+}
+
+/* links */
+a {
+  text-decoration: none;
+}
+a[href] {
+  color: #22e; /* Arlen: WCAG 2019 */
+}
+a[href]:hover {
+  background-color: #f2f2f2;
+}
+figcaption a[href],
+a[href].selfRef {
+  color: #222;
+}
+/* XXX probably not this:
+a.selfRef:hover {
+  background-color: transparent;
+  cursor: default;
+} */
+
+/* Figures */
+tt, code, pre {
+  background-color: #f9f9f9;
+  font-family: var(--font-mono);
+}
+pre {
+  border: 1px solid #eee;
+  margin: 0;
+  padding: 1em;
+}
+img {
+  max-width: 100%;
+}
+figure {
+  margin: 0;
+}
+figure blockquote {
+  margin: 0.8em 0.4em 0.4em;
+}
+figcaption {
+  font-style: italic;
+  margin: 0 0 1em 0;
+}
+@media screen {
+  pre {
+    overflow-x: auto;
+    max-width: 100%;
+    max-width: calc(100% - 22px);
+  }
+}
+
+/* aside, blockquote */
+aside, blockquote {
+  margin-left: 0;
+  padding: 1.2em 2em;
+}
+blockquote {
+  background-color: #f9f9f9;
+  color: #111; /* Arlen: WCAG 2019 */
+  border: 1px solid #ddd;
+  border-radius: 3px;
+  margin: 1em 0;
+}
+blockquote > *:last-child {
+  margin-bottom: 0;
+}
+cite {
+  display: block;
+  text-align: right;
+  font-style: italic;
+}
+.xref {
+  overflow-wrap: normal;
+}
+
+/* tables */
+table {
+  width: 100%;
+  margin: 0 0 1em;
+  border-collapse: collapse;
+  border: 1px solid #eee;
+}
+th, td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.5em 0.75em;
+}
+th {
+  text-align: left;
+  background-color: #e9e9e9;
+}
+tr:nth-child(2n+1) > td {
+  background-color: #f5f5f5;
+}
+table caption {
+  font-style: italic;
+  margin: 0;
+  padding: 0;
+  text-align: left;
+}
+table p {
+  /* XXX to avoid bottom margin on table row signifiers. If paragraphs should
+     be allowed within tables more generally, it would be far better to select on a class. */
+  margin: 0;
+}
+sub,
+sup {
+ white-space: nowrap;
+}
+
+/* pilcrow */
+a.pilcrow {
+  color: #666; /* Arlen: AHDJ 2019 */
+  text-decoration: none;
+  visibility: hidden;
+  user-select: none;
+  -ms-user-select: none;
+  -o-user-select:none;
+  -moz-user-select: none;
+  -khtml-user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+@media screen {
+  aside:hover > a.pilcrow,
+  p:hover > a.pilcrow,
+  blockquote:hover > a.pilcrow,
+  div:hover > a.pilcrow,
+  li:hover > a.pilcrow,
+  pre:hover > a.pilcrow {
+    visibility: visible;
+  }
+  a.pilcrow:hover {
+    background-color: transparent;
+  }
+}
+
+/* misc */
+hr {
+  border: 0;
+  border-top: 1px solid #eee;
+}
+.bcp14 {
+  font-variant: small-caps;
+}
+
+.role {
+  font-variant: all-small-caps;
+}
+
+/* info block */
+#identifiers {
+  margin: 0;
+  font-size: 0.9em;
+}
+#identifiers dt {
+  width: 3em;
+  clear: left;
+}
+#identifiers dd {
+  float: left;
+  margin-bottom: 0;
+}
+/* Fix PDF info block run off issue */
+@media print {
+  #identifiers dd {
+    max-width: 100%;
+  }
+}
+#identifiers .authors .author {
+  display: inline-block;
+  margin-right: 1.5em;
+}
+#identifiers .authors .org {
+  font-style: italic;
+}
+
+/* The prepared/rendered info at the very bottom of the page */
+.docInfo {
+  color: #666; /* Arlen: WCAG 2019 */
+  font-size: 0.9em;
+  font-style: italic;
+  margin-top: 2em;
+}
+.docInfo .prepared {
+  float: left;
+}
+.docInfo .prepared {
+  float: right;
+}
+
+/* table of contents */
+#toc  {
+  padding: 0.75em 0 2em 0;
+  margin-bottom: 1em;
+}
+nav.toc ul {
+  margin: 0 0.5em 0 0;
+  padding: 0;
+  list-style: none;
+}
+nav.toc li {
+  line-height: 1.3em;
+  margin: 0.75em 0;
+  padding-left: 1.2em;
+  text-indent: -1.2em;
+}
+/* references */
+.references dt {
+  text-align: right;
+  font-weight: bold;
+  min-width: 7em;
+}
+.references dd {
+  margin-left: 8em;
+  overflow: auto;
+}
+
+.refInstance {
+  margin-bottom: 1.25em;
+}
+
+.refSubseries {
+  margin-bottom: 1.25em;
+}
+
+.references .ascii {
+  margin-bottom: 0.25em;
+}
+
+/* index */
+.index ul {
+  margin: 0 0 0 1em;
+  padding: 0;
+  list-style: none;
+}
+.index ul ul {
+  margin: 0;
+}
+.index li {
+  margin: 0;
+  text-indent: -2em;
+  padding-left: 2em;
+  padding-bottom: 5px;
+}
+.indexIndex {
+  margin: 0.5em 0 1em;
+}
+.index a {
+  font-weight: 700;
+}
+/* make the index two-column on all but the smallest screens */
+@media (min-width: 600px) {
+  .index ul {
+    -moz-column-count: 2;
+    -moz-column-gap: 20px;
+  }
+  .index ul ul {
+    -moz-column-count: 1;
+    -moz-column-gap: 0;
+  }
+}
+
+/* authors */
+address.vcard {
+  font-style: normal;
+  margin: 1em 0;
+}
+
+address.vcard .nameRole {
+  font-weight: 700;
+  margin-left: 0;
+}
+address.vcard .label {
+  font-family: var(--font-sans);
+  margin: 0.5em 0;
+}
+address.vcard .type {
+  display: none;
+}
+.alternative-contact {
+  margin: 1.5em 0 1em;
+}
+hr.addr {
+  border-top: 1px dashed;
+  margin: 0;
+  color: #ddd;
+  max-width: calc(100% - 16px);
+}
+
+/* temporary notes */
+.rfcEditorRemove::before {
+  position: absolute;
+  top: 0.2em;
+  right: 0.2em;
+  padding: 0.2em;
+  content: "The RFC Editor will remove this note";
+  color: #9e2a00; /* Arlen: WCAG 2019 */
+  background-color: #ffd; /* Arlen: WCAG 2019 */
+}
+.rfcEditorRemove {
+  position: relative;
+  padding-top: 1.8em;
+  background-color: #ffd; /* Arlen: WCAG 2019 */
+  border-radius: 3px;
+}
+.cref {
+  background-color: #ffd; /* Arlen: WCAG 2019 */
+  padding: 2px 4px;
+}
+.crefSource {
+  font-style: italic;
+}
+/* alternative layout for smaller screens */
+@media screen and (max-width: 1023px) {
+  body {
+    padding-top: 2em;
+  }
+  #title {
+    padding: 1em 0;
+  }
+  h1 {
+    font-size: 24px;
+  }
+  h2 {
+    font-size: 20px;
+    margin-top: -18px;  /* provide offset for in-page anchors */
+    padding-top: 38px;
+  }
+  #identifiers dd {
+    max-width: 60%;
+  }
+  #toc {
+    position: fixed;
+    z-index: 2;
+    top: 0;
+    right: 0;
+    padding: 0;
+    margin: 0;
+    background-color: inherit;
+    border-bottom: 1px solid #ccc;
+  }
+  #toc h2 {
+    margin: -1px 0 0 0;
+    padding: 4px 0 4px 6px;
+    padding-right: 1em;
+    min-width: 190px;
+    font-size: 1.1em;
+    text-align: right;
+    background-color: #444;
+    color: white;
+    cursor: pointer;
+  }
+  #toc h2::before { /* css hamburger */
+    float: right;
+    position: relative;
+    width: 1em;
+    height: 1px;
+    left: -164px;
+    margin: 6px 0 0 0;
+    background: white none repeat scroll 0 0;
+    box-shadow: 0 4px 0 0 white, 0 8px 0 0 white;
+    content: "";
+  }
+  #toc nav {
+    display: none;
+    padding: 0.5em 1em 1em;
+    overflow: auto;
+    height: calc(100vh - 48px);
+    border-left: 1px solid #ddd;
+  }
+}
+
+/* alternative layout for wide screens */
+@media screen and (min-width: 1024px) {
+  body {
+    max-width: 724px;
+    margin: 42px auto;
+    padding-left: 1.5em;
+    padding-right: 29em;
+  }
+  #toc {
+    position: fixed;
+    top: 42px;
+    right: 42px;
+    width: 25%;
+    margin: 0;
+    padding: 0 1em;
+    z-index: 1;
+  }
+  #toc h2 {
+    border-top: none;
+    border-bottom: 1px solid #ddd;
+    font-size: 1em;
+    font-weight: normal;
+    margin: 0;
+    padding: 0.25em 1em 1em 0;
+  }
+  #toc nav {
+    display: block;
+    height: calc(90vh - 84px);
+    bottom: 0;
+    padding: 0.5em 0 0;
+    overflow: auto;
+  }
+  img { /* future proofing */
+    max-width: 100%;
+    height: auto;
+  }
+}
+
+/* pagination */
+@media print {
+  body {
+    width: 100%;
+  }
+  p {
+    orphans: 3;
+    widows: 3;
+  }
+  #n-copyright-notice {
+    border-bottom: none;
+  }
+  #toc, #n-introduction {
+    page-break-before: always;
+  }
+  #toc {
+    border-top: none;
+    padding-top: 0;
+  }
+  figure, pre {
+    page-break-inside: avoid;
+  }
+  figure {
+    overflow: scroll;
+  }
+  .breakable pre {
+    break-inside: auto;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    page-break-after: avoid;
+  }
+  h2+*, h3+*, h4+*, h5+*, h6+* {
+    page-break-before: avoid;
+  }
+  pre {
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    font-size: 10pt;
+  }
+  table {
+    border: 1px solid #ddd;
+  }
+  td {
+    border-top: 1px solid #ddd;
+  }
+}
+
+/* This is commented out here, as the string-set: doesn't
+   pass W3C validation currently */
+/*
+.ears thead .left {
+  string-set: ears-top-left content();
+}
+
+.ears thead .center {
+  string-set: ears-top-center content();
+}
+
+.ears thead .right {
+  string-set: ears-top-right content();
+}
+
+.ears tfoot .left {
+  string-set: ears-bottom-left content();
+}
+
+.ears tfoot .center {
+  string-set: ears-bottom-center content();
+}
+
+.ears tfoot .right {
+  string-set: ears-bottom-right content();
+}
+*/
+
+@page :first {
+  padding-top: 0;
+  @top-left {
+    content: normal;
+    border: none;
+  }
+  @top-center {
+    content: normal;
+    border: none;
+  }
+  @top-right {
+    content: normal;
+    border: none;
+  }
+}
+
+@page {
+  size: A4;
+  margin-bottom: 45mm;
+  padding-top: 20px;
+  /* The following is commented out here, but set appropriately by in code, as
+     the content depends on the document */
+  /*
+  @top-left {
+    content: 'Internet-Draft';
+    vertical-align: bottom;
+    border-bottom: solid 1px #ccc;
+  }
+  @top-left {
+    content: string(ears-top-left);
+    vertical-align: bottom;
+    border-bottom: solid 1px #ccc;
+  }
+  @top-center {
+    content: string(ears-top-center);
+    vertical-align: bottom;
+    border-bottom: solid 1px #ccc;
+  }
+  @top-right {
+    content: string(ears-top-right);
+    vertical-align: bottom;
+    border-bottom: solid 1px #ccc;
+  }
+  @bottom-left {
+    content: string(ears-bottom-left);
+    vertical-align: top;
+    border-top: solid 1px #ccc;
+  }
+  @bottom-center {
+    content: string(ears-bottom-center);
+    vertical-align: top;
+    border-top: solid 1px #ccc;
+  }
+  @bottom-right {
+      content: '[Page ' counter(page) ']';
+      vertical-align: top;
+      border-top: solid 1px #ccc;
+  }
+  */
+
+}
+
+/* Changes introduced to fix issues found during implementation */
+/* Make sure links are clickable even if overlapped by following H* */
+a {
+  z-index: 2;
+}
+/* Separate body from document info even without intervening H1 */
+section {
+  clear: both;
+}
+
+
+/* Top align author divs, to avoid names without organization dropping level with org names */
+.author {
+  vertical-align: top;
+}
+
+/* Leave room in document info to show Internet-Draft on one line */
+#identifiers dt {
+  width: 8em;
+}
+
+/* Don't waste quite as much whitespace between label and value in doc info */
+#identifiers dd {
+  margin-left: 1em;
+}
+
+/* Give floating toc a background color (needed when it's a div inside section */
+#toc {
+  background-color: white;
+}
+
+/* Make the collapsed ToC header render white on gray also when it's a link */
+@media screen and (max-width: 1023px) {
+  #toc h2 a,
+  #toc h2 a:link,
+  #toc h2 a:focus,
+  #toc h2 a:hover,
+  #toc a.toplink,
+  #toc a.toplink:hover {
+    color: white;
+    background-color: #444;
+    text-decoration: none;
+  }
+}
+
+/* Give the bottom of the ToC some whitespace */
+@media screen and (min-width: 1024px) {
+  #toc {
+    padding: 0 0 1em 1em;
+  }
+}
+
+/* Style section numbers with more space between number and title */
+.section-number {
+  padding-right: 0.5em;
+}
+
+/* prevent monospace from becoming overly large */
+tt, code, pre {
+  font-size: 95%;
+}
+
+/* Fix the height/width aspect for ascii art*/
+.sourcecode pre,
+.art-text pre {
+  line-height: 1.12;
+}
+
+
+/* Add styling for a link in the ToC that points to the top of the document */
+a.toplink {
+  float: right;
+  margin-right: 0.5em;
+}
+
+/* Fix the dl styling to match the RFC 7992 attributes */
+dl > dt,
+dl.dlParallel > dt {
+  float: left;
+  margin-right: 1em;
+}
+dl.dlNewline > dt {
+  float: none;
+}
+
+/* Provide styling for table cell text alignment */
+table td.text-left,
+table th.text-left {
+  text-align: left;
+}
+table td.text-center,
+table th.text-center {
+  text-align: center;
+}
+table td.text-right,
+table th.text-right {
+  text-align: right;
+}
+
+/* Make the alternative author contact information look less like just another
+   author, and group it closer with the primary author contact information */
+.alternative-contact {
+  margin: 0.5em 0 0.25em 0;
+}
+address .non-ascii {
+  margin: 0 0 0 2em;
+}
+
+/* With it being possible to set tables with alignment
+  left, center, and right, { width: 100%; } does not make sense */
+table {
+  width: auto;
+}
+
+/* Avoid reference text that sits in a block with very wide left margin,
+   because of a long floating dt label.*/
+.references dd {
+  overflow: visible;
+}
+
+/* Control caption placement */
+caption {
+  caption-side: bottom;
+}
+
+/* Limit the width of the author address vcard, so names in right-to-left
+   script don't end up on the other side of the page. */
+
+address.vcard {
+  max-width: 30em;
+  margin-right: auto;
+}
+
+/* For address alignment dependent on LTR or RTL scripts */
+address div.left {
+  text-align: left;
+}
+address div.right {
+  text-align: right;
+}
+
+/* Provide table alignment support.  We can't use the alignX classes above
+   since they do unwanted things with caption and other styling. */
+table.right {
+ margin-left: auto;
+ margin-right: 0;
+}
+table.center {
+ margin-left: auto;
+ margin-right: auto;
+}
+table.left {
+ margin-left: 0;
+ margin-right: auto;
+}
+
+/* Give the table caption label the same styling as the figcaption */
+caption a[href] {
+  color: #222;
+}
+
+@media print {
+  .toplink {
+    display: none;
+  }
+
+  /* avoid overwriting the top border line with the ToC header */
+  #toc {
+    padding-top: 1px;
+  }
+
+  /* Avoid page breaks inside dl and author address entries */
+  .vcard {
+    page-break-inside: avoid;
+  }
+
+}
+/* Tweak the bcp14 keyword presentation */
+.bcp14 {
+  font-variant: small-caps;
+  font-weight: bold;
+  font-size: 0.9em;
+}
+/* Tweak the invisible space above H* in order not to overlay links in text above */
+ h2 {
+  margin-top: -18px;  /* provide offset for in-page anchors */
+  padding-top: 31px;
+ }
+ h3 {
+  margin-top: -18px;  /* provide offset for in-page anchors */
+  padding-top: 24px;
+ }
+ h4 {
+  margin-top: -18px;  /* provide offset for in-page anchors */
+  padding-top: 24px;
+ }
+/* Float artwork pilcrow to the right */
+@media screen {
+  .artwork a.pilcrow {
+    display: block;
+    line-height: 0.7;
+    margin-top: 0.15em;
+  }
+}
+/* Make pilcrows on dd visible */
+@media screen {
+  dd:hover > a.pilcrow {
+    visibility: visible;
+  }
+}
+/* Make the placement of figcaption match that of a table's caption
+   by removing the figure's added bottom margin */
+.alignLeft.art-text,
+.alignCenter.art-text,
+.alignRight.art-text {
+   margin-bottom: 0;
+}
+.alignLeft,
+.alignCenter,
+.alignRight {
+  margin: 1em 0 0 0;
+}
+/* In print, the pilcrow won't show on hover, so prevent it from taking up space,
+   possibly even requiring a new line */
+@media print {
+  a.pilcrow {
+    display: none;
+  }
+}
+/* Styling for the external metadata */
+div#external-metadata {
+  background-color: #eee;
+  padding: 0.5em;
+  margin-bottom: 0.5em;
+  display: none;
+}
+div#internal-metadata {
+  padding: 0.5em;                       /* to match the external-metadata padding */
+}
+/* Styling for title RFC Number */
+h1#rfcnum {
+  clear: both;
+  margin: 0 0 -1em;
+  padding: 1em 0 0 0;
+}
+/* Make .olPercent look the same as <ol><li> */
+dl.olPercent > dd {
+  margin-bottom: 0.25em;
+  min-height: initial;
+}
+/* Give aside some styling to set it apart */
+aside {
+  border-left: 1px solid #ddd;
+  margin: 1em 0 1em 2em;
+  padding: 0.2em 2em;
+}
+aside > dl,
+aside > ol,
+aside > ul,
+aside > table,
+aside > p {
+  margin-bottom: 0.5em;
+}
+/* Additional page break settings */
+@media print {
+  figcaption, table caption {
+    page-break-before: avoid;
+  }
+  table {
+    page-break-inside: avoid;
+  }
+}
+/* Font size adjustments for print */
+@media print {
+  body  { font-size: 10pt;      line-height: normal; max-width: 96%; }
+  h1    { font-size: 1.72em;    padding-top: 1.5em; } /* 1*1.2*1.2*1.2 */
+  h2    { font-size: 1.44em;    padding-top: 1.5em; } /* 1*1.2*1.2 */
+  h3    { font-size: 1.2em;     padding-top: 1.5em; } /* 1*1.2 */
+  h4    { font-size: 1em;       padding-top: 1.5em; }
+  h5, h6 { font-size: 1em;      margin: initial; padding: 0.5em 0 0.3em; }
+}
+/* Sourcecode margin in print, when there's no pilcrow */
+@media print {
+  .artwork,
+  .artwork > pre,
+  .sourcecode {
+    margin-bottom: 1em;
+  }
+}
+/* Avoid narrow tables forcing too narrow table captions, which may render badly */
+table {
+  min-width: 20em;
+}
+/* ol type a */
+ol.type-a { list-style-type: lower-alpha; }
+ol.type-A { list-style-type: upper-alpha; }
+ol.type-i { list-style-type: lower-roman; }
+ol.type-I { list-style-type: upper-roman; }
+/* Apply the print table and row borders in general, on request from the RPC,
+and increase the contrast between border and odd row background slightly */
+table {
+  border: 1px solid #ddd;
+}
+td {
+  border-top: 1px solid #ddd;
+}
+tr {
+  break-inside: avoid;
+}
+tr:nth-child(2n+1) > td {
+  background-color: #f8f8f8;
+}
+/* Use style rules to govern display of the TOC. */
+@media screen and (max-width: 1023px) {
+  #toc nav { display: none; }
+  #toc.active nav { display: block; }
+}
+/* Add support for keepWithNext */
+.keepWithNext {
+  break-after: avoid-page;
+  break-after: avoid-page;
+}
+/* Add support for keepWithPrevious */
+.keepWithPrevious {
+  break-before: avoid-page;
+}
+/* Change the approach to avoiding breaks inside artwork etc. */
+figure, pre, table, .artwork, .sourcecode  {
+  break-before: auto;
+  break-after: auto;
+}
+/* Avoid breaks between <dt> and <dd> */
+dl {
+  break-before: auto;
+  break-inside: auto;
+}
+dt {
+  break-before: auto;
+  break-after: avoid-page;
+}
+dd {
+  break-before: avoid-page;
+  break-after: auto;
+  orphans: 3;
+  widows: 3
+}
+span.break, dd.break {
+  margin-bottom: 0;
+  min-height: 0;
+  break-before: auto;
+  break-inside: auto;
+  break-after: auto;
+}
+/* Undo break-before ToC */
+@media print {
+  #toc {
+    break-before: auto;
+  }
+}
+/* Text in compact lists should not get extra bottom margin space,
+   since that would makes the list not compact */
+ul.compact p, .ulCompact p,
+ol.compact p, .olCompact p {
+ margin: 0;
+}
+/* But the list as a whole needs the extra space at the end */
+section ul.compact,
+section .ulCompact,
+section ol.compact,
+section .olCompact {
+  margin-bottom: 1em;                    /* same as p not within ul.compact etc. */
+}
+/* The tt and code background above interferes with for instance table cell
+   backgrounds.  Changed to something a bit more selective. */
+tt, code {
+  background-color: transparent;
+}
+p tt, p code, li tt, li code, dt tt, dt code {
+  background-color: #f8f8f8;
+}
+/* Tweak the pre margin -- 0px doesn't come out well */
+pre {
+   margin-top: 0.5px;
+}
+/* Tweak the compact list text */
+ul.compact, .ulCompact,
+ol.compact, .olCompact,
+dl.compact, .dlCompact {
+  line-height: normal;
+}
+/* Don't add top margin for nested lists */
+li > ul, li > ol, li > dl,
+dd > ul, dd > ol, dd > dl,
+dl > dd > dl {
+  margin-top: initial;
+}
+/* Elements that should not be rendered on the same line as a <dt> */
+/* This should match the element list in writer.text.TextWriter.render_dl() */
+dd > div.artwork:first-child,
+dd > aside:first-child,
+dd > blockquote:first-child,
+dd > figure:first-child,
+dd > ol:first-child,
+dd > div.sourcecode:first-child,
+dd > table:first-child,
+dd > ul:first-child {
+  clear: left;
+}
+/* fix for weird browser behaviour when <dd/> is empty */
+dt+dd:empty::before{
+  content: "\00a0";
+}
+/* Make paragraph spacing inside <li> smaller than in body text, to fit better within the list */
+li > p {
+  margin-bottom: 0.5em
+}
+/* Don't let p margin spill out from inside list items */
+li > p:last-of-type:only-child {
+  margin-bottom: 0;
+}
+</style>
+<link href="rfc-local.css" rel="stylesheet" type="text/css">
+</head>
+<body class="xml2rfc">
+<table class="ears">
+<thead><tr>
+<td class="left">Internet-Draft</td>
+<td class="center">CO-OP over QUIC</td>
+<td class="right">November 2026</td>
+</tr></thead>
+<tfoot><tr>
+<td class="left">Royer</td>
+<td class="center">Expires 28 May 2027</td>
+<td class="right">[Page]</td>
+</tr></tfoot>
+</table>
+<div id="external-metadata" class="document-information"></div>
+<div id="internal-metadata" class="document-information">
+<dl id="identifiers">
+<dt class="label-workgroup">Workgroup:</dt>
+<dd class="workgroup">Network Working Group</dd>
+<dt class="label-internet-draft">Internet-Draft:</dt>
+<dd class="internet-draft">draft-royer-coop-quic-00</dd>
+<dt class="label-published">Published:</dt>
+<dd class="published">
+<time datetime="2026-11-24" class="published">24 November 2026</time>
+    </dd>
+<dt class="label-intended-status">Intended Status:</dt>
+<dd class="intended-status">Standards Track</dd>
+<dt class="label-expires">Expires:</dt>
+<dd class="expires"><time datetime="2027-05-28">28 May 2027</time></dd>
+<dt class="label-authors">Author:</dt>
+<dd class="authors">
+<div class="author">
+      <div class="author-name">D. Royer</div>
+<div class="org">RiverExplorer LLC</div>
+</div>
+</dd>
+</dl>
+</div>
+<h1 id="title">Internet Coordination Protocol (CO-OP) over QUIC</h1>
+<section id="section-abstract">
+      <h2 id="abstract"><a href="#abstract" class="selfRef">Abstract</a></h2>
+<p id="section-abstract-1">This document defines how the Internet Coordination Protocol (CO-OP) runs over QUIC version 1. CO-OP itself is transport independent; it is defined in a separate document. This document is the QUIC mapping: how a CO-OP participant opens a QUIC connection, how CO-OP messages are carried on QUIC streams, how the Hello handshake works over that connection, and how a connection is closed. In this first version, all CO-OP traffic rides reliable QUIC streams. Unreliable delivery of low-care traffic over QUIC datagrams is a later step, and is described here only as future work.<a href="#section-abstract-1" class="pilcrow">¶</a></p>
+</section>
+<div id="status-of-memo">
+<section id="section-boilerplate.1">
+        <h2 id="name-status-of-this-memo">
+<a href="#name-status-of-this-memo" class="section-name selfRef">Status of This Memo</a>
+        </h2>
+<p id="section-boilerplate.1-1">
+        This Internet-Draft is submitted in full conformance with the
+        provisions of BCP 78 and BCP 79.<a href="#section-boilerplate.1-1" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.1-2">
+        Internet-Drafts are working documents of the Internet Engineering Task
+        Force (IETF). Note that other groups may also distribute working
+        documents as Internet-Drafts. The list of current Internet-Drafts is
+        at <span><a href="https://datatracker.ietf.org/drafts/current/">https://datatracker.ietf.org/drafts/current/</a></span>.<a href="#section-boilerplate.1-2" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.1-3">
+        Internet-Drafts are draft documents valid for a maximum of six months
+        and may be updated, replaced, or obsoleted by other documents at any
+        time. It is inappropriate to use Internet-Drafts as reference
+        material or to cite them other than as "work in progress."<a href="#section-boilerplate.1-3" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.1-4">
+        This Internet-Draft will expire on 28 May 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="copyright">
+<section id="section-boilerplate.2">
+        <h2 id="name-copyright-notice">
+<a href="#name-copyright-notice" class="section-name selfRef">Copyright Notice</a>
+        </h2>
+<p id="section-boilerplate.2-1">
+            Copyright (c) 2026 IETF Trust and the persons identified as the
+            document authors. All rights reserved.<a href="#section-boilerplate.2-1" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.2-2">
+            This document is subject to BCP 78 and the IETF Trust's Legal
+            Provisions Relating to IETF Documents
+            (<span><a href="https://trustee.ietf.org/license-info">https://trustee.ietf.org/license-info</a></span>) in effect on the date of
+            publication of this document. Please review these documents
+            carefully, as they describe your rights and restrictions with
+            respect to this document. Code Components extracted from this
+            document must include Revised BSD License text as described in
+            Section 4.e of the Trust Legal Provisions and are provided without
+            warranty as described in the Revised BSD License.<a href="#section-boilerplate.2-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="toc">
+<section id="section-toc.1">
+        <a href="#" onclick="scroll(0,0)" class="toplink">▲</a><h2 id="name-table-of-contents">
+<a href="#name-table-of-contents" class="section-name selfRef">Table of Contents</a>
+        </h2>
+<nav class="toc"><ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.1">
+            <p id="section-toc.1-1.1.1" class="keepWithNext"><a href="#section-1" class="auto internal xref">1</a>.  <a href="#name-introduction" class="internal xref">Introduction</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.1.2.1">
+                <p id="section-toc.1-1.1.2.1.1" class="keepWithNext"><a href="#section-1.1" class="auto internal xref">1.1</a>.  <a href="#name-what-this-document-is" class="internal xref">What this document is</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.1.2.2">
+                <p id="section-toc.1-1.1.2.2.1" class="keepWithNext"><a href="#section-1.2" class="auto internal xref">1.2</a>.  <a href="#name-relation-to-the-co-op-docum" class="internal xref">Relation to the CO-OP document</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.2">
+            <p id="section-toc.1-1.2.1"><a href="#section-2" class="auto internal xref">2</a>.  <a href="#name-terminology-and-conventions" class="internal xref">Terminology and Conventions</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3">
+            <p id="section-toc.1-1.3.1"><a href="#section-3" class="auto internal xref">3</a>.  <a href="#name-overview" class="internal xref">Overview</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4">
+            <p id="section-toc.1-1.4.1"><a href="#section-4" class="auto internal xref">4</a>.  <a href="#name-quic-connection-establishme" class="internal xref">QUIC Connection Establishment</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.1">
+                <p id="section-toc.1-1.4.2.1.1"><a href="#section-4.1" class="auto internal xref">4.1</a>.  <a href="#name-transport-parameters" class="internal xref">Transport parameters</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.2">
+                <p id="section-toc.1-1.4.2.2.1"><a href="#section-4.2" class="auto internal xref">4.2</a>.  <a href="#name-the-handshake" class="internal xref">The handshake</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.3">
+                <p id="section-toc.1-1.4.2.3.1"><a href="#section-4.3" class="auto internal xref">4.3</a>.  <a href="#name-0-rtt-and-early-data" class="internal xref">0-RTT and early data</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.4">
+                <p id="section-toc.1-1.4.2.4.1"><a href="#section-4.4" class="auto internal xref">4.4</a>.  <a href="#name-discovery-is-out-of-scope" class="internal xref">Discovery is out of scope</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5">
+            <p id="section-toc.1-1.5.1"><a href="#section-5" class="auto internal xref">5</a>.  <a href="#name-mapping-co-op-messages-onto" class="internal xref">Mapping CO-OP Messages onto QUIC Streams</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5.2.1">
+                <p id="section-toc.1-1.5.2.1.1"><a href="#section-5.1" class="auto internal xref">5.1</a>.  <a href="#name-one-stream-per-message" class="internal xref">One stream per message</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5.2.2">
+                <p id="section-toc.1-1.5.2.2.1"><a href="#section-5.2" class="auto internal xref">5.2</a>.  <a href="#name-ordering-and-flow-control" class="internal xref">Ordering and flow control</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5.2.3">
+                <p id="section-toc.1-1.5.2.3.1"><a href="#section-5.3" class="auto internal xref">5.3</a>.  <a href="#name-stream-limits-and-large-mes" class="internal xref">Stream limits and large messages</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6">
+            <p id="section-toc.1-1.6.1"><a href="#section-6" class="auto internal xref">6</a>.  <a href="#name-the-hello-handshake-over-qu" class="internal xref">The Hello Handshake over QUIC</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7">
+            <p id="section-toc.1-1.7.1"><a href="#section-7" class="auto internal xref">7</a>.  <a href="#name-steady-state-traffic-over-q" class="internal xref">Steady-State Traffic over QUIC</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.8">
+            <p id="section-toc.1-1.8.1"><a href="#section-8" class="auto internal xref">8</a>.  <a href="#name-datagrams-and-the-care-fact" class="internal xref">Datagrams and the Care Factor</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.9">
+            <p id="section-toc.1-1.9.1"><a href="#section-9" class="auto internal xref">9</a>.  <a href="#name-connection-teardown" class="internal xref">Connection Teardown</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.10">
+            <p id="section-toc.1-1.10.1"><a href="#section-10" class="auto internal xref">10</a>. <a href="#name-security-considerations" class="internal xref">Security Considerations</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.11">
+            <p id="section-toc.1-1.11.1"><a href="#section-11" class="auto internal xref">11</a>. <a href="#name-iana-considerations" class="internal xref">IANA Considerations</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.12">
+            <p id="section-toc.1-1.12.1"><a href="#section-12" class="auto internal xref">12</a>. <a href="#name-references" class="internal xref">References</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.12.2.1">
+                <p id="section-toc.1-1.12.2.1.1"><a href="#section-12.1" class="auto internal xref">12.1</a>.  <a href="#name-normative-references" class="internal xref">Normative References</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.12.2.2">
+                <p id="section-toc.1-1.12.2.2.1"><a href="#section-12.2" class="auto internal xref">12.2</a>.  <a href="#name-informative-references" class="internal xref">Informative References</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.13">
+            <p id="section-toc.1-1.13.1"><a href="#appendix-A" class="auto internal xref">Appendix A</a>.  <a href="#name-a-worked-exchange-over-quic" class="internal xref">A Worked Exchange over QUIC (Informative)</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.14">
+            <p id="section-toc.1-1.14.1"><a href="#appendix-B" class="auto internal xref">Appendix B</a>.  <a href="#name-open-questions" class="internal xref">Open Questions</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.15">
+            <p id="section-toc.1-1.15.1"><a href="#appendix-C" class="auto internal xref"></a><a href="#name-authors-address" class="internal xref">Author's Address</a></p>
+</li>
+        </ul>
+</nav>
+</section>
+</div>
+<div id="s1">
+<section id="section-1">
+      <h2 id="name-introduction">
+<a href="#section-1" class="section-number selfRef">1. </a><a href="#name-introduction" class="section-name selfRef">Introduction</a>
+      </h2>
+<div id="s1-1">
+<section id="section-1.1">
+        <h3 id="name-what-this-document-is">
+<a href="#section-1.1" class="section-number selfRef">1.1. </a><a href="#name-what-this-document-is" class="section-name selfRef">What this document is</a>
+        </h3>
+<p id="section-1.1-1">CO-OP is a coordination layer. It defines how participants declare shared state, how changes to that state are synchronized, and how much each change matters, through the care factor. CO-OP does not define its own packet format for the underlying network, its own congestion control, or its own encryption. It runs over an existing transport.<a href="#section-1.1-1" class="pilcrow">¶</a></p>
+<p id="section-1.1-2">This document defines one such transport mapping: CO-OP over QUIC version 1 <span>[<a href="#RFC9000" class="cite xref">RFC9000</a>]</span>. It says nothing about the CO-OP protocol itself except where the mapping touches it. The protocol, the record definitions, the commands, the care factor, and the join and snapshot rules are all defined in the CO-OP document <span>[<a href="#I-D.royer-coop" class="cite xref">I-D.royer-coop</a>]</span>, and this document assumes the reader has it, or at least its Hello, Join, Sync, and Good-by commands.<a href="#section-1.1-2" class="pilcrow">¶</a></p>
+<p id="section-1.1-3">The mapping is deliberately small. A CO-OP message is carried on a QUIC stream, one message per stream, and the stream is closed when the message is sent. Everything else QUIC provides, TLS 1.3 encryption, reliability, ordering within a stream, congestion control, and multiplexing, is used as QUIC defines it, not redefined here.<a href="#section-1.1-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="s1-2">
+<section id="section-1.2">
+        <h3 id="name-relation-to-the-co-op-docum">
+<a href="#section-1.2" class="section-number selfRef">1.2. </a><a href="#name-relation-to-the-co-op-docum" class="section-name selfRef">Relation to the CO-OP document</a>
+        </h3>
+<p id="section-1.2-1">The CO-OP document <span>[<a href="#I-D.royer-coop" class="cite xref">I-D.royer-coop</a>]</span> discusses QUIC as one possible transport, and points here for the details. Where the two documents disagree, this document governs the QUIC mapping, and the CO-OP document governs the protocol. A disagreement is a bug in one of them, and <span class="bcp14">SHOULD</span> be reported, not worked around by an implementation.<a href="#section-1.2-1" class="pilcrow">¶</a></p>
+<p id="section-1.2-2">This document does not change the CO-OP wire format. A Hello, a Sync, a Joined, and a Good-by are encoded exactly as the CO-OP document defines them. The only thing this document adds is how those encoded bytes get from one participant to another over QUIC.<a href="#section-1.2-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+</section>
+</div>
+<div id="s2">
+<section id="section-2">
+      <h2 id="name-terminology-and-conventions">
+<a href="#section-2" class="section-number selfRef">2. </a><a href="#name-terminology-and-conventions" class="section-name selfRef">Terminology and Conventions</a>
+      </h2>
+<p id="section-2-1">The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT", "RECOMMENDED", "MAY", and "OPTIONAL" in this document are to be interpreted as described in RFC 2119 <span>[<a href="#RFC2119" class="cite xref">RFC2119</a>]</span>.<a href="#section-2-1" class="pilcrow">¶</a></p>
+<p id="section-2-2">Terms defined in the CO-OP document <span>[<a href="#I-D.royer-coop" class="cite xref">I-D.royer-coop</a>]</span> are used here with the same meaning: participant, host, client, light-host, record, care factor, Hello, Joined, Sync, SyncAll, Good-by, and Transfer Host. Where this document uses "client-id", it means the CO-OP client identifier, a 32-bit number assigned by the host, with 0 meaning the host itself.<a href="#section-2-2" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-2-3">
+        <dt id="section-2-3.1">CO-OP message</dt>
+        <dd style="margin-left: 1.5em" id="section-2-3.2">One encoded CO-OP command or record update, as defined in the CO-OP document, carried as a single unit over QUIC. A message is self-delimiting at the CO-OP layer by its own encoding; this document does not add a length prefix or a message header of its own.<a href="#section-2-3.2" class="pilcrow">¶</a>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-2-3.3">Stream</dt>
+        <dd style="margin-left: 1.5em" id="section-2-3.4">A QUIC stream, as defined in RFC 9000 <span>[<a href="#RFC9000" class="cite xref">RFC9000</a>]</span>. Streams are independent, reliable, ordered byte channels inside one QUIC connection. This document uses bidirectional streams only, in this version.<a href="#section-2-3.4" class="pilcrow">¶</a>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-2-3.5">Datagram</dt>
+        <dd style="margin-left: 1.5em" id="section-2-3.6">A QUIC DATAGRAM frame, as defined in RFC 9221 <span>[<a href="#RFC9221" class="cite xref">RFC9221</a>]</span>. Datagrams are unreliable and unordered. This version does not use them; see Section 8.<a href="#section-2-3.6" class="pilcrow">¶</a>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-2-3.7">ALPN</dt>
+        <dd style="margin-left: 1.5em" id="section-2-3.8">Application-Layer Protocol Negotiation, the TLS extension by which the endpoints agree they are speaking CO-OP over QUIC. The ALPN identifier for CO-OP is "coop"; see Section 4.1.<a href="#section-2-3.8" class="pilcrow">¶</a>
+</dd>
+      <dd class="break"></dd>
+</dl>
+</section>
+</div>
+<div id="s3">
+<section id="section-3">
+      <h2 id="name-overview">
+<a href="#section-3" class="section-number selfRef">3. </a><a href="#name-overview" class="section-name selfRef">Overview</a>
+      </h2>
+<p id="section-3-1">A CO-OP session over QUIC proceeds as follows:<a href="#section-3-1" class="pilcrow">¶</a></p>
+<ol start="1" type="1" class="normal type-1" id="section-3-2">
+                <li id="section-3-2.1">Discovery. A joining participant learns the host's address from discovery, which is outside this document. Discovery is a Lobby Server or a CoOp Lobby, as described in the CO-OP document. This document starts once the address is known.<a href="#section-3-2.1" class="pilcrow">¶</a>
+</li>
+        <li id="section-3-2.2">Connect. The joining participant opens a QUIC connection to the host, negotiating the "coop" ALPN identifier and completing the TLS 1.3 handshake (Section 4).<a href="#section-3-2.2" class="pilcrow">¶</a>
+</li>
+        <li id="section-3-2.3">Hello. The joining participant sends its first Hello as a CO-OP message on a new stream. The host replies with its own Hello on a new stream, assigning the joiner a client-id (Section 6). The Hello handshake also negotiates byte order, the CO-OP version, and the application protocol version, exactly as the CO-OP document defines.<a href="#section-3-2.3" class="pilcrow">¶</a>
+</li>
+        <li id="section-3-2.4">Join and snapshot. The host sends Joined for the new participant, and the joiner receives the current shared state, as the CO-OP document defines. The messages travel on streams, the same as any other CO-OP message.<a href="#section-3-2.4" class="pilcrow">¶</a>
+</li>
+        <li id="section-3-2.5">Steady state. CO-OP messages, Sync, ownership commands, and the rest, travel on streams, one message per stream, until a participant leaves (Section 7).<a href="#section-3-2.5" class="pilcrow">¶</a>
+</li>
+        <li id="section-3-2.6">Leave. A leaving participant sends Good-by, then closes the QUIC connection. A participant that just stops is detected by the connection going away (Section 9).<a href="#section-3-2.6" class="pilcrow">¶</a>
+</li>
+      </ol>
+<p id="section-3-3">Nothing in this list is specific to a client-server topology. In a peer-to-peer session, each pair of peers follows the same steps, with one side acting as the connecting side and the other as the listening side for that pair. Which side connects is a discovery and session question, not a QUIC question.<a href="#section-3-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="s4">
+<section id="section-4">
+      <h2 id="name-quic-connection-establishme">
+<a href="#section-4" class="section-number selfRef">4. </a><a href="#name-quic-connection-establishme" class="section-name selfRef">QUIC Connection Establishment</a>
+      </h2>
+<div id="s4-1">
+<section id="section-4.1">
+        <h3 id="name-transport-parameters">
+<a href="#section-4.1" class="section-number selfRef">4.1. </a><a href="#name-transport-parameters" class="section-name selfRef">Transport parameters</a>
+        </h3>
+<p id="section-4.1-1">CO-OP over QUIC <span class="bcp14">MUST</span> use QUIC version 1, as defined in RFC 9000 <span>[<a href="#RFC9000" class="cite xref">RFC9000</a>]</span>. QUIC version 2 <span>[<a href="#RFC9369" class="cite xref">RFC9369</a>]</span> is a separate version, and is not required by this document; an implementation <span class="bcp14">MAY</span> support it through QUIC's own version negotiation, but <span class="bcp14">MUST NOT</span> assume the peer does.<a href="#section-4.1-1" class="pilcrow">¶</a></p>
+<p id="section-4.1-2">The ALPN identifier for CO-OP over QUIC is "coop". An endpoint offering or accepting CO-OP over QUIC <span class="bcp14">MUST</span> offer "coop" in its ALPN list, and <span class="bcp14">MUST NOT</span> treat a connection as a CO-OP connection unless "coop" was negotiated. The identifier is provisional; it is not registered with IANA in this version (see Section 11).<a href="#section-4.1-2" class="pilcrow">¶</a></p>
+<p id="section-4.1-3">CO-OP over QUIC runs over UDP. The default port for a CO-OP host listening for QUIC connections is 6112. That port is a convention of the sample implementation, not an IANA assignment, and an implementation <span class="bcp14">MUST NOT</span> assume it is free or reserved. A deployment <span class="bcp14">MAY</span> use any port, and the port in use <span class="bcp14">MUST</span> be the one discovery hands the joining participant.<a href="#section-4.1-3" class="pilcrow">¶</a></p>
+<p id="section-4.1-4">QUIC's own transport parameters, flow control limits, and congestion control are used as QUIC defines them. This document sets no CO-OP-specific QUIC transport parameters in this version.<a href="#section-4.1-4" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="s4-2">
+<section id="section-4.2">
+        <h3 id="name-the-handshake">
+<a href="#section-4.2" class="section-number selfRef">4.2. </a><a href="#name-the-handshake" class="section-name selfRef">The handshake</a>
+        </h3>
+<p id="section-4.2-1">The connecting participant opens a QUIC connection to the host's address and port, and the two sides complete the QUIC handshake, including the TLS 1.3 handshake that QUIC carries inside it. No CO-OP data is sent before the handshake completes, except as Section 4.3 allows.<a href="#section-4.2-1" class="pilcrow">¶</a></p>
+<p id="section-4.2-2">The host authenticates itself with a TLS certificate, as QUIC requires. How a joining participant validates that certificate, what certificate authority it trusts, and whether self-signed certificates are accepted, is a deployment question, and this document does not define a public-key infrastructure for CO-OP. A deployment <span class="bcp14">MUST</span> define its certificate policy, and <span class="bcp14">MUST NOT</span> silently accept any certificate in a production deployment. Test deployments that skip certificate verification <span class="bcp14">MUST</span> be clearly marked as test-only, and <span class="bcp14">MUST NOT</span> be shipped as production behavior.<a href="#section-4.2-2" class="pilcrow">¶</a></p>
+<p id="section-4.2-3">Client authentication at the TLS layer is not required by this document. A participant proves who it is at the CO-OP layer, through Hello and through the application identity it carries, not through a client certificate. A deployment that wants TLS client authentication <span class="bcp14">MAY</span> use it, but <span class="bcp14">MUST NOT</span> assume the peer supports it.<a href="#section-4.2-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="s4-3">
+<section id="section-4.3">
+        <h3 id="name-0-rtt-and-early-data">
+<a href="#section-4.3" class="section-number selfRef">4.3. </a><a href="#name-0-rtt-and-early-data" class="section-name selfRef">0-RTT and early data</a>
+        </h3>
+<p id="section-4.3-1">An implementation <span class="bcp14">MUST NOT</span> send a Hello in QUIC 0-RTT early data in this version. Hello negotiates byte order and identity, and the host assigns a client-id in its reply; a replayed Hello could cause a duplicate assignment or a confused session. A future revision that permits 0-RTT <span class="bcp14">MUST</span> define replay protection for Hello first.<a href="#section-4.3-1" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="s4-4">
+<section id="section-4.4">
+        <h3 id="name-discovery-is-out-of-scope">
+<a href="#section-4.4" class="section-number selfRef">4.4. </a><a href="#name-discovery-is-out-of-scope" class="section-name selfRef">Discovery is out of scope</a>
+        </h3>
+<p id="section-4.4-1">This document does not define how a participant learns the host's address and port. Discovery, a Lobby Server, a CoOp Lobby, or an application session manager, is defined in the CO-OP document, and the address it delivers is simply used here. If discovery delivers an address that turns out to be a relay rather than the host itself, the connecting participant does not need to know that; it connects to the address it was given, and the relay question is a matter for the relay's own transport document, not this one.<a href="#section-4.4-1" class="pilcrow">¶</a></p>
+<p id="section-4.4-2">Connection migration is a QUIC matter, not a CO-OP matter. If a participant's address changes and QUIC migrates the connection, the CO-OP session continues on the same connection, and the participant keeps the same client-id. CO-OP <span class="bcp14">MUST NOT</span> treat a migrated connection as a new participant.<a href="#section-4.4-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+</section>
+</div>
+<div id="s5">
+<section id="section-5">
+      <h2 id="name-mapping-co-op-messages-onto">
+<a href="#section-5" class="section-number selfRef">5. </a><a href="#name-mapping-co-op-messages-onto" class="section-name selfRef">Mapping CO-OP Messages onto QUIC Streams</a>
+      </h2>
+<div id="s5-1">
+<section id="section-5.1">
+        <h3 id="name-one-stream-per-message">
+<a href="#section-5.1" class="section-number selfRef">5.1. </a><a href="#name-one-stream-per-message" class="section-name selfRef">One stream per message</a>
+        </h3>
+<p id="section-5.1-1">Each CO-OP message is carried on its own bidirectional QUIC stream. The sender opens a new stream, writes the whole encoded message, and closes the stream with FIN. The receiver reads until FIN, and treats the bytes it accumulated as one message.<a href="#section-5.1-1" class="pilcrow">¶</a></p>
+<p id="section-5.1-2">The stream is the message boundary. This document adds no length prefix, no framing header, and no per-message sequence number of its own. The receiver knows the message is complete when the stream ends, and knows the message is one unit because it arrived on one stream.<a href="#section-5.1-2" class="pilcrow">¶</a></p>
+<p id="section-5.1-3">Either side <span class="bcp14">MAY</span> open a stream. There is no rule that only the connecting side, or only the host, opens streams. A Sync from the host travels on a stream the host opens; a Sync from a client travels on a stream the client opens.<a href="#section-5.1-3" class="pilcrow">¶</a></p>
+<p id="section-5.1-4">A stream that is reset before FIN <span class="bcp14">MUST</span> be treated as a message that did not arrive. The receiver <span class="bcp14">MUST NOT</span> act on a partial message, and the sender <span class="bcp14">MUST NOT</span> assume a reset message was delivered. Whether the sender retries a reset message is a CO-OP-layer decision, not a QUIC-layer one; in this version, a reset of a reliable message is treated the same as a lost message, and the CO-OP layer's normal correction, a later Sync carrying the current value, is what repairs it.<a href="#section-5.1-4" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="s5-2">
+<section id="section-5.2">
+        <h3 id="name-ordering-and-flow-control">
+<a href="#section-5.2" class="section-number selfRef">5.2. </a><a href="#name-ordering-and-flow-control" class="section-name selfRef">Ordering and flow control</a>
+        </h3>
+<p id="section-5.2-1">QUIC guarantees order within a stream. Since a stream carries exactly one message, that guarantee is trivially satisfied, and it is the only ordering guarantee this mapping relies on.<a href="#section-5.2-1" class="pilcrow">¶</a></p>
+<p id="section-5.2-2">QUIC does not guarantee order across streams. Two messages sent on two different streams <span class="bcp14">MAY</span> arrive in either order. An implementation <span class="bcp14">MUST NOT</span> depend on cross-stream arrival order. Where order matters, the CO-OP layer provides it: the host orders global writes, and a Sync carries the current value, so a late-arriving older value is corrected by a later one. That ordering lives in the CO-OP document, not here.<a href="#section-5.2-2" class="pilcrow">¶</a></p>
+<p id="section-5.2-3">Flow control is QUIC's. A sender <span class="bcp14">MUST</span> respect the peer's stream and connection flow control limits, as QUIC defines them, and a receiver <span class="bcp14">SHOULD</span> size its receive buffers for the largest CO-OP message its application can produce. This document defines no CO-OP-specific flow control limits.<a href="#section-5.2-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="s5-3">
+<section id="section-5.3">
+        <h3 id="name-stream-limits-and-large-mes">
+<a href="#section-5.3" class="section-number selfRef">5.3. </a><a href="#name-stream-limits-and-large-mes" class="section-name selfRef">Stream limits and large messages</a>
+        </h3>
+<p id="section-5.3-1">One stream per message means a busy session opens many short-lived streams. An implementation <span class="bcp14">MUST</span> be prepared for the peer to open streams at the rate the application generates messages, and <span class="bcp14">MUST NOT</span> set a QUIC stream limit so low that normal CO-OP traffic stalls. If the peer's stream limit is reached, the sender <span class="bcp14">MUST</span> wait for streams to retire, not fail the session.<a href="#section-5.3-1" class="pilcrow">¶</a></p>
+<p id="section-5.3-2">Streams have no practical size limit in this mapping, and a CO-OP message <span class="bcp14">MAY</span> be as large as the application needs. QUIC fragments and reassembles stream data itself, so a large message, a join snapshot carrying many records, for example, is carried on one stream without any CO-OP-level fragmentation. An implementation <span class="bcp14">SHOULD</span> still keep routine messages small, because a very large message on a stream delays nothing else, streams are independent, but it does occupy that stream until it is fully read.<a href="#section-5.3-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+</section>
+</div>
+<div id="s6">
+<section id="section-6">
+      <h2 id="name-the-hello-handshake-over-qu">
+<a href="#section-6" class="section-number selfRef">6. </a><a href="#name-the-hello-handshake-over-qu" class="section-name selfRef">The Hello Handshake over QUIC</a>
+      </h2>
+<p id="section-6-1">The QUIC connection comes first, and Hello comes second. The joining participant opens the QUIC connection (Section 4), and only after the handshake completes does it send its first Hello, as a CO-OP message on a new stream. Hello is the first CO-OP command sent on a connection, and no other CO-OP message <span class="bcp14">MUST</span> be sent before it.<a href="#section-6-1" class="pilcrow">¶</a></p>
+<p id="section-6-2">The first Hello carries the fields the CO-OP document defines: the 'COOP' prefix, the 64-bit constant 0x0102030405060708 in host byte order, the IsHost flag, the CO-OP version, the application identity, and the application protocol version. It carries no client-id, because the joiner does not have one yet. The byte-order negotiation, the version checks, and the application identity check all work exactly as the CO-OP document defines them; the QUIC connection changes none of them, because Hello is opaque bytes to QUIC.<a href="#section-6-2" class="pilcrow">¶</a></p>
+<p id="section-6-3">The host replies with its own Hello on a new stream, with IsHost set and client-id 0, and with the joining participant's assigned client-id in the reply. From that point on, the new participant includes its client-id in its messages, and the host and the other participants address it by that client-id. If the host refuses the Hello, because the CO-OP version or the application protocol version is incompatible, it <span class="bcp14">SHOULD</span> close the QUIC connection after sending its refusal, rather than leaving a half-open connection with no CO-OP session on it.<a href="#section-6-3" class="pilcrow">¶</a></p>
+<p id="section-6-4">The Hello exchange is one round trip at the CO-OP layer, on top of the QUIC handshake's own round trips. An implementation <span class="bcp14">MUST NOT</span> pipeline other CO-OP messages ahead of the Hello reply. The joining participant has no client-id until the reply arrives, and the host has no record of the participant until it has seen the Hello.<a href="#section-6-4" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="s7">
+<section id="section-7">
+      <h2 id="name-steady-state-traffic-over-q">
+<a href="#section-7" class="section-number selfRef">7. </a><a href="#name-steady-state-traffic-over-q" class="section-name selfRef">Steady-State Traffic over QUIC</a>
+      </h2>
+<p id="section-7-1">After Hello, every CO-OP command and record update is a message on a stream, as Section 5 defines. Sync, SyncAll, Joined, ownership commands, and Transfer Host all travel the same way. Nothing in this section changes their encoding or their meaning; it only says how they get there.<a href="#section-7-1" class="pilcrow">¶</a></p>
+<p id="section-7-2">Joined deserves one note. A Joined message carries a participant's IP address and port, so that other participants can connect to it directly. Over QUIC, that address and port are the address and port the participant listens on for QUIC connections. A participant that receives a Joined opens a QUIC connection to that address, as Section 4 defines, and then sends Hello on it. A participant that cannot reach that address, because of NAT or a firewall, falls back as the CO-OP document describes; that fallback may use a different transport, and is outside this document.<a href="#section-7-2" class="pilcrow">¶</a></p>
+<p id="section-7-3">Because each message has its own stream, a lost packet delays only the message on that stream, not the others. That is the point of the mapping: a dropped Sync for one record does not hold up a Sync for another, and a large join snapshot on one stream does not block small updates on others. Head-of-line blocking exists only within a single message, where it is harmless, because a message is useless until it is complete anyway.<a href="#section-7-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="s8">
+<section id="section-8">
+      <h2 id="name-datagrams-and-the-care-fact">
+<a href="#section-8" class="section-number selfRef">8. </a><a href="#name-datagrams-and-the-care-fact" class="section-name selfRef">Datagrams and the Care Factor</a>
+      </h2>
+<p id="section-8-1">In this version, CO-OP over QUIC does not use QUIC datagrams. All traffic, at every care factor, rides reliable streams. An implementation of this version <span class="bcp14">MUST NOT</span> negotiate the QUIC DATAGRAM extension <span>[<a href="#RFC9221" class="cite xref">RFC9221</a>]</span>, and <span class="bcp14">MUST NOT</span> send DATAGRAM frames.<a href="#section-8-1" class="pilcrow">¶</a></p>
+<p id="section-8-2">Datagrams are the intended future home of low-care traffic. The CO-OP document defines care 0 as "do not care": a change that is sent as an impulse only and is never corrected. That is exactly the traffic a datagram fits, and the CO-OP document names care 0 as the first candidate for unreliable delivery. A future revision of this document is expected to define the mapping: low-care changes, starting with care 0, sent as DATAGRAM frames negotiated through the max_datagram_frame_size transport parameter, with high-care changes staying on reliable streams.<a href="#section-8-2" class="pilcrow">¶</a></p>
+<p id="section-8-3">Two constraints apply to that future mapping, and are recorded here so they are not forgotten. First, a datagram has a practical size limit: a payload of about 1,200 bytes keeps the datagram under the IPv6 minimum MTU of 1,280 bytes after IP, UDP, and QUIC headers, and avoids IP fragmentation. A low-care change that does not fit in one datagram <span class="bcp14">MUST NOT</span> be split across datagrams; it <span class="bcp14">SHOULD</span> ride a reliable stream instead. Second, datagram loss is invisible to the sender, so a datagram <span class="bcp14">MUST NOT</span> carry a change whose loss the application would notice. That is what the care factor is for, and only the care factor decides.<a href="#section-8-3" class="pilcrow">¶</a></p>
+<p id="section-8-4">Stream prioritization <span>[<a href="#RFC9218" class="cite xref">RFC9218</a>]</span> is a related future step: it would let a sender tell QUIC which streams matter most, so that a high-care Sync is not queued behind a low-care one. This version does not require it, and an implementation <span class="bcp14">MAY</span> use it where the QUIC stack supports it.<a href="#section-8-4" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="s9">
+<section id="section-9">
+      <h2 id="name-connection-teardown">
+<a href="#section-9" class="section-number selfRef">9. </a><a href="#name-connection-teardown" class="section-name selfRef">Connection Teardown</a>
+      </h2>
+<p id="section-9-1">A participant that leaves gracefully sends Good-by as a CO-OP message on a new stream, to all remaining participants, and then closes the QUIC connection. Good-by carries the leaving participant's client-id, and a receiver deletes that participant's per-participant records, as the CO-OP document defines.<a href="#section-9-1" class="pilcrow">¶</a></p>
+<p id="section-9-2">The sender <span class="bcp14">SHOULD</span> wait for the Good-by stream's FIN to be acknowledged before closing the connection, so the Good-by is not lost with the connection. If the connection is closed before the Good-by is delivered, the remaining participants treat the departure the same as a silent stop, which they must tolerate anyway.<a href="#section-9-2" class="pilcrow">¶</a></p>
+<p id="section-9-3">A silent stop is detected at the QUIC layer: the connection is closed, reset, or times out, and the peer's messages stop arriving. The CO-OP document requires participants to tolerate a participant that just stops sending, with no Good-by. Over QUIC, that tolerance is straightforward: the connection going away is the signal, and the remaining participants clean up the departed participant's records the same way they would on a Good-by.<a href="#section-9-3" class="pilcrow">¶</a></p>
+<p id="section-9-4">When the host leaves, the CO-OP document defines Transfer Host, and the new host sends it to all remaining participants. Transfer Host is a CO-OP message like any other, and travels on a stream on the new host's connections. An application that chooses instead to close all connections when the host leaves is still CO-OP compliant; that choice is made at the CO-OP layer, not here.<a href="#section-9-4" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="s10">
+<section id="section-10">
+      <h2 id="name-security-considerations">
+<a href="#section-10" class="section-number selfRef">10. </a><a href="#name-security-considerations" class="section-name selfRef">Security Considerations</a>
+      </h2>
+<p id="section-10-1">CO-OP over QUIC inherits QUIC's security properties, and its limits. QUIC provides TLS 1.3 encryption, authentication of the host through its certificate, integrity of every byte, and protection against spoofing and amplification that plain UDP does not have. A CO-OP session over QUIC is therefore encrypted on the wire, where a CO-OP session over plain UDP would not be. That is a property of the transport, not of CO-OP, and this document claims nothing beyond what QUIC provides.<a href="#section-10-1" class="pilcrow">¶</a></p>
+<p id="section-10-2">Encryption does not mean trust. A participant <span class="bcp14">MUST NOT</span> trust a client-id carried in a CO-OP message without checking it against the transport's authenticated identity for that participant, where such authentication exists. The CO-OP document's ownership rule, that a participant synchronizes only its own per-participant records, and that a host enforces that rule, applies over QUIC exactly as it applies over any other transport.<a href="#section-10-2" class="pilcrow">¶</a></p>
+<p id="section-10-3">The certificate question in Section 4.2 is the main open security item in this document. Until a deployment defines its certificate policy, a joining participant cannot know whether the host it connected to is the host it intended. That is a deployment gap, not a protocol gap, but it is a real one, and a deployment <span class="bcp14">MUST NOT</span> ship with certificate verification silently disabled.<a href="#section-10-3" class="pilcrow">¶</a></p>
+<p id="section-10-4">Datagrams, when they arrive in a future revision, bring their own risks: unauthenticated, unreliable, frequent low-care traffic is a natural target for spoofing and amplification. A future revision that enables datagrams <span class="bcp14">MUST</span> address authentication, rate limiting, and amplification protection for that traffic before it enables it.<a href="#section-10-4" class="pilcrow">¶</a></p>
+<p id="section-10-5">This section is not a complete security analysis. A future revision of this draft <span class="bcp14">SHOULD</span> include a fuller analysis, covering authentication of participants, confidentiality of shared state, and denial-of-service resistance of the Hello and snapshot mechanisms over QUIC.<a href="#section-10-5" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="s11">
+<section id="section-11">
+      <h2 id="name-iana-considerations">
+<a href="#section-11" class="section-number selfRef">11. </a><a href="#name-iana-considerations" class="section-name selfRef">IANA Considerations</a>
+      </h2>
+<p id="section-11-1">This document makes no request for IANA action.<a href="#section-11-1" class="pilcrow">¶</a></p>
+<p id="section-11-2">Two identifiers used here are not registered, and a future revision that wants them registered <span class="bcp14">SHOULD</span> make the request at that time: the ALPN identifier "coop", which is provisionally used in this document, and the default UDP port 6112, which is a convention of the sample implementation. Neither is claimed as assigned, and an implementation <span class="bcp14">MUST NOT</span> treat either as reserved.<a href="#section-11-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+<section id="section-12">
+      <h2 id="name-references">
+<a href="#section-12" class="section-number selfRef">12. </a><a href="#name-references" class="section-name selfRef">References</a>
+      </h2>
+<section id="section-12.1">
+        <h3 id="name-normative-references">
+<a href="#section-12.1" class="section-number selfRef">12.1. </a><a href="#name-normative-references" class="section-name selfRef">Normative References</a>
+        </h3>
+<dl class="references">
+<dt id="I-D.royer-coop">[I-D.royer-coop]</dt>
+        <dd>
+<span class="refAuthor">Royer, D.</span>, <span class="refTitle">"Internet Coordination Protocol (CO-OP)"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-royer-coop-00</span>, <time datetime="2026-11" class="refDate">November 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-royer-coop-00">https://datatracker.ietf.org/doc/html/draft-royer-coop-00</a>&gt;</span>. <span class="annotation">Work in progress. Defines the CO-OP protocol: records, commands, the care factor, and the join and snapshot rules that this document carries over QUIC.</span>
+          </dd>
+<dd class="break"></dd>
+<dt id="RFC9000">[RFC9000]</dt>
+        <dd>
+<span class="refAuthor">Iyengar, J., Ed.</span> and <span class="refAuthor">M. Thomson, Ed.</span>, <span class="refTitle">"QUIC: A UDP-Based Multiplexed and Secure Transport"</span>, <span class="seriesInfo">RFC 9000</span>, <span class="seriesInfo">DOI 10.17487/RFC9000</span>, <time datetime="2021-05" class="refDate">May 2021</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc9000">https://www.rfc-editor.org/info/rfc9000</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC2119">[RFC2119]</dt>
+      <dd>
+<span class="refAuthor">Bradner, S.</span>, <span class="refTitle">"Key words for use in RFCs to Indicate Requirement Levels"</span>, <span class="seriesInfo">BCP 14</span>, <span class="seriesInfo">RFC 2119</span>, <span class="seriesInfo">DOI 10.17487/RFC2119</span>, <time datetime="1997-03" class="refDate">March 1997</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc2119">https://www.rfc-editor.org/info/rfc2119</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+</dl>
+</section>
+<section id="section-12.2">
+        <h3 id="name-informative-references">
+<a href="#section-12.2" class="section-number selfRef">12.2. </a><a href="#name-informative-references" class="section-name selfRef">Informative References</a>
+        </h3>
+<dl class="references">
+<dt id="RFC9221">[RFC9221]</dt>
+        <dd>
+<span class="refAuthor">Pauly, T.</span>, <span class="refAuthor">Kinnear, E.</span>, and <span class="refAuthor">D. Schinazi</span>, <span class="refTitle">"An Unreliable Datagram Extension to QUIC"</span>, <span class="seriesInfo">RFC 9221</span>, <span class="seriesInfo">DOI 10.17487/RFC9221</span>, <time datetime="2022-03" class="refDate">March 2022</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc9221">https://www.rfc-editor.org/info/rfc9221</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC9369">[RFC9369]</dt>
+        <dd>
+<span class="refAuthor">Duke, M.</span>, <span class="refTitle">"QUIC Version 2"</span>, <span class="seriesInfo">RFC 9369</span>, <span class="seriesInfo">DOI 10.17487/RFC9369</span>, <time datetime="2023-05" class="refDate">May 2023</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc9369">https://www.rfc-editor.org/info/rfc9369</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC9218">[RFC9218]</dt>
+      <dd>
+<span class="refAuthor">Oku, K.</span> and <span class="refAuthor">L. Pardue</span>, <span class="refTitle">"Extensible Prioritization Scheme for HTTP"</span>, <span class="seriesInfo">RFC 9218</span>, <span class="seriesInfo">DOI 10.17487/RFC9218</span>, <time datetime="2022-06" class="refDate">June 2022</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc9218">https://www.rfc-editor.org/info/rfc9218</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+</dl>
+</section>
+</section>
+<div id="appendix-a">
+<section id="appendix-A">
+      <h2 id="name-a-worked-exchange-over-quic">
+<a href="#appendix-A" class="section-number selfRef">Appendix A. </a><a href="#name-a-worked-exchange-over-quic" class="section-name selfRef">A Worked Exchange over QUIC (Informative)</a>
+      </h2>
+<p id="appendix-A-1">This appendix walks through one short session, to show how the pieces fit. It follows the exchange the sample implementation performs, and nothing in it constrains an implementation of the normative sections.<a href="#appendix-A-1" class="pilcrow">¶</a></p>
+<ol start="1" type="1" class="normal type-1" id="appendix-A-2">
+                <li id="appendix-A-2.1">The host starts listening for QUIC connections on UDP port 6112, with ALPN "coop" and a TLS certificate.<a href="#appendix-A-2.1" class="pilcrow">¶</a>
+</li>
+        <li id="appendix-A-2.2">A client opens a QUIC connection to the host's address and port. The handshake completes, "coop" is negotiated, and the client has a connection.<a href="#appendix-A-2.2" class="pilcrow">¶</a>
+</li>
+        <li id="appendix-A-2.3">The client opens a stream, writes its first Hello, and closes with FIN. The Hello carries 'COOP', the constant 0x0102030405060708, IsHost clear, the CO-OP version, the application identity, and the application protocol version. It carries no client-id.<a href="#appendix-A-2.3" class="pilcrow">¶</a>
+</li>
+        <li id="appendix-A-2.4">The host reads the Hello to FIN, and replies on a new stream with its own Hello, IsHost set, client-id 0, and the client's assigned client-id, 1.<a href="#appendix-A-2.4" class="pilcrow">¶</a>
+</li>
+        <li id="appendix-A-2.5">The host sends Joined for client 1 to the existing participants, and the client receives the current shared state. Each of those messages travels on its own stream.<a href="#appendix-A-2.5" class="pilcrow">¶</a>
+</li>
+        <li id="appendix-A-2.6">Steady state: Sync messages travel on streams, one per message, in both directions, until the client leaves.<a href="#appendix-A-2.6" class="pilcrow">¶</a>
+</li>
+        <li id="appendix-A-2.7">The client sends Good-by on a new stream, then closes the QUIC connection. The host deletes the client's per-participant records, and the session ends cleanly.<a href="#appendix-A-2.7" class="pilcrow">¶</a>
+</li>
+      </ol>
+</section>
+</div>
+<div id="appendix-b">
+<section id="appendix-B">
+      <h2 id="name-open-questions">
+<a href="#appendix-B" class="section-number selfRef">Appendix B. </a><a href="#name-open-questions" class="section-name selfRef">Open Questions</a>
+      </h2>
+<p id="appendix-B-1">The following questions are explicitly left open in this draft, for discussion, and <span class="bcp14">MUST NOT</span> be treated as settled by an implementer reading this draft alone:<a href="#appendix-B-1" class="pilcrow">¶</a></p>
+<ol start="1" type="1" class="normal type-1" id="appendix-B-2">
+                <li id="appendix-B-2.1">Stream allocation. This draft specifies one bidirectional stream per CO-OP message, which is what the sample implementation does. Alternatives are a single long-lived stream per peer, with CO-OP framing the messages inside it, or one stream per record type. The trade is between stream churn and head-of-line blocking. The choice is recorded here, not settled by argument alone.<a href="#appendix-B-2.1" class="pilcrow">¶</a>
+</li>
+        <li id="appendix-B-2.2">The certificate story. Section 4.2 leaves the public-key infrastructure to the deployment. What a production deployment trusts, whether self-signed certificates are ever acceptable, and how a client learns what to trust, are all undecided.<a href="#appendix-B-2.2" class="pilcrow">¶</a>
+</li>
+        <li id="appendix-B-2.3">0-RTT. Section 4.3 forbids Hello in 0-RTT in this version. Whether a later version permits it, and what replay protection Hello would need, is undecided.<a href="#appendix-B-2.3" class="pilcrow">¶</a>
+</li>
+        <li id="appendix-B-2.4">Datagram size. Section 8 suggests about 1,200 bytes as the practical datagram payload limit. Whether that becomes a normative limit, and what happens to a low-care change that does not fit, is undecided.<a href="#appendix-B-2.4" class="pilcrow">¶</a>
+</li>
+        <li id="appendix-B-2.5">Stream prioritization. Whether this mapping should require RFC 9218 prioritization, so high-care streams are not queued behind low-care ones, is undecided.<a href="#appendix-B-2.5" class="pilcrow">¶</a>
+</li>
+        <li id="appendix-B-2.6">ALPN and port registration. Whether to register the "coop" ALPN identifier and a default UDP port with IANA, and when, is undecided.<a href="#appendix-B-2.6" class="pilcrow">¶</a>
+</li>
+      </ol>
+</section>
+</div>
+<div id="authors-addresses">
+<section id="appendix-C">
+      <h2 id="name-authors-address">
+<a href="#name-authors-address" class="section-name selfRef">Author's Address</a>
+      </h2>
+<address class="vcard">
+        <div dir="auto" class="left"><span class="fn nameRole">Doug Royer</span></div>
+<div dir="auto" class="left"><span class="org">RiverExplorer LLC</span></div>
+</address>
+</section>
+</div>
+<script>const toc = document.getElementById("toc");
+toc.querySelector("h2").addEventListener("click", e => {
+  toc.classList.toggle("active");
+});
+toc.querySelector("nav").addEventListener("click", e => {
+  toc.classList.remove("active");
+});
+</script>
+</body>
+</html>
