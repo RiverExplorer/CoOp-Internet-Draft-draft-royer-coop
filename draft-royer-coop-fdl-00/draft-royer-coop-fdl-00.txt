@@ -68,6 +68,7 @@ Table of Contents
    2.  Terminology and Conventions . . . . . . . . . . . . . . . . .   4
    3.  Broadcast . . . . . . . . . . . . . . . . . . . . . . . . . .   5
    4.  Callable  . . . . . . . . . . . . . . . . . . . . . . . . . .   6
+     4.1.  Using Parameters and Variables  . . . . . . . . . . . . .   7
    5.  Care Factor . . . . . . . . . . . . . . . . . . . . . . . . .   7
    6.  Data Types  . . . . . . . . . . . . . . . . . . . . . . . . .   8
      6.1.  Arrays  . . . . . . . . . . . . . . . . . . . . . . . . .  12
@@ -80,7 +81,7 @@ Table of Contents
      6.6.  Date, Time, DateTime, and Duration  . . . . . . . . . . .  20
        6.6.1.  Date  . . . . . . . . . . . . . . . . . . . . . . . .  20
        6.6.2.  Time  . . . . . . . . . . . . . . . . . . . . . . . .  22
-       6.6.3.  DateTime  . . . . . . . . . . . . . . . . . . . . . .  24
+       6.6.3.  DateTime  . . . . . . . . . . . . . . . . . . . . . .  25
        6.6.4.  Duration  . . . . . . . . . . . . . . . . . . . . . .  27
      6.7.  Floating-point numbers  . . . . . . . . . . . . . . . . .  29
      6.8.  Integers  . . . . . . . . . . . . . . . . . . . . . . . .  36
@@ -105,7 +106,6 @@ Table of Contents
        10.1.11. Versions directive . . . . . . . . . . . . . . . . .  50
        10.1.12. Dictionary numbers in the file . . . . . . . . . . .  50
      10.2.  The data dictionary  . . . . . . . . . . . . . . . . . .  50
-     10.3.  Field numbers  . . . . . . . . . . . . . . . . . . . . .  51
 
 
 
@@ -114,6 +114,7 @@ Royer                      Expires 6 June 2027                  [Page 2]
 Internet-Draft                  CO-OP FDL                  December 2026
 
 
+     10.3.  Dictionary ID numbers  . . . . . . . . . . . . . . . . .  51
    11. Streams . . . . . . . . . . . . . . . . . . . . . . . . . . .  51
      11.1.  Declaring a Stream . . . . . . . . . . . . . . . . . . .  52
      11.2.  What goes on the wire  . . . . . . . . . . . . . . . . .  53
@@ -160,7 +161,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
    transmission is defined in the companion [CO-OP] document.  This
    document defines what a protocol is; that document defines how it is
    sent.
-
 
 
 
@@ -300,6 +300,9 @@ Internet-Draft                  CO-OP FDL                  December 2026
    "HandleTempChange" could be a Flow subroutine, or it could be a "C"
    or other language entry point.  See Section 4 for details.
 
+   A Flow implementation also Broadcasts when a data Stream (Section 11)
+   is connected and disconnected.
+
 4.  Callable
 
    A <Callable> is a subroutine that the Flow code can call.  It cat
@@ -313,17 +316,14 @@ Internet-Draft                  CO-OP FDL                  December 2026
    and that Value is a Float 16.  This callable has no body.  So this
    would call the implementations language code API.  If the language is
    a "C" library, then at runtime, it will call the "C" entry point
-   named "HandleTempChanged".
+   named "HandleTempChanged" and pass it the named parameter.
 
    <Callable id="HandleTempChanged">
        <Param Name="Value" type="Float16"/>
        <!-- No body -->
    <Callable>
 
-   Here the callable has a body, so no "C" API will be called:
-
-
-
+   Here the callable does have a body, so no "C" API will be called:
 
 
 
@@ -362,6 +362,11 @@ Internet-Draft                  CO-OP FDL                  December 2026
        </If>
    </Callable>
 
+4.1.  Using Parameters and Variables
+
+   When declared and invoked, a Callable has zero or more parameters.
+   Those parameters have a Name attribute.
+
 5.  Care Factor
 
    Real time interactions require prioritizing information.  At times
@@ -377,11 +382,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
    This Flow process allows for parts of a Record to be transmitted.
    Along with the Record is a Presence Mask.  Using this as the example:
-
-
-
-
-
 
 
 
@@ -1222,10 +1222,10 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 6.6.2.  Time
 
-   Time in UTC is sent in this order:
+   The value for time is an hour, minute, Second value, or the word
+   'now'.  Time in UTC is sent in this order:
 
    *  Hour - 24 hour format.  (CBOR unsigned int)
-
 
 
 
@@ -1243,6 +1243,10 @@ Internet-Draft                  CO-OP FDL                  December 2026
     <V id="Minute" Type="UInt8" MaxInclusive="59" Default="0"/>
     <V id="Second" Type="UInt8" MaxInclusive="60" Default="0"/>
    </Record>
+
+   <V id="When" Type="Time" ...>
+       <!-- This is an example of Time -->
+   </V>
 
      +===================+===========================================+
      |   Attribute Name  |                Description                |
@@ -1278,10 +1282,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
      +-------------------+-------------------------------------------+
      | NonNull           | NOT VALID - A Bool is a 1-bit 0 or 1, so  |
      |                   | it is always set.                         |
-     +-------------------+-------------------------------------------+
-     | MaxSize           | To make a maximum Time array size, set    |
-     |                   | this to the maximum size.  When set to 0, |
-     |                   | there is no maximum size.  MUST BE zero   |
 
 
 
@@ -1290,6 +1290,10 @@ Royer                      Expires 6 June 2027                 [Page 23]
 Internet-Draft                  CO-OP FDL                  December 2026
 
 
+     +-------------------+-------------------------------------------+
+     | MaxSize           | To make a maximum Time array size, set    |
+     |                   | this to the maximum size.  When set to 0, |
+     |                   | there is no maximum size.  MUST BE zero   |
      |                   | when Size is > 0.                         |
      +-------------------+-------------------------------------------+
      | MaxExclusive      | NOT VALID                                 |
@@ -1334,10 +1338,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
                  Table 12: Time Element - Valid Attributes
 
-6.6.3.  DateTime
-
-   DateTime in UTC is sent in this order.:
-
 
 
 
@@ -1345,6 +1345,10 @@ Royer                      Expires 6 June 2027                 [Page 24]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
+
+6.6.3.  DateTime
+
+   DateTime in UTC is sent in this order.:
 
    *  Year - with negative numbers for B.C.  (CBOR signed int)
 
@@ -1390,10 +1394,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
      +-------------------+-------------------------------------------+
      | Dictid            | The dictionary ID for this variable -     |
      |                   | READ ONLY.                                |
-     +-------------------+-------------------------------------------+
-     | Size              | When an array, this value will be > 0,    |
-     |                   | and the fixed number of elements.         |
-     |                   | Default is not supplied.  When 0, the     |
 
 
 
@@ -1402,6 +1402,10 @@ Royer                      Expires 6 June 2027                 [Page 25]
 Internet-Draft                  CO-OP FDL                  December 2026
 
 
+     +-------------------+-------------------------------------------+
+     | Size              | When an array, this value will be > 0,    |
+     |                   | and the fixed number of elements.         |
+     |                   | Default is not supplied.  When 0, the     |
      |                   | variable is not a fixed size array.  MUST |
      |                   | BE 0 if MaxSize or MinSize is non-zero.   |
      +-------------------+-------------------------------------------+
@@ -1446,10 +1450,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
      |                   | VALID when Stream is true.                |
      +-------------------+-------------------------------------------+
      | Public            | When true, this variable is viewable      |
-     |                   | outside of its namespace.  When false, it |
-     |                   | can only be accessed withing its own      |
-     |                   | namespace.                                |
-     +-------------------+-------------------------------------------+
 
 
 
@@ -1458,6 +1458,10 @@ Royer                      Expires 6 June 2027                 [Page 26]
 Internet-Draft                  CO-OP FDL                  December 2026
 
 
+     |                   | outside of its namespace.  When false, it |
+     |                   | can only be accessed withing its own      |
+     |                   | namespace.                                |
+     +-------------------+-------------------------------------------+
      | Sync              | One of 'Record', 'Sync' or 'NoSync'       |
      |                   | (Section 12) When Sync, it will be kept   |
      |                   | in sync with other networked              |
@@ -1502,10 +1506,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
      |                   | variable.                                 |
      +-------------------+-------------------------------------------+
      | Deprecated        | When true, it is strongly suggested that  |
-     |                   | this variable no be used any more.        |
-     |                   | Default is false.                         |
-     +-------------------+-------------------------------------------+
-     | Dictid            | The dictionary ID for this variable -     |
 
 
 
@@ -1514,6 +1514,10 @@ Royer                      Expires 6 June 2027                 [Page 27]
 Internet-Draft                  CO-OP FDL                  December 2026
 
 
+     |                   | this variable no be used any more.        |
+     |                   | Default is false.                         |
+     +-------------------+-------------------------------------------+
+     | Dictid            | The dictionary ID for this variable -     |
      |                   | READ ONLY.                                |
      +-------------------+-------------------------------------------+
      | Size              | When an array, this value will be > 0,    |
@@ -1558,10 +1562,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
      +-------------------+-------------------------------------------+
      | Persist           | When true, this variable remembers its    |
      |                   | value across instances of the             |
-     |                   | applications.  Default is false.  NOT     |
-     |                   | VALID when Stream is true.                |
-     +-------------------+-------------------------------------------+
-     | Public            | When true, this variable is viewable      |
 
 
 
@@ -1570,6 +1570,10 @@ Royer                      Expires 6 June 2027                 [Page 28]
 Internet-Draft                  CO-OP FDL                  December 2026
 
 
+     |                   | applications.  Default is false.  NOT     |
+     |                   | VALID when Stream is true.                |
+     +-------------------+-------------------------------------------+
+     | Public            | When true, this variable is viewable      |
      |                   | outside of its namespace.  When false, it |
      |                   | can only be accessed withing its own      |
      |                   | namespace.                                |
@@ -1607,10 +1611,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
    sNaN as an error signal, or vice versa, or both as simply NaN, and
    all participants in a session with that application protocol MUST use
    that definition, otherwise they are incompatible.
-
-
-
-
 
 
 
@@ -2819,21 +2819,21 @@ Internet-Draft                  CO-OP FDL                  December 2026
    only assign new, larger numbers to new records or variables it adds,
    if it extends the protocol compatibly.
 
-10.3.  Field numbers
+10.3.  Dictionary ID numbers
 
-   Field numbers are assigned by the development tooling, in the
+   Dictionary ID numbers are assigned by the development tooling, in the
    background, as hidden markers, and are frozen at publish time.  The
-   developer does not set field numbers by hand.
+   developer does not set dictionary ID numbers by hand.
 
    The tooling MUST separate display order from wire order: variables
    MAY be displayed in any order, for example alphabetically, without
    changing their wire numbers.  A later compile of the same application
-   MUST load the previous published dictionary, carry field numbers
-   forward by name and stable identity, and assign new numbers only to
-   new variables.
+   MUST load the previous published dictionary, carry dictionary ID
+   numbers forward by name and stable identity, and assign new numbers
+   only to new variables.
 
-   A field number, once published, MUST NOT be reused for a different
-   variable, and MUST NOT change its meaning.
+   A dictionary ID number, once published, MUST NOT be reused for a
+   different variable, and MUST NOT change its meaning.
 
 11.  Streams
 
@@ -2867,13 +2867,14 @@ Internet-Draft                  CO-OP FDL                  December 2026
 11.1.  Declaring a Stream
 
    A Stream is declared as a <V>, with a boolean Stream attribute.  The
-   Type attribute is the payload data type, not the Stream itself.  A
-   Stream carries no payload type of its own, so Type="Stream" MUST NOT
-   be used as a type name.  For example, a microphone feed is a Blob,
-   and sequential data is a Float32:
+   Type attribute is the payload data type, not the Stream itself.  For
+   example, a microphone feed is a Blob, and sequential data is a
+   Float32:
 
-   <V id="Mic" Type="Blob" Stream="true" Value="mic-channel" Care="0" Sync="reliable"/>
-   <V id="Encoded" Type="Float32" Stream="true" Value="encoded-channel" Care="100" Sync="reliable"/>
+   <V id="Mic" Type="Blob" Stream="true" Value="mic-channel"
+        Care="0" Sync="Sync"/>
+   <V id="Encoded" Type="Float32" Stream="true" Value="encoded-channel"
+        Care="100" Sync="Sync"/>
 
    The payload type in Type MAY also be a record name, for a Stream that
    carries snapshots of that record (Section 11.2).
@@ -2888,12 +2889,11 @@ Internet-Draft                  CO-OP FDL                  December 2026
    all, and Care, 0 to 100, is how promptly, exactly, and reliably it is
    synchronized.  Care 0 is still synced, as an impulse, with no
    correction, and a Care 0 Stream is sent unreliably, with no
-   retransmission, even though its Sync says "reliable".  A Care 100
-   Stream is consumed by the reader as an ordered queue of every record,
-   with no skipping, even if a newer record has already arrived.  Care
-   values between 1 and 99 have no fixed bands in this document; their
-   meaning for a Stream is decided by the application, as it is for any
-   other variable.
+   retransmission.  A Care 100 Stream is consumed by the reader as an
+   ordered queue of every record, with no skipping, even if a newer
+   record has already arrived.  Care values between 1 and 99 have no
+   fixed bands in this document; their meaning for a Stream is decided
+   by the application, as it is for any other variable.
 
    Persist on a Stream would not be valid: live data is not persisted.
    A Stream with Persist="true" is a compiler error, and the editor MUST

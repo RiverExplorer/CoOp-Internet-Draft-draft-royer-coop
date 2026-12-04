@@ -4,8 +4,8 @@
 
 Network Working Group                                           D. Royer
 Internet-Draft                                         RiverExplorer LLC
-Intended status: Standards Track                        28 November 2026
-Expires: 1 June 2027
+Intended status: Standards Track                        30 November 2026
+Expires: 3 June 2027
 
 
                  Internet Coordination Protocol (CO-OP)
@@ -40,7 +40,7 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 1 June 2027.
+   This Internet-Draft will expire on 3 June 2027.
 
 Copyright Notice
 
@@ -53,7 +53,7 @@ Copyright Notice
 
 
 
-Royer                      Expires 1 June 2027                  [Page 1]
+Royer                      Expires 3 June 2027                  [Page 1]
 
 Internet-Draft                    CO-OP                    November 2026
 
@@ -67,79 +67,89 @@ Internet-Draft                    CO-OP                    November 2026
 Table of Contents
 
    1.  Introduction  . . . . . . . . . . . . . . . . . . . . . . . .   3
-     1.1.  The coordination problem  . . . . . . . . . . . . . . . .   3
+     1.1.  The coordination problem  . . . . . . . . . . . . . . . .   4
      1.2.  What this protocol is, and is not . . . . . . . . . . . .   4
    2.  Terminology and Conventions . . . . . . . . . . . . . . . . .   5
    3.  Architecture Overview . . . . . . . . . . . . . . . . . . . .   7
      3.1.  Ownership . . . . . . . . . . . . . . . . . . . . . . . .   7
-   4.  HELLO and Byte Order  . . . . . . . . . . . . . . . . . . . .   8
+   4.  HELLO . . . . . . . . . . . . . . . . . . . . . . . . . . . .   8
      4.1.  Byte order  . . . . . . . . . . . . . . . . . . . . . . .   8
      4.2.  The HELLO message . . . . . . . . . . . . . . . . . . . .   8
-     4.3.  Participant identifiers . . . . . . . . . . . . . . . . .   9
-   5.  Synchronization . . . . . . . . . . . . . . . . . . . . . . .   9
+     4.3.  Participant identifiers . . . . . . . . . . . . . . . . .  10
+   5.  Synchronization . . . . . . . . . . . . . . . . . . . . . . .  10
      5.1.  Automatic synchronization . . . . . . . . . . . . . . . .  10
      5.2.  Per-participant records . . . . . . . . . . . . . . . . .  10
-     5.3.  Ownership and ordering  . . . . . . . . . . . . . . . . .  10
-       5.3.1.  Ownership transfer commands . . . . . . . . . . . . .  11
-       5.3.2.  Leave, good-by, and host leaves . . . . . . . . . . .  12
-       5.3.3.  Tie reports and decisions . . . . . . . . . . . . . .  12
-       5.3.4.  Host and light-host . . . . . . . . . . . . . . . . .  13
-     5.4.  The SYNC packet . . . . . . . . . . . . . . . . . . . . .  14
-       5.4.1.  Packet layout . . . . . . . . . . . . . . . . . . . .  14
-       5.4.2.  The changed mask  . . . . . . . . . . . . . . . . . .  15
-   6.  The Care Factor . . . . . . . . . . . . . . . . . . . . . . .  15
-     6.1.  Definition  . . . . . . . . . . . . . . . . . . . . . . .  15
-     6.2.  The ends of the scale . . . . . . . . . . . . . . . . . .  16
-     6.3.  The middle of the scale . . . . . . . . . . . . . . . . .  16
-     6.4.  Care as a congestion policy . . . . . . . . . . . . . . .  16
-     6.5.  Unpredictable versus predictable values . . . . . . . . .  16
-   7.  Join and Snapshot . . . . . . . . . . . . . . . . . . . . . .  17
-   8.  Transport Considerations  . . . . . . . . . . . . . . . . . .  18
-   9.  Versioning and Compatibility  . . . . . . . . . . . . . . . .  19
-     9.1.  Application identity and version  . . . . . . . . . . . .  19
-     9.2.  Compatible and incompatible changes . . . . . . . . . . .  19
-   10. Wire Protocol . . . . . . . . . . . . . . . . . . . . . . . .  20
-     10.1.  The command Enum . . . . . . . . . . . . . . . . . . . .  20
-     10.2.  Wire Encodings of Data Types . . . . . . . . . . . . . .  21
-       10.2.1.  Arrays . . . . . . . . . . . . . . . . . . . . . . .  22
-       10.2.2.  Blob . . . . . . . . . . . . . . . . . . . . . . . .  22
-       10.2.3.  Bool, 1 bit, packed  . . . . . . . . . . . . . . . .  22
-       10.2.4.  Char . . . . . . . . . . . . . . . . . . . . . . . .  23
-       10.2.5.  Date, time, date-time, and duration  . . . . . . . .  24
+     5.3.  Ownership and ordering  . . . . . . . . . . . . . . . . .  11
+       5.3.1.  Ownership transfer commands . . . . . . . . . . . . .  12
+       5.3.2.  Leave, good-by, and host leaves . . . . . . . . . . .  13
+       5.3.3.  Tie reports and decisions . . . . . . . . . . . . . .  13
+       5.3.4.  Host and light-host . . . . . . . . . . . . . . . . .  14
+     5.4.  The SYNC packet . . . . . . . . . . . . . . . . . . . . .  15
+       5.4.1.  Packet layout . . . . . . . . . . . . . . . . . . . .  15
+       5.4.2.  The changed mask  . . . . . . . . . . . . . . . . . .  16
+   6.  The Care Factor . . . . . . . . . . . . . . . . . . . . . . .  16
+     6.1.  Definition  . . . . . . . . . . . . . . . . . . . . . . .  17
+     6.2.  The ends of the scale . . . . . . . . . . . . . . . . . .  17
+     6.3.  The middle of the scale . . . . . . . . . . . . . . . . .  17
+     6.4.  Care as a congestion policy . . . . . . . . . . . . . . .  17
+     6.5.  Unpredictable versus predictable values . . . . . . . . .  18
+   7.  Join and Snapshot . . . . . . . . . . . . . . . . . . . . . .  18
+   8.  Transport Considerations  . . . . . . . . . . . . . . . . . .  19
+   9.  Versioning and Compatibility  . . . . . . . . . . . . . . . .  20
+     9.1.  Application identity and version  . . . . . . . . . . . .  20
+     9.2.  Compatible and incompatible changes . . . . . . . . . . .  20
+   10. Wire Protocol . . . . . . . . . . . . . . . . . . . . . . . .  21
+     10.1.  Sessions . . . . . . . . . . . . . . . . . . . . . . . .  21
+     10.2.  The Coop record  . . . . . . . . . . . . . . . . . . . .  21
+     10.3.  The command Enum . . . . . . . . . . . . . . . . . . . .  24
+     10.4.  Wire Encodings of Data Types . . . . . . . . . . . . . .  25
+       10.4.1.  Arrays . . . . . . . . . . . . . . . . . . . . . . .  25
+       10.4.2.  Blob . . . . . . . . . . . . . . . . . . . . . . . .  25
+       10.4.3.  Bool . . . . . . . . . . . . . . . . . . . . . . . .  26
 
 
 
-Royer                      Expires 1 June 2027                  [Page 2]
+Royer                      Expires 3 June 2027                  [Page 2]
 
 Internet-Draft                    CO-OP                    November 2026
 
 
-       10.2.6.  Floating-point numbers . . . . . . . . . . . . . . .  25
-       10.2.7.  Integers . . . . . . . . . . . . . . . . . . . . . .  27
-       10.2.8.  String . . . . . . . . . . . . . . . . . . . . . . .  28
-       10.2.9.  Vectors, transforms, Euler, and Quaternion . . . . .  28
-     10.3.  The Coop record  . . . . . . . . . . . . . . . . . . . .  31
-     10.4.  HELLO  . . . . . . . . . . . . . . . . . . . . . . . . .  34
-     10.5.  GOODBY . . . . . . . . . . . . . . . . . . . . . . . . .  36
-     10.6.  JOINED . . . . . . . . . . . . . . . . . . . . . . . . .  36
-     10.7.  Ownership  . . . . . . . . . . . . . . . . . . . . . . .  36
-       10.7.1.  GIVEOWNERSHIP  . . . . . . . . . . . . . . . . . . .  36
-       10.7.2.  OWNERSHIPDENIED  . . . . . . . . . . . . . . . . . .  37
-       10.7.3.  OWNERSHIPGRANTED . . . . . . . . . . . . . . . . . .  37
-       10.7.4.  REQUESTOWNERSHIP . . . . . . . . . . . . . . . . . .  37
-     10.8.  PING . . . . . . . . . . . . . . . . . . . . . . . . . .  37
-     10.9.  SYNC . . . . . . . . . . . . . . . . . . . . . . . . . .  37
-     10.10. TIEREPORT  . . . . . . . . . . . . . . . . . . . . . . .  38
-     10.11. TRANSFERHOST . . . . . . . . . . . . . . . . . . . . . .  40
-   11. Security Considerations . . . . . . . . . . . . . . . . . . .  40
-   12. IANA Considerations . . . . . . . . . . . . . . . . . . . . .  41
-   13. References  . . . . . . . . . . . . . . . . . . . . . . . . .  41
-     13.1.  Normative References . . . . . . . . . . . . . . . . . .  41
-     13.2.  Informative References . . . . . . . . . . . . . . . . .  42
-   Appendix A.  A Worked Example (Informative, Non-Normative)  . . .  42
-   Appendix B.  Open Questions . . . . . . . . . . . . . . . . . . .  43
-   Index . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .  44
-   Author's Address  . . . . . . . . . . . . . . . . . . . . . . . .  44
+       10.4.4.  Char . . . . . . . . . . . . . . . . . . . . . . . .  26
+       10.4.5.  Date . . . . . . . . . . . . . . . . . . . . . . . .  27
+       10.4.6.  DateTime . . . . . . . . . . . . . . . . . . . . . .  27
+       10.4.7.  Duration . . . . . . . . . . . . . . . . . . . . . .  28
+       10.4.8.  EulerD (Degree)  . . . . . . . . . . . . . . . . . .  28
+       10.4.9.  EulerR (Radian)  . . . . . . . . . . . . . . . . . .  29
+       10.4.10. Floating-point numbers . . . . . . . . . . . . . . .  30
+       10.4.11. Integers . . . . . . . . . . . . . . . . . . . . . .  33
+       10.4.12. Quaternion . . . . . . . . . . . . . . . . . . . . .  33
+       10.4.13. String . . . . . . . . . . . . . . . . . . . . . . .  34
+       10.4.14. Time . . . . . . . . . . . . . . . . . . . . . . . .  35
+       10.4.15. Transform  . . . . . . . . . . . . . . . . . . . . .  35
+       10.4.16. Vector2D . . . . . . . . . . . . . . . . . . . . . .  38
+       10.4.17. Vector3D . . . . . . . . . . . . . . . . . . . . . .  38
+     10.5.  HELLO  . . . . . . . . . . . . . . . . . . . . . . . . .  39
+     10.6.  GOODBYE  . . . . . . . . . . . . . . . . . . . . . . . .  40
+     10.7.  JOINED . . . . . . . . . . . . . . . . . . . . . . . . .  40
+     10.8.  Ownership  . . . . . . . . . . . . . . . . . . . . . . .  41
+       10.8.1.  GIVEOWNERSHIP  . . . . . . . . . . . . . . . . . . .  41
+       10.8.2.  OWNERSHIPDENIED  . . . . . . . . . . . . . . . . . .  41
+       10.8.3.  OWNERSHIPGRANTED . . . . . . . . . . . . . . . . . .  41
+       10.8.4.  REQUESTOWNERSHIP . . . . . . . . . . . . . . . . . .  42
+       10.8.5.  WHOISTHEOWNER  . . . . . . . . . . . . . . . . . . .  42
+     10.9.  PING . . . . . . . . . . . . . . . . . . . . . . . . . .  42
+     10.10. SYNC . . . . . . . . . . . . . . . . . . . . . . . . . .  43
+     10.11. TIEREPORT  . . . . . . . . . . . . . . . . . . . . . . .  44
+     10.12. TRANSFERHOST . . . . . . . . . . . . . . . . . . . . . .  45
+   11. Security Considerations . . . . . . . . . . . . . . . . . . .  46
+   12. IANA Considerations . . . . . . . . . . . . . . . . . . . . .  47
+   13. References  . . . . . . . . . . . . . . . . . . . . . . . . .  47
+     13.1.  Normative References . . . . . . . . . . . . . . . . . .  47
+     13.2.  Informative References . . . . . . . . . . . . . . . . .  48
+   Appendix A.  A Worked Example (Informative, Non-Normative)  . . .  48
+   Appendix B.  Open Questions . . . . . . . . . . . . . . . . . . .  49
+   Index . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .  50
+   Author's Address  . . . . . . . . . . . . . . . . . . . . . . . .  50
 
 1.  Introduction
 
@@ -149,6 +159,16 @@ Internet-Draft                    CO-OP                    November 2026
    define its own packet format for the underlying network, its own
    congestion control, or its own encryption.  It runs over an existing
    transport.
+
+
+
+
+
+
+Royer                      Expires 3 June 2027                  [Page 3]
+
+Internet-Draft                    CO-OP                    November 2026
+
 
 1.1.  The coordination problem
 
@@ -160,15 +180,6 @@ Internet-Draft                    CO-OP                    November 2026
 
    *  A change made by one participant must, in some cases, become
       visible to the others.
-
-
-
-
-
-Royer                      Expires 1 June 2027                  [Page 3]
-
-Internet-Draft                    CO-OP                    November 2026
-
 
    *  Not every change matters equally.  Some changes must be seen
       immediately and without error, or the application breaks.  Some
@@ -208,6 +219,13 @@ Internet-Draft                    CO-OP                    November 2026
    *  A late-joining participant obtains current state.  [Join
       (Section 7)]
 
+
+
+Royer                      Expires 3 June 2027                  [Page 4]
+
+Internet-Draft                    CO-OP                    November 2026
+
+
    *  How versions of an application remain compatible.  [Compatibility
       (Section 9)]
 
@@ -218,19 +236,12 @@ Internet-Draft                    CO-OP                    November 2026
    reliability, or both at once, with the care factor choosing between
    them.
 
-
-
-
-Royer                      Expires 1 June 2027                  [Page 4]
-
-Internet-Draft                    CO-OP                    November 2026
-
-
    CO-OP is not an application framework.  It does not define rendering,
    input, audio, or any domain-specific behavior.  Those belong to the
    application that uses CO-OP.
 
-   A companion draft[CoOpQUIC] discusses one transport option.
+   A companion drafts [CoOpQUIC] and transport[CoOpTransport], discusses
+   transport options.
 
 2.  Terminology and Conventions
 
@@ -255,16 +266,21 @@ Internet-Draft                    CO-OP                    November 2026
 
    Client Authority
       A record with Client authority: The originating peer for the
-      record has the final say when the value of a Field in a record has
-      a conflict with any other Client or Host.
+      record has the final say when the value of a Variable in a record
+      has a conflict with any other Client or Host.
 
    Data dictionary
-      The compile-time mapping from record and field names to the
+      The compile-time mapping from record and variable names to the
       numbers sent on the wire (Dictionary [CoOpLang]).
 
-   Field
-      A single named member of a record.  A field has a type, a name,
-      and, once published, a stable field number (Field [CoOpLang]).
+
+
+
+
+Royer                      Expires 3 June 2027                  [Page 5]
+
+Internet-Draft                    CO-OP                    November 2026
+
 
    Host
       In a session with a distinguished coordinator, the participant
@@ -274,17 +290,9 @@ Internet-Draft                    CO-OP                    November 2026
       "host", and the session has no host, the requirement applies to
       the participant or participants that perform that function.
 
-
-
-
-Royer                      Expires 1 June 2027                  [Page 5]
-
-Internet-Draft                    CO-OP                    November 2026
-
-
    Host Authority
       A record with Host authority: The Host has the final say when the
-      value of a Field in a record has a conflict with any Client.
+      value of a Variable in a record has a conflict with any Client.
 
    Light-host
       In a peer-to-peer session with no full host, a participant whose
@@ -308,7 +316,7 @@ Internet-Draft                    CO-OP                    November 2026
 
    Object Authority
       A record with Object authority: The current owner of the object
-      has the final say when the value of a Field in a record has a
+      has the final say when the value of a Variable in a record has a
       conflict with any other Client or Host.
 
    Participant
@@ -321,22 +329,29 @@ Internet-Draft                    CO-OP                    November 2026
       An unsigned 32-bit integer value that uniquely identifies a
       specific participant.  Assigned by the host or light host.
 
+
+
+
+
+Royer                      Expires 3 June 2027                  [Page 6]
+
+Internet-Draft                    CO-OP                    November 2026
+
+
    Protocol-ID (PID)
       An unsigned 32-bit integer value that uniquely identifies any
       single element of data exchanged.
 
-   Record
+   Record (<Record>)
       A named, structured value, declared in the application, consisting
-      of primitive fields and nested records.  A record is the unit of
-      sharing.  Records are deliberately small: primitives and nested
+      of primitive variables and nested records.  A record is the unit
+      of sharing.  Records are deliberately small: primitives and nested
       records, not arbitrary objects, graphs, or code.
 
-
-
-Royer                      Expires 1 June 2027                  [Page 6]
-
-Internet-Draft                    CO-OP                    November 2026
-
+   Variable (<V>)
+      A single named member of a record.  A variable has a type, a name,
+      and, once published, a stable dictionary ID number (Variable
+      [CoOpLang]).
 
 3.  Architecture Overview
 
@@ -353,6 +368,13 @@ Internet-Draft                    CO-OP                    November 2026
    that it came from the records authority, so it accepts the record
    with whatever it contains.
 
+   If a client receives a SYNC for an object that it does not own, and
+   is not sent from an authority, then the packet must be ignored,
+   except that a SYNC the receiver cannot yet apply is held for the hold
+   timeout instead of ignored, as defined in Section 5.3.1.
+
+   All over the wire date is transferred with CBOR [RFC8949] encoding.
+
 3.1.  Ownership
 
    Records can designated to be Client owned, Host owned, or Object
@@ -363,6 +385,14 @@ Internet-Draft                    CO-OP                    November 2026
        human interaction.  Only the client that created the client owned
        record is its authority.  No other client or host is the objects
        authority .
+
+
+
+
+Royer                      Expires 3 June 2027                  [Page 7]
+
+Internet-Draft                    CO-OP                    November 2026
+
 
    2.  Host Ownership - Host is the authority for host records.
 
@@ -382,45 +412,25 @@ Internet-Draft                    CO-OP                    November 2026
 
    A relay can be used to relay packets between endpoints that can not
    directly communicate.  A relay never acts on Client, Host, or Object
-   owned authority.  A relay is never an authority.
+   owned authority.  A relay is never an authority.  A Host is
+   responsible for host owned records.  A host may be a function on one
+   of the clients, or may be a separate local or remote system.
 
-
-
-
-
-
-Royer                      Expires 1 June 2027                  [Page 7]
-
-Internet-Draft                    CO-OP                    November 2026
-
-
-   A Host is responsible for host owned records.  A host may be a
-   function on one of the clients, or may be a separate local or remote
-   system.
-
-4.  HELLO and Byte Order
+4.  HELLO
 
    To start a CO-OP session, the host or light-host sends the first
    HELLO packet to a participant when it sees that participant join the
    transport session.  The host's HELLO packet identifies the host and
-   carries an additional field, the new participant's assigned
+   carries an additional variable, the new participant's assigned
    participant ID.  The participant replies with its HELLO packet,
    including the assigned participant ID, and uses that ID in all future
    packets.
 
 4.1.  Byte order
 
-   CO-OP uses standard CBOR, as defined in [RFC8949], for all wire
-   values.  CBOR encodes all multi-byte values in network byte order,
-   most significant byte first.  There is no byte-order negotiation:
-   HELLO does not negotiate byte order, and every participant sends and
-   receives multi-byte values in network byte order.
-
-   Participants may run on machines with different byte orders.  A
-   participant on a little-endian machine converts multi-byte values to
-   network byte order when sending and from network byte order when
-   receiving.  The conversion cost is small, and using standard CBOR as-
-   is lets CO-OP use off-the-shelf CBOR libraries.
+   CO-OP uses CBOR, as defined in [RFC8949], for all wire values.  CBOR
+   encodes all multi-byte values in network byte order, most significant
+   byte first.
 
 4.2.  The HELLO message
 
@@ -429,30 +439,34 @@ Internet-Draft                    CO-OP                    November 2026
    transport session, and the participant replies with its HELLO
    message.  The HELLO message MUST contain:
 
-   *  the CO-OP version, that is, the version of this protocol
-      specification, for wire compatibility of HELLO, records, and
-      dictionary handling itself;
-
-   *  the application identity;
-
-   *  the application protocol version, that is, the version of that
-      application's shared-state definition, meaning its records,
-      fields, and dictionary, not the CO-OP version (Section 9).
-
-   *  the participant identifier, as defined in Section 4.3.
 
 
 
 
 
-Royer                      Expires 1 June 2027                  [Page 8]
+
+Royer                      Expires 3 June 2027                  [Page 8]
 
 Internet-Draft                    CO-OP                    November 2026
 
 
+   *  The CO-OP version, that is, the version of this protocol
+      specification, for wire compatibility of HELLO, records, and
+      dictionary handling itself.  Applications conforming to the
+      specification use one (1) and the CO-OP version.
+
+   *  The application identity.  An value agreed to by participating and
+      compatible applications.
+
+   *  The application protocol version, that is, the version of that
+      application's shared-state definition, meaning its records,
+      variables, and dictionary, not the CO-OP version (Section 9).
+
+   *  The participant identifier, as defined in Section 4.3.
+
    A HELLO is identified by its command value 0x434F4F50, the ASCII
    characters "COOP" as a single 32-bit network-byte-order value, as
-   defined in Section 10.1.  A packet whose command value is not
+   defined in Section 10.3.  A packet whose command value is not
    0x434F4F50 is not a HELLO.
 
    Communications can be Client to Client, also known as Peer to Peer
@@ -469,21 +483,34 @@ Internet-Draft                    CO-OP                    November 2026
 
    If the host or light-host receives no HELLO reply to its first HELLO,
    it re-sends the HELLO.  A suggested starting point is a 2 second wait
-   between sends, jittered by plus or minus 20 percent (1.6 to 2.4
-   seconds), with up to 3 retries, so about 6 seconds with no reply
-   before the host or light-host gives up on that participant and drops
-   it from the session.  This is a suggested starting point, not a
-   requirement: the delivery mechanism can be slow, for example over
-   satellite or a slow network, so an implementation or application on a
-   slow link uses longer values.  The timeout also covers a participant
-   that does not reply because it is the wrong application or an
-   incompatible version.
+   between sends, plus or minus 20 percent (1.6 to 2.4 seconds), with up
+   to 3 retries, so about 6 seconds with no reply before the host or
+   light-host gives up on that participant and drops it from the
+   session.  This is a suggested starting point, not a requirement: the
+   delivery mechanism can be slow, for example over satellite or a slow
+   network, so an implementation or application on a slow link uses
+   longer values.  The timeout also covers a participant that does not
+   reply because it is the wrong application or an incompatible version.
+
+
+
+
+
+
+
+
+
+
+Royer                      Expires 3 June 2027                  [Page 9]
+
+Internet-Draft                    CO-OP                    November 2026
+
 
 4.3.  Participant identifiers
 
-   In Host centric communications, the host assigns an unused
-   participant ID to the client.  The host includes that PID in its
-   first HELLO to the client and sends it to the client.  A Host
+   In Host and light-host centric communications, the host assigns an
+   unused participant ID to the client.  The host includes that PID in
+   its first HELLO to the client and sends it to the client.  A Host
    participant id is always 0.  Clients get ids starting at 1, assigned
    by the Host.  The Host may have a dual identity: a Host sends Host-
    owned records as participant 0.  When the host is also a Client, it
@@ -495,16 +522,9 @@ Internet-Draft                    CO-OP                    November 2026
 
 5.  Synchronization
 
-
-
-
-
-
-
-Royer                      Expires 1 June 2027                  [Page 9]
-
-Internet-Draft                    CO-OP                    November 2026
-
+   Synchronization is the process of sharing data between participants
+   and ensuring that only the authoritative source for the data changes
+   the data.
 
 5.1.  Automatic synchronization
 
@@ -522,14 +542,25 @@ Internet-Draft                    CO-OP                    November 2026
 
    Many shared values belong to one participant: that participant's
    position, its current selection, its status, and so on.  Such values
-   SHOULD be declared as per-participant records, carrying the
-   participant identifier assigned at HELLO time (Section 4.3).
+   SHOULD be declared as Client owned records, carrying the participant
+   identifier assigned at HELLO time (Section 4.3).
 
-   Per-participant records solve, for the common case, the problem of
+   Client owned records solve, for the common case, the problem of
    several participants writing to the same value at the same time: each
    participant writes only its own record, and other participants read
    it.  A global shared value, by contrast, may be written by several
    participants, and its ordering is a host function (Section 5.3).
+
+
+
+
+
+
+
+Royer                      Expires 3 June 2027                 [Page 10]
+
+Internet-Draft                    CO-OP                    November 2026
+
 
    Application code SHOULD always use index 0, or the local participant
    alias provided by the application language, for the local
@@ -555,13 +586,6 @@ Internet-Draft                    CO-OP                    November 2026
    participants follow that decision, regardless of how the light-host
    arrived at it internally.
 
-
-
-Royer                      Expires 1 June 2027                 [Page 10]
-
-Internet-Draft                    CO-OP                    November 2026
-
-
    For a global shared value, where several participants may write,
    ordering is a host function.  The host orders competing writes and
    distributes the ordered result.  The exact ordering rule (for
@@ -586,6 +610,14 @@ Internet-Draft                    CO-OP                    November 2026
    and the new version it is claiming.  For example, Client A writes X =
    3, base version 0, new version 1, and Client B writes X = 4, base
    version 0, new version 1, and a receiver sees two writes both
+
+
+
+Royer                      Expires 3 June 2027                 [Page 11]
+
+Internet-Draft                    CO-OP                    November 2026
+
+
    claiming version 1, both based on version 0, and that is a tie, a
    dispute, even if the writes arrive at different times.  If B writes X
    = 4, base version 1, new version 2, because B saw A's X = 3, version
@@ -599,96 +631,122 @@ Internet-Draft                    CO-OP                    November 2026
 5.3.1.  Ownership transfer commands
 
    Ownership transfer is a CO-OP mechanism, with operations
-   GIVEOWNERSHIP, REQUESTOWNERSHIP, OWNERSHIPGRANTED, and
-   OWNERSHIPDENIED.
+   GIVEOWNERSHIP (Section 10.8.1), REQUESTOWNERSHIP (Section 10.8.4),
+   OWNERSHIPGRANTED (Section 10.8.3), and OWNERSHIPDENIED
+   (Section 10.8.2).
 
-   The command Enum is defined in Section 10.1.  All Coop commands are
-   Coop commands.  Applications define their own commands.  Coop
-   namespace records DO need a Host, Client, or Object tag in front, for
-   now; the Coop namespace does NOT replace the tag.  That requirement
-   is provisional, and MAY be removed later if we find out we do not
-   need them.
-
-
-
-
-
-Royer                      Expires 1 June 2027                 [Page 11]
-
-Internet-Draft                    CO-OP                    November 2026
-
-
-   An ownership transfer command is sent in a Coop record with a single
-   enum field, the command, plus Object ID and new Owner ID in the Coop
-   header, and no other fields.
+   The command Enum is defined in Section 10.3.  Applications define
+   their own commands.  An ownership transfer command is sent in a CO-OP
+   record, the transfer command, Creator ID, Instance ID, and new Owner
+   ID in the CO-OP header.  The Creator ID and the Instance ID identify
+   the instance and do not change on transfer; only the Owner ID
+   changes, from the old owner to the new owner.
 
    Any client can request ownership.  The implementation MAY place
-   restrictions on that, but Coop allows them to ask.  GIVEOWNERSHIP
-   follows the same answer: Coop allows it, and the implementation MAY
+   restrictions on that, but CO-OP allows them to ask.  GIVEOWNERSHIP
+   follows the same answer: CO-OP allows it, and the implementation MAY
    place restrictions on who can send it.  The owner or host, or light
    host, can send a deny, as needed by the implementation.  The owner or
    host, or light host, can send a grant, by the same rule, as needed by
    the implementation.
 
-   The grant would be sent to all clients, so everyone knows, then
-   nothing extra is needed.  Subsequent Object records use the new Owner
-   ID in the Coop header.  When OWNERSHIPDENIED is received, the owner
-   stays unchanged, the requester knows the request was denied, and no
-   other record is needed.
+   The grant would be sent to all clients.  OWNERSHIPGRANTED MUST be
+   sent over a reliable transport only, as defined in Section 8, so that
+   the host and every participant receive it.  Subsequent Object records
+   use the new Owner ID in the Coop header, with the same Creator ID and
+   Instance ID.
+
+   The grant carries a Handoff version, the last version the old owner
+   may send for the instance, as defined in Section 10.8.3.  The new
+   owner's first change is Handoff version plus 1.  Every receiver
+   follows the same rule, whatever order the messages arrive in: from
+   the old owner, accept versions up to and including the Handoff
+   version; from the new owner, accept versions Handoff version plus 1
+   and later.  The old owner MUST NOT send anything past the Handoff
+   version.  Because the version ranges do not overlap, every receiver
+   converges to the same state regardless of the order in which the
+   SYNCs and the grant arrive.
+
+
+
+Royer                      Expires 3 June 2027                 [Page 12]
+
+Internet-Draft                    CO-OP                    November 2026
+
+
+   A receiver that receives a SYNC it cannot yet apply — because the
+   sender is not yet the current owner, or because the SYNC's base
+   version is ahead of the version the receiver holds — MUST hold the
+   SYNC instead of discarding it, for a hold timeout of about two tiems
+   the PING timeout, defined as 2 times the timeout (the HELLO and PING
+   timeout is a 2-second interval with 3 retries, about 6 seconds
+   total).  If the grant or the missing versions arrive within the hold,
+   the receiver applies the handoff-version rule.  If the hold expires
+   and the grant still has not arrived, the receiver sends WHOISTHEOWNER
+   to the host, as defined in Section 10.8.5, and the host replies by
+   re-sending the OWNERSHIPGRANTED for that instance.
+
+   When OWNERSHIPDENIED is received, the owner stays unchanged, the
+   requester knows the request was denied, and no other record is
+   needed.
 
 5.3.2.  Leave, good-by, and host leaves
 
    When an Object owner leaves or disconnects, what happens to that
-   Object's ownership depends on the implementation and the object.  The
-   host, having however determined the client is gone, follows the
-   implementation and reassigns objects, or deletes them from the
-   clients.
+   Object's ownership depends on the application specification,
+   implementation, and the object.GOODBYE (Section 10.6) is a CO-OP
+   message, and a member of the command Enum in Section 10.3.  When the
+   host leaves, it issues TRANSFERHOST (Section 10.12) naming its
+   successor, then GOODBYE, as defined in Section 5.3.4.  The
+   application MAY use TRANSFERHOST, or MAY close all connections,
+   depending on the application rules.  The TRANSFERHOST packet is
+   defined in Section 10.12.
 
-   GOODBY is a Coop message, and a member of the command Enum in
-   Section 10.1.  If the host determined that a client left without a
-   good-by, it sends one on behalf of the client.  When a client
-   receives a good-by, it deletes any records unique to that client.
-
-   When the host leaves, it issues TRANSFERHOST naming its successor,
-   then GOODBY, as defined in Section 5.3.4.  The application MAY use
-   TRANSFERHOST, or MAY close all connections, depending on the
-   application rules.  The TRANSFERHOST packet is defined in
-   Section 10.11.
-
-   If the host or light-host sends GOODBY without first sending
+   If the host or light-host sends GOODBYE without first sending
    TRANSFERHOST, that is tolerated: the next lowest participant id takes
    over and sends TRANSFERHOST to itself, so the other participants know
    what is happening, as defined in Section 5.3.4.
+
+   If the host or light host has determines that a client is gone and
+   has not issued a GOODBYE, the host may, depending on the applications
+   specification send out a GOODBYE on behalf of the client, using the
+   clients participant ID.
+
+   The hos and clientst, having however determined the client is gone,
+   follows the implementation and reassigns objects, or deletes them
+   from its cache.
 
 5.3.3.  Tie reports and decisions
 
    When a participant detects a tie as defined in Section 5.3 that the
    deterministic local tie-break cannot settle, it notifies the host or
-   light-host with a TIEREPORT packet.  TODO: confirm the packet name;
-   TIEREPORT is a working name.
+   light-host with a TIEREPORT (Section 10.11) packet.
 
 
 
-Royer                      Expires 1 June 2027                 [Page 12]
+
+Royer                      Expires 3 June 2027                 [Page 13]
 
 Internet-Draft                    CO-OP                    November 2026
 
 
    A TIEREPORT contains, in order: the TIEREPORT command from the
-   command Enum, value 9, sent as a CBOR integer; the dictionary ID of
-   the tied record; the base version the conflicting writes were based
-   on; the new version claimed, which is the same for all of them, base
-   version plus 1; and a list of two or more conflicting sets, one per
-   conflicting write.  Each conflicting set contains the writer client-
-   id and the data that writer wrote, with presence bits set only for
-   the fields that writer changed, not the full record state.  The
-   version information is the same across all sets; only the data
-   differs.
+   command Enum, sent as a CBOR integer; the dictionary ID of the tied
+   record; the Creator ID and the Instance ID of the tied instance; the
+   Owner ID, the participant id of the current owner; the base version
+   the conflicting writes were based on; the new version claimed, which
+   is the same for all of them, base version plus 1; and a list of two
+   or more conflicting sets, one per conflicting write.  Each
+   conflicting set contains the writer client-id and the data that
+   writer wrote, with presence bits set only for the variables that
+   writer changed, not the full record state.  The version information
+   is the same across all sets; only the data differs.
 
-   The dictionary ID plus the base version identify the tie.  The host
-   or light-host will receive one or more similar TIEREPORTS for the
-   same tie, because several participants may detect it, and MUST treat
-   them as the same tie and decide once.
+   The dictionary ID, the Creator ID, and the Instance ID, plus the base
+   version, identify the tie.  The host or light-host will receive one
+   or more similar TIEREPORTS for the same tie, because several
+   participants may detect it, and MUST treat them as the same tie and
+   decide once.
 
    The decision is winner take all.  The loser's data is discarded
    whole, and the winner's state stands.  Merging is not done: merging
@@ -723,9 +781,7 @@ Internet-Draft                    CO-OP                    November 2026
 
 
 
-
-
-Royer                      Expires 1 June 2027                 [Page 13]
+Royer                      Expires 3 June 2027                 [Page 14]
 
 Internet-Draft                    CO-OP                    November 2026
 
@@ -744,10 +800,10 @@ Internet-Draft                    CO-OP                    November 2026
    default, can be overridden by the application specification.
 
    The next in line detects that the host or light-host has stopped
-   responding with PING, as defined in Section 10.8.  Only the next in
+   responding with PING, as defined in Section 10.9.  Only the next in
    line sends PING, and only to the host or light-host.  When the next
    in line stops getting PING replies, it issues TRANSFERHOST to itself
-   and all other clients, as defined in Section 10.11, so the other
+   and all other clients, as defined in Section 10.12, so the other
    participants know who the new host or light-host is.
 
    When a host or light-host leaves cleanly, it issues TRANSFERHOST
@@ -773,49 +829,74 @@ Internet-Draft                    CO-OP                    November 2026
 5.4.1.  Packet layout
 
    A SYNC packet contains, in order: the SYNC command from the command
-   Enum in Section 10.1; the sender client-id; the base version the
+   Enum in Section 10.3; the sender client-id; the base version the
    update was based on; the new version the update claims; and the
-   record envelope.  The base version and the new version are fixed
-   uint32s.  The record envelope is the CBOR length of the record, the
-   dictionary ID of the record type, and the record body as defined in
+   record envelope.  The base version and the new version are CBOR uint.
+   The record envelope is the CBOR length of the record, the dictionary
+   ID of the record type, and the record body as defined in
 
 
 
-Royer                      Expires 1 June 2027                 [Page 14]
+Royer                      Expires 3 June 2027                 [Page 15]
 
 Internet-Draft                    CO-OP                    November 2026
 
 
-   Section 10.3: presence mask, then only the present fields, in
+   Section 10.2: presence mask, then only the present variables, in
    dictionary order.
 
-   The version counter is per record, starting at 0, incrementing by 1
+   The version counter is per instance, starting at 0, incrementing by 1
    on each accepted write, as defined in Section 5.3.  A receiver
    applies a SYNC whose base version matches the version it holds; a
-   SYNC whose base version is older is stale, and a SYNC whose base
-   version equals another write's base version with the same new version
-   is a tie, as defined in Section 5.3.
+   SYNC whose base version is older is stale; a SYNC whose base version
+   is ahead of the version the receiver holds MAY be applied anyway,
+   skipping the missed versions, if it carries the full record — the
+   receiver sets its version to the new version; if the SYNC is a delta,
+   carrying only the changed variables, the receiver cannot skip ahead,
+   and holds it for the hold timeout defined in Section 5.3.1 instead of
+   discarding it, so that the missing versions can arrive; and a SYNC
+   whose base version equals another write's base version with the same
+   new version is a tie, as defined in Section 5.3.
+
+   In cases where part of the record must be kept in sync, the protocol
+   designer MUST mark all variables in a record that must be kept in
+   sync as not optional; the record instance itself MAY be optional.
+   For example, a vector MUST send x, y, and z, or not send the vector
+   at all.  This is what makes skipping ahead safe: a SYNC that carries
+   a record always carries the whole record, so a receiver that skips
+   ahead has the complete state.
 
 5.4.2.  The changed mask
 
-   A SYNC that carries only the fields that changed, a delta, includes a
-   changed mask in addition to the presence mask defined in
-   Section 10.3.  The changed mask has one bit per field, in the same
-   field order as the presence mask.  A changed bit of 1 means the field
-   is in this update; a changed bit of 0 means the field is unchanged,
-   and the receiver keeps its old value for it.
+   A SYNC that carries only the variables that changed, a delta,
+   includes a changed mask in addition to the presence mask defined in
+   Section 10.2.  The changed mask has one bit per variable, in the same
+   variable order as the presence mask.  A changed bit of 1 means the
+   variable is in this update; a changed bit of 0 means the variable is
+   unchanged, and the receiver keeps its old value for it.
 
    The presence mask keeps its own meaning in a delta: a presence bit of
-   1 means the field has a value in this update, and a presence bit of 0
-   means it has none.  An optional field going from a value to absent is
-   therefore sent with its changed bit set and its presence bit clear,
-   and the receiver clears the field, rather than keeping the old value.
+   1 means the variable has a value in this update, and a presence bit
+   of 0 means it has none.  An optional variable going from a value to
+   absent is therefore sent with its changed bit set and its presence
+   bit clear, and the receiver clears the variable, rather than keeping
+   the old value.
 
    The changed mask uses the same encoding as the presence mask: a CBOR
-   unsigned integer, expanded by the receiver to the known field count,
-   padding with leading zeros.
+   unsigned integer, expanded by the receiver to the known variable
+   count, padding with leading zeros.
 
 6.  The Care Factor
+
+
+
+
+
+
+Royer                      Expires 3 June 2027                 [Page 16]
+
+Internet-Draft                    CO-OP                    November 2026
+
 
 6.1.  Definition
 
@@ -828,19 +909,10 @@ Internet-Draft                    CO-OP                    November 2026
    whether every participant sees every change to that value, promptly
    and exactly.  It is not a priority, a quality-of-service class, or a
    transport selection made by the developer at each send, because there
-   is no send at which to make such a selection.
-
-
-
-
-
-
-
-
-Royer                      Expires 1 June 2027                 [Page 15]
-
-Internet-Draft                    CO-OP                    November 2026
-
+   is no send at which to make such a selection.  The behavior of care
+   values 1 to 100 is defined by the application specification.
+   Participants that disagree on it are incompatible (Section 9)
+   applications.
 
 6.2.  The ends of the scale
 
@@ -875,6 +947,13 @@ Internet-Draft                    CO-OP                    November 2026
    MUST still honor the ordering guarantees, if any, of the values it
    does send.
 
+
+
+Royer                      Expires 3 June 2027                 [Page 17]
+
+Internet-Draft                    CO-OP                    November 2026
+
+
    Dynamic care, in which the care factor of a value changes during a
    session, is NOT part of this draft.  If dynamic care is ever added,
    it MUST be a separate feature, with its own negotiation, and MUST NOT
@@ -885,18 +964,6 @@ Internet-Draft                    CO-OP                    November 2026
 
    Two kinds of shared value deserve separate treatment, because they
    call for different synchronization:
-
-
-
-
-
-
-
-
-Royer                      Expires 1 June 2027                 [Page 16]
-
-Internet-Draft                    CO-OP                    November 2026
-
 
    Unpredictable values change in ways that cannot be derived from
    earlier values.  A participant's own movement is the usual example.
@@ -936,6 +1003,13 @@ Internet-Draft                    CO-OP                    November 2026
    current value of every per-participant record, and the current value
    of every global shared value that the host distributes.
 
+
+
+Royer                      Expires 3 June 2027                 [Page 18]
+
+Internet-Draft                    CO-OP                    November 2026
+
+
    The snapshot mechanism MUST be complete: after the join round, a
    joiner MUST NOT be missing a shared value that other participants
    hold, except for values that are explicitly defined as not
@@ -946,14 +1020,6 @@ Internet-Draft                    CO-OP                    November 2026
    resume as host on its own say-so; it joins as a participant, and the
    join tells it who the host is now.  If another participant is the
    host, the returning participant becomes a client; if no TRANSFERHOST
-
-
-
-Royer                      Expires 1 June 2027                 [Page 17]
-
-Internet-Draft                    CO-OP                    November 2026
-
-
    was issued and it is still the host, it resumes as host.  This is
    what prevents two participants from both acting as host after a
    partition, as defined in Section 5.3.4.
@@ -990,6 +1056,16 @@ Internet-Draft                    CO-OP                    November 2026
    peer-to-peer reliable-UDP transport, to a future distributed
    transport, without rewriting its record declarations.
 
+
+
+
+
+
+Royer                      Expires 3 June 2027                 [Page 19]
+
+Internet-Draft                    CO-OP                    November 2026
+
+
    Deployment, in stages, is RECOMMENDED: first, run CO-OP over an
    existing reliable transport; second, add care-aware peer-to-peer
    reliable UDP where it makes sense; third, over time, ship a
@@ -999,18 +1075,10 @@ Internet-Draft                    CO-OP                    November 2026
    its loss is invisible, and because frequent low-value peer traffic
    takes load off the host or relay.
 
-
-
-
-
-
-
-Royer                      Expires 1 June 2027                 [Page 18]
-
-Internet-Draft                    CO-OP                    November 2026
-
-
 9.  Versioning and Compatibility
+
+   All clients, host, and light-host must be agree or be compatible
+   applications or they MUST NOT participate in the CO-OP session.
 
 9.1.  Application identity and version
 
@@ -1029,19 +1097,31 @@ Internet-Draft                    CO-OP                    November 2026
    Updates to shared state MUST be backward compatible, in the following
    sense:
 
-   *  Adding a new record, a new field, or a new predefined type,
-      without changing existing field numbers or meanings, is a
-      compatible change.  An older participant that does not know the
-      new number MUST ignore it, as described in the Protocol Definition
-      Language [CoOpLang], and MUST NOT fail the session on that account
-      alone.
+   *  Adding a new record, a new variable, or a new predefined type,
+      without changing existing dictionary id for any existing variable
+      or its value or meanings, is a compatible change.  An older
+      participant that does not know the new number MUST ignore it, as
+      described in the Protocol Definition Language [CoOpLang], and MUST
+      NOT fail the session on that account alone.
 
-   *  Removing a record or field, changing a field's type, or changing a
-      field number's meaning, is an incompatible change.
+   *  Removing a record or variable, changing a variable's type, or
+      changing a variables dictionary ID number's meaning, is an
+      incompatible change.
+
+   *  Not agreeing on the Care (Section 6) values or what they mean to
+      the applications, is an incompatible change.
 
    An incompatible change MUST NOT be shipped as a new version of the
    same application.  At compile time, the tooling SHOULD warn the
    developer, in words to the effect that a value used in previous
+
+
+
+Royer                      Expires 3 June 2027                 [Page 20]
+
+Internet-Draft                    CO-OP                    November 2026
+
+
    versions has been deleted or changed, and ask whether that
    incompatibility is intended.  At run time, a HELLO from a participant
    with an incompatible version MUST be refused cleanly, with a message
@@ -1054,60 +1134,36 @@ Internet-Draft                    CO-OP                    November 2026
    application, or also to a draft that has never been published, is
    left open in this draft.
 
-
-
-
-
-
-
-
-Royer                      Expires 1 June 2027                 [Page 19]
-
-Internet-Draft                    CO-OP                    November 2026
-
-
 10.  Wire Protocol
 
-   This section gives the wire layout of each CO-OP packet, so that an
-   implementer can write a sender and a receiver from the diagrams
-   alone.  The command Enum is defined in Section 10.1.  The other
-   definitions live in the sections the diagrams point to; this section
-   does not redefine them.  The SYNC packet is defined in Section 5.4,
-   the TIEREPORT in Section 5.3.3, the HELLO message in Section 4.2, and
-   the Coop record in Section 10.3.  The wire encodings of the data
-   types are in Section 10.2.
+   This section gives the wire layout of each CO-OP packet.
 
-   The diagrams are box diagrams in the style of the TCP header in
-   [RFC793].  Each box is one field, in wire order, top to bottom.  A
-   box labelled CBOR is one CBOR item of variable length; its length is
-   carried in the item itself, as defined in [RFC8949].  All integers in
-   the packets below are CBOR values: CBOR unsigned integers for ids,
-   versions, counts, and masks, and CBOR integers for signed values.
-   The one exception is the HELLO constant, a raw 64-bit value sent in
-   network byte order.  CBOR values are sent in network byte order, most
-   significant byte first, using the shortest form that preserves the
-   value, as defined in [RFC8949].
+   Each packet is shown as a header followed by a payload.  The header
+   contains the variables that identify and route the packets.
 
-   Each packet below is shown as a header followed by a payload.  The
-   header is the fields that identify and route the packet; the payload
-   is the data it carries.  The payload's extent is given by its own
-   length where it has one: a Coop record carries a CBOR length at its
-   head.  Otherwise the fields are self-delimiting, a CBOR item carrying
-   its own length, so a receiver knows a packet is complete when its
-   fields are consumed.  CO-OP packets are carried as whole messages by
-   the transport; this section describes the packet contents, not the
-   transport framing, as defined in Section 8.
+10.1.  Sessions
 
-   This section diagrams the packets as defined.  It does not add a
-   common packet header; each packet below carries the fields its
-   definition requires.
+   A session is started by an external event that informs the
+   participating application that a CO-OP session is starting.
+   Authentication is performed by the external process in the
+   transport[CoOpTransport] layer.
 
-10.1.  The command Enum
+   Once the session starts, the host or light-host sends a HELO packet
+   to the new participant and the session starts being active.  While in
+   a session, if the host or light-host does not respond, and no
+   TRANSFERHOST is received, within an application-defined timeout, the
+   session has ended.
 
-   CO-OP defines a command Enum for commands, in the Coop namespace, as
-   defined in Section 5.3.1.  The command is sent as a CBOR integer, the
-   Enum value of the command.  The values are fixed and defined in table
-   COOP-COMMANDS (Table 1).
+   When eavesdropping is a concern, the session SHOULD BE over a secure
+   connection.
+
+10.2.  The Coop record
+
+   A Coop record is the outer envelope, with ids first, and the user
+   record as the payload inside, as defined in Section 10.2.  The
+   envelope is the same for every packet; only the header differs by
+   packet kind.  The diagrams below show each kind, with its header, in
+   wire order.
 
 
 
@@ -1117,17 +1173,146 @@ Internet-Draft                    CO-OP                    November 2026
 
 
 
-Royer                      Expires 1 June 2027                 [Page 20]
+Royer                      Expires 3 June 2027                 [Page 21]
 
 Internet-Draft                    CO-OP                    November 2026
 
 
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Length (Major type 0, of what follows)                        |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Dictionary ID (Major type 0)                                  |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Creator ID (Major type 0)                                     |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Instance ID (Major type 0)                                    |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Owner ID (Major type 0)                                       |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Presence mask (Major type 4 of Major type 0)                  |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Bool group (Major type 4 of Major type 0)                     |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Variable values (present only, dictionary order)              |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+                  Figure 1: The Coop packet: Object record
+
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | CBOR length (Major type 0, of what follows)                   |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Dictionary ID (Major type 0)                                  |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Client ID (Major type 0)                                      |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Presence mask (Major type 4 of Major type 0)                  |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Bool group (Major type 4 of Major type 0)                     |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Variable values (present only, dictionary order)              |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+                  Figure 2: The Coop packet: Client record
+
+   For an Object packet, the header is the Creator ID, then the Instance
+   ID, then the Owner ID, as defined in Section 10.2.  The Creator ID is
+   the participant id of the participant that created the instance.  The
+   Instance ID is a per-creator sequence number assigned by the creator
+   at creation, unique within that creator's namespace.  The (Creator
+   ID, Instance ID) pair uniquely identifies the instance and never
+   changes, even when ownership transfers.  The Owner ID is the
+   participant id of the current owner, it is a client participant id,
+   or the host participant id 0 if the host owns the instance, and it
+   changes on ownership transfer.  For a Client record, the header is
+   only the Client ID, with no separate Owner ID.  The presence mask has
+   one bit per variable, in dictionary order, 1 meaning present, 0
+
+
+
+Royer                      Expires 3 June 2027                 [Page 22]
+
+Internet-Draft                    CO-OP                    November 2026
+
+
+   meaning absent, as defined in Section 10.2.  It is sent as a variable
+   sized array of unsigned integer.  Where there are unused bits, they
+   are padded with zeros.  Variables marked as 'NoSync' are not
+   included.
+
+   The bool group packs all bool values in the packet together, in
+   dictionary order, after the presence mask and before the non-bool
+   variables, as defined in Section 10.2.  When the packet has no bool
+   values then the bool group is sent as a 0 size variable array.  Where
+   there are unused bits, they are padded with zeros.  Boolean variables
+   marked a 'NoSync' are not included.  The variable values follow,
+   present variables only, in dictionary order, with no per-variable
+   dictionary IDs sent, as defined in Section 10.2.
+
+   A nested record is inlined, with its own presence mask then its
+   variables, and no separate dictionary ID or CBOR length, as defined
+   in Section 10.2.  Records marked a 'NoSync' are not included.
+
+   On the wire, a record is identified by its dictionary number, and
+   each variable by its dictionary number, not by a name, a path, or a
+   platform-specific address.  This keeps the wire small, and keeps it
+   independent of the application platform: the same dictionary numbers
+   are used whether the application runs on one engine, one operating
+   system, or another.
+
+   Both sides of a session MUST hold the same, or a compatible, data
+   dictionary (Compatibility (Section 9)).  A participant that receives
+   a dictionary number it does not recognize MUST NOT guess at its
+   meaning; it MUST treat the message as incompatible.
+
+   Variable wire order is definition order, as the variables appear in
+   the Struct, direct and version-specific.  No per-record Version ID is
+   sent.
+
+   TODO: Rewrite this - it is confusing.  Each {...} block, Struct,
+   Version, Case, Default, nested record, and namespace with members,
+   has its own presence mask and bool group for its members.  A Switch
+   itself has no presence mask, because each Case and Default has its
+   own, so a Switch mask would have no meaning.  A Switch has a presence
+   bit marked in its block or container, and Kind is a normal variable
+   in the enclosing mask.  Kind is sent as a normal variable in
+   dictionary order, then the matching Case block's variables are sent
+   in place of the Switch, in definition order, after Kind, with no
+   extra Case-chosen marker, because Kind tells the receiver.  A Case
+   block has its own presence mask, and its own bool group after its own
+   mask.  A Version block has its own presence mask and bool group.  If
+   no Case matches and no Default is provided, it is a protocol error,
+   and the packet is NOT sent.  If Default is provided and none match,
+
+
+
+Royer                      Expires 3 June 2027                 [Page 23]
+
+Internet-Draft                    CO-OP                    November 2026
+
+
+   Default is used.  An empty Case block is accepted; it means mark it
+   as skipped, with no variant variables for that discriminator value,
+   only common variables sent.  A namespace block with a direct variable
+   has its own presence mask and bool group, and is sent the same way a
+   1-member Struct would be sent.
+
+   An enum variable is sent by its value ID and not as a string.  Null-
+   allowed variables transmit null-status on the wire.  A variable that
+   is nonnull MUST be filled before serialization, and still-null at
+   serializer time cannot be sent as absent.  A deprecated item is sent,
+   and its id or value is not reused.
+
+10.3.  The command Enum
+
+   COOP-Commands (Table 1) defines the CO-OP commands and their wire
+   value.
+
     +============+==================+=================================+
-    | Value      | Command          | Defined in                      |
+    |   Value    |     Command      |            Defined in           |
     +============+==================+=================================+
     | 0x434F4F50 | HELLO            | The HELLO message               |
     +------------+------------------+---------------------------------+
-    | 1          | GOODBY           | Leave, good-by, and host leaves |
+    | 1          | GOODBYE          | Leave, good-by, and host leaves |
     +------------+------------------+---------------------------------+
     | 2          | GIVEOWNERSHIP    | Ownership transfer commands     |
     +------------+------------------+---------------------------------+
@@ -1147,38 +1332,31 @@ Internet-Draft                    CO-OP                    November 2026
     +------------+------------------+---------------------------------+
     | 10         | PING             | PING                            |
     +------------+------------------+---------------------------------+
+    | 11         | WHOISTHEOWNER    | Ownership transfer commands     |
+    +------------+------------------+---------------------------------+
 
                           Table 1: CO-OP Commands
 
-   Applications define their own commands.  Those commands are outside
-   the Coop namespace, and their values are defined by the application
-   specification.  Application specific commands must be transferred in
-   a SYNC in the payload.
-
-10.2.  Wire Encodings of Data Types
-
-   This section gives the wire encoding of each data type.  The types
-   themselves - what a type is, how it is declared, and the values it
-   may take - are defined in the Protocol Definition Language
-   [CoOpLang]; this section defines only how a value of each type is
-   sent on the wire.  The wire values in this section are standard CBOR,
-   in network byte order, using the shortest form that preserves the
-   value, as defined in [RFC8949].
-
-   Predefined record types for common data, such as a location
-   reference, an audio sample reference, or a media reference, and any
-   other primitive types not listed in this section, have no wire form
-   defined in this draft and MUST NOT be used until defined.
 
 
 
 
-Royer                      Expires 1 June 2027                 [Page 21]
+Royer                      Expires 3 June 2027                 [Page 24]
 
 Internet-Draft                    CO-OP                    November 2026
 
 
-10.2.1.  Arrays
+   Applications many have their own commands defined by the application
+   specification.  Application specific commands must be transferred in
+   the payload.
+
+10.4.  Wire Encodings of Data Types
+
+   This section gives the wire encoding of each data type.  These data
+   types are defined in the Protocol Definition Language [CoOpLang].
+   The wire values in this section are standard CBOR [RFC8949].
+
+10.4.1.  Arrays
 
    There are two types of arrays:
 
@@ -1186,78 +1364,72 @@ Internet-Draft                    CO-OP                    November 2026
 
    *  Variable size - A CBOR Major type 4
 
-   The array is sent in CBOR format.
+   Arrays are sent in CBOR format.
 
-10.2.1.1.  Array - Fixed Size
+10.4.1.1.  Array - Fixed Size
 
    A fixed size array is sent as a CBOR Type 4 array:
 
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | Element Count (CBOR unsigned int)                             |
+   | Major Type 4 + Element Count                                  |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
    | data ...                                                    ...
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-                        Figure 1: Array - Fixed Size
+                        Figure 3: Array - Fixed Size
 
-10.2.1.2.  Array - Variable Size
+10.4.1.2.  Array - Variable Size
 
    A variable size array is sent as a CBOR Type 4 array:
 
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | Element Count (CBOR unsigned int)                             |
+   | Manor Type 4 + Element Count                                  |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
    | data ...                                                    ...
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-               Figure 2: Array - Varieble Size - Over te Wire
+              Figure 4: Array - Variable Size - Over the Wire
 
-10.2.2.  Blob
+10.4.2.  Blob
 
-   Blob is a variable-length array of uint8 and sent as an Array
-   (Section 10.2.1.2).
+   Blob is a variable list of unspecified octets and is transmitted as a
+   Major type 2 byte string.
 
-10.2.3.  Bool, 1 bit, packed
+
+
+Royer                      Expires 3 June 2027                 [Page 25]
+
+Internet-Draft                    CO-OP                    November 2026
+
+
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Major Type 2 + Element Count                                  |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | data ...                                                    ...
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+                       Figure 5: Blob - Over the Wire
+
+10.4.3.  Bool
 
    Bool is 1 bit, not 8 bits, and bools are packed, 8 bools per octet.
 
    Bools are packed separately from their record.  Packed in dictionary
    order for the object being sent.  Right after the presence bits.
 
+   They are placed in network byte order, lowest dictionary first.  One
+   bit per Bool.  See xxxxxxxxxxxx TODO
 
-
-
-
-
-Royer                      Expires 1 June 2027                 [Page 22]
-
-Internet-Draft                    CO-OP                    November 2026
-
-
-10.2.4.  Char
+10.4.4.  Char
 
    A CO-OP Char is encoded in UTF-8.  Its encoding is variable, 8, 16,
-   24, or 32 bits, that is, 1, 2, 3, or 4 octets.  Plus 1 octet for the
-   length.  Meaning the shortest wire length is 2 octets for one
-   character, to 5 octets per character.
+   24, or 32 bits, that is, 1, 2, 3, or 4 octets.
 
-   A Char field is sent as a CBOR text string, major type 3, in the same
-   form as a String in Section 10.2.8.  The length is the CBOR text
-   string's own length argument, in octets; there is no separate length
-   prefix.  The length is the octet length of that character, 1 to 4,
-   not a character count, followed by the UTF-8 octets of the single
-   character.  A Char is therefore not sent as raw self-delimiting UTF-8
-   bytes alone, with no length.  A CO-OP Char is 2-5 octets in length.
+   A CO-OP Char is sent as a Major Type 3 Section 10.4.13.  A Char is
+   therefore not sent as raw self-delimiting UTF-8 bytes alone.  A CO-OP
+   Char is 2-5 octets in length.
 
-   An alternate way could be for the protocol designers using CO-OP to
-   transmits them as a Blob, declare something like a CBlob as a Blob to
-   indicate that you are using it to transfer UTF-8 characters.  The
-   downside of a Blob is that both ends must agree that it will have to
-   cast the data to and from their character arrays.
-
-   CO-OP allows for both.
-
-   For references, here is the UTF-8 Leading octet patterns, in full:
+   For references, here is the UTF-8 Leading octet patterns:
 
    +----------+------+--------+---------------------------------------+
    | 0xxxxxxx | 0x00 | 1      |                                       |
@@ -1277,15 +1449,11 @@ Internet-Draft                    CO-OP                    November 2026
    |          | 0xF4 |        |                                       |
    +----------+------+--------+---------------------------------------+
 
-                                 Table 2
+                 Table 2: UTF-8 Leading Octet - Reference
 
 
 
-
-
-
-
-Royer                      Expires 1 June 2027                 [Page 23]
+Royer                      Expires 3 June 2027                 [Page 26]
 
 Internet-Draft                    CO-OP                    November 2026
 
@@ -1295,427 +1463,483 @@ Internet-Draft                    CO-OP                    November 2026
    above U+10FFFF, otherwise the length of a char is ambiguous.  Char is
    not one byte, and it is not one UTF-16 code unit.
 
-10.2.5.  Date, time, date-time, and duration
+10.4.5.  Date
 
-   Calendar conversion,time zones, and leap second handling, are
-   application responsibilities, not CO-OP responsibilities.The
-   application worries about converting an its own calendar, year,
-   month, day, hour, minute, second, for display or for its own logic,
-   and about how it handles leap seconds, time zones, and daylight
-   saving,
-
-   CO-OP Date, Time, and DateTime are all in UTC (also called Z time).
-
-   Date, Time, DateTime, and Duration are based on [iCalendar] [RFC5545]
-   types, except sent in binary form.
-
-10.2.5.1.  Date
-
-   A CO-OP Date is sent in this order:
+   A CO-OP Date issent in this order:
 
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | Year (CBOR signed int)                                        |
+   | Year (Major Type 0 or Major type 1)                           |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | Month (CBOR unsigned int)                                     |
+   | Month (Major Type 0)                                          |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | Day (CBOR unsigned int)                                       |
-   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-
-                               Figure 3: Date
-
-10.2.5.2.  Time
-
-   A CO-OP Time is sent in this order:
-
-   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | Hour(CBOR unsigned signed int)                                |
-   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | Minute(CBOR unsigned int)                                     |
-   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | Seconds(CBOR unsigned int)                                    |
+   | Day (Major Type 0)                                            |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-                               Figure 4: Time
+                       Figure 6: Date - Over the Wire
 
+   *  Year can be a negative or positive integer.
 
+   *  Month has a range of 1 - 12 inclusive.
 
+   *  Day has a range of 1-31 inclusive.
 
-
-Royer                      Expires 1 June 2027                 [Page 24]
-
-Internet-Draft                    CO-OP                    November 2026
-
-
-10.2.5.3.  Date Time
+10.4.6.  DateTime
 
    A CO-OP DateTime is sent in this order:
 
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | Year (CBOR signed int)                                        |
+   | Year (Major Type 0 or Major Type 1)                           |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | Month (CBOR unsigned int)                                     |
+   | Month (Major Type 0)                                          |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | Day (CBOR unsigned int)                                       |
+   | Day (Major Type 0)                                            |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | Hour(CBOR unsigned signed int)                                |
+   | HourMajor Type 0)                                             |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | Minute(CBOR unsigned int)                                     |
+   | MinuteMajor Type 0)                                           |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | Seconds(CBOR unsigned int)                                    |
+   | SecondsMajor Type 0)                                          |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-                             Figure 5: DateTime
+                     Figure 7: DateTime - Over the Wire
 
-10.2.5.4.  Duration
+   *  Year can be a negative or positive integer.
+
+   *  Month has a range of 1 - 12 inclusive.
+
+
+
+Royer                      Expires 3 June 2027                 [Page 27]
+
+Internet-Draft                    CO-OP                    November 2026
+
+
+   *  Day has a range of 1-31 inclusive.
+
+   *  Hour has a range 0-23 inclusive.
+
+   *  Minute has a range 0-59 inclusive.
+
+   *  Seconds has a range 0-60 inclusive.
+
+10.4.7.  Duration
 
    A CO-OP Duration is sent in this order:
 
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | Days (CBOR unsigned int)                                      |
+   | Days (Major Type 0)                                           |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | Weeks (CBOR unsigned int)                                     |
+   | Weeks (Major Type 0)                                          |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | Hours (CBOR unsigned int)                                     |
+   | Hours (Major Type 0)                                          |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | Minutes (CBOR unsigned int)                                   |
+   | Minutes (Major Type 0)                                        |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | Seconds(CBOR unsigned signed int)                             |
+   | Seconds (Major Type 0)                                        |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | Milliseconds(CBOR unsigned int)                               |
+   | Milliseconds ((Major Type 0)                                  |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-                      Figure 6: Duration - Wire Format
+                     Figure 8: Duration - Over the Wire
 
-10.2.6.  Floating-point numbers
+   *  Days - The duration in days.
 
-   A float field is sent as a CBOR float, major type 7, using the
-   shortest form that preserves the value, as defined in [RFC8949]
-   section 4.2.1, not as raw IEEE 754 bytes with no CBOR header.  The
-   forms are half precision (additional information 25), single
-   precision (additional information 26), and double precision
-   (additional information 27), plus the CO-OP float128 form (additional
+   *  Weeks - The duration in weeks.
+
+   *  Hours - The duration in hours.
+
+   *  Minutes - The duration in minutes.
+
+   *  Seconds - The duration in seconds.
+
+   *  Milliseconds - The duration in milliseconds.
+
+10.4.8.  EulerD (Degree)
+
+   A Euler angle, in degrees.  The presence bit for a EulerD is for all
+   values, or none of them.  If any part of a EulerD is sent, then all
+   of the parts of a EulerD MUST BE sent.  The of the wire format for
+   each of the EulerD sizes is:
 
 
 
-Royer                      Expires 1 June 2027                 [Page 25]
+
+
+Royer                      Expires 3 June 2027                 [Page 28]
 
 Internet-Draft                    CO-OP                    November 2026
 
 
-   information 28) defined below.  A float32 field's value is therefore
-   sent as a float16 if the value is exactly representable in half
-   precision, and a float64 field's value is sent as a float32 or
-   float16 if exactly representable.  The canonical NaN patterns below
-   are the bit patterns of those CBOR float values.
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | X (CO-OP Float16)                                             |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Y (CO-OP Float16)                                             |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Z (CO-OP Float16)                                             |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-   A float128 field is sent as a CBOR float, major type 7, additional
-   information 28, header byte 0xFC, followed by 16 bytes of IEEE 754
-   binary128, as defined in [IEEE754]: 1 sign bit, 15 exponent bits, and
-   112 significand bits, with a bias of 16383.  The 16 value bytes are
-   sent in network byte order, most significant byte first, like any
-   other CBOR value.  This is CO-OP's one addition beyond [RFC8949]:
-   additional information 28 is unassigned in [RFC8949], so this draft
-   defines it for a 128-bit float.  NaN handling: both kinds of NaN MAY
-   be sent on the wire, and a receiver MUST NOT reject a record because
-   a floating-point field contains a NaN.  CO-OP documents both kinds,
-   with canonical bit patterns, and the sender sends whichever kind it
-   has, canonicalized to one of those patterns.  Which kind of NaN an
-   application cares about, and how it uses it, for a given field in a
-   given application protocol, is defined by that application protocol,
-   as defined in the Protocol Definition Language [CoOpLang].
+                     Figure 9: EulerD16 - Over the Wire
 
-   Canonical qNaN, quiet NaN: exponent all 1s, mantissa most significant
-   bit 1, rest 0.  For float16, 0x7E00, for float32, 0x7FC00000, for
-   float64, 0x7FF8000000000000, for float128,
-   0x7FFF8000000000000000000000000000.
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | X (CO-OP Float32)                                             |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Y (CO-OP Float32)                                             |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Z (CO-OP Float32)                                             |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-   Canonical sNaN, signaling NaN: exponent all 1s, mantissa most
-   significant bit 0, rest non-zero, with the smallest non-zero payload,
-   1 in the lowest mantissa bit, rest 0.  For float16, 0x7C01, for
-   float32, 0x7F800001, for float64, 0x7FF0000000000001, for float128,
-   0x7FFF0000000000000000000000000001.
+                    Figure 10: EulerD32 - Over the Wire
 
-   The sender, if a value IsNaN, and it is a qNaN internally, MUST send
-   the canonical qNaN pattern for that type, and if it is an sNaN
-   internally, MUST send the canonical sNaN pattern for that type,
-   discarding any other payload bits, so there are only two NaN patterns
-   on the wire, not an infinite variety of payloads.  A receiver that
-   cares about the distinction MUST check the raw bits before using the
-   value as a float, because if it loads an sNaN into a normal float
-   variable, its platform may convert it to a qNaN on first use, losing
-   the distinction.  A receiver that does not care about the distinction
-   MAY treat both as NaN, with an IsNaN test, not with equality, because
-   in IEEE 754, NaN is not equal to anything, including itself.
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | X (CO-OP Float64)                                             |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Y (CO-OP Float64)                                             |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Z (CO-OP Float64)                                             |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-   _The shortest-form rule applies only when the value is exactly
-   representable in the shorter form, and "exactly representable" means
-   the value is preserved by conversion, including the NaN payload — not
+                    Figure 11: EulerD64 - Over the Wire
+
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | X (CO-OP Float128)                                            |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Y (CO-OP Float128)                                            |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Z (CO-OP Float128)                                            |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+                    Figure 12: EulerD128 - Over the Wire
+
+10.4.9.  EulerR (Radian)
+
+   A Euler angle, in degrees.  The presence bit for a EulerR is for all
+   values, or none of them.  If any part of a EulerR is sent, then all
+   of the parts of a EuleRr MUST BE sent.  The of the wire format for
+   each of the EulerR sizes is:
 
 
 
-Royer                      Expires 1 June 2027                 [Page 26]
+
+
+Royer                      Expires 3 June 2027                 [Page 29]
 
 Internet-Draft                    CO-OP                    November 2026
 
 
-   merely truncated.  A qNaN is exactly representable in a narrower
-   form, because the quiet bit (the most significant fraction bit) is
-   preserved, so a float32 qNaN may be sent as a float16 qNaN.  An sNaN
-   whose payload is in the lowest fraction bit is not exactly
-   representable in a narrower form, because narrowing would trim the
-   payload bit rather than convert it, so it is sent in the declared
-   type's form._
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | X (CO-OP Float16)                                             |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Y (CO-OP Float16)                                             |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Z (CO-OP Float16)                                             |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-   NaN payloads beyond the canonical patterns above are NOT portable,
-   and MUST NOT be relied upon for meaning.  What a qNaN or an sNaN
-   means for a given field is defined by the application protocol, as
-   defined in the Protocol Definition Language [CoOpLang].
+                    Figure 13: EulerR16 - Over the Wire
+
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | X (CO-OP Float32)                                             |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Y (CO-OP Float32)                                             |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Z (CO-OP Float32)                                             |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+                    Figure 14: EulerR32 - Over the Wire
+
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | X (CO-OP Float64)                                             |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Y (CO-OP Float64)                                             |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Z (CO-OP Float64)                                             |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+                    Figure 15: EulerR64 - Over the Wire
+
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | X (CO-OP Float128)                                            |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Y (CO-OP Float128)                                            |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Z (CO-OP Float128)                                            |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+                    Figure 16: EulerR128 - Over the Wire
+
+10.4.10.  Floating-point numbers
+
+   A Float16, Float32, and Float64 variable is sent as a CBOR Major type
+   7, using the shortest form that preserves the value, as defined in
+   [RFC8949 [RFC8949]] Section 4.2.1.  The forms are half precision
+   (additional information 25), single precision (additional information
+   26), and double precision (additional information 27).  A Float128
+   variable is sent as an [RFC8746] typed array of one element: CBOR tag
+
+
+
+Royer                      Expires 3 June 2027                 [Page 30]
+
+Internet-Draft                    CO-OP                    November 2026
+
+
+   83 (IEEE 754 binary128, big endian, Typed Array), enclosing a Major
+   type 2 string of exactly 16 octets.  The 16 octets are the IEEE 754
+   binary128 value, as defined in [IEEE754 [IEEE754]]: 1 sign bit, 15
+   exponent bits, and 112 significand bits, with a bias of 16383, most
+   significant octet first.  On the wire this is the tag header 0xD8
+   0x53, the byte string header 0x50, then the 16 value octets, for 19
+   octets in all.  The shortest-form rule does not apply to Float128: a
+   Float128 variable is always sent in this form.  A receiver MUST treat
+   a tag 83 byte string whose length is not 16 octets as an error for a
+   Float128 variable.
+
+   NaN handling: both kinds of NaN MAY be sent on the wire, and a
+   receiver MUST NOT reject a record because a floating-point variable
+   contains a NaN.  If a value is a NaN, the sender MUST send the
+   canonical pattern for its kind, discarding any other payload bits, so
+   that only two NaN patterns appear on the wire for each type:
+
+             +==========+====================================+
+             |   Type   |       Canonical qNaN (quiet)       |
+             +==========+====================================+
+             | Float16  | 0x7E00                             |
+             +----------+------------------------------------+
+             | Float32  | 0x7FC00000                         |
+             +----------+------------------------------------+
+             | Float64  | 0x7FF8000000000000                 |
+             +----------+------------------------------------+
+             | Float128 | 0x7FFF8000000000000000000000000000 |
+             +----------+------------------------------------+
+
+                           Table 3: Float - qNaN
+
+             +==========+====================================+
+             |   Type   |     Canonical sNaN (signaling)     |
+             +==========+====================================+
+             | Float16  | 0x7C01                             |
+             +----------+------------------------------------+
+             | Float32  | 0x7F800001                         |
+             +----------+------------------------------------+
+             | Float64  | 0x7FF0000000000001                 |
+             +----------+------------------------------------+
+             | Float128 | 0x7FFF0000000000000000000000000001 |
+             +----------+------------------------------------+
+
+                           Table 4: Float - sNaN
+
+
+
+
+
+
+
+Royer                      Expires 3 June 2027                 [Page 31]
+
+Internet-Draft                    CO-OP                    November 2026
+
+
+   The canonical qNaN has all exponent bits set, the most significant
+   fraction bit set, and all other bits clear.  The canonical sNaN has
+   all exponent bits set, the most significant fraction bit clear, and
+   only the least significant fraction bit set.
+
+   The shortest-form rule applies only when the value is exactly
+   representable in the shorter form, meaning the conversion preserves
+   the value, including the NaN payload, and does not merely truncate
+   it.  A qNaN is exactly representable in a narrower form, because
+   narrowing preserves the quiet bit, so a Float32 or Float64 qNaN MAY
+   be sent as a Float16 qNaN.  The canonical sNaN is not exactly
+   representable in a narrower form, because narrowing would discard its
+   only payload bit and turn it into an infinity, so an sNaN is sent in
+   the variable's declared form.
+
+   A receiver that cares about the difference between qNaN and sNaN MUST
+   examine the raw bits before loading the value into a floating-point
+   variable, because many platforms convert an sNaN to a qNaN on first
+   use.  A receiver that does not care about the difference MAY treat
+   both as NaN, and MUST then test for NaN with an IsNaN operation, not
+   with equality, because in IEEE 754 a NaN compares unequal to
+   everything, including itself.
+
+   NaN payloads other than the canonical patterns are not portable and
+   MUST NOT be relied upon for meaning.  Which kind of NaN an
+   application cares about, and what a qNaN or an sNaN means for a given
+   variable, is defined by the application protocol, as defined in the
+   Protocol Definition Language [CoOpLang].
 
    Half precision is commonly used in graphics, shader, mobile, and
    machine learning work, where wire size and memory size matter more
    than last-bit precision, and where values are commonly converted to
-   float32 for computation.
+   Float32 for computation.
 
-10.2.7.  Integers
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Type 7, 25 (IEEE 754 Half-Precision Float)                    |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | 16 bits follow ...
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-   Over the wire, integers are sent as CBOR integers, as defined in
-   [RFC8949].  A CBOR integer is a standard CBOR value: multi-byte
-   values are in network byte order, most significant byte first, and
-   the form used is the shortest form that preserves the value, as
-   defined in [RFC8949] section 4.1.
+                     Figure 17: Float16 - Over the Wire
 
-   An unsigned integer is sent as a CBOR unsigned integer, major type 0.
-   A negative integer is sent as a CBOR integer, major type 1, with the
-   value encoded as -1 minus the integer, as defined in [RFC8949]: -1 is
-   encoded as 0, -2 as 1, -128 as 127, and so on.
-
-   The additional information in the initial byte gives the form of the
-   value that follows: values 0 to 23 are carried directly in the
-   initial byte; additional information 24 means 1 octet follows; 25
-   means 2 octets follow; 26 means 4 octets follow; and 27 means 8
-   octets follow.  The form used is the shortest form that preserves the
-   value, not the form for the field's declared integer type: a value
-   that fits in the direct form is sent directly, a value that needs 1
-   octet uses additional information 24, and so on.  The declared
-   integer type (int8, int16, int32, int64, and the unsigned forms)
-   gives the range of values the field may take, as defined in the
-   Protocol Definition Language [CoOpLang], but it does not fix the wire
-   form; the wire form follows the value.
-
-   A sender MUST send an integer in the shortest form that preserves its
-   value.  A receiver MUST read the form given in the initial byte and
-   MUST treat a value that does not fit the declared type as an error.
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Type 7, 26 (IEEE 754 Half-Precision Float)                    |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | 32 bits follow ...
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
 
 
 
-Royer                      Expires 1 June 2027                 [Page 27]
+Royer                      Expires 3 June 2027                 [Page 32]
 
 Internet-Draft                    CO-OP                    November 2026
 
 
-10.2.8.  String
+                     Figure 18: Float32 - Over the Wire
 
-   String is encoded in UTF-8, in order.  Its length on the wire is in
-   octets, not in characters, otherwise sender and receiver will
-   disagree on length whenever a non-ASCII character appears.  Invalid
-   UTF-8 handling, settled in this draft, follows Postel's Law, the
-   Robustness Principle in RFC 793, Section 2.10: "TCP implementations
-   will follow a general principle of robustness: be conservative in
-   what you do, be liberal in what you accept from others."  [RFC793]
-   The commonly shortened form, "be liberal in what you accept, and
-   conservative in what you send", is a paraphrase of that principle,
-   not the exact wording in RFC 793, and is NOT quoted here as Postel's
-   exact words.  A receiver MUST accept invalid UTF-8, it MUST NOT
-   reject a session or a record because a string contains invalid UTF-8.
-   A sender MUST be conservative in what it sends, sending only valid
-   UTF-8, unless the application protocol explicitly allows invalid
-   UTF-8 for a given field.  When a participant is acting as a relay, it
-   MUST send invalid UTF-8 as-is, preserving the exact octets, not
-   fixing, replacing, or rejecting them.  When a participant is acting
-   as the host authority, it MUST respond as defined in the application
-   specification for that field, for example rejecting the value,
-   replacing it, ignoring it, or reporting an error, as that application
-   specification defines, not as CO-OP defines, because CO-OP does not
-   define it.
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Type 7, 27 (IEEE 754 Half-Precision Float)                    |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | 64 bits follow ...
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-   A String field is sent as a CBOR text string, major type 3.  The
-   length is the CBOR text string's own length argument, in octets,
-   carried in the string's header; there is no separate length prefix.
-   The length argument is a CBOR unsigned integer, as defined in
-   [RFC8949], but NOT the very long form.  CBOR unsigned integer
-   encoding is: values 0 to 23 directly in the initial byte, 24 followed
-   by 1 octet, 25 followed by 2 octets, 26 followed by 4 octets, and 27
-   followed by 8 octets, the very long form.  For CO-OP string length,
-   only up to 26, the 4-octet form, is used, for a maximum string length
-   of 4,294,967,295 octets.  A string length that would need the 8-octet
-   form, 27, is out of scope, and MUST be treated as an error.  The
-   string octets themselves follow the header, in UTF-8 order, with no
-   byte order swapping.
+                     Figure 19: Float64 - Over the Wire
 
-10.2.9.  Vectors, transforms, Euler, and Quaternion
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Type 2, 83 (IEEE 754 Float128 Big-Endian)                     |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | 16 octets follow ...
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-   A Vector2F32 is a Record with two members: x (Float32), y (Float32).
+                    Figure 20: Float128 - Over the Wire
 
-   A Vector3F32 is a Record with three members : x (Float32), y
-   (Float32), z (Float32).
+10.4.11.  Integers
 
-   A Transform32 is a Record with two members: Position
-   (Vector3Float32), Rotation(Vector3Float32).
+   Over the wire, integers are sent as defined in [RFC8949], and the
+   form used is the shortest form that preserves the value, as defined
+   in Section 4.1 of [RFC8949]
 
+   An unsigned integer is sent as a Major Type 0.  A negative integer is
+   sent as a Major Type 1.
+
+10.4.12.  Quaternion
+
+   A Quantitation.The presence bit for a each Quantitation is for all of
+   these values, or none of them.  If any part of a Quantitation is
+   sent, then all of the parts of a Quantitation MUST BE sent.  The of
+   the wire format for each of the Quantitation sizes is:
+
+   A 16 bit Quantitation:
+
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | X (CO-OP Float16)                                             |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Y (CO-OP Float16)                                             |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Z (CO-OP Float16)                                             |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | W (CO-OP Float16)                                             |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+                 Figure 21: Quantitation16 - Over the Wire
 
 
-Royer                      Expires 1 June 2027                 [Page 28]
+
+
+Royer                      Expires 3 June 2027                 [Page 33]
 
 Internet-Draft                    CO-OP                    November 2026
 
 
-   A Euler angle has two forms: Radian (EulerR32), Degrees (EulerD32).
-   A EulerR32 is a Record with three members: x (Float32), y (Float32),
-   z (Float32).
+   A 32 bit Quantitation:
 
-   A EulerD32 is a Record with three members: x (Float32), y (Float32),
-   z (Float32).
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | X (CO-OP Float32)                                             |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Y (CO-OP Float32)                                             |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Z (CO-OP Float32)                                             |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | W (CO-OP Float32)                                             |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-   A QuanternionF is a Record with four members: x (Float32), y
-   (Float32), z (Float32), w (Float32) On the wire, a Vector field, for
-   example Vector2 as X[2] and Vector3 as X[3], is sent as a fixed
-   array, with no length prefix, elements in order, with its values sent
-   as CBOR values.  A Transform field is sent in the same way, as a
-   fixed array or nested record, elements in order, values as CBOR
-   values, in the order defined in this section, with no change to the
-   draft order.
+                 Figure 22: Quantitation32 - Over the Wire
 
-   <Record name="Vector2">
-     <Field name="x" type="float32" default="0.0"/>
-     <Field name="y" type="float32" default="0.0"/>
-   </Record>
+   A 64 bit Quantitation:
 
-   Quaternion handling, settled in this draft: the sender MUST send a
-   unit Quaternion.  The receiver normalizes on receive, with tolerance,
-   and rejects if far off.  If a received Quaternion has a length that
-   is non-zero and within tolerance of 1, for example within 1e-6 for
-   float64 and within 1e-4 for float32, to allow for rounding, the
-   receiver normalizes it, dividing all four components by its length,
-   and uses the normalized version.  If the length is zero, or if it is
-   far from 1, outside that tolerance, the receiver rejects it as an
-   error, it does not normalize it, because normalizing a zero
-   Quaternion would divide by zero, and normalizing a far-off Quaternion
-   would hide a sender bug.  For interpolation, the receiver checks the
-   dot product of the two Quaternions first, and if it is negative,
-   negates the second Quaternion before interpolating, so it always
-   takes the shortest path.  For comparison and change detection, Q and
-   minus Q are treated as equal, as defined in the Protocol Definition
-   Language [CoOpLang], because they represent the same rotation.
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | X (CO-OP Float64)                                             |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Y (CO-OP Float64)                                             |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Z (CO-OP Float64)                                             |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | W (CO-OP Float64)                                             |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-10.2.9.1.  2D Vector - Float32
+                 Figure 23: Quantitation64 - Over the Wire
 
-   The Protocol Definition Language for Vector2F32 is:
+   A 128 bit Quantitation:
 
-   <Record name="Vector2F32">
-     <Field name="x" type="float32" default="0.0"/>
-     <Field name="y" type="float32" default="0.0"/>
-   </Record>
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | X (CO-OP Float128)                                            |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Y (CO-OP Float128)                                            |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Z (CO-OP Float128)                                            |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | W (CO-OP Float128)                                            |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-   And over the wire:
+                 Figure 24: Quantitation128 - Over the Wire
+
+10.4.13.  String
+
+   All String values are encoded in UTF-8, in order and sent as a Major
+   Type 3 array.
 
 
 
-Royer                      Expires 1 June 2027                 [Page 29]
+
+
+Royer                      Expires 3 June 2027                 [Page 34]
 
 Internet-Draft                    CO-OP                    November 2026
 
 
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | x (CBOR float)                                                |
+   | Major type 3 + Length                                         |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | y (CBOR float)                                                |
-   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-
-                     Figure 7: Vector2 - Over the wire
-
-10.2.9.2.  3D Vector - Float32
-
-   The Protocol Definition Language for Vector3F32 is:
-
-   <Record name="Vector2F32">
-     <Field name="x" type="float32" default="0.0"/>
-     <Field name="y" type="float32" default="0.0"/>
-     <Field name="z" type="float32" default="0.0"/>
-   </Record>
-
-   And over the wire:
-
-   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | x (CBOR float)                                                |
-   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | y (CBOR float)                                                |
-   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | Z (CBOR float)                                                |
+   | UTF-8 string octets ...
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-                     Figure 8: Vector3 - Over the wire
+                     Figure 25: String - Over the Wire
 
-10.2.9.3.  Transform - Float32
+10.4.14.  Time
 
-   The Protocol Definition Language for Transform32 is:
+   A CO-OP Time is sent in this order:
 
-   <Record name="Transform32">
-    <Field name="Position" type="Vector3F32"/>
-    <Field name="Rotation" type="Vector3F32"/>
-   </Record>
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Hour(Major Type 0)                                            |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Minute(Major Type 0)                                          |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Seconds(Major Type 0)                                         |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-10.2.9.4.  Eulers
+                      Figure 26: Time - Over the Wire
 
-10.2.9.4.1.  EulerR - Float32
+   *  Hour has a range 0-23 inclusive.
 
-   The Protocol Definition Language for EulerR32 is:
+   *  Minute has a range 0-59 inclusive.
 
+   *  Seconds has a range 0-60 inclusive.
 
+10.4.15.  Transform
 
-
-
-
-
-Royer                      Expires 1 June 2027                 [Page 30]
-
-Internet-Draft                    CO-OP                    November 2026
-
-
-   <Record name="EulerR32">
-     <Field name="x" type="float32" default="0.0"/>
-     <Field name="y" type="float32" default="0.0"/>
-     <Field name="z" type="float32" default="0.0"/>
-   </Record>
-
-10.2.9.4.2.  EulerD - Float32
-
-   The Protocol Definition Language for EulerD32 is:
-
-   <Record name="EulerD32">
-     <Field name="x" type="float32" default="0.0"/>
-     <Field name="y" type="float32" default="0.0"/>
-     <Field name="z" type="float32" default="0.0"/>
-   </Record>
-
-10.2.9.5.  Quaternion - Float32
-
-   The Protocol Definition Language for Quanternion32 is:
-
-   <Record name="Quanternion32">
-     <Field name="x" type="float32" default="0.0"/>
-     <Field name="y" type="float32" default="0.0"/>
-     <Field name="z" type="float32" default="0.0"/>
-     <Field name="w" type="float32" default="0.0"/>
-   </Record>
-
-10.3.  The Coop record
-
-   A Coop record is the outer envelope, with ids first, and the user
-   record as the payload inside, as defined in Section 10.3.  The
-   envelope is the same for every record; only the header differs by
-   record kind.  The diagrams below show each kind, with its header, in
-   wire order.
+   The presence bit for a each Transform is for all of these values, or
+   none of them.  If any part of a Transform is sent, then all of the
+   parts of a Transform MUST BE sent.  The Protocol Definition Language
+   for Transform is:
 
 
 
@@ -1733,159 +1957,220 @@ Internet-Draft                    CO-OP                    November 2026
 
 
 
-Royer                      Expires 1 June 2027                 [Page 31]
+Royer                      Expires 3 June 2027                 [Page 35]
 
 Internet-Draft                    CO-OP                    November 2026
 
 
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | CBOR length (uint, of what follows)                           |
+   | Position_x (CO-OP Float16)                                    |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | Dictionary ID (CBOR uint)                                     |
+   | Position_y (CO-OP Float16)                                    |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | Owner ID (CBOR uint)                                          |
+   | Position_z (CO-OP Float16)                                    |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | Object ID (CBOR uint)                                         |
+   | Rotation_x (CO-OP Float16)                                    |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | Presence mask (CBOR uint)                                     |
+   | Rotation_y (CO-OP Float16)                                    |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | Bool group (CBOR uint)                                        |
+   | Rotation_z (CO-OP Float16)                                    |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | Field values (present only, dictionary order)                 |
+   | Scale_x (CO-OP Float16)                                       |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-
-                  Figure 9: The Coop record: Object record
-
+   | Scale_y (CO-OP Float16)                                       |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | CBOR length (uint, of what follows)                           |
-   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | Dictionary ID (CBOR uint)                                     |
-   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | Client ID (CBOR uint)                                         |
-   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | Presence mask (CBOR uint)                                     |
-   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | Bool group (CBOR uint)                                        |
-   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | Field values (present only, dictionary order)                 |
+   | Scale_z (CO-OP Float16)                                       |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-                 Figure 10: The Coop record: Client record
+                   Figure 27: Transform16 - Over the Wire
 
-   The CBOR length is a CBOR unsigned integer, in the same forms as
-   String length, 0 to 23, 24, 25, and 26, with form 27 an error, and a
-   maximum of 4,294,967,295, as defined in Section 10.3.  It is the
-   length in octets of what follows: the dictionary ID, the header, the
-   presence mask, the bool group, and the field values.
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Position_x (CO-OP Float32)                                    |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Position_y (CO-OP Float32)                                    |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Position_z (CO-OP Float32)                                    |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Rotation_x (CO-OP Float32)                                    |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Rotation_y (CO-OP Float32)                                    |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Rotation_z (CO-OP Float32)                                    |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Scale_x (CO-OP Float32)                                       |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Scale_y (CO-OP Float32)                                       |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Scale_z (CO-OP Float32)                                       |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-   The dictionary ID is the same CBOR unsigned form.  It identifies the
-   record type, and so the field count and the width of the presence
-   mask.
-
-   For an Object record, the header is the Owner ID first, then the
-   Object ID, as defined in Section 10.3.  For a Client record, the
-   header is only the Client ID, with no separate Owner ID, unless more
-   data is later defined for the header, as defined in Section 10.3.
+                   Figure 28: Transform32 - Over the Wire
 
 
 
-Royer                      Expires 1 June 2027                 [Page 32]
+
+
+
+
+
+Royer                      Expires 3 June 2027                 [Page 36]
 
 Internet-Draft                    CO-OP                    November 2026
 
 
-   All ids that are integers are CBOR encoded.  TODO: the draft mentions
-   a Host tag for Coop namespace records in Section 5.3.1, but
-   Section 10.3 defines a header only for Object and Client records.  If
-   a Host record can be sent, define its header; if not, say so.
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Position_x (CO-OP Float64)                                    |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Position_y (CO-OP Float64)                                    |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Position_z (CO-OP Float64)                                    |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Rotation_x (CO-OP Float64)                                    |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Rotation_y (CO-OP Float64)                                    |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Rotation_z (CO-OP Float64)                                    |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Scale_x (CO-OP Float64)                                       |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Scale_y (CO-OP Float64)                                       |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Scale_z (CO-OP Float64)                                       |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-   The presence mask has one bit per field, in dictionary order, 1
-   meaning present, 0 meaning absent, as defined in Section 10.3.  It is
-   sent as a CBOR unsigned integer, in network byte order, using the
-   shortest form that preserves the value, expanded by the receiver to
-   the known field count, padding with leading zeros.  This CBOR form
-   supersedes the raw bit-packed form formerly stated in Section 5.3;
-   that text has been removed from this draft, and the Protocol
-   Definition Language draft carries no mask encoding.
+                   Figure 29: Transform64 - Over the Wire
 
-   The bool group packs all bool values in the record together, in
-   dictionary order, after the presence mask and before the non-bool
-   fields, as defined in Section 10.3.  TODO: confirm the bool group is
-   a CBOR unsigned integer like the masks, or stays raw bit-packed bytes
-   (the former Section 5.3 text said no CBOR is used for bools; that
-   text has been removed from this draft); and whether a record with no
-   bool fields sends an empty bool group or none.
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Position_x (CO-OP Float128)                                   |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Position_y (CO-OP Float128)                                   |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Position_z (CO-OP Float128)                                   |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Rotation_x (CO-OP Float128)                                   |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Rotation_y (CO-OP Float128)                                   |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Rotation_z (CO-OP Float128)                                   |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Scale_x (CO-OP Float128)                                      |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Scale_y (CO-OP Float128)                                      |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Scale_z (CO-OP Float128)                                      |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-   The field values follow, present fields only, in dictionary order,
-   with no per-field dictionary IDs sent, as defined in Section 10.3.
-
-   A nested record is inlined, with its own presence mask then its
-   fields, and no separate dictionary ID or CBOR length, as defined in
-   Section 10.3.
-
-   On the wire, a record is identified by its dictionary number, and
-   each field by its dictionary number, not by a name, a path, or a
-   platform-specific address.  This keeps the wire small, and keeps it
-   independent of the application platform: the same dictionary numbers
-   are used whether the application runs on one engine, one operating
-   system, or another.
-
-   Both sides of a session MUST hold the same, or a compatible, data
-   dictionary (Compatibility (Section 9)).  A participant that receives
-   a dictionary number it does not recognize MUST NOT guess at its
-   meaning; it MUST treat the message as incompatible.
-
-   Including all fields, even always-1 required fields, is deliberate:
-   unpacking is in CO-OP code, and just looking at the bits in a full
-   mask takes less time and code than figuring out, from the dictionary,
-   which fields are optional and mapping an optional-only mask to those
-   fields.
+                  Figure 30: Transform128 - Over the Wire
 
 
 
 
 
-Royer                      Expires 1 June 2027                 [Page 33]
+
+
+
+Royer                      Expires 3 June 2027                 [Page 37]
 
 Internet-Draft                    CO-OP                    November 2026
 
 
-   Field wire order is definition order, as the fields appear in the
-   Struct, direct and version-specific.  No per-record Version ID is
-   sent.
+10.4.16.  Vector2D
 
-   Each {...} block, Struct, Version, Case, Default, nested record, and
-   namespace with members, has its own presence mask and bool group for
-   its members.  A Switch itself has no presence mask, because each Case
-   and Default has its own, so a Switch mask would have no meaning.  A
-   Switch has a presence bit marked in its block or container, and Kind
-   is a normal field in the enclosing mask.  Kind is sent as a normal
-   field in dictionary order, then the matching Case block's fields are
-   sent in place of the Switch, in definition order, after Kind, with no
-   extra Case-chosen marker, because Kind tells the receiver.  A Case
-   block has its own presence mask, and its own bool group after its own
-   mask.  A Version block has its own presence mask and bool group.  If
-   no Case matches and no Default is provided, it is a protocol error,
-   and the packet is NOT sent.  If Default is provided and none match,
-   Default is used.  An empty Case block is accepted; it means mark it
-   as skipped, with no variant fields for that discriminator value, only
-   common fields sent.  A namespace block with a direct field has its
-   own presence mask and bool group, and is sent the same way a 1-member
-   Struct would be sent.
+   The presence bit for a each Vector2 is for all of these values, or
+   none of them.  If any part of a Vector2 is sent, then all of the
+   parts of a Vector2 MUST BE sent.  The Protocol Definition Language
+   for Vector2 is:
 
-   An enum field is sent just like any other member's value would be
-   sent.  An enum value is sent as its ID and not as a string.  That ID
-   is sent as a CBOR unsigned integer, in the same forms as a record
-   dictionary ID, with form 27 an error, and a maximum of 4,294,967,295.
-   An enum with a Bool underlying type is sent in the bool bit, in the
-   bool group, not as CBOR true or false.
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | x (CO-OP Float16)                                             |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | y (CO-OP Float16)                                             |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-   Null-allowed fields transmit null-status on the wire.  A field that
-   is nonnull MUST be filled before serialization, and still-null at
-   serializer time cannot be sent as absent.  A deprecated item is not
-   sent, and its id or value is not reused.
+                   Figure 31: Vector2D16 - Over the Wire
 
-10.4.  HELLO
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | x (CO-OP Float32)                                             |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | y (CO-OP Float32)                                             |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+                   Figure 32: Vector2D32 - Over the Wire
+
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | x (CO-OP Float64)                                             |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | y (CO-OP Float64)                                             |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+                   Figure 33: Vector2D64 - Over the Wire
+
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | x (CO-OP Float128)                                            |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | y (CO-OP Float128)                                            |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+                   Figure 34: Vector2D128 - Over the Wire
+
+10.4.17.  Vector3D
+
+   The presence bit for a each Vector3 is for all of these values, or
+   none of them.  If any part of a Vector3 is sent, then all of the
+   parts of a Vector3 MUST BE sent.  The Protocol Definition Language
+   for Vector3 is:
+
+
+
+
+
+
+Royer                      Expires 3 June 2027                 [Page 38]
+
+Internet-Draft                    CO-OP                    November 2026
+
+
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | x (CO-OP Float16)                                             |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | y (CO-OP Float16)                                             |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | z (CO-OP Float16)                                             |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+                   Figure 35: Vector3D16 - Over the Wire
+
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | x (CO-OP Float32)                                             |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | y (CO-OP Float32)                                             |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | z (CO-OP Float32)                                             |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+                   Figure 36: Vector3D32 - Over the Wire
+
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | x (CO-OP Float64)                                             |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | y (CO-OP Float64)                                             |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | z (CO-OP Float64)                                             |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+                   Figure 37: Vector3D64 - Over the Wire
+
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | x (CO-OP Float128)                                            |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | y (CO-OP Float128)                                            |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | z (CO-OP Float128)                                            |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+                   Figure 38: Vector3D128 - Over the Wire
+
+10.5.  HELLO
 
    A HELLO message is the first CO-OP command after connect, as defined
    in Section 4.2.  The host or light-host sends the first HELLO when it
@@ -1896,183 +2181,206 @@ Internet-Draft                    CO-OP                    November 2026
 
 
 
-
-
-
-
-
-Royer                      Expires 1 June 2027                 [Page 34]
+Royer                      Expires 3 June 2027                 [Page 39]
 
 Internet-Draft                    CO-OP                    November 2026
 
 
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | HELLO command value 0x434F4F50 (CBOR uint)                    |
+   | HELLO command value 0x434F4F50 (Major type 0)                 |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | CO-OP version (CBOR int)                                      |
+   | CO-OP version (Major type 0) == 1                             |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | Application identity (CBOR text string)                       |
+   | Application identity (Major Type 3)                           |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | Application protocol version list (CBOR uints)                |
+   | Application protocol versions (Major type 4 of Major Type 0)  |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | Client-id (CBOR uint)                                         |
+   | Client-id (Major type 0)                                      |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-                              Figure 11: HELLO
+                              Figure 39: HELLO
 
-   The HELLO command value is 0x434F4F50, the ASCII characters "COOP" as
-   a single 32-bit network-byte-order value, as defined in Section 10.1.
-   It is sent as a CBOR unsigned integer, major type 0: in CBOR shortest
-   form the header is 0x1A, followed by the four bytes 43 4F 4F 50, so
-   the wire bytes literally contain "COOP" after the header.  A packet
-   whose command value is not 0x434F4F50 is not a HELLO.
+   *  The HELLO command value is 0x434F4F50, the ASCII characters "COOP"
+      as a single value, as defined in Section 10.3.  It is sent as a
+      Major type 0.
 
-   The CO-OP version is a CBOR integer, the version of this protocol
-   specification.  The application identity is a CBOR text string.  The
-   application protocol version list is one or more CBOR unsigned
-   integers, each the version of that application's shared-state
-   definition.  All ints and int enums use the CBOR integer encoding,
-   and all ids that are integers are CBOR encoded, as defined in
-   Section 10.3.
+   *  The CO-OP version, a one (1) for implementations conforming to
+      this specification.
 
-   The client-id is a CBOR unsigned integer.  It is present in every
-   HELLO: in a HELLO from the host or light-host it is the new
-   participant's assigned identifier, and in a HELLO from a participant
-   it is that participant's own identifier.  The host's own id is 0, and
-   clients get ids starting at 1, as defined in Section 4.3.
+   *  The application identity is a Major type 3 string.
 
-   A HELLO command payload MAY contain more information depending on the
-   application protocol, as defined in Section 4.2.  TODO: where
-   additional application-defined fields go is not specified; this
-   section assumes they follow the fields above, in the order the
-   application protocol defines.
+   *  The application protocol version list is one or unsigned integers,
+      each the version of that application's shared-state definition.
 
-   TODO: the IsHost bool is not in Section 4.2.  Confirm whether it is
-   still part of HELLO or was dropped; if it is kept, Section 4.2 needs
-   it added.
+   *  The client-id.  It is present in every HELLO: in a HELLO from the
+      host or light-host it is the new participant's assigned
+      identifier, and in a HELLO from a participant it is that
+      participant's own identifier, as defined in Section 4.3.
 
-   TODO: how the application protocol version list is sent, a CBOR array
-   or repeated CBOR unsigned integers, is not specified.
+10.6.  GOODBYE
 
-
-
-
-Royer                      Expires 1 June 2027                 [Page 35]
-
-Internet-Draft                    CO-OP                    November 2026
-
-
-   The application identity is a String, so its length is the CBOR text
-   string's own length argument, with no separate length prefix, as
-   defined in Section 10.2.8.
-
-10.5.  GOODBY
-
-10.6.  JOINED
+10.7.  JOINED
 
    A JOINED packet tells existing clients about a new participant, so
-   they learn its address and can connect to it directly.  The host
-   sends it to all existing clients after replying to the new client
-   with its HELLO and assigning it a client-id.  The header is the
-   command and the client-id; the payload is the IP address and the
-   port.
-
-   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | JOINED Command (CBOR int, from the command Enum)              |
-   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | Client-id (CBOR uint)                                         |
-   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | IP address length (CBOR uint, element count)                  |
-   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | IP address (4 octets IPv4, 16 octets IPv6)                    |
-   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | Port (CBOR uint)                                              |
-   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-
-                             Figure 12: JOINED
-
-   The command is the JOINED command from the command Enum, value 8,
-   sent as a CBOR integer, as defined in Section 10.1.  The client-id is
-   a CBOR unsigned integer.
-
-   The IP address is a variable-length array of uint8, not a string.  It
-   is preceded by a length prefix, a CBOR unsigned integer giving the
-   element count, as defined for variable arrays in Section 10.2.1.  The
-   count is 4 for IPv4 and 16 for IPv6, so the receiver tells the two
-   apart by the count.  The address octets follow in network order.
-
-   The port is a CBOR unsigned integer.
-
-   TODO: the JOINED command is not defined in the draft.  Add a section
-   defining when the host sends it, in Section 7.
-
-10.7.  Ownership
-
-10.7.1.  GIVEOWNERSHIP
+   they learn its address and can connect to it directly.  The new
+   participant sends it to all existing clients after replying to the
+   host with its HELLO.
 
 
 
 
-Royer                      Expires 1 June 2027                 [Page 36]
+
+
+
+
+
+
+
+
+Royer                      Expires 3 June 2027                 [Page 40]
 
 Internet-Draft                    CO-OP                    November 2026
 
 
-10.7.2.  OWNERSHIPDENIED
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | JOINED Command (Major type 0)                                 |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Client-id (Major Type 0)                                      |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | IP address length (Major Type 0)                              |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | IP address (Major Type 2 of Major Type 0)                     |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Port (Major Type 0)                                           |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-10.7.3.  OWNERSHIPGRANTED
+                             Figure 40: JOINED
 
-10.7.4.  REQUESTOWNERSHIP
+   *  The command is the CO-OP JOINED command
 
-10.8.  PING
+   *  The client participiand-id.
+
+   *  The IP address where the sender can be reached.  Its own or that
+      of a proxy.
+
+   *  The port number where the sender can be reached. its own or that
+      of a proxy.
+
+10.8.  Ownership
+
+10.8.1.  GIVEOWNERSHIP
+
+10.8.2.  OWNERSHIPDENIED
+
+10.8.3.  OWNERSHIPGRANTED
+
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | OWNERSHIPGRANTED Command (CBOR int, from the command Enum)    |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Creator ID (CBOR uint)                                        |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Instance ID (CBOR uint)                                       |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | New Owner ID (CBOR uint)                                      |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Handoff version (CBOR uint)                                   |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+                        Figure 41: OWNERSHIPGRANTED
+
+
+
+
+
+
+Royer                      Expires 3 June 2027                 [Page 41]
+
+Internet-Draft                    CO-OP                    November 2026
+
+
+   OWNERSHIPGRANTED grants ownership of an object to a new owner, as
+   defined in Section 5.3.1.  The command is the OWNERSHIPGRANTED
+   command from the command Enum, value 4, sent as a CBOR integer, as
+   defined in Section 10.3.  The Creator ID and the Instance ID are CBOR
+   unsigned integers, identifying the instance: the (Creator ID,
+   Instance ID) pair uniquely identifies the instance and never changes.
+   The New Owner ID is a CBOR unsigned integer, the participant id of
+   the new owner.  The Handoff version is a CBOR unsigned integer, the
+   last version the old owner may send for this instance; the new
+   owner's first change is Handoff version plus 1.  The grant is sent to
+   all participants.
+
+10.8.4.  REQUESTOWNERSHIP
+
+10.8.5.  WHOISTHEOWNER
+
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | WHOISTHEOWNER Command (CBOR int, from the command Enum)       |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Creator ID (CBOR uint)                                        |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Instance ID (CBOR uint)                                       |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+                          Figure 42: WHOISTHEOWNER
+
+   WHOISTHEOWNER asks the host who owns an object, as defined in
+   Section 5.3.1.  The command is the WHOISTHEOWNER command, sent as a
+   CBOR integer, as defined in Section 10.3.  The Creator ID and the
+   Instance ID are CBOR unsigned integers, identifying the object: the
+   (Creator ID, Instance ID) pair uniquely identifies the instance and
+   never changes.  A participant sends WHOISTHEOWNER to the host when it
+   has held an out-of-order SYNC past the hold timeout and still has not
+   seen the grant for that instance.  The host replies by re-sending the
+   OWNERSHIPGRANTED for that instance to the requesting client, as
+   defined in Section 10.8.3, which carries the Creator ID, the Instance
+   ID, the New Owner ID, and the Handoff version.
+
+10.9.  PING
 
    PING is the failure-detection command, as defined in Section 5.3.4.
-   The command is the PING command from the command Enum, value 10, sent
-   as a CBOR integer, as defined in Section 10.1.  PING is high priority
-   for the host or light-host, the same as care 100, so a busy host
+   The command is the PING CO-OP command.  PING MUST BE treated as a
+   high priority task, the same or higher as care 100, so a busy host
    answers promptly and does not look failed.
 
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | PING Command (CBOR int, from the command Enum)                |
+   | PING Command (Major Type 0)                                      |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-                              Figure 13: PING
 
-   Only the next in line sends PING, and only to the host or light-host.
-   The host or light-host replies with a PING to the sender.  The next
-   in line sends a PING every 2 seconds, jittered by plus or minus 20
-   percent (1.6 to 2.4 seconds).  When the next in line stops getting
-   PING replies, it takes over: it declares the host or light-host dead
-   after 6 seconds with no PING reply, and at least 3 PINGs sent in that
-   window, then issues TRANSFERHOST to itself.  A PING reply, even a
-   late reply to an earlier PING, resets the count and restarts the 6
-   second clock.
 
-   A PING packet carries only the command field.  The sender is
-   identified by the transport: a QUIC connection identifies its peer,
-   an Epic P2P packet carries the sender's peer identifier, and a UDP
-   datagram carries the source address.  The host or light-host replies
-   to the sender as identified by the transport.
+Royer                      Expires 3 June 2027                 [Page 42]
+
+Internet-Draft                    CO-OP                    November 2026
 
-10.9.  SYNC
+
+                              Figure 43: PING
+
+   Two seconds intervals and three retries are a suggested minimum
+   values for PING.  Only the next host or light-host in line sends
+   PING, and only to the host or light-host.  The host or light-host
+   replies with a PING to the sender.  The next in line sends a PING
+   every interval seconds, plus or minus 20 percent.  When the next in
+   line stops getting PING replies, it takes over: it declares the host
+   or light-host dead after, (interval seconds times retries) seconds
+   with no PING reply, and at least 3 PINGs sent in that window, then
+   issues TRANSFERHOST to itself.  A PING reply, even a late reply to an
+   earlier PING, resets the count and restarts the clock.
+
+      |  A PING packet carries only the command field.  The sender is
+      |  identified by the transport: a QUIC connection identifies its
+      |  peer, a P2P packet carries the sender's peer identifier, and a
+      |  TCP and UDP carries the source address.  The host or light-host
+      |  replies to the sender as identified by the transport.
+      |  
+      |  A host or light-host may ignore a PING from clients that are
+      |  not next in line.
+
+10.10.  SYNC
 
    A SYNC packet carries one record update, as defined in Section 5.4.
    The header is the command, the sender client-id, and the two
    versions; the payload is the record envelope.
-
-
-
-
-
-
-
-
-
-
-Royer                      Expires 1 June 2027                 [Page 37]
-
-Internet-Draft                    CO-OP                    November 2026
-
 
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
    | SYNC Command (CBOR int, from the command Enum)                |
@@ -2086,54 +2394,54 @@ Internet-Draft                    CO-OP                    November 2026
    | Record envelope (Coop record)                                 |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-                              Figure 14: SYNC
+                              Figure 44: SYNC
 
    The command is the SYNC command from the command Enum, value 7, sent
-   as a CBOR integer, as defined in Section 10.1.
+   as a CBOR integer, as defined in Section 10.3.
 
    The sender client-id is a CBOR unsigned integer.
 
-   The base version and the new version are CBOR unsigned integers.  The
-   version counter is per record, starting at 0, incrementing by 1 on
-   each accepted write, as defined in Section 5.3.
-
-   The record envelope is the Coop record shown in Section 10.3.
-
-   A SYNC that carries only the fields that changed, a delta, includes a
-   changed mask in addition to the presence mask, as defined in
-   Section 5.4.2.  The changed mask has one bit per field, in the same
-   field order as the presence mask.  TODO: where the changed mask sits
-   in the record envelope, before or after the presence mask, is not
-   specified.
-
-10.10.  TIEREPORT
-
-   A TIEREPORT tells the host or light-host about a tie, as defined in
-   Section 5.3.3.  The header is the command, the dictionary ID, and the
-   two versions; the payload is the conflicting sets.  The command is
-   the TIEREPORT command from the command Enum, value 9, sent as a CBOR
-   integer, as defined in Section 10.1.
 
 
 
 
-
-
-
-
-
-
-
-
-Royer                      Expires 1 June 2027                 [Page 38]
+Royer                      Expires 3 June 2027                 [Page 43]
 
 Internet-Draft                    CO-OP                    November 2026
 
+
+   The base version and the new version are CBOR unsigned integers.  The
+   version counter is per instance, starting at 0, incrementing by 1 on
+   each accepted write, as defined in Section 5.3.
+
+   The record envelope is the Coop record shown in Section 10.2.
+
+   A SYNC that carries only the variables that changed, a delta,
+   includes a changed mask in addition to the presence mask, as defined
+   in Section 5.4.2.  The changed mask has one bit per variable, in the
+   same variable order as the presence mask.  TODO: where the changed
+   mask sits in the record envelope, before or after the presence mask,
+   is not specified.
+
+10.11.  TIEREPORT
+
+   A TIEREPORT tells the host or light-host about a tie, as defined in
+   Section 5.3.3.  The header is the command, the dictionary ID, the
+   Creator ID, the Instance ID, the Owner ID, and the two versions; the
+   payload is the conflicting sets.  The command is the TIEREPORT
+   command from the command Enum, value 9, sent as a CBOR integer, as
+   defined in Section 10.3.
 
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
    | TIEREPORT Command (CBOR int, from the command Enum)           |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
    | Dictionary ID (CBOR uint)                                     |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Creator ID (CBOR uint)                                        |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Instance ID (CBOR uint)                                       |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Owner ID (CBOR uint)                                          |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
    | Base version (CBOR uint)                                      |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -2148,43 +2456,42 @@ Internet-Draft                    CO-OP                    November 2026
    | Conflicting set N (see below)                                 |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-                            Figure 15: TIEREPORT
+                            Figure 45: TIEREPORT
+
+
+
+
+Royer                      Expires 3 June 2027                 [Page 44]
+
+Internet-Draft                    CO-OP                    November 2026
+
 
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
    | Writer client-id (CBOR uint)                                  |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | Presence mask (CBOR uint; bits only for changed fields)       |
+   | Presence mask (CBOR uint; bits only for changed variables)       |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | Changed field values (present only, dictionary order)         |
+   | Changed variable values (present only, dictionary order)         |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-                       Figure 16: One conflicting set
+                       Figure 46: One conflicting set
 
    The dictionary ID is a CBOR unsigned integer, identifying the record
-   the tie is on.  The base version and the new version are CBOR
-   unsigned integers, the same versions the conflicting writes claimed:
-   the base version the writes were based on, and the new version, base
-   version plus 1.
+   the tie is on.  The Creator ID and the Instance ID are CBOR unsigned
+   integers, identifying the tied instance: the (Creator ID, Instance
+   ID) pair uniquely identifies the instance and never changes.  The
+   Owner ID is a CBOR unsigned integer, the participant id of the
+   current owner at the time of the report.  The base version and the
+   new version are CBOR unsigned integers, the same versions the
+   conflicting writes claimed: the base version the writes were based
+   on, and the new version, base version plus 1.
 
    Each conflicting set carries the writer's client-id, a CBOR unsigned
    integer, and the data that writer wrote, with the presence bit on
    only for the conflicting data, as defined in Section 5.3.3.  The
    presence mask in a set is a CBOR unsigned integer, covering the
-   record's fields.  The changed field values follow, present fields
-   only, in dictionary order.
-
-
-
-
-
-
-
-
-
-Royer                      Expires 1 June 2027                 [Page 39]
-
-Internet-Draft                    CO-OP                    November 2026
-
+   record's variables.  The changed variable values follow, present
+   variables only, in dictionary order.
 
    The host or light-host picks a winner, tosses the loser's data whole,
    and broadcasts the winner's state in a SYNC, as defined in
@@ -2198,12 +2505,22 @@ Internet-Draft                    CO-OP                    November 2026
    specified.  Either a count is sent before the sets, or the receiver
    reads sets until the end of the transport message.
 
-10.11.  TRANSFERHOST
+10.12.  TRANSFERHOST
 
    TRANSFERHOST transfers the host role or the light-host role, as
    defined in Section 5.3.4.  The command is the TRANSFERHOST command
    from the command Enum, value 6, sent as a CBOR integer, as defined in
-   Section 10.1.
+   Section 10.3.
+
+
+
+
+
+
+Royer                      Expires 3 June 2027                 [Page 45]
+
+Internet-Draft                    CO-OP                    November 2026
+
 
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
    | TRANSFERHOST Command (CBOR int, from the command Enum)        |
@@ -2213,7 +2530,7 @@ Internet-Draft                    CO-OP                    November 2026
    | New holder client-id (CBOR uint)                              |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-                          Figure 17: TRANSFERHOST
+                          Figure 47: TRANSFERHOST
 
    The flag is a CBOR boolean: true if the transfer is of the host role,
    false if it is of the light-host role.  The new holder client-id is a
@@ -2226,6 +2543,18 @@ Internet-Draft                    CO-OP                    November 2026
    packet.  Additional fields are added in a later revision only if a
    need for them is found.
 
+   A participant that is not the owner or is no longer the owner MUST
+   NOT apply changes for that object.  A receiver that receives a SYNC
+   it cannot yet apply — because the sender is not yet the current
+   owner, or because the SYNC's base version is ahead of the version the
+   receiver holds — MUST hold the SYNC instead of discarding it, for the
+   hold timeout defined in Section 5.3.1; if the grant or the missing
+   versions arrive within the hold, the receiver applies the handoff-
+   version rule, and if the hold expires, the receiver sends
+   WHOISTHEOWNER to the host as defined in Section 10.8.5.  A
+   participant with a pending change whose owner changes before
+   acknowledgment re-sends it to the new owner.
+
 11.  Security Considerations
 
    Synchronization without ownership enforcement would let a participant
@@ -2234,19 +2563,20 @@ Internet-Draft                    CO-OP                    November 2026
    and that a host enforce that rule where a host exists.  An
    implementation MUST NOT trust a participant identifier carried in a
    record without checking it against the transport's authenticated
-
-
-
-Royer                      Expires 1 June 2027                 [Page 40]
-
-Internet-Draft                    CO-OP                    November 2026
-
-
    identity for that participant, where such authentication exists.
 
    A participant that receives a dictionary number it does not recognize
    MUST NOT act on the associated value.  Unknown numbers are a
    compatibility signal, not data to be guessed at.
+
+
+
+
+
+Royer                      Expires 3 June 2027                 [Page 46]
+
+Internet-Draft                    CO-OP                    November 2026
+
 
    Care 0 traffic, because it is unreliable and frequent, is a natural
    target for spoofing and amplification attacks if it is sent peer-to-
@@ -2288,25 +2618,31 @@ Internet-Draft                    CO-OP                    November 2026
               mapping for CO-OP: connection establishment, the stream
               mapping, the HELLO handshake over QUIC, and datagrams.
 
-
-
-
-
-
-Royer                      Expires 1 June 2027                 [Page 41]
-
-Internet-Draft                    CO-OP                    November 2026
-
+   [CoOpTransport]
+              Royer, D., "CO-OP Transport".
 
    [IEEE754]  IEEE, "IEEE, "IEEE Standard for Floating-Point
               Arithmetic", IEEE Std 754-2019, DOI 10.1109/
               IEEESTD.2019.8766229", July 2019,
               <https://ieeexplore.ieee.org/document/8766229>.
 
+
+
+
+Royer                      Expires 3 June 2027                 [Page 47]
+
+Internet-Draft                    CO-OP                    November 2026
+
+
    [KEYWORDS] Bradner, S., "Key words for use in RFCs to Indicate
               Requirement Levels", BCP 14, RFC 2119,
               DOI 10.17487/RFC2119, March 1997,
               <https://www.rfc-editor.org/info/rfc2119>.
+
+   [RFC8746]  Bormann, C., Ed., "Concise Binary Object Representation
+              (CBOR) Tags for Typed Arrays", RFC 8746,
+              DOI 10.17487/RFC8746, February 2020,
+              <https://www.rfc-editor.org/info/rfc8746>.
 
    [RFC8949]  Bormann, C. and P. Hoffman, "Concise Binary Object
               Representation (CBOR)", STD 94, RFC 8949,
@@ -2349,7 +2685,7 @@ Appendix A.  A Worked Example (Informative, Non-Normative)
 
 
 
-Royer                      Expires 1 June 2027                 [Page 42]
+Royer                      Expires 3 June 2027                 [Page 48]
 
 Internet-Draft                    CO-OP                    November 2026
 
@@ -2405,20 +2741,66 @@ Appendix B.  Open Questions
 
 
 
-Royer                      Expires 1 June 2027                 [Page 43]
+Royer                      Expires 3 June 2027                 [Page 49]
 
 Internet-Draft                    CO-OP                    November 2026
 
 
 Index
 
-   R
+   A C D H L O P R V
+
+      A
+
+         Application identity  Section 2
+
+      C
+
+         Care factor  Section 2
+         Clien  Section 2
+         Client Authority  Section 2
+
+      D
+
+         Data dictionary  Section 2
+
+      H
+
+         Host  Section 2
+         Host Authority  Section 2
+
+      L
+
+         Light-host  Section 2
+
+      O
+
+         Object Authority  Section 2
+
+      P
+
+         Participant  Section 2
+         Participant Identifier  Section 2
+         PID  Section 2
+         Protocol-ID  Section 2
 
       R
 
-         RTT  Section 2
+         Record  Section 2
+
+      V
+
+         Variable  Section 2
 
 Author's Address
+
+
+
+
+Royer                      Expires 3 June 2027                 [Page 50]
+
+Internet-Draft                    CO-OP                    November 2026
+
 
    Doug Royer
    RiverExplorer LLC
@@ -2461,4 +2843,14 @@ Author's Address
 
 
 
-Royer                      Expires 1 June 2027                 [Page 44]
+
+
+
+
+
+
+
+
+
+
+Royer                      Expires 3 June 2027                 [Page 51]

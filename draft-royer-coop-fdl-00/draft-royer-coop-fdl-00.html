@@ -1217,7 +1217,6 @@ li > p:last-of-type:only-child {
   margin-bottom: 0;
 }
 </style>
-<link href="rfc-local.css" rel="stylesheet" type="text/css">
 </head>
 <body class="xml2rfc">
 <table class="ears">
@@ -1320,6 +1319,11 @@ li > p:last-of-type:only-child {
 </li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4">
             <p id="section-toc.1-1.4.1"><a href="#section-4" class="auto internal xref">4</a>.  <a href="#name-callable" class="internal xref">Callable</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4.2.1">
+                <p id="section-toc.1-1.4.2.1.1"><a href="#section-4.1" class="auto internal xref">4.1</a>.  <a href="#name-using-parameters-and-variab" class="internal xref">Using Parameters and Variables</a></p>
+</li>
+            </ul>
 </li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5">
             <p id="section-toc.1-1.5.1"><a href="#section-5" class="auto internal xref">5</a>.  <a href="#name-care-factor" class="internal xref">Care Factor</a></p>
@@ -1441,7 +1445,7 @@ li > p:last-of-type:only-child {
                 <p id="section-toc.1-1.10.2.2.1"><a href="#section-10.2" class="auto internal xref">10.2</a>.  <a href="#name-the-data-dictionary" class="internal xref">The data dictionary</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.10.2.3">
-                <p id="section-toc.1-1.10.2.3.1"><a href="#section-10.3" class="auto internal xref">10.3</a>.  <a href="#name-field-numbers" class="internal xref">Field numbers</a></p>
+                <p id="section-toc.1-1.10.2.3.1"><a href="#section-10.3" class="auto internal xref">10.3</a>.  <a href="#name-dictionary-id-numbers" class="internal xref">Dictionary ID numbers</a></p>
 </li>
             </ul>
 </li>
@@ -1603,6 +1607,7 @@ Parameter Value:  102.3
 </pre><a href="#section-3-9" class="pilcrow">¶</a>
 </div>
 <p id="section-3-10">"HandleTempChange" could be a Flow subroutine, or it could be a "C" or other language entry point. See <a href="#Callable" class="auto internal xref">Section 4</a> for details.<a href="#section-3-10" class="pilcrow">¶</a></p>
+<p id="section-3-11">A Flow implementation also Broadcasts when a data <span><a href="#Streams" class="internal xref">Stream</a> (<a href="#Streams" class="auto internal xref">Section 11</a>)</span> is connected and disconnected.<a href="#section-3-11" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="Callable">
@@ -1614,7 +1619,7 @@ Parameter Value:  102.3
 <p id="section-4-2">A Callable is called by a &lt;<span id="iref-call-callable-11" class="iref"></span>Call&gt; element.<a href="#section-4-2" class="pilcrow">¶</a></p>
 <p id="section-4-3">This callable declares that the HandleTempChanged is a callable routine. It declares that it is called with one paramater (Value) and that Value is a Float 16.
 
-This callable has no body. So this would call the implementations language code API. If the language is a "C" library, then at runtime, it will call the "C" entry point named "HandleTempChanged".<a href="#section-4-3" class="pilcrow">¶</a></p>
+This callable has no body. So this would call the implementations language code API. If the language is a "C" library, then at runtime, it will call the "C" entry point named "HandleTempChanged" and pass it the named parameter.<a href="#section-4-3" class="pilcrow">¶</a></p>
 <div class="sourcecode" id="section-4-4">
 <pre>&lt;Callable id="HandleTempChanged"&gt;
     &lt;Param Name="Value" type="Float16"/&gt;
@@ -1623,7 +1628,7 @@ This callable has no body. So this would call the implementations language code 
 
 </pre><a href="#section-4-4" class="pilcrow">¶</a>
 </div>
-<p id="section-4-5">Here the callable has a body, so no "C" API will be called:<a href="#section-4-5" class="pilcrow">¶</a></p>
+<p id="section-4-5">Here the callable does have a body, so no "C" API will be called:<a href="#section-4-5" class="pilcrow">¶</a></p>
 <div class="sourcecode" id="section-4-6">
 <pre>&lt;Callable id="HandleTempChanged"&gt;
     &lt;Param Name="Value" type="Float16"/&gt;
@@ -1649,6 +1654,12 @@ This callable has no body. So this would call the implementations language code 
     &lt;/If&gt;
 &lt;/Callable&gt;</pre><a href="#section-4-6" class="pilcrow">¶</a>
 </div>
+<section id="section-4.1">
+        <h3 id="name-using-parameters-and-variab">
+<a href="#section-4.1" class="section-number selfRef">4.1. </a><a href="#name-using-parameters-and-variab" class="section-name selfRef">Using Parameters and Variables</a>
+        </h3>
+<p id="section-4.1-1">When declared and invoked, a Callable has zero or more parameters. Those parameters have a Name attribute.<a href="#section-4.1-1" class="pilcrow">¶</a></p>
+</section>
 </section>
 </div>
 <div id="CareFactor">
@@ -2621,7 +2632,9 @@ Example of Bool, and example of overriding the minimum size:<a href="#section-6.
           <h4 id="name-time">
 <a href="#section-6.6.2" class="section-number selfRef">6.6.2. </a><a href="#name-time" class="section-name selfRef">Time</a>
           </h4>
-<p id="section-6.6.2-1">Time in UTC is sent in this order:<a href="#section-6.6.2-1" class="pilcrow">¶</a></p>
+<p id="section-6.6.2-1">The value for time is an hour, minute, Second value, or the word 'now'.
+
+Time in UTC is sent in this order:<a href="#section-6.6.2-1" class="pilcrow">¶</a></p>
 <ul class="normal">
 <li class="normal" id="section-6.6.2-2.1">Hour - 24 hour format. (CBOR unsigned int)<a href="#section-6.6.2-2.1" class="pilcrow">¶</a>
 </li>
@@ -2637,6 +2650,10 @@ Example of Bool, and example of overriding the minimum size:<a href="#section-6.
  &lt;V id="Minute" Type="UInt8" MaxInclusive="59" Default="0"/&gt;
  &lt;V id="Second" Type="UInt8" MaxInclusive="60" Default="0"/&gt;
 &lt;/Record&gt;
+
+&lt;V id="When" Type="Time" ...&gt;
+    &lt;!-- This is an example of Time --&gt;
+&lt;/V&gt;
 </pre><a href="#section-6.6.2-3" class="pilcrow">¶</a>
 </div>
 <span id="name-time-element-valid-attribut"></span><table class="center" id="table-12">
@@ -3876,14 +3893,14 @@ main(int argc, char ** argv)
 <p id="section-10.2-4">This matters because, on the Internet, new applications may be written that did not exist when the application protocol was designed and first implemented. Such a new application can import the annotated dictionary file, compile it to its own target language, and thereby comply with a protocol that was implemented before that new application was designed, with the same dictionary numbers. Interoperation with the original implementations is defined in <span>[<a href="#CO-OP" class="cite xref">CO-OP</a>]</span>. A new application importing an annotated dictionary file <span class="bcp14">MUST NOT</span> reassign numbers to existing records or variables, and <span class="bcp14">MUST</span> only assign new, larger numbers to new records or variables it adds, if it extends the protocol compatibly.<a href="#section-10.2-4" class="pilcrow">¶</a></p>
 </section>
 </div>
-<div id="FieldNumbers">
+<div id="DictionaryIDNumbers">
 <section id="section-10.3">
-        <h3 id="name-field-numbers">
-<a href="#section-10.3" class="section-number selfRef">10.3. </a><a href="#name-field-numbers" class="section-name selfRef">Field numbers</a>
+        <h3 id="name-dictionary-id-numbers">
+<a href="#section-10.3" class="section-number selfRef">10.3. </a><a href="#name-dictionary-id-numbers" class="section-name selfRef">Dictionary ID numbers</a>
         </h3>
-<p id="section-10.3-1">Field numbers are assigned by the development tooling, in the background, as hidden markers, and are frozen at publish time. The developer does not set field numbers by hand.<a href="#section-10.3-1" class="pilcrow">¶</a></p>
-<p id="section-10.3-2">The tooling <span class="bcp14">MUST</span> separate display order from wire order: variables <span class="bcp14">MAY</span> be displayed in any order, for example alphabetically, without changing their wire numbers. A later compile of the same application <span class="bcp14">MUST</span> load the previous published dictionary, carry field numbers forward by name and stable identity, and assign new numbers only to new variables.<a href="#section-10.3-2" class="pilcrow">¶</a></p>
-<p id="section-10.3-3">A field number, once published, <span class="bcp14">MUST NOT</span> be reused for a different variable, and <span class="bcp14">MUST NOT</span> change its meaning.<a href="#section-10.3-3" class="pilcrow">¶</a></p>
+<p id="section-10.3-1">Dictionary ID numbers are assigned by the development tooling, in the background, as hidden markers, and are frozen at publish time. The developer does not set dictionary ID numbers by hand.<a href="#section-10.3-1" class="pilcrow">¶</a></p>
+<p id="section-10.3-2">The tooling <span class="bcp14">MUST</span> separate display order from wire order: variables <span class="bcp14">MAY</span> be displayed in any order, for example alphabetically, without changing their wire numbers. A later compile of the same application <span class="bcp14">MUST</span> load the previous published dictionary, carry dictionary ID numbers forward by name and stable identity, and assign new numbers only to new variables.<a href="#section-10.3-2" class="pilcrow">¶</a></p>
+<p id="section-10.3-3">A dictionary ID number, once published, <span class="bcp14">MUST NOT</span> be reused for a different variable, and <span class="bcp14">MUST NOT</span> change its meaning.<a href="#section-10.3-3" class="pilcrow">¶</a></p>
 </section>
 </div>
 </section>
@@ -3900,14 +3917,17 @@ main(int argc, char ** argv)
         <h3 id="name-declaring-a-stream">
 <a href="#section-11.1" class="section-number selfRef">11.1. </a><a href="#name-declaring-a-stream" class="section-name selfRef">Declaring a Stream</a>
         </h3>
-<p id="section-11.1-1">A Stream is declared as a &lt;V&gt;, with a boolean Stream attribute. The Type attribute is the payload data type, not the Stream itself. A Stream carries no payload type of its own, so Type="Stream" <span class="bcp14">MUST NOT</span> be used as a type name. For example, a microphone feed is a Blob, and sequential data is a Float32:<a href="#section-11.1-1" class="pilcrow">¶</a></p>
+<p id="section-11.1-1">A Stream is declared as a &lt;V&gt;, with a boolean Stream attribute. The Type attribute is the payload data type, not the Stream itself.  For example, a microphone feed is a Blob, and sequential data is a Float32:<a href="#section-11.1-1" class="pilcrow">¶</a></p>
 <div class="lang-xml sourcecode" id="section-11.1-2">
-<pre>&lt;V id="Mic" Type="Blob" Stream="true" Value="mic-channel" Care="0" Sync="reliable"/&gt;
-&lt;V id="Encoded" Type="Float32" Stream="true" Value="encoded-channel" Care="100" Sync="reliable"/&gt;</pre><a href="#section-11.1-2" class="pilcrow">¶</a>
+<pre>&lt;V id="Mic" Type="Blob" Stream="true" Value="mic-channel"
+     Care="0" Sync="Sync"/&gt;
+&lt;V id="Encoded" Type="Float32" Stream="true" Value="encoded-channel"
+     Care="100" Sync="Sync"/&gt;
+</pre><a href="#section-11.1-2" class="pilcrow">¶</a>
 </div>
 <p id="section-11.1-3">The payload type in Type <span class="bcp14">MAY</span> also be a record name, for a Stream that carries snapshots of that record (<a href="#Streams-Wire" class="auto internal xref">Section 11.2</a>).<a href="#section-11.1-3" class="pilcrow">¶</a></p>
 <p id="section-11.1-4">The Value attribute is the channel name to listen on. A Stream has no Default: a Stream <span class="bcp14">MUST NOT</span> carry a Default attribute, because there is no stored value to default to, only a live channel.<a href="#section-11.1-4" class="pilcrow">¶</a></p>
-<p id="section-11.1-5">A Stream reuses the existing Care and Sync attributes on the &lt;V&gt; (<a href="#RecordSyncCare" class="auto internal xref">Section 10.1.4</a> and <a href="#CareFactor" class="auto internal xref">Section 5</a>). No Stream-specific attribute is needed for delivery. Sync is whether the value is synchronized at all, and Care, 0 to 100, is how promptly, exactly, and reliably it is synchronized. Care 0 is still synced, as an impulse, with no correction, and a Care 0 Stream is sent unreliably, with no retransmission, even though its Sync says "reliable". A Care 100 Stream is consumed by the reader as an ordered queue of every record, with no skipping, even if a newer record has already arrived. Care values between 1 and 99 have no fixed bands in this document; their meaning for a Stream is decided by the application, as it is for any other variable.<a href="#section-11.1-5" class="pilcrow">¶</a></p>
+<p id="section-11.1-5">A Stream reuses the existing Care and Sync attributes on the &lt;V&gt; (<a href="#RecordSyncCare" class="auto internal xref">Section 10.1.4</a> and <a href="#CareFactor" class="auto internal xref">Section 5</a>). No Stream-specific attribute is needed for delivery. Sync is whether the value is synchronized at all, and Care, 0 to 100, is how promptly, exactly, and reliably it is synchronized. Care 0 is still synced, as an impulse, with no correction, and a Care 0 Stream is sent unreliably, with no retransmission. A Care 100 Stream is consumed by the reader as an ordered queue of every record, with no skipping, even if a newer record has already arrived. Care values between 1 and 99 have no fixed bands in this document; their meaning for a Stream is decided by the application, as it is for any other variable.<a href="#section-11.1-5" class="pilcrow">¶</a></p>
 <p id="section-11.1-6">Persist on a Stream would not be valid: live data is not persisted. A Stream with Persist="true" is a compiler error, and the editor <span class="bcp14">MUST</span> refuse it. Public on a Stream means the same as for any &lt;V&gt;: the Stream is visible in other namespaces (Scopes). A Stream that is not Public is local to its own Scope.<a href="#section-11.1-6" class="pilcrow">¶</a></p>
 <p id="section-11.1-7">BroadcastOnChange on a Stream does not fire an event for each record that arrives: the records do not go through Flow, so Flow has no per-record change to broadcast. Instead, BroadcastOnChange on a Stream sends a connect event and a disconnect (ended) event, defined in <a href="#Streams-Events" class="auto internal xref">Section 11.4</a>.<a href="#section-11.1-7" class="pilcrow">¶</a></p>
 </section>
