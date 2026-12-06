@@ -4,8 +4,8 @@
 
 Network Working Group                                           D. Royer
 Internet-Draft                                         RiverExplorer LLC
-Intended status: Standards Track                        24 November 2026
-Expires: 28 May 2027
+Intended status: Standards Track                         5 December 2026
+Expires: 8 June 2027
 
 
             Internet Coordination Protocol (CO-OP) over QUIC
@@ -38,7 +38,7 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 28 May 2027.
+   This Internet-Draft will expire on 8 June 2027.
 
 Copyright Notice
 
@@ -53,9 +53,9 @@ Copyright Notice
 
 
 
-Royer                      Expires 28 May 2027                  [Page 1]
+Royer                      Expires 8 June 2027                  [Page 1]
 
-Internet-Draft               CO-OP over QUIC               November 2026
+Internet-Draft               CO-OP over QUIC               December 2026
 
 
    extracted from this document must include Revised BSD License text as
@@ -109,9 +109,9 @@ Table of Contents
 
 
 
-Royer                      Expires 28 May 2027                  [Page 2]
+Royer                      Expires 8 June 2027                  [Page 2]
 
-Internet-Draft               CO-OP over QUIC               November 2026
+Internet-Draft               CO-OP over QUIC               December 2026
 
 
    rules are all defined in the CO-OP document [I-D.royer-coop], and
@@ -165,9 +165,9 @@ Internet-Draft               CO-OP over QUIC               November 2026
 
 
 
-Royer                      Expires 28 May 2027                  [Page 3]
+Royer                      Expires 8 June 2027                  [Page 3]
 
-Internet-Draft               CO-OP over QUIC               November 2026
+Internet-Draft               CO-OP over QUIC               December 2026
 
 
    Datagram  A QUIC DATAGRAM frame, as defined in RFC 9221 [RFC9221].
@@ -183,9 +183,9 @@ Internet-Draft               CO-OP over QUIC               November 2026
    A CO-OP session over QUIC proceeds as follows:
 
    1.  Discovery.  A joining participant learns the host's address from
-       discovery, which is outside this document.  Discovery is a Lobby
-       Server or a CoOp Lobby, as described in the CO-OP document.  This
-       document starts once the address is known.
+       discovery, which is outside this document.  Discovery is a
+       transport session provider, as described in the CO-OP document.
+       This document starts once the address is known.
 
    2.  Connect.  The joining participant opens a QUIC connection to the
        host, negotiating the "coop" ALPN identifier and completing the
@@ -221,9 +221,9 @@ Internet-Draft               CO-OP over QUIC               November 2026
 
 
 
-Royer                      Expires 28 May 2027                  [Page 4]
+Royer                      Expires 8 June 2027                  [Page 4]
 
-Internet-Draft               CO-OP over QUIC               November 2026
+Internet-Draft               CO-OP over QUIC               December 2026
 
 
 4.  QUIC Connection Establishment
@@ -271,22 +271,21 @@ Internet-Draft               CO-OP over QUIC               November 2026
    certificate verification MUST be clearly marked as test-only, and
    MUST NOT be shipped as production behavior.
 
-
-
-
-
-
-
-Royer                      Expires 28 May 2027                  [Page 5]
-
-Internet-Draft               CO-OP over QUIC               November 2026
-
-
    Client authentication at the TLS layer is not required by this
-   document.  A participant proves who it is at the CO-OP layer, through
-   Hello and through the application identity it carries, not through a
-   client certificate.  A deployment that wants TLS client
-   authentication MAY use it, but MUST NOT assume the peer supports it.
+   document.  CO-OP does not authenticate participants; see Section 10.1
+   of [I-D.royer-coop].  When QUIC is used without a session provider,
+
+
+
+Royer                      Expires 8 June 2027                  [Page 5]
+
+Internet-Draft               CO-OP over QUIC               December 2026
+
+
+   the participant's identity is whatever the deployment's TLS
+   configuration establishes, which may include client certificates.  A
+   deployment that wants TLS client authentication MAY use it, but MUST
+   NOT assume the peer supports it.
 
 4.3.  0-RTT and early data
 
@@ -299,7 +298,7 @@ Internet-Draft               CO-OP over QUIC               November 2026
 4.4.  Discovery is out of scope
 
    This document does not define how a participant learns the host's
-   address and port.  Discovery, a Lobby Server, a CoOp Lobby, or an
+   address and port.  Discovery, a transport session provider, or an
    application session manager, is defined in the CO-OP document, and
    the address it delivers is simply used here.  If discovery delivers
    an address that turns out to be a relay rather than the host itself,
@@ -333,9 +332,10 @@ Internet-Draft               CO-OP over QUIC               November 2026
 
 
 
-Royer                      Expires 28 May 2027                  [Page 6]
+
+Royer                      Expires 8 June 2027                  [Page 6]
 
-Internet-Draft               CO-OP over QUIC               November 2026
+Internet-Draft               CO-OP over QUIC               December 2026
 
 
    Either side MAY open a stream.  There is no rule that only the
@@ -389,9 +389,9 @@ Internet-Draft               CO-OP over QUIC               November 2026
 
 
 
-Royer                      Expires 28 May 2027                  [Page 7]
+Royer                      Expires 8 June 2027                  [Page 7]
 
-Internet-Draft               CO-OP over QUIC               November 2026
+Internet-Draft               CO-OP over QUIC               December 2026
 
 
    routine messages small, because a very large message on a stream
@@ -445,9 +445,9 @@ Internet-Draft               CO-OP over QUIC               November 2026
 
 
 
-Royer                      Expires 28 May 2027                  [Page 8]
+Royer                      Expires 8 June 2027                  [Page 8]
 
-Internet-Draft               CO-OP over QUIC               November 2026
+Internet-Draft               CO-OP over QUIC               December 2026
 
 
    Joined deserves one note.  A Joined message carries a participant's
@@ -501,9 +501,9 @@ Internet-Draft               CO-OP over QUIC               November 2026
 
 
 
-Royer                      Expires 28 May 2027                  [Page 9]
+Royer                      Expires 8 June 2027                  [Page 9]
 
-Internet-Draft               CO-OP over QUIC               November 2026
+Internet-Draft               CO-OP over QUIC               December 2026
 
 
    Stream prioritization [RFC9218] is a related future step: it would
@@ -557,18 +557,24 @@ Internet-Draft               CO-OP over QUIC               November 2026
 
 
 
-Royer                      Expires 28 May 2027                 [Page 10]
+Royer                      Expires 8 June 2027                 [Page 10]
 
-Internet-Draft               CO-OP over QUIC               November 2026
+Internet-Draft               CO-OP over QUIC               December 2026
 
 
-   Encryption does not mean trust.  A participant MUST NOT trust a
-   client-id carried in a CO-OP message without checking it against the
-   transport's authenticated identity for that participant, where such
-   authentication exists.  The CO-OP document's ownership rule, that a
-   participant synchronizes only its own per-participant records, and
-   that a host enforces that rule, applies over QUIC exactly as it
-   applies over any other transport.
+   Encryption does not mean trust.  CO-OP does not authenticate
+   participants: authentication is performed by the transport session
+   provider, and the host or light-host binds each participant
+   identifier to the provider's identity for that member, as defined in
+   Section 10.1 of [I-D.royer-coop].  Over QUIC, the host also binds the
+   client-id it assigns in HELLO to the QUIC connection that HELLO
+   arrived on, and MUST NOT accept a different client-id on that
+   connection.  When QUIC is used without a session provider, the
+   identity that is bound is whatever the deployment's TLS configuration
+   establishes, as described in Section 4.2.  The CO-OP document's
+   ownership rule, that a participant synchronizes only its own per-
+   participant records, and that a host enforces that rule, applies over
+   QUIC exactly as it applies over any other transport.
 
    The certificate question in Section 4.2 is the main open security
    item in this document.  Until a deployment defines its certificate
@@ -607,15 +613,9 @@ Internet-Draft               CO-OP over QUIC               November 2026
 
 
 
-
-
-
-
-
-
-Royer                      Expires 28 May 2027                 [Page 11]
+Royer                      Expires 8 June 2027                 [Page 11]
 
-Internet-Draft               CO-OP over QUIC               November 2026
+Internet-Draft               CO-OP over QUIC               December 2026
 
 
    [I-D.royer-coop]
@@ -669,9 +669,9 @@ Appendix A.  A Worked Exchange over QUIC (Informative)
 
 
 
-Royer                      Expires 28 May 2027                 [Page 12]
+Royer                      Expires 8 June 2027                 [Page 12]
 
-Internet-Draft               CO-OP over QUIC               November 2026
+Internet-Draft               CO-OP over QUIC               December 2026
 
 
    3.  The client opens a stream, writes its first Hello, and closes
@@ -725,9 +725,9 @@ Appendix B.  Open Questions
 
 
 
-Royer                      Expires 28 May 2027                 [Page 13]
+Royer                      Expires 8 June 2027                 [Page 13]
 
-Internet-Draft               CO-OP over QUIC               November 2026
+Internet-Draft               CO-OP over QUIC               December 2026
 
 
    5.  Stream prioritization.  Whether this mapping should require RFC
@@ -781,4 +781,4 @@ Author's Address
 
 
 
-Royer                      Expires 28 May 2027                 [Page 14]
+Royer                      Expires 8 June 2027                 [Page 14]
