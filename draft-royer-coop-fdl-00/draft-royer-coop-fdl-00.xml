@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- InternetDraftEditor 1.2.0 was used as an aid to create this document. https://github.com/RiverExplorer/InternetDraftEditor -->
+<!-- InternetDraftEditor 1.3 was used as an aid to create this document. https://github.com/RiverExplorer/InternetDraftEditor -->
 <rfc xmlns:xi="http://www.w3.org/2001/XInclude" docName="draft-royer-coop-fdl-00" category="std" ipr="trust200902" submissionType="IETF" consensus="true">
     <front>
         <title abbrev="CO-OP FDL">Internet Coordination Protocol (CO-OP) Flow Definition Language</title>
@@ -7,7 +7,7 @@
         <author fullname="Doug Royer" initials="D." surname="Royer">
             <organization>RiverExplorer LLC</organization>
         </author>
-        <date day="4" month="December" year="2026"/>
+        <date day="5" month="December" year="2026"/>
         <area>General</area>
         <keyword>CO-OP</keyword>
         <keyword>Flow Definition Language</keyword>
@@ -28,7 +28,7 @@ The Flow language implements data synchronization and control across network con
         </section>
         <section>
             <name>Terminology and Conventions</name>
-            <t>The key words <strong>MUST</strong>, <strong>MUST NOT</strong>, <strong>REQUIRED</strong>, <strong>SHALL</strong>, <strong>SHALL NOT</strong>, <strong>SHOULD</strong>, <strong>SHOULD NOT</strong>, <strong>RECOMMENDED</strong>, <strong>NOT RECOMMENDED</strong>, <strong>MAY</strong>, and <strong>OPTIONAL</strong> in this document are to be interpreted as described in BCP 14 [KEYWORDS] when, and only when, they appear in all capitals, as shown here.</t>
+            <t>The key words <strong>MUST</strong>, <strong>MUST NOT</strong>, <strong>REQUIRED</strong>, <strong>SHALL</strong>, <strong>SHALL NOT</strong>, <strong>SHOULD</strong>, <strong>SHOULD NOT</strong>, <strong>RECOMMENDED</strong>, <strong>NOT RECOMMENDED</strong>, <strong>MAY</strong>, and <strong>OPTIONAL</strong> in this document are to be interpreted as described in BCP 14 <xref target="RFC2119"/> <xref target="RFC8174"/> when, and only when, they appear in all capitals, as shown here.</t>
             <dl>
                 <dt anchor="DataDictionary"><iref item="Data Dictionary" subitem="Definition"/>Data Dictionary</dt>
                 <dd>A mapping of names to identifiers (Dictid).</dd>
@@ -70,7 +70,7 @@ Parameter Value:  102.3
 </sourcecode>
             <t>The implementer could have written this &lt;<iref item="Thread" subitem="Broadcast"/>Thread&gt;. A Thread is a special subroutine does some specific task.</t>
             <sourcecode>
-&lt;Thread&gt; id="TemperatureWatcher"&gt;
+&lt;Thread id="TemperatureWatcher"&gt;
     &lt;!-- This thread does nothing, until this event arrives.--&gt;
     &lt;Wait EventRef="VariableChanged:Temperature"/&gt;
     &lt;Call CallableRef="HandleTempChange"&gt;
@@ -92,7 +92,7 @@ This callable has no body. So this would call the implementations language code 
             <sourcecode>&lt;Callable id="HandleTempChanged"&gt;
     &lt;Param Name="Value" type="Float16"/&gt;
     &lt;!-- No body --&gt;
-&lt;Callable&gt;
+&lt;/Callable&gt;
 
 </sourcecode>
             <t>Here the callable does have a body, so no "C" API will be called:</t>
@@ -103,18 +103,19 @@ This callable has no body. So this would call the implementations language code 
         &lt;Then&gt;
             &lt;!-- 
                 This could be an application entry point,
-                or anohter Flow callable routine.
+                or another Flow callable routine.
             --&gt;
             &lt;Call CallableRef="TurnOnAC"/&gt;
         &lt;/Then&gt;
     &lt;Else&gt;
-        &lt;If VarRef="${Value}" op="&lt;60"&gt;
+        &lt;If VarRef="${Value}" op="&amp;lt;60.0"&gt;
             &lt;Then&gt;
                 &lt;!-- 
                     This could be an application entry point,
-                    or anohter Flow callable routine.
+                    or another Flow callable routine.
                 --&gt;
-                &lt;Call CallableRef="TurnOnHeader"\&gt;
+                &lt;Call CallableRef="TurnOnHeater"/&gt;
+            &lt;/Then&gt;
         &lt;/If&gt;
     &lt;/Else&gt;
     &lt;/If&gt;
@@ -129,7 +130,7 @@ This callable has no body. So this would call the implementations language code 
             <t>Real time interactions require prioritizing information. At times when the processes or network is congested, lesser important information gets processed after more important information. This is <iref item="Care" subitem="CareFactor"/>Care factor. It is a value from 0-100. </t>
             <t>Some information rarely changes, like user preferences. A record that contains information about a user may also contain their preferences.  Within a Record, some data may be significant, perhaps notifications. In this example, the record 'Person' has a care value of 100. And the preferences record inside it may have a value of 15. </t>
             <t>This Flow process allows for parts of a Record to be transmitted. Along with the Record is a <iref item="Presence Mask" subitem="Care Factor"/>Presence Mask. Using this as the example:</t>
-            <sourcecode name="Care Factor Example">&lt;Record id="Preferenecs" ...&gt;
+            <sourcecode name="Care Factor Example">&lt;Record id="Preferences" ...&gt;
     &lt;V id="Name" Type="String" Value="Doug" .../&gt;
     &lt;V id="Theme" Type="String" Value="Dark" .../&gt;
     &lt;V id="OnlineStatus" Type="Bool" Default="false" .../&gt;
@@ -137,8 +138,8 @@ This callable has no body. So this would call the implementations language code 
 &lt;/Record&gt;
 
 &lt;Record id="Person" Care="100" ...&gt;
-    &lt;!-- Display name almost never chagnes --&gt;
-    &lt;V id="DisplayName" Type="String" Care="15" ...&gt;
+    &lt;!-- Display name almost never changes --&gt;
+    &lt;V id="DisplayName" Type="String" Care="15" .../&gt;
     
     &lt;!-- Must be as close to live as possible --&gt;
     &lt;V id="MicAudio" Type="Blob" Stream="true" Value="Mic1" ... /&gt;
@@ -148,9 +149,9 @@ This callable has no body. So this would call the implementations language code 
     ...
 &lt;/Record&gt;
 
-&lt;Record id-"PersonUpdate"  Care="100" ...&gt;
-    &lt;V id="Who" Type="Person" ...&gt;
-    &lt;V id="Status" Type="CurrentStatus" ...&gt;
+&lt;Record id="PersonUpdate" Care="100" ...&gt;
+    &lt;V id="Who" Type="Person" .../&gt;
+    &lt;V id="Status" Type="CurrentStatus" .../&gt;
 &lt;/Record&gt;</sourcecode>
             <t>When any record is sent the record data is proceeded by a <xref target="PresenceMask">Presence Mask</xref>. This specifies which parts of the next record will be sent. The first time the record is sent, if the load is low and the network is not congested, all members of PersonUpdate, Person, and Preferences will be sent.</t>
             <t>If the system load or network is busy, records with the lower Care get skipped.</t>
@@ -249,7 +250,7 @@ This callable has no body. So this would call the implementations language code 
                     </tr>
                     <tr>
                         <td>Float64</td>
-                        <td>64-bin double precision</td>
+                        <td>64-bit double precision</td>
                     </tr>
                     <tr>
                         <td>Float128</td>
@@ -400,13 +401,13 @@ This callable has no body. So this would call the implementations language code 
     A variable sized array, with at least 2
     and no more than 10 entries.
 --&gt;
-&lt;V id="SpeedCurve" Type="Float64" MinSize="2" MaxSize=10"/&gt;
+&lt;V id="SpeedCurve" Type="Float64" MinSize="2" MaxSize="10"/&gt;
 </sourcecode>
             <t>
 Variables can be grouped together into Records:</t>
             <sourcecode>&lt;Record id="Data"&gt;
-    &lt;V id="Speed" Type="Float32" MinSize="2" MaxSize=10"/&gt;
-    &lt;V id="TakenAt" Type="Time" MinSize="2" MaxSize=10"/&gt;
+    &lt;V id="Speed" Type="Float32" MinSize="2" MaxSize="10"/&gt;
+    &lt;V id="TakenAt" Type="Time" MinSize="2" MaxSize="10"/&gt;
 &lt;/Record&gt;
 </sourcecode>
             <t>Records may contain records:</t>
@@ -1243,25 +1244,7 @@ Time in UTC is sent in this order:</t>
                             <td>16-bits  half precision</td>
                         </tr>
                         <tr>
-                            <td colspan="2">Informative notes:<br/><br/>IEEE 754 binary16, as defined in [IEEE754], 1 sign bit, 5 exponent bits, 10 mantissa bits. This means IEEE 754 binary16.<br/><br/>-Most negative finite value: -65504.0<br/><br/>-Smallest positive normal value: 2-14 (6.103515625e-05, or 1/16384)<br/><br/>-Smallest positive subnormal value: 2-24(5.960464477539063e-08, or 1/16777216)<br/><br/>-Largest finite value: 65504.0 (hex bit pattern 0x7BFF)<br/><br/>-Smallest value that overflows to +∞ : 65520.0 (under default round-to-nearest-even</td>
-                        </tr>
-                    </tbody>
-                </table>
-                <table>
-                    <name>Float 16 - Floating Point Types</name>
-                    <thead>
-                        <tr>
-                            <th align="center">Data Type</th>
-                            <th align="center">Precision</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td>Float16</td>
-                            <td>16-bits  half precision</td>
-                        </tr>
-                        <tr>
-                            <td colspan="2">Informative notes:<br/><br/>IEEE 754 binary16, as defined in [IEEE754], 1 sign bit, 5 exponent bits, 10 mantissa bits. This means IEEE 754 binary16. <br/><br/>-Most negative finite value: -65504.0<br/><br/>-Smallest positive normal value: 2-14 (6.103515625e-05, or 1/16384)<br/><br/>-Smallest positive subnormal value: 2-24(5.960464477539063e-08, or 1/16777216)<br/><br/>-Largest finite value: 65504.0 (hex bit pattern 0x7BFF)<br/><br/>-Smallest value that overflows to +∞ : 65520.0 (under default round-to-nearest-even</td>
+                            <td colspan="2">Informative notes:<br/><br/>IEEE 754 binary16, as defined in [IEEE754], 1 sign bit, 5 exponent bits, 10 mantissa bits. This means IEEE 754 binary16.<br/><br/>-Most negative finite value: -65504.0<br/><br/>-Smallest positive normal value: 2^-14 (6.103515625e-05, or 1/16384)<br/><br/>-Smallest positive subnormal value: 2^-24 (5.960464477539063e-08, or 1/16777216)<br/><br/>-Largest finite value: 65504.0 (hex bit pattern 0x7BFF)<br/><br/>-Smallest value that overflows to +∞ : 65520.0 (under default round-to-nearest-even</td>
                         </tr>
                     </tbody>
                 </table>
@@ -1279,7 +1262,7 @@ Time in UTC is sent in this order:</t>
                             <td>32- bits single precision</td>
                         </tr>
                         <tr>
-                            <td colspan="2">Informative notes:<br/><br/>IEEE 754 binary32, as defined in [IEEE754], 1 sign bit, 8 exponent bits, 23 mantissa bits.<br/><br/>-Most negative finite value. -3.4028235e+38<br/><br/>-Smallest positive normal value. 2-126<br/><br/>-Smallest positive subnormal value. 2-149<br/><br/>-Most negative overall value.  -∞<br/><br/>-Largest finite value. 3.4028234663852886e+38<br/>-Smallest value that overflows to +∞. 3.4028235677973366e+38<br/><br/>-Positive infinity: +∞)</td>
+                            <td colspan="2">Informative notes:<br/><br/>IEEE 754 binary32, as defined in [IEEE754], 1 sign bit, 8 exponent bits, 23 mantissa bits.<br/><br/>-Most negative finite value. -3.4028235e+38<br/><br/>-Smallest positive normal value. 2^-126<br/><br/>-Smallest positive subnormal value. 2^-149<br/><br/>-Most negative overall value.  -∞<br/><br/>-Largest finite value. 3.4028234663852886e+38<br/>-Smallest value that overflows to +∞. 3.4028235677973366e+38<br/><br/>-Positive infinity: +∞)</td>
                         </tr>
                     </tbody>
                 </table>
@@ -1297,7 +1280,7 @@ Time in UTC is sent in this order:</t>
                             <td>64-bits double precision</td>
                         </tr>
                         <tr>
-                            <td colspan="2">Informative notes:<br/><br/>IEEE 754 binary64, as defined in [IEEE754], 1 sign bit, 11 exponent bits, 52 mantissa bits.<br/><br/>-Most negative finite value. -1.7976931348623157e+308<br/><br/>-Smallest positive normal value. 2-1022<br/><br/>-Smallest positive subnormal value. 2-1074<br/><br/>-Most negative overall value.-∞)<br/><br/>-Largest finite value. 1.7976931348623157e+308<br/><br/>-Smallest value that overflows to +∞). 1.7976931348623159e+308<br/><br/>-Most negative overall value. -∞)</td>
+                            <td colspan="2">Informative notes:<br/><br/>IEEE 754 binary64, as defined in [IEEE754], 1 sign bit, 11 exponent bits, 52 mantissa bits.<br/><br/>-Most negative finite value. -1.7976931348623157e+308<br/><br/>-Smallest positive normal value. 2^-1022<br/><br/>-Smallest positive subnormal value. 2^-1074<br/><br/>-Most negative overall value.-∞)<br/><br/>-Largest finite value. 1.7976931348623157e+308<br/><br/>-Smallest value that overflows to +∞). 1.7976931348623159e+308<br/><br/>-Most negative overall value. -∞)</td>
                         </tr>
                     </tbody>
                 </table>
@@ -1315,7 +1298,7 @@ Time in UTC is sent in this order:</t>
                             <td>128-bits quadruple precision</td>
                         </tr>
                         <tr>
-                            <td colspan="2">Informative notes:<br/><br/>IEEE 754 binary128, as defined in [IEEE754], 1 sign bit, 15 exponent bits, 112 significand bits, exponent bias 16383, approximately 34 decimal digits of precision.<br/><br/>-Most negative finite value. -1.189731495357231765085759326628007016e+4932<br/><br/>-Smallest positive normal value. 2-16382<br/><br/>-Smallest positive subnormal value. 2-16494<br/><br/>-Most negative overall value. -∞)<br/><br/>-Largest finite value. 1.189731495357231765085759326628007016e+4932<br/><br/>-Smallest value that overflows to +∞). (2 - 2-113) × 216383<br/><br/>-Positive infinity+∞)</td>
+                            <td colspan="2">Informative notes:<br/><br/>IEEE 754 binary128, as defined in [IEEE754], 1 sign bit, 15 exponent bits, 112 significand bits, exponent bias 16383, approximately 34 decimal digits of precision.<br/><br/>-Most negative finite value. -1.189731495357231765085759326628007016e+4932<br/><br/>-Smallest positive normal value. 2^-16382<br/><br/>-Smallest positive subnormal value. 2^-16494<br/><br/>-Most negative overall value. -∞)<br/><br/>-Largest finite value. 1.189731495357231765085759326628007016e+4932<br/><br/>-Smallest value that overflows to +∞). (2 - 2^-113) × 2^16383<br/><br/>-Positive infinity+∞)</td>
                         </tr>
                     </tbody>
                 </table>
@@ -1420,8 +1403,7 @@ Float Attributes:</t>
                     <name>Integer Types</name>
                     <thead>
                         <tr>
-                            <th align="center" colspan="3">Integer Data Types</th>
-                            <th/>
+                            <th align="center" colspan="4">Integer Data Types </th>
                         </tr>
                     </thead>
                     <tbody>
@@ -1470,14 +1452,32 @@ Float Attributes:</t>
                         <tr>
                             <td>Int64</td>
                             <td align="center">64</td>
-                            <td align="center">-9,223,372,036,854,775,808</td>
-                            <td align="center">9,223,372,036,854,775,807</td>
+                            <td align="left" colspan="2">-9,223,372,036,854,775,808 </td>
+                        </tr>
+                        <tr>
+                            <td align="right" colspan="4">   9,223,372,036,854,775,807</td>
                         </tr>
                         <tr>
                             <td>UInt64</td>
                             <td align="center">64</td>
                             <td align="center">0</td>
                             <td align="center">18,446,744,073,709,551,615</td>
+                        </tr>
+                        <tr>
+                            <td>Int128</td>
+                            <td align="center">128</td>
+                            <td align="left" colspan="2">-170141183460469231731687303715884105728 </td>
+                        </tr>
+                        <tr>
+                            <td align="right" colspan="4">170141183460469231731687303715884105727</td>
+                        </tr>
+                        <tr>
+                            <td>UInt128</td>
+                            <td align="center">128</td>
+                            <td align="left" colspan="2">0 </td>
+                        </tr>
+                        <tr>
+                            <td align="right" colspan="4"> 340282366920938463463374607431768211455  </td>
                         </tr>
                     </tbody>
                 </table>
@@ -1675,8 +1675,8 @@ Float Attributes:</t>
                 <t>There are 3 rotation types in CO-OP:</t>
                 <ul>
                     <li>EulerR: Euler angles in radians, components X, Y, Z, as a Vector3, wrap modulo 2 pi, applied Z, then Y, then X, intrinsic, as settled below.</li>
-                    <li>EulerD: Euler angles in degrees, components X, Y, Z, as a Vector3, wrap modulo 360, applied Z, then Y, then X, intrinsic, as settled below. EulerD is the most compatible with Unity and Unreal, both of which use degrees for Euler angles, while EulerR is for applications that work in radians, so a receiver knows from the type name itself which unit it is getting.</li>
-                    <li>Quaternion: a rotation defined by four components, in X, Y, Z, W order, scalar last, as a Vector4, with unit length, W squared plus X squared plus Y squared plus Z squared equals 1. X, Y, Z, W is the most compatible order with Unity and Unreal, both of which use Quaternion(x, y, z, w) and FQuat(X, Y, Z, W), scalar last. There is no QuaternionR and no QuaternionD, because Quaternion components are not angles, they are dimensionless numbers, -1 to 1, so a radians or degrees suffix would be misleading. Precision, for example Float32 versus Float64 components, is the useful distinction for Quaternion, not units.</li>
+                    <li>EulerD: Euler angles in degrees, components X, Y, Z, as a Vector3, wrap modulo 360, applied Z, then Y, then X, intrinsic, as settled below. EulerD is the most compatible with common 3D engines and libraries, most of which use degrees for Euler angles, while EulerR is for applications that work in radians, so a receiver knows from the type name itself which unit it is getting.</li>
+                    <li>Quaternion: a rotation defined by four components, in X, Y, Z, W order, scalar last, as a Vector4, with unit length, W squared plus X squared plus Y squared plus Z squared equals 1. X, Y, Z, W, scalar last, is the order used by most common 3D engines and libraries. There is no QuaternionR and no QuaternionD, because Quaternion components are not angles, they are dimensionless numbers, -1 to 1, so a radians or degrees suffix would be misleading. Precision, for example Float32 versus Float64 components, is the useful distinction for Quaternion, not units.</li>
                 </ul>
                 <t>Euler application order, settled in this draft: Euler angles are applied Z, then Y, then X, intrinsic, that is, first rotate about Z, then about Y in its new orientation, then about X in its new orientation. This is yaw, pitch, roll order. It is stated here as settled for this draft, not as TODO, and not as a proposal for debate. After submission, experts may debate it and consensus may change it in a later revision, as with any part of this draft, but for this draft, Z, then Y, then X, intrinsic, is the order.</t>
                 <t>A Quaternion Q and its negation, minus Q, represent the same rotation. For comparison and change detection, Q and minus Q <bcp14>MUST</bcp14> be treated as equal, because they represent the same rotation.</t>
@@ -1740,7 +1740,7 @@ An empty Enum, with no members, is a compiler error.</t>
                     <t>Nested namespace blocks are also allowed, and are equivalent to the dotted form:</t>
                     <sourcecode>&lt;Namespace Name="ItsName"&gt;
  &lt;Namespace Name="subname"&gt;...&lt;/Namespace&gt;&lt;/Namespace&gt;</sourcecode>
-                    <t>All namespaces starting with Coop are reserved for CO-OP housekeeping; developers <bcp14>MUST NOT</bcp14> use them for application types. Dictionary numbers are global and unique, and namespaces are name-resolution only. Types from another namespace <bcp14>MUST</bcp14> be written fully qualified, for example RiverStudio.World.PlayerPos.</t>
+                    <t>All namespaces starting with Coop are reserved for CO-OP housekeeping; developers <bcp14>MUST NOT</bcp14> use them for application types. Dictionary numbers are global and unique, and namespaces are name-resolution only. Types from another namespace <bcp14>MUST</bcp14> be written fully qualified, for example "RiverStudio.World.DevicePos". Where "RiverStudio" is the namespace, "World" is the record, and "DevicePos" is the variable in the "World" record.</t>
                     <t>A Namespace element can contain a &lt;V&gt; directly, outside any Record, as a namespace-level global, for example:</t>
                     <sourcecode>&lt;V id="SuperDuperValue" Type="Int8" Sync="true"/&gt;</sourcecode>
                     <t>A namespace-level V gets its own Dictid, and the Namespace, for example Foo, also has its own Dictid, recorded in the dictionary exported, so that future versions reference the same Namespace.</t>
@@ -1761,7 +1761,7 @@ An empty Enum, with no members, is a compiler error.</t>
                     <t>Sync goes on the Record, with a Record DefaultCare. A Host, Client, or Object Authority implies Sync; Sync is never needed without an Authority (<xref target="Ownership"/>).</t>
                     <t>Care is an attribute on the &lt;V&gt; element, for example:</t>
                     <sourcecode>&lt;V id="Health" Type="Float32" Care="50" Default="0" Dictid="2"/&gt;</sourcecode>
-                    <t>DefaultCare is an attribute on the Record, for example &lt;Record Name="PlayerPos" Authority="Client" DefaultCare="50"&gt;...&lt;/Record&gt;. The compiler accepts the Optional, Care, and Deprecated attributes in any order on a &lt;V&gt;, and writes them in the canonical order Deprecated, Optional, Care on write-back, for example &lt;V id="Health" Type="Float32" Deprecated="true" Optional="true" Care="50" Default="0" Dictid="2"/&gt;. Deprecated goes first.</t>
+                    <t>DefaultCare is an attribute on the Record, for example &lt;Record Name="DevicePos" Authority="Client" DefaultCare="50"&gt;...&lt;/Record&gt;. The compiler accepts the Optional, Care, and Deprecated attributes in any order on a &lt;V&gt;, and writes them in the canonical order Deprecated, Optional, Care on write-back, for example &lt;V id="Health" Type="Float32" Deprecated="true" Optional="true" Care="50" Default="0" Dictid="2"/&gt;. Deprecated goes first.</t>
                     <t>Care="101" and Care="-1", out of 0 to 100, are a compiler error, not clamped.</t>
                     <t>A variable default is the Default attribute on the &lt;V&gt;, for example &lt;V id="Count" Type="Int8" Default="0" Dictid="2"/&gt;. An enum variable default is the enum member name, in the Default attribute. A String variable default is a quoted String, and an empty String default is allowed, for example &lt;V id="Name" Type="String" Default="" Dictid="2"/&gt;. An array variable default is zero-fill, as memset(ptr, 0, sizeof(ptr)), with no explicit list default syntax. Array-of-records elements are filled with binary 0, as memset(ptr, 0, sizeof(*ptr)).</t>
                     <t>In C, an embedded record is a pointer, not a wire-form duplicate. Record pointer variables are null allowed by default. NonNull is an attribute on the &lt;V&gt; instead of a Default, for example &lt;V id="Post" Type="Vector3" NonNull="true" Dictid="4"/&gt;, meaning it <bcp14>MUST</bcp14> be filled before serialization. Care and null are independent. Optional plus NonNull on one variable is impossible; that combination is a compiler error.</t>
@@ -1773,7 +1773,7 @@ An empty Enum, with no members, is a compiler error.</t>
                     <t>An Enum is written:</t>
                     <sourcecode type="xml">&lt;Enum Name="EName" Type="UInt8"&gt;...&lt;/Enum&gt;</sourcecode>
                     <t>The underlying type is any CO-OP type, including Strings, for example &lt;Enum Name="Status" Type="String"&gt;...&lt;/Enum&gt;, and including Bool (for the wire treatment of Bool enums, see <xref target="CO-OP"/>). The underlying type cannot be an array. String is shorthand for Char&lt;&gt;.</t>
-                    <t>Enum member values are assigned by the developer, NOT by the compiler, because they may need to match Unreal, Unity, RGB, or other outside meanings. Enum members are scoped to their Enum, for example EName.Red.</t>
+                    <t>Enum member values are assigned by the developer, NOT by the compiler, because they may need to match external libraries, RGB, or other outside meanings. Enum members are scoped to their Enum, for example EName.Red.</t>
                     <t>An Enum value has its own Dictid.</t>
                 </section>
                 <section anchor="SwitchAndCase">
@@ -1790,13 +1790,14 @@ An empty Enum, with no members, is a compiler error.</t>
                 </section>
                 <section anchor="Ownership">
                     <name>Ownership kinds, Authority, and instances</name>
-                    <t>Records need host-owned, player-owned, and housekeeping kinds. The kinds are "Host", "Client", and "Object". Client is used because the spec <bcp14>MUST NOT</bcp14> say Player; Object is for things, for example a ray gun.</t>
-                    <t>Housekeeping needs no special Authority: Coop itself does what it needs, and code ensures it. Coop records are in effect sealed and immutable to clients.</t>
+                    <t>Records need host-owned, participant-owned, and housekeeping kinds. The kinds are "Host", "Client", and "Object".
+
+Housekeeping needs no special Authority: Coop itself does what it needs, and code ensures it. Coop records are in effect sealed and immutable to clients.</t>
                     <t>The syntax is an Authority attribute on the Record:</t>
                     <sourcecode>&lt;Record Name="..." Authority="Host"&gt;...&lt;/Record&gt;
 &lt;Record Name="..." Authority="Client"&gt;...&lt;/Record&gt;
 &lt;Record Name="..." Authority="Object"&gt;...&lt;/Record&gt;</sourcecode>
-                    <t>An Authority implies Sync. An untagged Record can only be used within a tagged Record; it takes ownership from the enclosing tagged Record, for example Vector3 inside PlayerPos.</t>
+                    <t>An Authority implies Sync. An untagged Record can only be used within a tagged Record; it takes ownership from the enclosing tagged Record, for example Vector3 inside DevicePos.</t>
                     <t>Instances: all Host records are owned by the host. Client records are per-client records; the Client Authority IS the per-participant marking.</t>
                     <t>An Object instance is identified by an implied member ID, not developer-written. Objects also need an owner id. The Object ID identifies the object, and never changes; the owner id identifies the current owning client, and changes on transfer. Implied IDs are dynamic. Implied IDs are NOT compiler-assigned Dictids.</t>
                     <t>The implied ID and owner-id member names are ID and OwnerID. Applications get them by member name ID, and OwnerID.</t>
@@ -1810,7 +1811,7 @@ An empty Enum, with no members, is a compiler error.</t>
                 <section anchor="GeneratedCode">
                     <name>Generated code</name>
                     <t>Per Record, the compiler <bcp14>MUST</bcp14> generate a constructor, a serializer, a deserializer, and a destructor.</t>
-                    <t>Generated names use a uniform scheme, with a desire to make them look the same, for readability, across languages. In C the form is &lt;Type&gt;_Create, &lt;Type&gt;_Serialize, &lt;Type&gt;_Deserialize, and &lt;Type&gt;_Destroy, for example PlayerPos_Create, and the same pattern is adapted per target language.</t>
+                    <t>Generated names use a uniform scheme, with a desire to make them look the same, for readability, across languages. In C the form is &lt;Type&gt;_Create, &lt;Type&gt;_Serialize, &lt;Type&gt;_Deserialize, and &lt;Type&gt;_Destroy, for example DevicePos_Create, and the same pattern is adapted per target language.</t>
                     <t>Native namespace generation is determined by the implementation of the target language compiler, and is not specified in this draft. Names <bcp14>SHOULD</bcp14> be preserved in the same order, for example RiverStudio.World keeps RiverStudio then World.</t>
                 </section>
                 <section anchor="CompilerErrorsWarnings">
@@ -1875,9 +1876,9 @@ An empty Enum, with no members, is a compiler error.</t>
             <section anchor="Streams-Connect">
                 <name>Connect and Disconnect</name>
                 <t>Flow ties a Stream to an operating system or language reader/writer with two new Flow statements, Connect and Disconnect. They are statements, not a Callable (<xref target="Callable"/>) and not a method on the Stream. All Flow needs to say is Connect and Disconnect; the reader/writer then consumes or produces the records directly, and Flow does not see them.</t>
-                <t>A Connect names the Stream and the endpoint it is tied to, and whether this participant is reading from the Stream or writing to it. A Disconnect unties them again. A Blueprint uses Connect and Disconnect in the same way, and gets the associated events (<xref target="Streams-Events"/>). A Blueprint cannot handle live data: live data goes to the native reader/writer, not to a Blueprint, and GetVariable and SetVariable are not the way to read or write a Stream.</t>
+                <t>A Connect names the Stream and the endpoint it is tied to, and whether this participant is reading from the Stream or writing to it. A Disconnect unties them again. A visual or scripted Flow program uses Connect and Disconnect in the same way, and gets the associated events (<xref target="Streams-Events"/>). It does not handle the live data itself: live data goes to the native reader/writer, and reading or setting the Stream variable is not the way to read or write a Stream.</t>
                 <t>The endpoint is named by the application. Endpoint names are operating-system specific: one operating system may want "/dev/mic", and another might want "Mic1". The application picks one and sets a variable first, and Connect uses that variable's value as the endpoint. The exact form in which Connect names its endpoint is still open, and is an application-level decision, as in <xref target="Streams-Discovery"/>.</t>
-                <t>A Stream can be reconnected, and reconnecting is just connecting like it was the first time. There is no special resume state, and no continuation from where it left off: a new Connect after an end or a Disconnect starts fresh, exactly as the first Connect did. On world unload, the built-in catcher disconnects all Streams, so no Stream tie survives a world unload, and the programmer does not have to Disconnect explicitly first (<xref target="Streams-Events"/>).</t>
+                <t>A Stream can be reconnected, and reconnecting is just connecting like it was the first time. There is no special resume state, and no continuation from where it left off: a new Connect after an end or a Disconnect starts fresh, exactly as the first Connect did. On session end or application shutdown, the built-in catcher disconnects all Streams, so no Stream tie survives the end of the session or the application, and the programmer does not have to Disconnect explicitly first (<xref target="Streams-Events"/>).</t>
             </section>
             <section anchor="Streams-Events">
                 <name>Stream events and cleanup</name>
@@ -1920,8 +1921,7 @@ An empty Enum, with no members, is a compiler error.</t>
         </section>
     </middle>
     <back>
-        <displayreference target="RFC2119" to="KEYWORDS"/>
-        <references>
+                <references>
             <name>References</name>
             <references>
                 <name>Normative References</name>
@@ -1937,6 +1937,7 @@ An empty Enum, with no members, is a compiler error.</t>
                     <annotation>Work in progress. Defines the CO-OP wire encoding for the records, variables, and types declared in this document.</annotation>
                 </reference>
                 <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.2119.xml"/>
+                <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.8174.xml"/>
                 <reference anchor="IEEE754" target="https://ieeexplore.ieee.org/document/8766229">
                     <front>
                         <title>IEEE, "IEEE Standard for Floating-Point Arithmetic", IEEE Std 754-2019, DOI 10.1109/IEEESTD.2019.8766229</title>

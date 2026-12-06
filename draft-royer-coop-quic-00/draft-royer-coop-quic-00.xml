@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<rfc xmlns:xi="http://www.w3.org/2001/XInclude" docName="draft-royer-coop-quic-00" category="std" ipr="trust200902" submissionType="IETF">
+<!-- InternetDraftEditor 1.3 was used as an aid to create this document. https://github.com/RiverExplorer/InternetDraftEditor -->
+<rfc xmlns:xi="http://www.w3.org/2001/XInclude" docName="draft-royer-coop-quic-00" category="std" ipr="trust200902" submissionType="IETF" consensus="true">
     <front>
         <title abbrev="CO-OP over QUIC">Internet Coordination Protocol (CO-OP) over QUIC</title>
         <seriesInfo name="Internet-Draft" value="draft-royer-coop-quic-00"/>
         <author fullname="Doug Royer" initials="D." surname="Royer">
             <organization>RiverExplorer LLC</organization>
         </author>
-        <date day="24" month="November" year="2026"/>
+        <date day="5" month="December" year="2026"/>
         <area>Transport</area>
         <keyword>CO-OP</keyword>
         <keyword>QUIC</keyword>
@@ -48,7 +49,7 @@
             <name>Overview</name>
             <t>A CO-OP session over QUIC proceeds as follows:</t>
             <ol>
-                <li>Discovery. A joining participant learns the host's address from discovery, which is outside this document. Discovery is a Lobby Server or a CoOp Lobby, as described in the CO-OP document. This document starts once the address is known.</li>
+                <li>Discovery. A joining participant learns the host's address from discovery, which is outside this document. Discovery is a transport session provider, as described in the CO-OP document. This document starts once the address is known.</li>
                 <li>Connect. The joining participant opens a QUIC connection to the host, negotiating the "coop" ALPN identifier and completing the TLS 1.3 handshake (Section 4).</li>
                 <li>Hello. The joining participant sends its first Hello as a CO-OP message on a new stream. The host replies with its own Hello on a new stream, assigning the joiner a client-id (Section 6). The Hello handshake also negotiates byte order, the CO-OP version, and the application protocol version, exactly as the CO-OP document defines.</li>
                 <li>Join and snapshot. The host sends Joined for the new participant, and the joiner receives the current shared state, as the CO-OP document defines. The messages travel on streams, the same as any other CO-OP message.</li>
@@ -70,7 +71,9 @@
                 <name>The handshake</name>
                 <t>The connecting participant opens a QUIC connection to the host's address and port, and the two sides complete the QUIC handshake, including the TLS 1.3 handshake that QUIC carries inside it. No CO-OP data is sent before the handshake completes, except as Section 4.3 allows.</t>
                 <t>The host authenticates itself with a TLS certificate, as QUIC requires. How a joining participant validates that certificate, what certificate authority it trusts, and whether self-signed certificates are accepted, is a deployment question, and this document does not define a public-key infrastructure for CO-OP. A deployment <bcp14>MUST</bcp14> define its certificate policy, and <bcp14>MUST NOT</bcp14> silently accept any certificate in a production deployment. Test deployments that skip certificate verification <bcp14>MUST</bcp14> be clearly marked as test-only, and <bcp14>MUST NOT</bcp14> be shipped as production behavior.</t>
-                <t>Client authentication at the TLS layer is not required by this document. A participant proves who it is at the CO-OP layer, through Hello and through the application identity it carries, not through a client certificate. A deployment that wants TLS client authentication <bcp14>MAY</bcp14> use it, but <bcp14>MUST NOT</bcp14> assume the peer supports it.</t>
+                <t>Client authentication at the TLS layer is not required by this document.  CO-OP does not authenticate participants; see <relref target="I-D.royer-coop" section="10.1"/>. When QUIC is used without a session provider, the participant's identity is whatever the deployment's TLS configuration establishes, which may include client certificates.
+
+A deployment that wants TLS client authentication <bcp14>MAY</bcp14> use it, but <bcp14>MUST NOT</bcp14> assume the peer supports it.</t>
             </section>
             <section anchor="s4-3">
                 <name>0-RTT and early data</name>
@@ -78,7 +81,7 @@
             </section>
             <section anchor="s4-4">
                 <name>Discovery is out of scope</name>
-                <t>This document does not define how a participant learns the host's address and port. Discovery, a Lobby Server, a CoOp Lobby, or an application session manager, is defined in the CO-OP document, and the address it delivers is simply used here. If discovery delivers an address that turns out to be a relay rather than the host itself, the connecting participant does not need to know that; it connects to the address it was given, and the relay question is a matter for the relay's own transport document, not this one.</t>
+                <t>This document does not define how a participant learns the host's address and port. Discovery, a transport session provider, or an application session manager, is defined in the CO-OP document, and the address it delivers is simply used here. If discovery delivers an address that turns out to be a relay rather than the host itself, the connecting participant does not need to know that; it connects to the address it was given, and the relay question is a matter for the relay's own transport document, not this one.</t>
                 <t>Connection migration is a QUIC matter, not a CO-OP matter. If a participant's address changes and QUIC migrates the connection, the CO-OP session continues on the same connection, and the participant keeps the same client-id. CO-OP <bcp14>MUST NOT</bcp14> treat a migrated connection as a new participant.</t>
             </section>
         </section>
@@ -133,7 +136,7 @@
         <section anchor="s10">
             <name>Security Considerations</name>
             <t>CO-OP over QUIC inherits QUIC's security properties, and its limits. QUIC provides TLS 1.3 encryption, authentication of the host through its certificate, integrity of every byte, and protection against spoofing and amplification that plain UDP does not have. A CO-OP session over QUIC is therefore encrypted on the wire, where a CO-OP session over plain UDP would not be. That is a property of the transport, not of CO-OP, and this document claims nothing beyond what QUIC provides.</t>
-            <t>Encryption does not mean trust. A participant <bcp14>MUST NOT</bcp14> trust a client-id carried in a CO-OP message without checking it against the transport's authenticated identity for that participant, where such authentication exists. The CO-OP document's ownership rule, that a participant synchronizes only its own per-participant records, and that a host enforces that rule, applies over QUIC exactly as it applies over any other transport.</t>
+            <t>Encryption does not mean trust. CO-OP does not authenticate participants: authentication is performed by the transport session provider, and the host or light-host binds each participant identifier to the provider's identity for that member, as defined in <relref target="I-D.royer-coop" section="10.1"/>. Over QUIC, the host also binds the client-id it assigns in HELLO to the QUIC connection that HELLO arrived on, and <bcp14>MUST NOT</bcp14> accept a different client-id on that connection. When QUIC is used without a session provider, the identity that is bound is whatever the deployment's TLS configuration establishes, as described in <xref target="s4-2"/>. The CO-OP document's ownership rule, that a participant synchronizes only its own per-participant records, and that a host enforces that rule, applies over QUIC exactly as it applies over any other transport.</t>
             <t>The certificate question in Section 4.2 is the main open security item in this document. Until a deployment defines its certificate policy, a joining participant cannot know whether the host it connected to is the host it intended. That is a deployment gap, not a protocol gap, but it is a real one, and a deployment <bcp14>MUST NOT</bcp14> ship with certificate verification silently disabled.</t>
             <t>Datagrams, when they arrive in a future revision, bring their own risks: unauthenticated, unreliable, frequent low-care traffic is a natural target for spoofing and amplification. A future revision that enables datagrams <bcp14>MUST</bcp14> address authentication, rate limiting, and amplification protection for that traffic before it enables it.</t>
             <t>This section is not a complete security analysis. A future revision of this draft <bcp14>SHOULD</bcp14> include a fuller analysis, covering authentication of participants, confidentiality of shared state, and denial-of-service resistance of the Hello and snapshot mechanisms over QUIC.</t>
