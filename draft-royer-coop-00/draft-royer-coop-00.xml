@@ -7,7 +7,7 @@
         <author fullname="Doug Royer" initials="D." surname="Royer">
             <organization>RiverExplorer LLC</organization>
         </author>
-        <date day="30" month="November" year="2026"/>
+        <date day="5" month="December" year="2026"/>
         <area>General</area>
         <keyword>CO-OP</keyword>
         <keyword>QUIC</keyword>
@@ -44,7 +44,7 @@
                     <li>How versions of an application remain compatible. [<xref target="VersioningAndCompatability">Compatibility</xref>]</li>
                 </ul>
                 <t>CO-OP is layered on existing transports. It does not define its own packet format for the underlying network, its own congestion control, or its own encryption. It is designed to run over an existing reliable transport, an existing unreliable transport with selective reliability, or both at once, with the care factor choosing between them.</t>
-                <t>CO-OP is not an application framework. It does not define rendering, input, audio, or any domain-specific behavior. Those belong to the application that uses CO-OP.</t>
+                <t>  CO-OP is not an application framework. It does not define rendering, input, audio, or any domain-specific behavior. Those belong to the application that uses CO-OP.</t>
                 <t>A companion drafts <xref target="I-D.royer-coop-quic"/> and transport<xref target="draft-royer-coop-transport"/>, discusses transport options.
 </t>
             </section>
@@ -53,12 +53,14 @@
             <name>Terminology and Conventions</name>
             <t>The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT", "RECOMMENDED", "MAY", and "OPTIONAL" in this document are to be interpreted as described in RFC 2119<xref target="RFC2119"/>.</t>
             <dl newline="true">
+                <dt>Additional Information</dt>
+                <dd>CBOR additional information as described in <xref target="RFC8949"/>.</dd>
                 <dt><iref item="Application identity"/>Application identity</dt>
                 <dd>A name and version identifying a particular application and a particular version of its shared state. Two participants <bcp14>MUST NOT</bcp14> coordinate unless their application identities are compatible (<xref target="VersioningAndCompatability">Versioning</xref>)</dd>
                 <dt><iref item="Care factor"/>Care factor</dt>
                 <dd>An integer from 0 to 100, declared once in the definition of a shared value, stating how much the application cares whether every participant sees every change to that value, promptly and exactly <xref target="TheCareFactor">(Care</xref>).</dd>
                 <dt><iref item="Clien"/>Client</dt>
-                <dd>A communication endpoint that is not the Host.</dd>
+                <dd>A communication endpoint that is not the Host. Also called a participant.</dd>
                 <dt><iref item="Client Authority"/>Client Authority</dt>
                 <dd>A record with Client authority: The originating peer for the record has the final say when the value of a Variable in a record has a conflict with any other Client or Host.</dd>
                 <dt><iref item="Data dictionary"/>Data dictionary</dt>
@@ -69,6 +71,8 @@
                 <dd>A record with Host authority: The Host has the final say when the value of a Variable in a record has a conflict with any Client.</dd>
                 <dt><iref item="Light-host"/>Light-host</dt>
                 <dd>In a peer-to-peer session with no full host, a participant whose sole function is to decide tie-breakers. A light-host does not order all writes, does not authoritatively correct state, and does not own global values, as a full host does in a host-centric session. It only decides, deterministically, when two participants conflict and there is no other rule to decide, for example simultaneous conflicting writes to a global value, or simultaneous identifier assignments. If the light-host leaves, or fails, a new light-host is elected, by the same rule that elected the first one, and the session continues, with no full host ever taking over. How a light-host is elected, for example by lowest round-trip time (RTT), in milliseconds, measured by a ping exchange, by lowest participant identifier, or by some other deterministic rule, is defined in the application specification, not in CO-OP, because there is no single industry standard metric for "fastest participant" that all applications agree on, and a light-host elected by RTT to one peer may not be the fastest to another peer.</dd>
+                <dt>Major Type</dt>
+                <dd>A CBOR major type number as defined in <xref target="RFC8949"/>.</dd>
                 <dt><iref item="Object Authority"/>Object Authority</dt>
                 <dd>A record with Object authority: The current owner of the object has the final say when the value of a Variable in a record has a conflict with any other Client or Host.</dd>
                 <dt><iref item="Participant"/>Participant</dt>
@@ -107,7 +111,8 @@ A Host is responsible for  host owned records. A host may be a function on one o
         </section>
         <section anchor="HelloByteOrder">
             <name>HELLO</name>
-            <t>To start a CO-OP session, the host or light-host sends the first HELLO packet to a participant when it sees that participant join the transport session. The host's HELLO packet identifies the host and carries an additional variable, the new participant's assigned participant ID. The participant replies with its HELLO packet, including the assigned participant ID, and uses that ID in all future packets.</t>
+            <t>To start a CO-OP session, the host or light-host sends the first HELLO packet to a participant when it sees that participant joined the transport session. The host's HELLO packet identifies the host and carries an additional variable, the new participant's assigned participant ID. The participant replies with its HELLO packet, including the assigned participant ID, and uses that ID in all future packets. Only after receiving the HELLO reply does the host or light-host consider the new participant active in the CO-OP session.</t>
+            <t>The over the wire data is defined in <xref target="wire-protocol-hello"/>.</t>
             <section anchor="ByteOrder">
                 <name>Byte order</name>
                 <t>CO-OP uses CBOR, as defined in <xref target="RFC8949"/>, for all wire values. CBOR encodes all multi-byte values in network byte order, most significant byte first. </t>
@@ -125,6 +130,8 @@ A Host is responsible for  host owned records. A host may be a function on one o
                 <t>Communications can be Client to Client, also known as Peer to Peer (P2P), or between Client and Host. In all cases, multi-byte values are sent in network byte order, as defined in <xref target="ByteOrder"/>.</t>
                 <t>When the host or light-host sees a participant join the transport session, it sends the first HELLO message to that participant. That HELLO message contains the new participant's assigned participant identifier. When a participant receives a HELLO message, it responds with its HELLO message, including its assigned participant identifier. The participant then uses this participant identifier in all subsequent packets to identify itself.</t>
                 <t>If the host or light-host receives no HELLO reply to its first HELLO, it re-sends the HELLO. A suggested starting point is a 2 second wait between sends, plus or minus 20 percent (1.6 to 2.4 seconds), with up to 3 retries, so about 6 seconds with no reply before the host or light-host gives up on that participant and drops it from the session. This is a suggested starting point, not a requirement: the delivery mechanism can be slow, for example over satellite or a slow network, so an implementation or application on a slow link uses longer values. The timeout also covers a participant that does not reply because it is the wrong application or an incompatible version.</t>
+                <t>The over the wire data is defined in<xref target="wire-protocol-hello"> [wire-protocol-hello]</xref>.
+</t>
             </section>
             <section anchor="PID">
                 <name>Participant identifiers</name>
@@ -306,7 +313,8 @@ While in a session, if the host or light-host does not respond, and no TRANSFERH
                 <t>A Coop record is the outer envelope, with ids first, and the user record as the payload inside, as defined in <xref target="wire-protocol-record"/>. The envelope is the same for every packet; only the header differs by packet kind. The diagrams below show each kind, with its header, in wire order.</t>
                 <figure anchor="fig-coop-record-object">
                     <name>The Coop packet: Object record</name>
-                    <artwork>
+                    <artset>
+                        <artwork type="ascii-art">
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Length (Major type 0, of what follows)                        |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -325,10 +333,36 @@ While in a session, if the host or light-host does not respond, and no TRANSFERH
 | Variable values (present only, dictionary order)              |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 </artwork>
+                        <artwork type="svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="304" width="528" viewBox="0 0 528 304">
+
+<path d="M 8,32L 8,288" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 520,32L 520,288" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,32L 520,32" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,64L 520,64" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,96L 520,96" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,128L 520,128" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,160L 520,160" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,192L 520,192" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,224L 520,224" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,256L 520,256" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,288L 520,288" fill="none" stroke="black" stroke-linecap="round"/>
+<g fill="none" stroke-linecap="round">
+<text x="172" y="52" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Length (Major type 0, of what follows)</text>
+<text x="132" y="84" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Dictionary ID (Major type 0)</text>
+<text x="120" y="116" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Creator ID (Major type 0)</text>
+<text x="124" y="148" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Instance ID (Major type 0)</text>
+<text x="112" y="180" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Owner ID (Major type 0)</text>
+<text x="196" y="212" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Presence mask (Major type 4 of Major type 0)</text>
+<text x="184" y="244" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Bool group (Major type 4 of Major type 0)</text>
+<text x="212" y="276" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Variable values (present only, dictionary order)</text>
+</g>
+</svg></artwork>
+                    </artset>
                 </figure>
                 <figure anchor="fig-coop-record-client">
                     <name>The Coop packet: Client record</name>
-                    <artwork>
+                    <artset>
+                        <artwork type="ascii-art">
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | CBOR length (Major type 0, of what follows)                   |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -342,6 +376,27 @@ While in a session, if the host or light-host does not respond, and no TRANSFERH
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Variable values (present only, dictionary order)              |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+</artwork>
+                        <artwork type="svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="240" width="528" viewBox="0 0 528 240">
+
+<path d="M 8,32L 8,224" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 520,32L 520,224" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,32L 520,32" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,64L 520,64" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,96L 520,96" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,128L 520,128" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,160L 520,160" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,192L 520,192" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,224L 520,224" fill="none" stroke="black" stroke-linecap="round"/>
+<g fill="none" stroke-linecap="round">
+<text x="192" y="52" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">CBOR length (Major type 0, of what follows)</text>
+<text x="132" y="84" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Dictionary ID (Major type 0)</text>
+<text x="116" y="116" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Client ID (Major type 0)</text>
+<text x="196" y="148" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Presence mask (Major type 4 of Major type 0)</text>
+<text x="184" y="180" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Bool group (Major type 4 of Major type 0)</text>
+<text x="212" y="212" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Variable values (present only, dictionary order)</text>
+</g>
+</svg></artwork>
+                    </artset>
                 </figure>
                 <t>
 For an Object packet, the header is the Creator ID, then the Instance ID, then the Owner ID, as defined in <xref target="wire-protocol-record"/>. The Creator ID is the participant id of the participant that created the instance. The Instance ID is a per-creator sequence number assigned by the creator at creation, unique within that creator's namespace. The (Creator ID, Instance ID) pair uniquely identifies the instance and never changes, even when ownership transfers. The Owner ID is the participant id of the current owner, it is a client participant id, or the host participant id 0 if the host owns the instance, and it changes on ownership transfer. For a Client record, the header is only the Client ID, with no separate Owner ID.  
@@ -455,11 +510,26 @@ Null-allowed variables transmit null-status on the wire. A variable that is nonn
 </t>
                         <figure anchor="ArrayFixedSize">
                             <name>Array - Fixed Size</name>
-                            <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+                            <artset>
+                                <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Major Type 4 + Element Count                                  |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | data ...                                                    ...
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+</artwork>
+                                <artwork type="svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="96" width="528" viewBox="0 0 528 96">
+
+<path d="M 8,16L 8,80" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 520,16L 520,48" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,16L 520,16" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,48L 520,48" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,80L 520,80" fill="none" stroke="black" stroke-linecap="round"/>
+<g fill="none" stroke-linecap="round">
+<text x="132" y="36" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Major Type 4 + Element Count</text>
+<text x="52" y="68" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">data ...</text>
+<text x="512" y="68" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">...</text>
+</g>
+</svg></artwork>
+                            </artset>
                         </figure>
                     </section>
                     <section anchor="array-variable-size">
@@ -467,11 +537,26 @@ Null-allowed variables transmit null-status on the wire. A variable that is nonn
                         <t>A variable size array is sent as a CBOR Type 4 array:</t>
                         <figure anchor="ArrayFixedWire">
                             <name>Array - Variable Size - Over the Wire</name>
-                            <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+                            <artset>
+                                <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Manor Type 4 + Element Count                                  |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | data ...                                                    ...
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+</artwork>
+                                <artwork type="svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="96" width="528" viewBox="0 0 528 96">
+
+<path d="M 8,16L 8,80" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 520,16L 520,48" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,16L 520,16" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,48L 520,48" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,80L 520,80" fill="none" stroke="black" stroke-linecap="round"/>
+<g fill="none" stroke-linecap="round">
+<text x="132" y="36" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Manor Type 4 + Element Count</text>
+<text x="52" y="68" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">data ...</text>
+<text x="512" y="68" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">...</text>
+</g>
+</svg></artwork>
+                            </artset>
                         </figure>
                     </section>
                 </section>
@@ -480,19 +565,33 @@ Null-allowed variables transmit null-status on the wire. A variable that is nonn
                     <t>Blob is a variable list of unspecified octets and is transmitted as a Major type 2 byte string.</t>
                     <figure anchor="Blob-Wire">
                         <name>Blob - Over the Wire</name>
-                        <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+                        <artset>
+                            <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Major Type 2 + Element Count                                  |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | data ...                                                    ...
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+</artwork>
+                            <artwork type="svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="96" width="528" viewBox="0 0 528 96">
+
+<path d="M 8,16L 8,80" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 520,16L 520,48" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,16L 520,16" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,48L 520,48" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,80L 520,80" fill="none" stroke="black" stroke-linecap="round"/>
+<g fill="none" stroke-linecap="round">
+<text x="132" y="36" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Major Type 2 + Element Count</text>
+<text x="52" y="68" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">data ...</text>
+<text x="512" y="68" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">...</text>
+</g>
+</svg></artwork>
+                        </artset>
                     </figure>
                 </section>
                 <section anchor="BoolBitPacked">
                     <name>Bool</name>
                     <t>Bool is 1 bit, not 8 bits, and bools are packed, 8 bools per octet.</t>
                     <t>Bools are packed separately from their record. Packed in dictionary order for the object being sent. Right after the presence bits.</t>
-                    <t>They are placed in network byte order, lowest dictionary first. One bit per Bool.
-See xxxxxxxxxxxx TODO</t>
+                    <t>They are placed in network byte order, lowest dictionary first. One bit per Bool. 8 bits per octet, unused bits set to zero (0). The Bools are a Major Type 4 of Major Type 0.</t>
                 </section>
                 <section anchor="Chars">
                     <name>Char</name>
@@ -535,7 +634,8 @@ See xxxxxxxxxxxx TODO</t>
                     <t> A CO-OP  Date issent in this order:</t>
                     <figure>
                         <name>Date - Over the Wire</name>
-                        <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+                        <artset>
+                            <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Year (Major Type 0 or Major type 1)                           |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Month (Major Type 0)                                          |
@@ -543,6 +643,21 @@ See xxxxxxxxxxxx TODO</t>
 | Day (Major Type 0)                                            |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 </artwork>
+                            <artwork type="svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="128" width="528" viewBox="0 0 528 128">
+
+<path d="M 8,16L 8,112" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 520,16L 520,112" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,16L 520,16" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,48L 520,48" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,80L 520,80" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,112L 520,112" fill="none" stroke="black" stroke-linecap="round"/>
+<g fill="none" stroke-linecap="round">
+<text x="160" y="36" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Year (Major Type 0 or Major type 1)</text>
+<text x="100" y="68" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Month (Major Type 0)</text>
+<text x="92" y="100" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Day (Major Type 0)</text>
+</g>
+</svg></artwork>
+                        </artset>
                     </figure>
                     <ul>
                         <li>Year can be a negative or positive integer.</li>
@@ -555,19 +670,44 @@ See xxxxxxxxxxxx TODO</t>
                     <t>A CO-OP DateTime is sent in this order: </t>
                     <figure anchor="DateTime-Wire">
                         <name>DateTime - Over the Wire</name>
-                        <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+                        <artset>
+                            <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Year (Major Type 0 or Major Type 1)                           |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Month (Major Type 0)                                          |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Day (Major Type 0)                                            |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| HourMajor Type 0)                                             |
+| Hour (Major Type 0)                                             |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| MinuteMajor Type 0)                                           |
+| Minute (Major Type 0)                                           |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| SecondsMajor Type 0)                                          |
+| Seconds (Major Type 0)                                          |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+</artwork>
+                            <artwork type="svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="224" width="544" viewBox="0 0 544 224">
+
+<path d="M 8,16L 8,208" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 520,16L 520,112" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,16L 520,16" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,48L 520,48" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,80L 520,80" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,112L 520,112" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,144L 520,144" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,176L 520,176" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,208L 520,208" fill="none" stroke="black" stroke-linecap="round"/>
+<g fill="none" stroke-linecap="round">
+<text x="160" y="36" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Year (Major Type 0 or Major Type 1)</text>
+<text x="100" y="68" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Month (Major Type 0)</text>
+<text x="92" y="100" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Day (Major Type 0)</text>
+<text x="96" y="132" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Hour (Major Type 0)</text>
+<text x="536" y="132" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">|</text>
+<text x="104" y="164" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Minute (Major Type 0)</text>
+<text x="536" y="164" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">|</text>
+<text x="108" y="196" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Seconds (Major Type 0)</text>
+<text x="536" y="196" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">|</text>
+</g>
+</svg></artwork>
+                        </artset>
                     </figure>
                     <ul>
                         <li>Year can be a negative or positive integer. </li>
@@ -583,7 +723,8 @@ See xxxxxxxxxxxx TODO</t>
                     <t>A CO-OP Duration is sent in this order:</t>
                     <figure anchor="Duration-Wire">
                         <name>Duration - Over the Wire</name>
-                        <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+                        <artset>
+                            <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Days (Major Type 0)                                           |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Weeks (Major Type 0)                                          |
@@ -597,6 +738,27 @@ See xxxxxxxxxxxx TODO</t>
 | Milliseconds ((Major Type 0)                                  |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 </artwork>
+                            <artwork type="svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="224" width="528" viewBox="0 0 528 224">
+
+<path d="M 8,16L 8,208" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 520,16L 520,208" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,16L 520,16" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,48L 520,48" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,80L 520,80" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,112L 520,112" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,144L 520,144" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,176L 520,176" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,208L 520,208" fill="none" stroke="black" stroke-linecap="round"/>
+<g fill="none" stroke-linecap="round">
+<text x="96" y="36" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Days (Major Type 0)</text>
+<text x="100" y="68" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Weeks (Major Type 0)</text>
+<text x="100" y="100" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Hours (Major Type 0)</text>
+<text x="108" y="132" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Minutes (Major Type 0)</text>
+<text x="108" y="164" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Seconds (Major Type 0)</text>
+<text x="132" y="196" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Milliseconds ((Major Type 0)</text>
+</g>
+</svg></artwork>
+                        </artset>
                     </figure>
                     <ul>
                         <li>Days - The duration in days.</li>
@@ -613,7 +775,8 @@ See xxxxxxxxxxxx TODO</t>
 The of the wire format for each of the EulerD  sizes is:</t>
                     <figure anchor="EulerD16-Wire">
                         <name>EulerD16 - Over the Wire</name>
-                        <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+                        <artset>
+                            <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | X (CO-OP Float16)                                             |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Y (CO-OP Float16)                                             |
@@ -621,10 +784,26 @@ The of the wire format for each of the EulerD  sizes is:</t>
 | Z (CO-OP Float16)                                             |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 </artwork>
+                            <artwork type="svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="128" width="528" viewBox="0 0 528 128">
+
+<path d="M 8,16L 8,112" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 520,16L 520,112" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,16L 520,16" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,48L 520,48" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,80L 520,80" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,112L 520,112" fill="none" stroke="black" stroke-linecap="round"/>
+<g fill="none" stroke-linecap="round">
+<text x="88" y="36" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">X (CO-OP Float16)</text>
+<text x="88" y="68" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Y (CO-OP Float16)</text>
+<text x="88" y="100" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Z (CO-OP Float16)</text>
+</g>
+</svg></artwork>
+                        </artset>
                     </figure>
                     <figure anchor="EulerD32-Wire">
                         <name>EulerD32 - Over the Wire</name>
-                        <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+                        <artset>
+                            <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | X (CO-OP Float32)                                             |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Y (CO-OP Float32)                                             |
@@ -632,10 +811,26 @@ The of the wire format for each of the EulerD  sizes is:</t>
 | Z (CO-OP Float32)                                             |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 </artwork>
+                            <artwork type="svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="128" width="528" viewBox="0 0 528 128">
+
+<path d="M 8,16L 8,112" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 520,16L 520,112" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,16L 520,16" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,48L 520,48" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,80L 520,80" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,112L 520,112" fill="none" stroke="black" stroke-linecap="round"/>
+<g fill="none" stroke-linecap="round">
+<text x="88" y="36" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">X (CO-OP Float32)</text>
+<text x="88" y="68" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Y (CO-OP Float32)</text>
+<text x="88" y="100" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Z (CO-OP Float32)</text>
+</g>
+</svg></artwork>
+                        </artset>
                     </figure>
                     <figure anchor="EulerD64-Wire">
                         <name>EulerD64 - Over the Wire</name>
-                        <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+                        <artset>
+                            <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | X (CO-OP Float64)                                             |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Y (CO-OP Float64)                                             |
@@ -643,16 +838,47 @@ The of the wire format for each of the EulerD  sizes is:</t>
 | Z (CO-OP Float64)                                             |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 </artwork>
+                            <artwork type="svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="128" width="528" viewBox="0 0 528 128">
+
+<path d="M 8,16L 8,112" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 520,16L 520,112" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,16L 520,16" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,48L 520,48" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,80L 520,80" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,112L 520,112" fill="none" stroke="black" stroke-linecap="round"/>
+<g fill="none" stroke-linecap="round">
+<text x="88" y="36" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">X (CO-OP Float64)</text>
+<text x="88" y="68" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Y (CO-OP Float64)</text>
+<text x="88" y="100" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Z (CO-OP Float64)</text>
+</g>
+</svg></artwork>
+                        </artset>
                     </figure>
                     <figure anchor="EulerD128-Wire">
                         <name>EulerD128 - Over the Wire</name>
-                        <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+                        <artset>
+                            <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | X (CO-OP Float128)                                            |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Y (CO-OP Float128)                                            |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Z (CO-OP Float128)                                            |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+</artwork>
+                            <artwork type="svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="128" width="528" viewBox="0 0 528 128">
+
+<path d="M 8,16L 8,112" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 520,16L 520,112" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,16L 520,16" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,48L 520,48" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,80L 520,80" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,112L 520,112" fill="none" stroke="black" stroke-linecap="round"/>
+<g fill="none" stroke-linecap="round">
+<text x="92" y="36" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">X (CO-OP Float128)</text>
+<text x="92" y="68" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Y (CO-OP Float128)</text>
+<text x="92" y="100" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Z (CO-OP Float128)</text>
+</g>
+</svg></artwork>
+                        </artset>
                     </figure>
                 </section>
                 <section>
@@ -660,7 +886,8 @@ The of the wire format for each of the EulerD  sizes is:</t>
                     <t>A Euler angle, in degrees.   The presence bit for a EulerR is for all values, or none of them. If any part of a EulerR is sent, then all of the parts of a EuleRr MUST BE sent. The of the wire format for each of the EulerR  sizes is:</t>
                     <figure anchor="EulerR16-Wire">
                         <name>EulerR16 - Over the Wire</name>
-                        <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+                        <artset>
+                            <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | X (CO-OP Float16)                                             |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Y (CO-OP Float16)                                             |
@@ -668,10 +895,26 @@ The of the wire format for each of the EulerD  sizes is:</t>
 | Z (CO-OP Float16)                                             |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 </artwork>
+                            <artwork type="svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="128" width="528" viewBox="0 0 528 128">
+
+<path d="M 8,16L 8,112" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 520,16L 520,112" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,16L 520,16" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,48L 520,48" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,80L 520,80" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,112L 520,112" fill="none" stroke="black" stroke-linecap="round"/>
+<g fill="none" stroke-linecap="round">
+<text x="88" y="36" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">X (CO-OP Float16)</text>
+<text x="88" y="68" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Y (CO-OP Float16)</text>
+<text x="88" y="100" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Z (CO-OP Float16)</text>
+</g>
+</svg></artwork>
+                        </artset>
                     </figure>
                     <figure anchor="EulerR32-Wire">
                         <name>EulerR32 - Over the Wire</name>
-                        <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+                        <artset>
+                            <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | X (CO-OP Float32)                                             |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Y (CO-OP Float32)                                             |
@@ -679,10 +922,26 @@ The of the wire format for each of the EulerD  sizes is:</t>
 | Z (CO-OP Float32)                                             |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 </artwork>
+                            <artwork type="svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="128" width="528" viewBox="0 0 528 128">
+
+<path d="M 8,16L 8,112" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 520,16L 520,112" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,16L 520,16" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,48L 520,48" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,80L 520,80" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,112L 520,112" fill="none" stroke="black" stroke-linecap="round"/>
+<g fill="none" stroke-linecap="round">
+<text x="88" y="36" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">X (CO-OP Float32)</text>
+<text x="88" y="68" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Y (CO-OP Float32)</text>
+<text x="88" y="100" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Z (CO-OP Float32)</text>
+</g>
+</svg></artwork>
+                        </artset>
                     </figure>
                     <figure anchor="EulerR64-Wire">
                         <name>EulerR64 - Over the Wire</name>
-                        <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+                        <artset>
+                            <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | X (CO-OP Float64)                                             |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Y (CO-OP Float64)                                             |
@@ -690,16 +949,47 @@ The of the wire format for each of the EulerD  sizes is:</t>
 | Z (CO-OP Float64)                                             |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 </artwork>
+                            <artwork type="svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="128" width="528" viewBox="0 0 528 128">
+
+<path d="M 8,16L 8,112" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 520,16L 520,112" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,16L 520,16" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,48L 520,48" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,80L 520,80" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,112L 520,112" fill="none" stroke="black" stroke-linecap="round"/>
+<g fill="none" stroke-linecap="round">
+<text x="88" y="36" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">X (CO-OP Float64)</text>
+<text x="88" y="68" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Y (CO-OP Float64)</text>
+<text x="88" y="100" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Z (CO-OP Float64)</text>
+</g>
+</svg></artwork>
+                        </artset>
                     </figure>
                     <figure anchor="EulerR128-Wire">
                         <name>EulerR128 - Over the Wire</name>
-                        <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+                        <artset>
+                            <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | X (CO-OP Float128)                                            |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Y (CO-OP Float128)                                            |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Z (CO-OP Float128)                                            |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+</artwork>
+                            <artwork type="svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="128" width="528" viewBox="0 0 528 128">
+
+<path d="M 8,16L 8,112" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 520,16L 520,112" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,16L 520,16" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,48L 520,48" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,80L 520,80" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,112L 520,112" fill="none" stroke="black" stroke-linecap="round"/>
+<g fill="none" stroke-linecap="round">
+<text x="92" y="36" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">X (CO-OP Float128)</text>
+<text x="92" y="68" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Y (CO-OP Float128)</text>
+<text x="92" y="100" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Z (CO-OP Float128)</text>
+</g>
+</svg></artwork>
+                        </artset>
                     </figure>
                 </section>
                 <section anchor="FloatingPoint">
@@ -769,39 +1059,95 @@ A Float128 variable is sent as an <xref target="RFC8746"/> typed array of one el
                     <t>Half precision is commonly used in graphics, shader, mobile, and machine learning work, where wire size and memory size matter more than last-bit precision, and where values are commonly converted to Float32 for computation.</t>
                     <figure anchor="Float16-Wire">
                         <name>Float16 - Over the Wire</name>
-                        <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+                        <artset>
+                            <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Type 7, 25 (IEEE 754 Half-Precision Float)                    |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | 16 bits follow ...
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 </artwork>
+                            <artwork type="svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="96" width="528" viewBox="0 0 528 96">
+
+<path d="M 8,16L 8,80" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 520,16L 520,48" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,16L 520,16" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,48L 520,48" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,80L 520,80" fill="none" stroke="black" stroke-linecap="round"/>
+<g fill="none" stroke-linecap="round">
+<text x="188" y="36" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Type 7, 25 (IEEE 754 Half-Precision Float)</text>
+<text x="92" y="68" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">16 bits follow ...</text>
+</g>
+</svg></artwork>
+                        </artset>
                     </figure>
                     <figure anchor="Float-Wire">
                         <name>Float32 - Over the Wire</name>
-                        <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+                        <artset>
+                            <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Type 7, 26 (IEEE 754 Half-Precision Float)                    |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | 32 bits follow ...
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 </artwork>
+                            <artwork type="svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="96" width="528" viewBox="0 0 528 96">
+
+<path d="M 8,16L 8,80" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 520,16L 520,48" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,16L 520,16" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,48L 520,48" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,80L 520,80" fill="none" stroke="black" stroke-linecap="round"/>
+<g fill="none" stroke-linecap="round">
+<text x="188" y="36" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Type 7, 26 (IEEE 754 Half-Precision Float)</text>
+<text x="92" y="68" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">32 bits follow ...</text>
+</g>
+</svg></artwork>
+                        </artset>
                     </figure>
                     <figure anchor="Float64-Wire">
                         <name>Float64 - Over the Wire</name>
-                        <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+                        <artset>
+                            <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Type 7, 27 (IEEE 754 Half-Precision Float)                    |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | 64 bits follow ...
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 </artwork>
+                            <artwork type="svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="96" width="528" viewBox="0 0 528 96">
+
+<path d="M 8,16L 8,80" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 520,16L 520,48" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,16L 520,16" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,48L 520,48" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,80L 520,80" fill="none" stroke="black" stroke-linecap="round"/>
+<g fill="none" stroke-linecap="round">
+<text x="188" y="36" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Type 7, 27 (IEEE 754 Half-Precision Float)</text>
+<text x="92" y="68" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">64 bits follow ...</text>
+</g>
+</svg></artwork>
+                        </artset>
                     </figure>
                     <figure anchor="Float128-Wire">
                         <name>Float128 - Over the Wire</name>
-                        <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+                        <artset>
+                            <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Type 2, 83 (IEEE 754 Float128 Big-Endian)                     |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | 16 octets follow ...
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 </artwork>
+                            <artwork type="svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="96" width="528" viewBox="0 0 528 96">
+
+<path d="M 8,16L 8,80" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 520,16L 520,48" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,16L 520,16" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,48L 520,48" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,80L 520,80" fill="none" stroke="black" stroke-linecap="round"/>
+<g fill="none" stroke-linecap="round">
+<text x="184" y="36" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Type 2, 83 (IEEE 754 Float128 Big-Endian)</text>
+<text x="100" y="68" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">16 octets follow ...</text>
+</g>
+</svg></artwork>
+                        </artset>
                     </figure>
                 </section>
                 <section anchor="Integers">
@@ -816,7 +1162,8 @@ If any part of a Quantitation is sent, then all of the parts of a Quantitation M
                     <t>A 16  bit Quantitation:</t>
                     <figure anchor="QuantitationR16-Wire">
                         <name>Quantitation16 - Over the Wire</name>
-                        <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+                        <artset>
+                            <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | X (CO-OP Float16)                                             |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Y (CO-OP Float16)                                             |
@@ -826,11 +1173,29 @@ If any part of a Quantitation is sent, then all of the parts of a Quantitation M
 | W (CO-OP Float16)                                             |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 </artwork>
+                            <artwork type="svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="160" width="528" viewBox="0 0 528 160">
+
+<path d="M 8,16L 8,144" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 520,16L 520,144" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,16L 520,16" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,48L 520,48" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,80L 520,80" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,112L 520,112" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,144L 520,144" fill="none" stroke="black" stroke-linecap="round"/>
+<g fill="none" stroke-linecap="round">
+<text x="88" y="36" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">X (CO-OP Float16)</text>
+<text x="88" y="68" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Y (CO-OP Float16)</text>
+<text x="88" y="100" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Z (CO-OP Float16)</text>
+<text x="88" y="132" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">W (CO-OP Float16)</text>
+</g>
+</svg></artwork>
+                        </artset>
                     </figure>
                     <t>A 32 bit Quantitation:</t>
                     <figure anchor="QuantitationR32-Wire">
                         <name>Quantitation32 - Over the Wire</name>
-                        <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+                        <artset>
+                            <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | X (CO-OP Float32)                                             |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Y (CO-OP Float32)                                             |
@@ -840,11 +1205,29 @@ If any part of a Quantitation is sent, then all of the parts of a Quantitation M
 | W (CO-OP Float32)                                             |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 </artwork>
+                            <artwork type="svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="160" width="528" viewBox="0 0 528 160">
+
+<path d="M 8,16L 8,144" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 520,16L 520,144" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,16L 520,16" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,48L 520,48" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,80L 520,80" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,112L 520,112" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,144L 520,144" fill="none" stroke="black" stroke-linecap="round"/>
+<g fill="none" stroke-linecap="round">
+<text x="88" y="36" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">X (CO-OP Float32)</text>
+<text x="88" y="68" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Y (CO-OP Float32)</text>
+<text x="88" y="100" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Z (CO-OP Float32)</text>
+<text x="88" y="132" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">W (CO-OP Float32)</text>
+</g>
+</svg></artwork>
+                        </artset>
                     </figure>
                     <t>A 64 bit Quantitation:</t>
                     <figure anchor="QuantitationR64-Wire">
                         <name>Quantitation64 - Over the Wire</name>
-                        <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+                        <artset>
+                            <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | X (CO-OP Float64)                                             |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Y (CO-OP Float64)                                             |
@@ -854,11 +1237,29 @@ If any part of a Quantitation is sent, then all of the parts of a Quantitation M
 | W (CO-OP Float64)                                             |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 </artwork>
+                            <artwork type="svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="160" width="528" viewBox="0 0 528 160">
+
+<path d="M 8,16L 8,144" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 520,16L 520,144" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,16L 520,16" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,48L 520,48" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,80L 520,80" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,112L 520,112" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,144L 520,144" fill="none" stroke="black" stroke-linecap="round"/>
+<g fill="none" stroke-linecap="round">
+<text x="88" y="36" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">X (CO-OP Float64)</text>
+<text x="88" y="68" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Y (CO-OP Float64)</text>
+<text x="88" y="100" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Z (CO-OP Float64)</text>
+<text x="88" y="132" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">W (CO-OP Float64)</text>
+</g>
+</svg></artwork>
+                        </artset>
                     </figure>
                     <t>A 128 bit Quantitation:</t>
                     <figure anchor="QuantitationR128-Wire">
                         <name>Quantitation128 - Over the Wire</name>
-                        <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+                        <artset>
+                            <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | X (CO-OP Float128)                                            |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Y (CO-OP Float128)                                            |
@@ -867,6 +1268,23 @@ If any part of a Quantitation is sent, then all of the parts of a Quantitation M
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | W (CO-OP Float128)                                            |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+</artwork>
+                            <artwork type="svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="160" width="528" viewBox="0 0 528 160">
+
+<path d="M 8,16L 8,144" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 520,16L 520,144" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,16L 520,16" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,48L 520,48" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,80L 520,80" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,112L 520,112" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,144L 520,144" fill="none" stroke="black" stroke-linecap="round"/>
+<g fill="none" stroke-linecap="round">
+<text x="92" y="36" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">X (CO-OP Float128)</text>
+<text x="92" y="68" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Y (CO-OP Float128)</text>
+<text x="92" y="100" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Z (CO-OP Float128)</text>
+<text x="92" y="132" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">W (CO-OP Float128)</text>
+</g>
+</svg></artwork>
+                        </artset>
                     </figure>
                 </section>
                 <section anchor="Strings">
@@ -874,13 +1292,27 @@ If any part of a Quantitation is sent, then all of the parts of a Quantitation M
                     <t>All String values are encoded in UTF-8, in order and sent as a Major Type 3 array.</t>
                     <figure anchor="String-Wire">
                         <name>String - Over the Wire</name>
-                        <artwork type="ascii-art">
+                        <artset>
+                            <artwork type="ascii-art">
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Major type 3 + Length                                         |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | UTF-8 string octets ...
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 </artwork>
+                            <artwork type="svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="112" width="528" viewBox="0 0 528 112">
+
+<path d="M 8,32L 8,96" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 520,32L 520,64" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,32L 520,32" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,64L 520,64" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,96L 520,96" fill="none" stroke="black" stroke-linecap="round"/>
+<g fill="none" stroke-linecap="round">
+<text x="104" y="52" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Major type 3 + Length</text>
+<text x="112" y="84" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">UTF-8 string octets ...</text>
+</g>
+</svg></artwork>
+                        </artset>
                     </figure>
                 </section>
                 <section>
@@ -888,7 +1320,8 @@ If any part of a Quantitation is sent, then all of the parts of a Quantitation M
                     <t>A CO-OP Time is sent in this order:</t>
                     <figure anchor="Time-Wire">
                         <name>Time - Over the Wire</name>
-                        <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+                        <artset>
+                            <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Hour(Major Type 0)                                            |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Minute(Major Type 0)                                          |
@@ -896,6 +1329,21 @@ If any part of a Quantitation is sent, then all of the parts of a Quantitation M
 | Seconds(Major Type 0)                                         |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 </artwork>
+                            <artwork type="svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="128" width="528" viewBox="0 0 528 128">
+
+<path d="M 8,16L 8,112" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 520,16L 520,112" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,16L 520,16" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,48L 520,48" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,80L 520,80" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,112L 520,112" fill="none" stroke="black" stroke-linecap="round"/>
+<g fill="none" stroke-linecap="round">
+<text x="92" y="36" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Hour(Major Type 0)</text>
+<text x="100" y="68" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Minute(Major Type 0)</text>
+<text x="104" y="100" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Seconds(Major Type 0)</text>
+</g>
+</svg></artwork>
+                        </artset>
                     </figure>
                     <ul>
                         <li>Hour has a range 0-23 inclusive.</li>
@@ -908,7 +1356,8 @@ If any part of a Quantitation is sent, then all of the parts of a Quantitation M
                     <t>The presence bit for a each Transform is for all of these values, or none of them. If any part of a Transform is sent, then all of the parts of a Transform MUST BE sent.  The Protocol Definition Language for Transform is:</t>
                     <figure anchor="Transform16-Wire">
                         <name>Transform16 - Over the Wire</name>
-                        <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+                        <artset>
+                            <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Position_x (CO-OP Float16)                                    |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Position_y (CO-OP Float16)                                    |
@@ -928,10 +1377,38 @@ If any part of a Quantitation is sent, then all of the parts of a Quantitation M
 | Scale_z (CO-OP Float16)                                       |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 </artwork>
+                            <artwork type="svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="320" width="528" viewBox="0 0 528 320">
+
+<path d="M 8,16L 8,304" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 520,16L 520,304" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,16L 520,16" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,48L 520,48" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,80L 520,80" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,112L 520,112" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,144L 520,144" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,176L 520,176" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,208L 520,208" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,240L 520,240" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,272L 520,272" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,304L 520,304" fill="none" stroke="black" stroke-linecap="round"/>
+<g fill="none" stroke-linecap="round">
+<text x="124" y="36" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Position_x (CO-OP Float16)</text>
+<text x="124" y="68" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Position_y (CO-OP Float16)</text>
+<text x="124" y="100" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Position_z (CO-OP Float16)</text>
+<text x="124" y="132" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Rotation_x (CO-OP Float16)</text>
+<text x="124" y="164" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Rotation_y (CO-OP Float16)</text>
+<text x="124" y="196" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Rotation_z (CO-OP Float16)</text>
+<text x="112" y="228" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Scale_x (CO-OP Float16)</text>
+<text x="112" y="260" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Scale_y (CO-OP Float16)</text>
+<text x="112" y="292" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Scale_z (CO-OP Float16)</text>
+</g>
+</svg></artwork>
+                        </artset>
                     </figure>
                     <figure anchor="Transform32-Wire">
                         <name>Transform32 - Over the Wire</name>
-                        <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+                        <artset>
+                            <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Position_x (CO-OP Float32)                                    |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Position_y (CO-OP Float32)                                    |
@@ -951,10 +1428,38 @@ If any part of a Quantitation is sent, then all of the parts of a Quantitation M
 | Scale_z (CO-OP Float32)                                       |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 </artwork>
+                            <artwork type="svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="320" width="528" viewBox="0 0 528 320">
+
+<path d="M 8,16L 8,304" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 520,16L 520,304" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,16L 520,16" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,48L 520,48" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,80L 520,80" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,112L 520,112" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,144L 520,144" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,176L 520,176" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,208L 520,208" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,240L 520,240" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,272L 520,272" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,304L 520,304" fill="none" stroke="black" stroke-linecap="round"/>
+<g fill="none" stroke-linecap="round">
+<text x="124" y="36" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Position_x (CO-OP Float32)</text>
+<text x="124" y="68" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Position_y (CO-OP Float32)</text>
+<text x="124" y="100" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Position_z (CO-OP Float32)</text>
+<text x="124" y="132" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Rotation_x (CO-OP Float32)</text>
+<text x="124" y="164" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Rotation_y (CO-OP Float32)</text>
+<text x="124" y="196" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Rotation_z (CO-OP Float32)</text>
+<text x="112" y="228" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Scale_x (CO-OP Float32)</text>
+<text x="112" y="260" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Scale_y (CO-OP Float32)</text>
+<text x="112" y="292" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Scale_z (CO-OP Float32)</text>
+</g>
+</svg></artwork>
+                        </artset>
                     </figure>
                     <figure anchor="Transform64-Wire">
                         <name>Transform64 - Over the Wire</name>
-                        <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+                        <artset>
+                            <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Position_x (CO-OP Float64)                                    |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Position_y (CO-OP Float64)                                    |
@@ -974,10 +1479,38 @@ If any part of a Quantitation is sent, then all of the parts of a Quantitation M
 | Scale_z (CO-OP Float64)                                       |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 </artwork>
+                            <artwork type="svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="320" width="528" viewBox="0 0 528 320">
+
+<path d="M 8,16L 8,304" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 520,16L 520,304" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,16L 520,16" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,48L 520,48" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,80L 520,80" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,112L 520,112" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,144L 520,144" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,176L 520,176" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,208L 520,208" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,240L 520,240" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,272L 520,272" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,304L 520,304" fill="none" stroke="black" stroke-linecap="round"/>
+<g fill="none" stroke-linecap="round">
+<text x="124" y="36" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Position_x (CO-OP Float64)</text>
+<text x="124" y="68" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Position_y (CO-OP Float64)</text>
+<text x="124" y="100" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Position_z (CO-OP Float64)</text>
+<text x="124" y="132" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Rotation_x (CO-OP Float64)</text>
+<text x="124" y="164" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Rotation_y (CO-OP Float64)</text>
+<text x="124" y="196" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Rotation_z (CO-OP Float64)</text>
+<text x="112" y="228" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Scale_x (CO-OP Float64)</text>
+<text x="112" y="260" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Scale_y (CO-OP Float64)</text>
+<text x="112" y="292" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Scale_z (CO-OP Float64)</text>
+</g>
+</svg></artwork>
+                        </artset>
                     </figure>
                     <figure anchor="Transform128-Wire">
                         <name>Transform128 - Over the Wire</name>
-                        <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+                        <artset>
+                            <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Position_x (CO-OP Float128)                                   |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Position_y (CO-OP Float128)                                   |
@@ -996,6 +1529,33 @@ If any part of a Quantitation is sent, then all of the parts of a Quantitation M
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Scale_z (CO-OP Float128)                                      |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+</artwork>
+                            <artwork type="svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="320" width="528" viewBox="0 0 528 320">
+
+<path d="M 8,16L 8,304" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 520,16L 520,304" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,16L 520,16" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,48L 520,48" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,80L 520,80" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,112L 520,112" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,144L 520,144" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,176L 520,176" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,208L 520,208" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,240L 520,240" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,272L 520,272" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,304L 520,304" fill="none" stroke="black" stroke-linecap="round"/>
+<g fill="none" stroke-linecap="round">
+<text x="128" y="36" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Position_x (CO-OP Float128)</text>
+<text x="128" y="68" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Position_y (CO-OP Float128)</text>
+<text x="128" y="100" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Position_z (CO-OP Float128)</text>
+<text x="128" y="132" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Rotation_x (CO-OP Float128)</text>
+<text x="128" y="164" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Rotation_y (CO-OP Float128)</text>
+<text x="128" y="196" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Rotation_z (CO-OP Float128)</text>
+<text x="116" y="228" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Scale_x (CO-OP Float128)</text>
+<text x="116" y="260" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Scale_y (CO-OP Float128)</text>
+<text x="116" y="292" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Scale_z (CO-OP Float128)</text>
+</g>
+</svg></artwork>
+                        </artset>
                     </figure>
                 </section>
                 <section>
@@ -1003,38 +1563,94 @@ If any part of a Quantitation is sent, then all of the parts of a Quantitation M
                     <t>The presence bit for a each Vector2 is for all of these values, or none of them. If any part of a Vector2 is sent, then all of the parts of a Vector2 MUST BE sent.  The Protocol Definition Language for Vector2 is:</t>
                     <figure anchor="Vector2D16-Wire">
                         <name>Vector2D16 - Over the Wire</name>
-                        <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+                        <artset>
+                            <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | x (CO-OP Float16)                                             |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | y (CO-OP Float16)                                             |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 </artwork>
+                            <artwork type="svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="96" width="528" viewBox="0 0 528 96">
+
+<path d="M 8,16L 8,80" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 520,16L 520,80" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,16L 520,16" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,48L 520,48" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,80L 520,80" fill="none" stroke="black" stroke-linecap="round"/>
+<g fill="none" stroke-linecap="round">
+<text x="88" y="36" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">x (CO-OP Float16)</text>
+<text x="88" y="68" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">y (CO-OP Float16)</text>
+</g>
+</svg></artwork>
+                        </artset>
                     </figure>
                     <figure anchor="Vector2D32-Wire">
                         <name>Vector2D32 - Over the Wire</name>
-                        <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+                        <artset>
+                            <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | x (CO-OP Float32)                                             |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | y (CO-OP Float32)                                             |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 </artwork>
+                            <artwork type="svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="96" width="528" viewBox="0 0 528 96">
+
+<path d="M 8,16L 8,80" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 520,16L 520,80" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,16L 520,16" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,48L 520,48" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,80L 520,80" fill="none" stroke="black" stroke-linecap="round"/>
+<g fill="none" stroke-linecap="round">
+<text x="88" y="36" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">x (CO-OP Float32)</text>
+<text x="88" y="68" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">y (CO-OP Float32)</text>
+</g>
+</svg></artwork>
+                        </artset>
                     </figure>
                     <figure anchor="Vector2D64-Wire">
                         <name>Vector2D64 - Over the Wire</name>
-                        <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+                        <artset>
+                            <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | x (CO-OP Float64)                                             |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | y (CO-OP Float64)                                             |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 </artwork>
+                            <artwork type="svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="96" width="528" viewBox="0 0 528 96">
+
+<path d="M 8,16L 8,80" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 520,16L 520,80" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,16L 520,16" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,48L 520,48" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,80L 520,80" fill="none" stroke="black" stroke-linecap="round"/>
+<g fill="none" stroke-linecap="round">
+<text x="88" y="36" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">x (CO-OP Float64)</text>
+<text x="88" y="68" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">y (CO-OP Float64)</text>
+</g>
+</svg></artwork>
+                        </artset>
                     </figure>
                     <figure anchor="Vector2d128-Wire">
                         <name>Vector2D128 - Over the Wire</name>
-                        <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+                        <artset>
+                            <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | x (CO-OP Float128)                                            |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | y (CO-OP Float128)                                            |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+</artwork>
+                            <artwork type="svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="96" width="528" viewBox="0 0 528 96">
+
+<path d="M 8,16L 8,80" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 520,16L 520,80" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,16L 520,16" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,48L 520,48" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,80L 520,80" fill="none" stroke="black" stroke-linecap="round"/>
+<g fill="none" stroke-linecap="round">
+<text x="92" y="36" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">x (CO-OP Float128)</text>
+<text x="92" y="68" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">y (CO-OP Float128)</text>
+</g>
+</svg></artwork>
+                        </artset>
                     </figure>
                 </section>
                 <section>
@@ -1042,7 +1658,8 @@ If any part of a Quantitation is sent, then all of the parts of a Quantitation M
                     <t>The presence bit for a each Vector3 is for all of these values, or none of them. If any part of a Vector3 is sent, then all of the parts of a Vector3 MUST BE sent.  The Protocol Definition Language for Vector3 is:</t>
                     <figure anchor="Vector3D16-Wire">
                         <name>Vector3D16 - Over the Wire</name>
-                        <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+                        <artset>
+                            <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | x (CO-OP Float16)                                             |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | y (CO-OP Float16)                                             |
@@ -1050,10 +1667,26 @@ If any part of a Quantitation is sent, then all of the parts of a Quantitation M
 | z (CO-OP Float16)                                             |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 </artwork>
+                            <artwork type="svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="128" width="528" viewBox="0 0 528 128">
+
+<path d="M 8,16L 8,112" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 520,16L 520,112" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,16L 520,16" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,48L 520,48" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,80L 520,80" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,112L 520,112" fill="none" stroke="black" stroke-linecap="round"/>
+<g fill="none" stroke-linecap="round">
+<text x="88" y="36" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">x (CO-OP Float16)</text>
+<text x="88" y="68" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">y (CO-OP Float16)</text>
+<text x="88" y="100" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">z (CO-OP Float16)</text>
+</g>
+</svg></artwork>
+                        </artset>
                     </figure>
                     <figure anchor="Vector3D32-Wire">
                         <name>Vector3D32 - Over the Wire</name>
-                        <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+                        <artset>
+                            <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | x (CO-OP Float32)                                             |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | y (CO-OP Float32)                                             |
@@ -1061,10 +1694,26 @@ If any part of a Quantitation is sent, then all of the parts of a Quantitation M
 | z (CO-OP Float32)                                             |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 </artwork>
+                            <artwork type="svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="128" width="528" viewBox="0 0 528 128">
+
+<path d="M 8,16L 8,112" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 520,16L 520,112" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,16L 520,16" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,48L 520,48" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,80L 520,80" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,112L 520,112" fill="none" stroke="black" stroke-linecap="round"/>
+<g fill="none" stroke-linecap="round">
+<text x="88" y="36" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">x (CO-OP Float32)</text>
+<text x="88" y="68" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">y (CO-OP Float32)</text>
+<text x="88" y="100" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">z (CO-OP Float32)</text>
+</g>
+</svg></artwork>
+                        </artset>
                     </figure>
                     <figure anchor="Vector3D64-Wire">
                         <name>Vector3D64 - Over the Wire</name>
-                        <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+                        <artset>
+                            <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | x (CO-OP Float64)                                             |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | y (CO-OP Float64)                                             |
@@ -1072,16 +1721,47 @@ If any part of a Quantitation is sent, then all of the parts of a Quantitation M
 | z (CO-OP Float64)                                             |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 </artwork>
+                            <artwork type="svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="128" width="528" viewBox="0 0 528 128">
+
+<path d="M 8,16L 8,112" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 520,16L 520,112" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,16L 520,16" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,48L 520,48" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,80L 520,80" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,112L 520,112" fill="none" stroke="black" stroke-linecap="round"/>
+<g fill="none" stroke-linecap="round">
+<text x="88" y="36" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">x (CO-OP Float64)</text>
+<text x="88" y="68" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">y (CO-OP Float64)</text>
+<text x="88" y="100" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">z (CO-OP Float64)</text>
+</g>
+</svg></artwork>
+                        </artset>
                     </figure>
                     <figure anchor="Vector3D128-Wire">
                         <name>Vector3D128 - Over the Wire</name>
-                        <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+                        <artset>
+                            <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | x (CO-OP Float128)                                            |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | y (CO-OP Float128)                                            |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | z (CO-OP Float128)                                            |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+</artwork>
+                            <artwork type="svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="128" width="528" viewBox="0 0 528 128">
+
+<path d="M 8,16L 8,112" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 520,16L 520,112" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,16L 520,16" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,48L 520,48" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,80L 520,80" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,112L 520,112" fill="none" stroke="black" stroke-linecap="round"/>
+<g fill="none" stroke-linecap="round">
+<text x="92" y="36" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">x (CO-OP Float128)</text>
+<text x="92" y="68" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">y (CO-OP Float128)</text>
+<text x="92" y="100" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">z (CO-OP Float128)</text>
+</g>
+</svg></artwork>
+                        </artset>
                     </figure>
                 </section>
             </section>
@@ -1090,7 +1770,8 @@ If any part of a Quantitation is sent, then all of the parts of a Quantitation M
                 <t>A HELLO message is the first CO-OP command after connect, as defined in <xref target="HELLO"/>. The host or light-host sends the first HELLO when it sees a transport session join, and that HELLO carries the new participant's assigned participant identifier. The participant replies with its HELLO, including its assigned participant identifier.</t>
                 <figure anchor="fig-hello">
                     <name>HELLO</name>
-                    <artwork>
+                    <artset>
+                        <artwork type="ascii-art">
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | HELLO command value 0x434F4F50 (Major type 0)                 |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -1103,6 +1784,25 @@ If any part of a Quantitation is sent, then all of the parts of a Quantitation M
 | Client-id (Major type 0)                                      |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 </artwork>
+                        <artwork type="svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="208" width="528" viewBox="0 0 528 208">
+
+<path d="M 8,32L 8,192" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 520,32L 520,192" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,32L 520,32" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,64L 520,64" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,96L 520,96" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,128L 520,128" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,160L 520,160" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,192L 520,192" fill="none" stroke="black" stroke-linecap="round"/>
+<g fill="none" stroke-linecap="round">
+<text x="200" y="52" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">HELLO command value 0x434F4F50 (Major type 0)</text>
+<text x="152" y="84" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">CO-OP version (Major type 0) == 1</text>
+<text x="160" y="116" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Application identity (Major Type 3)</text>
+<text x="260" y="148" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Application protocol versions (Major type 4 of Major Type 0)</text>
+<text x="116" y="180" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Client-id (Major type 0)</text>
+</g>
+</svg></artwork>
+                    </artset>
                 </figure>
                 <ul>
                     <li>The HELLO command value is 0x434F4F50, the ASCII characters "COOP" as a single value, as defined in <xref target="wire-protocol-command-enum"/>. It is sent as a Major type 0.</li>
@@ -1122,7 +1822,8 @@ If any part of a Quantitation is sent, then all of the parts of a Quantitation M
                 <t>A JOINED packet tells existing clients about a new participant, so they learn its address and can connect to it directly. The new participant sends it to all existing clients after replying to the host with its HELLO.</t>
                 <figure anchor="Joined-Wire">
                     <name>JOINED</name>
-                    <artwork>
+                    <artset>
+                        <artwork type="ascii-art">
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | JOINED Command (Major type 0)                                 |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -1135,6 +1836,25 @@ If any part of a Quantitation is sent, then all of the parts of a Quantitation M
 | Port (Major Type 0)                                           |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 </artwork>
+                        <artwork type="svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="208" width="528" viewBox="0 0 528 208">
+
+<path d="M 8,32L 8,192" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 520,32L 520,192" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,32L 520,32" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,64L 520,64" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,96L 520,96" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,128L 520,128" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,160L 520,160" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,192L 520,192" fill="none" stroke="black" stroke-linecap="round"/>
+<g fill="none" stroke-linecap="round">
+<text x="136" y="52" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">JOINED Command (Major type 0)</text>
+<text x="116" y="84" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Client-id (Major Type 0)</text>
+<text x="148" y="116" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">IP address length (Major Type 0)</text>
+<text x="184" y="148" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">IP address (Major Type 2 of Major Type 0)</text>
+<text x="96" y="180" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Port (Major Type 0)</text>
+</g>
+</svg></artwork>
+                    </artset>
                 </figure>
                 <ul>
                     <li>The command is the CO-OP JOINED command</li>
@@ -1155,7 +1875,8 @@ If any part of a Quantitation is sent, then all of the parts of a Quantitation M
                     <name>OWNERSHIPGRANTED</name>
                     <figure anchor="fig-ownership-granted">
                         <name>OWNERSHIPGRANTED</name>
-                        <artwork>
+                        <artset>
+                            <artwork type="ascii-art">
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | OWNERSHIPGRANTED Command (CBOR int, from the command Enum)    |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -1168,6 +1889,25 @@ If any part of a Quantitation is sent, then all of the parts of a Quantitation M
 | Handoff version (CBOR uint)                                   |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 </artwork>
+                            <artwork type="svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="208" width="528" viewBox="0 0 528 208">
+
+<path d="M 8,32L 8,192" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 520,32L 520,192" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,32L 520,32" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,64L 520,64" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,96L 520,96" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,128L 520,128" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,160L 520,160" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,192L 520,192" fill="none" stroke="black" stroke-linecap="round"/>
+<g fill="none" stroke-linecap="round">
+<text x="252" y="52" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">OWNERSHIPGRANTED Command (CBOR int, from the command Enum)</text>
+<text x="108" y="84" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Creator ID (CBOR uint)</text>
+<text x="112" y="116" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Instance ID (CBOR uint)</text>
+<text x="116" y="148" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">New Owner ID (CBOR uint)</text>
+<text x="128" y="180" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Handoff version (CBOR uint)</text>
+</g>
+</svg></artwork>
+                        </artset>
                     </figure>
                     <t>OWNERSHIPGRANTED grants ownership of an object to a new owner, as defined in <xref target="OwnershipTransfer"/>. The command is the OWNERSHIPGRANTED command from the command Enum, value 4, sent as a CBOR integer, as defined in <xref target="wire-protocol-command-enum"/>. The Creator ID and the Instance ID are CBOR unsigned integers, identifying the instance: the (Creator ID, Instance ID) pair uniquely identifies the instance and never changes. The New Owner ID is a CBOR unsigned integer, the participant id of the new owner. The Handoff version is a CBOR unsigned integer, the last version the old owner may send for this instance; the new owner's first change is Handoff version plus 1. The grant is sent to all participants.</t>
                 </section>
@@ -1178,7 +1918,8 @@ If any part of a Quantitation is sent, then all of the parts of a Quantitation M
                     <name>WHOISTHEOWNER</name>
                     <figure anchor="fig-whoistheowner">
                         <name>WHOISTHEOWNER</name>
-                        <artwork>
+                        <artset>
+                            <artwork type="ascii-art">
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | WHOISTHEOWNER Command (CBOR int, from the command Enum)       |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -1187,6 +1928,21 @@ If any part of a Quantitation is sent, then all of the parts of a Quantitation M
 | Instance ID (CBOR uint)                                       |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 </artwork>
+                            <artwork type="svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="144" width="528" viewBox="0 0 528 144">
+
+<path d="M 8,32L 8,128" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 520,32L 520,128" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,32L 520,32" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,64L 520,64" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,96L 520,96" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,128L 520,128" fill="none" stroke="black" stroke-linecap="round"/>
+<g fill="none" stroke-linecap="round">
+<text x="240" y="52" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">WHOISTHEOWNER Command (CBOR int, from the command Enum)</text>
+<text x="108" y="84" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Creator ID (CBOR uint)</text>
+<text x="112" y="116" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Instance ID (CBOR uint)</text>
+</g>
+</svg></artwork>
+                        </artset>
                     </figure>
                     <t>WHOISTHEOWNER asks the host who owns an object, as defined in <xref target="OwnershipTransfer"/>. The command is the WHOISTHEOWNER command, sent as a CBOR integer, as defined in <xref target="wire-protocol-command-enum"/>. The Creator ID and the Instance ID are CBOR unsigned integers, identifying the object: the (Creator ID, Instance ID) pair uniquely identifies the instance and never changes. A participant sends WHOISTHEOWNER to the host when it has held an out-of-order SYNC past the hold timeout and still has not seen the grant for that instance. The host replies by re-sending the OWNERSHIPGRANTED for that instance to the requesting client, as defined in <xref target="ownershipgranted"/>, which carries the Creator ID, the Instance ID, the New Owner ID, and the Handoff version. </t>
                 </section>
@@ -1196,11 +1952,23 @@ If any part of a Quantitation is sent, then all of the parts of a Quantitation M
                 <t>PING is the failure-detection command, as defined in <xref target="host-and-light-host"/>. The command is the PING CO-OP command.  PING MUST BE treated as a high priority task, the same or higher as care 100, so a busy host answers promptly and does not look failed.</t>
                 <figure anchor="fig-ping">
                     <name>PING</name>
-                    <artwork>
+                    <artset>
+                        <artwork type="ascii-art">
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | PING Command (Major Type 0)                                      |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
                     </artwork>
+                        <artwork type="svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="96" width="552" viewBox="0 0 552 96">
+
+<path d="M 8,32L 8,64" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,32L 520,32" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,64L 520,64" fill="none" stroke="black" stroke-linecap="round"/>
+<g fill="none" stroke-linecap="round">
+<text x="128" y="52" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">PING Command (Major Type 0)</text>
+<text x="544" y="52" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">|</text>
+</g>
+</svg></artwork>
+                    </artset>
                 </figure>
                 <t>Two seconds intervals and three retries are a suggested minimum values for PING.
 
@@ -1212,7 +1980,8 @@ Only the next host or light-host in line sends PING, and only to the host or lig
                 <t>A SYNC packet carries one record update, as defined in <xref target="TheSyncPacket"/>. The header is the command, the sender client-id, and the two versions; the payload is the record envelope.</t>
                 <figure anchor="fig-sync">
                     <name>SYNC</name>
-                    <artwork>
+                    <artset>
+                        <artwork type="ascii-art">
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | SYNC Command (CBOR int, from the command Enum)                |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -1225,6 +1994,25 @@ Only the next host or light-host in line sends PING, and only to the host or lig
 | Record envelope (Coop record)                                 |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 </artwork>
+                        <artwork type="svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="208" width="528" viewBox="0 0 528 208">
+
+<path d="M 8,32L 8,192" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 520,32L 520,192" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,32L 520,32" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,64L 520,64" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,96L 520,96" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,128L 520,128" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,160L 520,160" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,192L 520,192" fill="none" stroke="black" stroke-linecap="round"/>
+<g fill="none" stroke-linecap="round">
+<text x="204" y="52" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">SYNC Command (CBOR int, from the command Enum)</text>
+<text x="132" y="84" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Sender client-id (CBOR uint)</text>
+<text x="116" y="116" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Base version (CBOR uint)</text>
+<text x="112" y="148" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">New version (CBOR uint)</text>
+<text x="136" y="180" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Record envelope (Coop record)</text>
+</g>
+</svg></artwork>
+                    </artset>
                 </figure>
                 <t>The command is the SYNC command from the command Enum, value 7, sent as a CBOR integer, as defined in <xref target="wire-protocol-command-enum"/>.</t>
                 <t>The sender client-id is a CBOR unsigned integer.</t>
@@ -1237,7 +2025,8 @@ Only the next host or light-host in line sends PING, and only to the host or lig
                 <t>A TIEREPORT tells the host or light-host about a tie, as defined in <xref target="TieReportsAndDecisions"/>. The header is the command, the dictionary ID, the Creator ID, the Instance ID, the Owner ID, and the two versions; the payload is the conflicting sets. The command is the TIEREPORT command from the command Enum, value 9, sent as a CBOR integer, as defined in <xref target="wire-protocol-command-enum"/>.</t>
                 <figure anchor="fig-tie-report">
                     <name>TIEREPORT</name>
-                    <artwork>
+                    <artset>
+                        <artwork type="ascii-art">
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | TIEREPORT Command (CBOR int, from the command Enum)           |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -1262,10 +2051,42 @@ Only the next host or light-host in line sends PING, and only to the host or lig
 | Conflicting set N (see below)                                 |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 </artwork>
+                        <artwork type="svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="400" width="528" viewBox="0 0 528 400">
+
+<path d="M 8,32L 8,384" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 520,32L 520,384" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,32L 520,32" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,64L 520,64" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,96L 520,96" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,128L 520,128" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,160L 520,160" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,192L 520,192" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,224L 520,224" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,256L 520,256" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,288L 520,288" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,320L 520,320" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,352L 520,352" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,384L 520,384" fill="none" stroke="black" stroke-linecap="round"/>
+<g fill="none" stroke-linecap="round">
+<text x="224" y="52" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">TIEREPORT Command (CBOR int, from the command Enum)</text>
+<text x="120" y="84" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Dictionary ID (CBOR uint)</text>
+<text x="108" y="116" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Creator ID (CBOR uint)</text>
+<text x="112" y="148" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Instance ID (CBOR uint)</text>
+<text x="100" y="180" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Owner ID (CBOR uint)</text>
+<text x="116" y="212" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Base version (CBOR uint)</text>
+<text x="112" y="244" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">New version (CBOR uint)</text>
+<text x="136" y="276" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Conflicting set 1 (see below)</text>
+<text x="136" y="308" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Conflicting set 2 (see below)</text>
+<text x="32" y="340" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">...</text>
+<text x="136" y="372" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Conflicting set N (see below)</text>
+</g>
+</svg></artwork>
+                    </artset>
                 </figure>
                 <figure anchor="fig-tie-report-set">
                     <name>One conflicting set</name>
-                    <artwork>
+                    <artset>
+                        <artwork type="ascii-art">
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Writer client-id (CBOR uint)                                  |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -1274,6 +2095,23 @@ Only the next host or light-host in line sends PING, and only to the host or lig
 | Changed variable values (present only, dictionary order)         |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 </artwork>
+                        <artwork type="svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="144" width="552" viewBox="0 0 552 144">
+
+<path d="M 8,32L 8,128" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 520,32L 520,64" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,32L 520,32" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,64L 520,64" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,96L 520,96" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,128L 520,128" fill="none" stroke="black" stroke-linecap="round"/>
+<g fill="none" stroke-linecap="round">
+<text x="132" y="52" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Writer client-id (CBOR uint)</text>
+<text x="252" y="84" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Presence mask (CBOR uint; bits only for changed variables)</text>
+<text x="544" y="84" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">|</text>
+<text x="244" y="116" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Changed variable values (present only, dictionary order)</text>
+<text x="544" y="116" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">|</text>
+</g>
+</svg></artwork>
+                    </artset>
                 </figure>
                 <t>The dictionary ID is a CBOR unsigned integer, identifying the record the tie is on. The Creator ID and the Instance ID are CBOR unsigned integers, identifying the tied instance: the (Creator ID, Instance ID) pair uniquely identifies the instance and never changes. The Owner ID is a CBOR unsigned integer, the participant id of the current owner at the time of the report. The base version and the new version are CBOR unsigned integers, the same versions the conflicting writes claimed: the base version the writes were based on, and the new version, base version plus 1.</t>
                 <t>Each conflicting set carries the writer's client-id, a CBOR unsigned integer, and the data that writer wrote, with the presence bit on only for the conflicting data, as defined in <xref target="TieReportsAndDecisions"/>. The presence mask in a set is a CBOR unsigned integer, covering the record's variables. The changed variable values follow, present variables only, in dictionary order.</t>
@@ -1285,7 +2123,8 @@ Only the next host or light-host in line sends PING, and only to the host or lig
                 <t>TRANSFERHOST transfers the host role or the light-host role, as defined in <xref target="host-and-light-host"/>. The command is the TRANSFERHOST command from the command Enum, value 6, sent as a CBOR integer, as defined in <xref target="wire-protocol-command-enum"/>.</t>
                 <figure anchor="fig-transfer-host">
                     <name>TRANSFERHOST</name>
-                    <artwork>
+                    <artset>
+                        <artwork type="ascii-art">
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | TRANSFERHOST Command (CBOR int, from the command Enum)        |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -1294,6 +2133,21 @@ Only the next host or light-host in line sends PING, and only to the host or lig
 | New holder client-id (CBOR uint)                              |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
                     </artwork>
+                        <artwork type="svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="160" width="528" viewBox="0 0 528 160">
+
+<path d="M 8,32L 8,128" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 520,32L 520,128" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,32L 520,32" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,64L 520,64" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,96L 520,96" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,128L 520,128" fill="none" stroke="black" stroke-linecap="round"/>
+<g fill="none" stroke-linecap="round">
+<text x="236" y="52" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">TRANSFERHOST Command (CBOR int, from the command Enum)</text>
+<text x="216" y="84" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Flag (CBOR bool; true = host, false = light-host)</text>
+<text x="148" y="116" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">New holder client-id (CBOR uint)</text>
+</g>
+</svg></artwork>
+                    </artset>
                 </figure>
                 <t>The flag is a CBOR boolean: true if the transfer is of the host role, false if it is of the light-host role. The new holder client-id is a CBOR unsigned integer, the participant that receives the role. The sender is the current holder of the role, except when the next in line takes over after a failure, in which case the sender is the successor and the new holder is itself.</t>
                 <t>The flag and the new holder's client-id are the complete TRANSFERHOST packet. Additional fields are added in a later revision only if a need for them is found.</t>
@@ -1363,15 +2217,8 @@ Only the next host or light-host in line sends PING, and only to the host or lig
             </references>
             <references>
                 <name>Informative References</name>
-                <reference anchor="RFC793" target="https://www.rfc-editor.org/info/rfc793">
-                    <front>
-                        <title>Transmission Control Protocol</title>
-                        <author fullname="Jon Postel" initials="J." surname="Postel"/>
-                        <date month="September" year="1981"/>
-                    </front>
-                </reference>
                 <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.4506.xml"/>
-                <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.5545.xml"/>
+                <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.4324.xml"/>
             </references>
         </references>
         <section anchor="appendix-a">

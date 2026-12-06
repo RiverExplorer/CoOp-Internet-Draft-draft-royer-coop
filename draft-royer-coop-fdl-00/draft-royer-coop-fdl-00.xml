@@ -7,7 +7,7 @@
         <author fullname="Doug Royer" initials="D." surname="Royer">
             <organization>RiverExplorer LLC</organization>
         </author>
-        <date day="3" month="December" year="2026"/>
+        <date day="4" month="December" year="2026"/>
         <area>General</area>
         <keyword>CO-OP</keyword>
         <keyword>Flow Definition Language</keyword>
@@ -24,13 +24,13 @@ The Flow language implements data synchronization and control across network con
             <t>Flow has data types (<xref target="DataTypes"/>). These data types apply to variables. Related variables can be contained in a <xref target="Records"/> groups. Actions can be assigned to operate on these records and control the flow of data an implementation.</t>
             <t>A record declaration names the record, names each variable, and gives each variable a type; variable types are the primitive types of <xref target="DataTypes"/> and nested records. A FDL compiler reads the definition and generates the record in the application language the developer is using, with the runtime hooks that automatic synchronization requires. Definition files use the file extension .coop. for example if the output process is set to "C", then "C" code will be generated.</t>
             <t>This FDL specification does not describe the wire format or bits on the wire. How the declared records and variables are encoded for transmission is defined in the companion <xref target="CO-OP"/> document. This document defines what a protocol is; that document defines how it is sent.</t>
-            <t>When local or over the networks data  changed happen, Event's can be invoked. The implementation can watch and wait for these events, and perform the tasks that are needed </t>
+            <t>When local or over the networks data  changed happen, Event's can be invoked. The implementation can watch and wait for these events, and perform the tasks that are needed by the application.</t>
         </section>
         <section>
             <name>Terminology and Conventions</name>
             <t>The key words <strong>MUST</strong>, <strong>MUST NOT</strong>, <strong>REQUIRED</strong>, <strong>SHALL</strong>, <strong>SHALL NOT</strong>, <strong>SHOULD</strong>, <strong>SHOULD NOT</strong>, <strong>RECOMMENDED</strong>, <strong>NOT RECOMMENDED</strong>, <strong>MAY</strong>, and <strong>OPTIONAL</strong> in this document are to be interpreted as described in BCP 14 [KEYWORDS] when, and only when, they appear in all capitals, as shown here.</t>
             <dl>
-                <dt anchor="DataDictionary"><iref item="Dictid" subitem="Definition"/>Data Dictionary</dt>
+                <dt anchor="DataDictionary"><iref item="Data Dictionary" subitem="Definition"/>Data Dictionary</dt>
                 <dd>A mapping of names to identifiers (Dictid).</dd>
                 <dt anchor="Dictid"><iref item="Dictid" subitem="Definition"/>Dictid</dt>
                 <dd>Each data Record has a unique ID in the protocol that is defined in the data dictionary, this is a Dictid. Each variable in a Record has a Dictid, Each Enum type has a Dictid. Each member of an Enum has a Dictid. This uniquely identifies the type of data.</dd>
@@ -108,7 +108,7 @@ This callable has no body. So this would call the implementations language code 
             &lt;Call CallableRef="TurnOnAC"/&gt;
         &lt;/Then&gt;
     &lt;Else&gt;
-        &lt;If VarRef=${Value} op="&lt;60"&gt;
+        &lt;If VarRef="${Value}" op="&lt;60"&gt;
             &lt;Then&gt;
                 &lt;!-- 
                     This could be an application entry point,
@@ -1705,7 +1705,7 @@ Float Attributes:</t>
             <section anchor="DeclaringARecord">
                 <name>Declaring a record</name>
                 <t>There is no application language in ordinary use that allows a record to be declared with the markings CO-OP requires: shared marking, care factor, and the other declaration-time properties in this section. A record therefore is NOT declared in the application's own language, in the form that language provides.</t>
-                <t>Instead, a record is declared as an XML object in a CO-OP schema, defined in this section. A record declaration in that language names the record, names each variable, and gives each variable a type. Variable types are primitives (integers, floating-point numbers, Strings, Booleans, and the other types in the data types section) and nested records.</t>
+                <t>Instead, a record is declared as an XML object in a CO-OP schema, defined in this section. A record declaration in that language names the record, names each variable, and gives each variable a type. Variable types are primitives (integers, floating-point numbers, Strings, Boolean's, and the other types in the data types section) and nested records.</t>
                 <t>A CO-OP compiler makes a new file in the application language the developer is using, from that definition. A sample implementation of the compiler will be provided. The target language depends on how the compiler is called: for example, the same definition may be compiled to C, to C#, to Python, and to other languages, as the invocation directs. The new file provides the record in the application's own language, with the runtime hooks that automatic synchronization requires. The compiler does not edit an existing application file in place; its output is a new, generated file. For each record, the compiler <bcp14>MUST</bcp14> generate a constructor, a serializer, a deserializer, and a destructor (<xref target="GeneratedCode"/>).</t>
                 <t>A record declaration <bcp14>MAY</bcp14> mark a record, or a variable, as shared. The marking is part of the declaration, not part of every reference to the value. A reference to a shared value in application code, as generated by the compiler, is written exactly as a reference to a local value would be written. The runtime, not the developer, decides when a change to that value is sent.</t>
                 <section anchor="Record-Syntax">
@@ -1925,19 +1925,6 @@ An empty Enum, with no members, is a compiler error.</t>
             <name>References</name>
             <references>
                 <name>Normative References</name>
-                <reference anchor="IEEE754" target="https://ieeexplore.ieee.org/document/8766229">
-                    <front>
-                        <title>IEEE, "IEEE Standard for Floating-Point Arithmetic", IEEE Std 754-2019, DOI 10.1109/IEEESTD.2019.8766229</title>
-                        <author>
-                            <organization>IEEE</organization>
-                        </author>
-                        <date month="July" year="2019"/>
-                    </front>
-                </reference>
-                <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.2119.xml"/>
-            </references>
-            <references>
-                <name>Informative References</name>
                 <reference anchor="CO-OP">
                     <front>
                         <title>Internet Coordination Protocol (CO-OP)</title>
@@ -1949,9 +1936,22 @@ An empty Enum, with no members, is a compiler error.</t>
                     <seriesInfo name="Internet-Draft" value="draft-royer-coop-00"/>
                     <annotation>Work in progress. Defines the CO-OP wire encoding for the records, variables, and types declared in this document.</annotation>
                 </reference>
-                <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.4506.xml"/>
-                <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.5545.xml"/>
+                <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.2119.xml"/>
+                <reference anchor="IEEE754" target="https://ieeexplore.ieee.org/document/8766229">
+                    <front>
+                        <title>IEEE, "IEEE Standard for Floating-Point Arithmetic", IEEE Std 754-2019, DOI 10.1109/IEEESTD.2019.8766229</title>
+                        <author>
+                            <organization>IEEE</organization>
+                        </author>
+                        <date month="July" year="2019"/>
+                    </front>
+                </reference>
+            </references>
+            <references>
+                <name>Informative References</name>
                 <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.3629.xml"/>
+                <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.5545.xml"/>
+                <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.4506.xml"/>
             </references>
         </references>
     </back>
