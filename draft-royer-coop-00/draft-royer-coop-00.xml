@@ -7,7 +7,7 @@
         <author fullname="Doug Royer" initials="D." surname="Royer">
             <organization>RiverExplorer LLC</organization>
         </author>
-        <date day="6" month="December" year="2026"/>
+        <date day="7" month="December" year="2026"/>
         <area>General</area>
         <keyword>CO-OP</keyword>
         <keyword>QUIC</keyword>
@@ -37,7 +37,7 @@
                 <t>CO-OP is a coordination layer. It defines:</t>
                 <ul>
                     <li>how a participant introduces itself, and the CO-OP version and application protocol version it uses. [<xref target="HelloByteOrder">Greetings</xref>]</li>
-                    <li>Shared state is declared as records. [<xref target="CoOpLang">Records</xref>]</li>
+                    <li>Shared state is declared as records. [<xref target="FDL">Records</xref>]</li>
                     <li>A record is synchronized, and who may write it. [<xref target="Synchronization">Sync</xref>]</li>
                     <li>Care is declared and honored. [<xref target="TheCareFactor">Care</xref>]</li>
                     <li>A late-joining participant obtains current state. [<xref target="JoinAndSnapshot">Join</xref>]</li>
@@ -60,11 +60,11 @@
                 <dt><iref item="Care factor"/>Care factor</dt>
                 <dd>An integer from 0 to 100, declared once in the definition of a shared value, stating how much the application cares whether every participant sees every change to that value, promptly and exactly <xref target="TheCareFactor">(Care</xref>).</dd>
                 <dt><iref item="Client"/>Client</dt>
-                <dd>A communication endpoint that is not the Host. Also called a participant.</dd>
+                <dd>A participant that is neither the host nor the light-host.</dd>
                 <dt><iref item="Client Authority"/>Client Authority</dt>
                 <dd>A record with Client authority: The originating peer for the record has the final say when the value of a Variable in a record has a conflict with any other Client or Host.</dd>
                 <dt><iref item="Data dictionary"/>Data dictionary</dt>
-                <dd>The compile-time mapping from record and variable names to the numbers sent on the wire (<xref target="CoOpLang">Dictionary</xref>).</dd>
+                <dd>The compile-time mapping from record and variable names to the numbers sent on the wire (<xref target="FDL">Dictionary</xref>).</dd>
                 <dt><iref item="Host"/>Host</dt>
                 <dd>In a session with a distinguished coordinator, the participant that coordinates ordering and authoritative correction. In a pure peer-to-peer session, there may be no host, or the host role may be held by agreement among peers. Where this document says "host", and the session has no host, the requirement applies to the participant or participants that perform that function.</dd>
                 <dt><iref item="Host Authority"/>Host Authority</dt>
@@ -73,10 +73,14 @@
                 <dd>In a peer-to-peer session with no full host, a participant whose sole function is to decide tie-breakers. A light-host does not order all writes, does not authoritatively correct state, and does not own global values, as a full host does in a host-centric session. It only decides, deterministically, when two participants conflict and there is no other rule to decide, for example simultaneous conflicting writes to a global value, or simultaneous identifier assignments. If the light-host leaves, or fails, a new light-host is elected, by the same rule that elected the first one, and the session continues, with no full host ever taking over. How a light-host is elected, for example by lowest round-trip time (RTT), in milliseconds, measured by a ping exchange, by lowest participant identifier, or by some other deterministic rule, is defined in the application specification, not in CO-OP, because there is no single industry standard metric for "fastest participant" that all applications agree on, and a light-host elected by RTT to one peer may not be the fastest to another peer.</dd>
                 <dt>Major Type</dt>
                 <dd>A CBOR major type number as defined in <xref target="RFC8949"/>.</dd>
+                <dt>Unsigned integer, unsigned int</dt>
+                <dd>A Major type 0 value.</dd>
+                <dt>Signed integer, signed int</dt>
+                <dd>A Major type 0 value when zero or positive, or a Major type 1 value when negative.</dd>
                 <dt><iref item="Object Authority"/>Object Authority</dt>
                 <dd>A record with Object authority: The current owner of the object has the final say when the value of a Variable in a record has a conflict with any other Client or Host.</dd>
                 <dt><iref item="Participant"/>Participant</dt>
-                <dd>An endpoint taking part in a coordination session. A participant may be a host, a client, or a peer, depending on the transport in use. The protocol does not assume a client-server topology. In this specification, a non-host participant is called a Client.</dd>
+                <dd>An endpoint taking part in a coordination session. Every endpoint in a session is a participant: the host and the light-host are participants, and so is every client. The protocol does not assume a client-server topology. In this specification, a participant that is neither the host nor the light-host is called a Client.</dd>
                 <dt><iref item="Participant Identifier"/>Participant Identifier</dt>
                 <dd>An unsigned 32-bit integer value that uniquely identifies a specific participant. Assigned by the host or light host.</dd>
                 <dt><iref item="Protocol-ID"/>Protocol-ID (<iref item="PID"/>PID)</dt>
@@ -86,14 +90,14 @@
                 <dt>Transport Session</dt>
                 <dd>A group of participants formed and managed outside CO-OP, by a session provider such as a transport that uses QUIC. The provider admits and authenticates members and tells the host or light-host when one joins or leaves. A CO-OP session runs inside a transport session.</dd>
                 <dt><iref item="Variable"/>Variable (&lt;V&gt;)</dt>
-                <dd>A single named member of a record. A variable has a type, a name, and, once published, a stable dictionary ID number (<xref target="CoOpLang">Variable</xref>).</dd>
+                <dd>A single named member of a record. A variable has a type, a name, and, once published, a stable dictionary ID number (<xref target="FDL">Variable</xref>).</dd>
             </dl>
         </section>
         <section anchor="ArchOverview">
             <name>Architecture Overview</name>
             <t>In CO-OP data is synchronized between clients, host or light-host. When one or more endpoints wishes to change a shared records data where it is not the authority, it changes its copy, then sends the change to the records authority on the next SYNC command that is sent. The authority then can accept the change, or refuse the change to the record.  If the authority rejects the change, it sends out the unaltered value only to the endpoint that proposed a change. If the authority accepts the change, the authority sends out the updated value to all endpoints. When the endpoint that made the request to change receives the update, it knows it does not own the record, and that it came from the records authority, so it accepts the record with whatever it contains.</t>
             <t>If a client receives a SYNC for an object that it does not own, and is not sent from an authority, then the packet must be ignored, except that a SYNC the receiver cannot yet apply is held for the hold timeout instead of ignored, as defined in <xref target="OwnershipTransfer"/>.</t>
-            <t>All over the wire date is transferred with <xref target="RFC8949">CBOR</xref> encoding.
+            <t>All over the wire data is transferred with <xref target="RFC8949">CBOR</xref> encoding.
 </t>
             <section anchor="ownership">
                 <name>Ownership</name>
@@ -125,7 +129,7 @@ A Host is responsible for  host owned records. A host may be a function on one o
                 <ul>
                     <li>The CO-OP version, that is, the version of this protocol specification, for wire compatibility of HELLO, records, and dictionary handling itself. Applications conforming to the specification use one (1) and the CO-OP version.</li>
                     <li>The application identity. An value agreed to by participating and compatible applications.</li>
-                    <li>The application protocol version, that is, the version of that application's shared-state definition, meaning its records, variables, and dictionary, not the CO-OP version (<xref target="VersioningAndCompatability"/>).</li>
+                    <li>The highest application protocol version it supports. (See <xref target="VersioningAndCompatability"/>).</li>
                     <li>The participant identifier, as defined in <xref target="PID"/>.</li>
                 </ul>
                 <t>A HELLO is identified by its command value 0x434F4F50, the ASCII characters "COOP" as a single 32-bit network-byte-order value, as defined in <xref target="wire-protocol-command-enum"/>. A packet whose command value is not 0x434F4F50 is not a HELLO.</t>
@@ -168,10 +172,10 @@ A Host is responsible for  host owned records. A host may be a function on one o
                     <t>The command Enum is defined in <xref target="wire-protocol-command-enum"/>.  Applications define their own commands. 
 
 An ownership transfer command is sent in a CO-OP record, the transfer command, Creator ID, Instance ID, and new Owner ID in the CO-OP header. The Creator ID and the Instance ID identify the instance and do not change on transfer; only the Owner ID changes, from the old owner to the new owner.</t>
-                    <t>Any client can request ownership. The implementation <bcp14>MAY</bcp14> place restrictions on that, but CO-OP allows them to ask. GIVEOWNERSHIP follows the same answer: CO-OP allows it, and the implementation <bcp14>MAY</bcp14> place restrictions on who can send it. The owner or host, or light host, can send a deny, as needed by the implementation. The owner or host, or light host, can send a grant, by the same rule, as needed by the implementation.</t>
+                    <t>Any client can request ownership. The implementation <bcp14>MAY</bcp14> place restrictions on that, but CO-OP allows them to ask. GIVEOWNERSHIP follows the same answer: CO-OP allows it, and the implementation <bcp14>MAY</bcp14> place restrictions on who can send it. The owner, host, or light-host that gives an object away sends GIVEOWNERSHIP to the new owner, then OWNERSHIPGRANTED to all participants. The owner or host, or light host, can send a deny, as needed by the implementation. The owner or host, or light host, can send a grant, by the same rule, as needed by the implementation.</t>
                     <t>The grant would be sent to all clients. OWNERSHIPGRANTED <bcp14>MUST</bcp14> be sent over a reliable transport only, as defined in <xref target="TransportConsiderations"/>, so that the host and every participant receive it. Subsequent Object records use the new Owner ID in the Coop header, with the same Creator ID and Instance ID.</t>
                     <t>The grant carries a Handoff version, the last version the old owner may send for the instance, as defined in <xref target="ownershipgranted"/>. The new owner's first change is Handoff version plus 1. Every receiver follows the same rule, whatever order the messages arrive in: from the old owner, accept versions up to and including the Handoff version; from the new owner, accept versions Handoff version plus 1 and later. The old owner MUST NOT send anything past the Handoff version. Because the version ranges do not overlap, every receiver converges to the same state regardless of the order in which the SYNCs and the grant arrive.</t>
-                    <t>A receiver that receives a SYNC it cannot yet apply — because the sender is not yet the current owner, or because the SYNC's base version is ahead of the version the receiver holds — MUST hold the SYNC instead of discarding it, for a hold timeout of 2 times the PING timeout (the HELLO and PING timeout is a 2-second interval with 3 retries, about 6 seconds total). If the grant or the missing versions arrive within the hold, the receiver applies the handoff-version rule. If the hold expires and the grant still has not arrived, the receiver sends WHOISTHEOWNER to the host, as defined in <xref target="whoistheowner"/>, and the host replies by re-sending the OWNERSHIPGRANTED for that instance.</t>
+                    <t>A receiver that receives a SYNC it cannot yet apply — because the sender is not yet the current owner, or because the SYNC's base version is ahead of the version the receiver holds — MUST hold the SYNC instead of discarding it,for a hold timeout of 2 times the PING timeout. With the suggested PING values (a 2-second interval and 3 retries, about 6 seconds), the hold timeout is about 12 seconds.. If the grant or the missing versions arrive within the hold, the receiver applies the handoff-version rule. If the hold expires and the grant still has not arrived, the receiver sends WHOISTHEOWNER to the host, as defined in <xref target="whoistheowner"/>, and the host replies by re-sending the OWNERSHIPGRANTED for that instance.</t>
                     <t>A participant that is not the owner, or is no longer the owner, <bcp14>MUST NOT</bcp14> apply changes it makes to that object; it discards them. A participant with a pending change whose owner changes before acknowledgment re-sends it to the new owner.</t>
                     <t>When OWNERSHIPDENIED is received, the owner stays unchanged, the requester knows the request was denied, and no other record is needed.</t>
                 </section>
@@ -186,11 +190,13 @@ When the host leaves, it issues <xref target="wire-protocol-transfer-host">TRANS
                 </section>
                 <section anchor="TieReportsAndDecisions">
                     <name>Tie reports and decisions</name>
-                    <t>When a participant detects a tie as defined in <xref target="OwnershipAndOrdering"/> that the deterministic local tie-break cannot settle, it notifies the host or light-host with a <xref target="wire-protocol-tie-report">TIEREPORT</xref> packet.</t>
-                    <t>A TIEREPORT contains, in order: the TIEREPORT command from the command Enum, sent as a CBOR integer; the dictionary ID of the tied record; the Creator ID and the Instance ID of the tied instance; the Owner ID, the participant id of the current owner; the base version the conflicting writes were based on; the new version claimed, which is the same for all of them, base version plus 1; and a list of two or more conflicting sets, one per conflicting write. Each conflicting set contains the writer client-id and the data that writer wrote, with presence bits set only for the variables that writer changed, not the full record state. The version information is the same across all sets; only the data differs.</t>
-                    <t>The dictionary ID, the Creator ID, and the Instance ID, plus the base version, identify the tie. The host or light-host will receive one or more similar TIEREPORTS for the same tie, because several participants may detect it, and <bcp14>MUST</bcp14> treat them as the same tie and decide once.</t>
+                    <t>A tie occurs only between two clients that do not own the record: they send conflicting writes for the same version, as defined in <xref target="OwnershipAndOrdering"/>. A change the owner makes to its own record is never part of a tie, because the owner orders its own versions. When the owner detects a tie that the deterministic local tie-break cannot settle, it notifies the host or light-host with a <xref target="wire-protocol-tie-report">TIEREPORT</xref> packet.</t>
+                    <t>A TIEREPORT contains, in order: the TIEREPORT command from the command Enum, sent as an unsigned integer; the dictionary ID of the tied record; the Creator ID and the Instance ID of the tied instance; the Owner ID, the participant id of the current owner; the base version the conflicting writes were based on; the new version claimed, which is the same for all of them, base version plus 1; and an array (Major type 4) of two or more conflicting sets, one per conflicting write. Each conflicting set contains the writer client-id and the data that writer wrote, with presence bits set only for the variables that writer changed, not the full record state. The version information is the same across all sets; only the data differs.</t>
+                    <t>The dictionary ID, the Creator ID, and the Instance ID, plus the base version, identify the tie. A repeated TIEREPORT for the same tie, for example one the owner re-sends, <bcp14>MUST</bcp14> be treated as the same tie, and the host or light-host decides it once.</t>
                     <t>The decision is winner take all. The loser's data is discarded whole, and the winner's state stands. Merging is not done: merging would require the host to know why the data was set to those values, which is application knowledge a generic protocol host cannot have. The loser re-applies its changes as a new write based on the new version if it still wants them.</t>
-                    <t>The host or light-host broadcasts the decision as a SYNC carrying the winning record state, as defined in the SYNC packet section above. No separate decision message is needed; clients apply the SYNC like any other update. The decision SYNC carries 0 as its sender client-id, whether the host or the light-host broadcasts it. A participant uses its own client-id when it acts on its own behalf, and id 0 when it acts as light-host. A decision from id 0 is authoritative and does not create a new tie. If it were sent from the light-host's own client-id, another client with a pending write to the same record could see a conflict and request a tie-break again; sending it from id 0 eliminates that race. TODO: a decision SYNC from the light-host carries sender id 0, but the transport identity behind it is the light-host. State how a receiver verifies that the sender is the elected light-host, as required by the Security section.</t>
+                    <t>The host or light-host broadcasts the decision to all participants, the owner included, as a SYNC carrying the winning record state, as defined in <xref target="wire-protocol-sync"/>. No separate decision message is needed; clients apply the SYNC like any other update. The decision SYNC carries 0 as its sender client-id, whether the host or the light-host broadcasts it. A participant uses its own client-id when it acts on its own behalf, and id 0 when it acts as light-host. A decision from id 0 is authoritative and does not create a new tie. If it were sent from the light-host's own client-id, another client with a pending write to the same record could see a conflict and request a tie-break again; sending it from id 0 eliminates that race.</t>
+                    <t>The decision overrides the owner's authority for that tie. The owner applies the decision SYNC like every other receiver, and does not republish it. The decision SYNC carries the new version, base version plus 1; the owner's next change is based on it.</t>
+                    <t>A receiver accepts a packet that uses id 0 only from the participant it knows as the current host or light-host: the one that sent it HELLO, or that was named in the latest TRANSFERHOST, and only with the current term, as defined in <xref target="host-and-light-host"/>. A packet that uses id 0 from any other participant <bcp14>MUST</bcp14> be ignored.</t>
                 </section>
                 <section anchor="host-and-light-host">
                     <name>Host and light-host</name>
@@ -216,7 +222,7 @@ When the host leaves, it issues <xref target="wire-protocol-transfer-host">TRANS
                 <t>A SYNC packet carries one record update. It is the packet the runtime sends when a shared value changes, and the packet a participant applies when it receives one.</t>
                 <section anchor="PacketPayload">
                     <name>Packet layout</name>
-                    <t>A SYNC packet contains, in order: the SYNC command from the command Enum in <xref target="wire-protocol-command-enum"/>; the sender client-id; the base version the update was based on; the new version the update claims; and the record envelope. The base version and the new version are CBOR uint. The record envelope is the CBOR length of the record, the dictionary ID of the record type, and the record body as defined in <xref target="wire-protocol-record"/>: presence mask, then only the present variables, in dictionary order.</t>
+                    <t>A SYNC packet contains, in order: the SYNC command from the command Enum in <xref target="wire-protocol-command-enum"/>; the sender client-id; the base version the update was based on; the new version the update claims; and the record envelope. The base version and the new version are unsigned integers. The record envelope is the length of the record, the dictionary ID of the record type, and the record body as defined in <xref target="wire-protocol-record"/>: presence mask, then only the present variables, in dictionary order.</t>
                     <t>The version counter is per instance, starting at 0, incrementing by 1 on each accepted write, as defined in <xref target="OwnershipAndOrdering"/>. A receiver applies a SYNC whose base version matches the version it holds; a SYNC whose base version is older is stale; a SYNC whose base version is ahead of the version the receiver holds <bcp14>MAY</bcp14> be applied anyway, skipping the missed versions, if it carries the full record — the receiver sets its version to the new version; if the SYNC is carrying only the changed variables, the receiver cannot skip ahead, and holds it for the hold timeout defined in <xref target="OwnershipTransfer"/> instead of discarding it, so that the missing versions can arrive; and a SYNC whose base version equals another write's base version with the same new version is a tie, as defined in <xref target="OwnershipAndOrdering"/>.</t>
                     <t>In cases where part of the record must be kept in sync, the protocol designer <bcp14>MUST</bcp14> mark all variables in a record that must be kept in sync as not optional; the record instance itself <bcp14>MAY</bcp14> be optional.  For example, a vector <bcp14>MUST</bcp14> send x, y, and z, or not send the vector at all. This is what makes skipping ahead safe: a SYNC that carries a record always carries the whole record, so a receiver that skips ahead has the complete state.</t>
                 </section>
@@ -226,7 +232,7 @@ When the host leaves, it issues <xref target="wire-protocol-transfer-host">TRANS
                     <ul>
                         <li>Presence bit 0: the variable is unchanged, and the receiver keeps the value it holds.</li>
                         <li>Presence bit 1, followed by a value: the variable has a new value, and the receiver stores it. </li>
-                        <li>Presence bit 1, followed by CBOR null (0xF6): the variable has been removed, and the receiver clears it. Only a variable with NonNull="false" may be removed; a receiver MUST treat null for any other variable as an error.</li>
+                        <li>Presence bit 1, followed by null (Major type 7, 0xF6): the variable has been removed, and the receiver clears it. Only a variable with NonNull="false" may be removed; a receiver MUST treat null for any other variable as an error.</li>
                     </ul>
                 </section>
             </section>
@@ -238,7 +244,7 @@ When the host leaves, it issues <xref target="wire-protocol-transfer-host">TRANS
                 <t>The care factor is an integer from 0 to 100, declared once in the definition of a shared value, and only there. A reference to that value in application code carries no care annotation; the runtime reads care from the definition.</t>
                 <t>The care factor states, in one number, how much the application cares whether every participant sees every change to that value, promptly and exactly. It is not a priority, a quality-of-service class, or a transport selection made by the developer at each send, because there is no send at which to make such a selection.
 
-The behavior of care values 1 to 100 is defined by the application specification. Participants that disagree on it are <xref target="VersioningAndCompatability">incompatible</xref> applications. </t>
+Care 0 and care 100 are defined by CO-OP, in <xref target="CareValueExtremes"/>. The behavior of care values 1 to 99 is defined by the application specification. Participants that disagree on it are <xref target="VersioningAndCompatability">incompatible</xref> applications. </t>
             </section>
             <section anchor="CareValueExtremes">
                 <name>The ends of the scale</name>
@@ -247,7 +253,7 @@ The behavior of care values 1 to 100 is defined by the application specification
             </section>
             <section anchor="CareMiddle">
                 <name>The middle of the scale</name>
-                <t>Values between 0 and 100 are up to the application. CO-OP does not define fixed bands for the middle of the scale. CO-OP will give examples, for example impulse with occasional correction, low-rate streaming, and continuous streaming, but those examples are not a protocol question, and they do not define bands that an implementation <bcp14>MUST</bcp14> follow.</t>
+                <t>Values from 1 to 99 are up to the application. CO-OP does not define fixed bands for the middle of the scale. CO-OP will give examples, for example impulse with occasional correction, low-rate streaming, and continuous streaming, but those examples are not a protocol question, and they do not define bands that an implementation <bcp14>MUST</bcp14> follow.</t>
             </section>
             <section anchor="CareAndCongestion">
                 <name>Care as a congestion policy</name>
@@ -265,7 +271,14 @@ The behavior of care values 1 to 100 is defined by the application specification
         <section anchor="JoinAndSnapshot">
             <name>Join and Snapshot</name>
             <t>When a participant joins a session that is already in progress, it <bcp14>MUST NOT</bcp14> start from empty shared state and wait for the next change to each value. That would leave the joiner blind until every value happened to change again.</t>
-            <t>Instead, on join, each participant sends its shared participant data, including its participant identifier, and each existing participant replies with its own participant data. That round of HELLO replies doubles as the late-joiner snapshot: after it, the joiner holds the current value of every per-participant record, and the current value of every global shared value that the host distributes.</t>
+            <t>Instead, the join builds a snapshot. When the host or light-host sees the new participant join the transport session, it sends HELLO, and the new participant replies with its HELLO, as defined in <xref target="HELLO"/>. The host or light-host then sends JOINED to tell the existing clients about the new participant, and the new participant about each existing client, as defined in <xref target="wire-protocol-joined"/>. Each existing participant then sends the joiner the records it is the authority for, as listed below, and the joiner sends its own Client records. After that, the joiner holds the current value of every shared record.</t>
+            <t>Each record in the snapshot is sent once, by its authority, and no other participant sends it:</t>
+            <ul>
+                <li>A Client record is sent by the client that owns it.</li>
+                <li>A Host record is sent by the host.</li>
+                <li>An Object record is sent by its current owner, which may be a client or the host.</li>
+            </ul>
+            <t>Each snapshot record is sent to the joiner as a SYNC carrying the full record state and its current version, as defined in <xref target="wire-protocol-sync"/>. Because each record has exactly one sender, the snapshot is the size of the shared state, not that size times the number of participants.</t>
             <t>The snapshot mechanism <bcp14>MUST</bcp14> be complete: after the join round, a joiner <bcp14>MUST NOT</bcp14> be missing a shared value that other participants hold, except for values that are explicitly defined as not snapshotted, in which case the application profile <bcp14>MUST</bcp14> say so.</t>
             <t>A participant that returns after an absence does a new join. When a host or light-host that was replaced comes back online, it <bcp14>MUST NOT</bcp14> resume as host on its own say-so; it joins as a participant, and the join tells it who the host is now. If another participant is the host, the returning participant becomes a client; if no TRANSFERHOST was issued and it is still the host, it resumes as host. A host that was not replaced but was cut off by a network partition is handled by the host term, as defined in <xref target="host-and-light-host"/>.</t>
         </section>
@@ -284,13 +297,16 @@ The behavior of care values 1 to 100 is defined by the application specification
 </t>
             <section anchor="ApplicationIdentityAndVersion">
                 <name>Application identity and version</name>
-                <t>A shared-state definition carries an application identity and an application protocol version. The HELLO message carries those, plus the CO-OP version (<xref target="HELLO"/>). "Application protocol version" in this document means the version of that application's shared-state protocol, not the CO-OP version. A participant <bcp14>MUST NOT</bcp14> coordinate with another participant whose application identity differs, or whose application protocol version is incompatible with its own, as defined in <xref target="WhatIsIncompatible"/>, and <bcp14>MUST NOT</bcp14> coordinate with another participant whose CO-OP version is incompatible with its own.</t>
+                <t>A shared-state definition carries an application identity and an application protocol version. The HELLO message carries those, plus the CO-OP version (<xref target="HELLO"/>). "Application protocol version" in this document means the version of that application's shared-state protocol, not the CO-OP version.
+
+A participant MUST NOT coordinate with another participant whose application identity differs from its own, or whose CO-OP version is incompatible with its own. Two participants with the same application identity are compatible at any application protocol version, because every version of an application is backward compatible, as defined in <xref target="WhatIsIncompatible"/>.</t>
+                <t>A participant that receives data it cannot process, because an application broke the rules of this section, MUST leave the session with a GOODBYE rather than continue with inconsistent state.</t>
             </section>
             <section anchor="WhatIsIncompatible">
                 <name>Compatible and incompatible changes</name>
                 <t>Updates to shared state <bcp14>MUST</bcp14> be backward compatible, in the following sense:</t>
                 <ul>
-                    <li>Adding a new record, a new variable, or a new predefined type, without changing existing dictionary id for any existing variable or its value or meanings, is a compatible change. An older participant that does not know the new number <bcp14>MUST</bcp14> ignore it, as described in the Protocol Definition Language <xref target="CoOpLang"/>, and <bcp14>MUST NOT</bcp14> fail the session on that account alone.</li>
+                    <li>Adding a new record, a new variable, or a new predefined type, without changing existing dictionary id for any existing variable or its value or meanings, is a compatible change. An older participant that does not know the new number <bcp14>MUST</bcp14> ignore it, as described in the Flow Definition Language <xref target="FDL"/>, and <bcp14>MUST NOT</bcp14> fail the session on that account alone.</li>
                     <li>Removing a record or variable, changing a variable's type, or changing a variables dictionary ID number's meaning, is an incompatible change.</li>
                     <li>Not agreeing on the <xref target="TheCareFactor">Care</xref> values or what they mean to the applications, is an incompatible change.</li>
                 </ul>
@@ -305,15 +321,15 @@ The behavior of care values 1 to 100 is defined by the application specification
      use empty <xref target="..."/>, which renders the current number
      from the target. Anchors are descriptive, not numbered.
      Diagrams are box diagrams in the style of the TCP header
-     (RFC 793). Each box is one field, in wire order. A box
-     labelled CBOR is one CBOR item of variable length. A box
+     (RFC 9293). Each box is one field, in wire order. A box
+     labelled with a type is one data item of variable length. A box
      labelled with a bit width is a fixed-width field. -->
         <section anchor="wire-protocol">
             <name>Wire Protocol</name>
             <t>This section gives the wire layout of each CO-OP packet.</t>
             <t>Each packet is shown as a header followed by a payload. The header contains the variables that identify and route the packets. 
 </t>
-            <section>
+            <section anchor="wire-protocol-sessions">
                 <name>Sessions</name>
                 <t>A session is started by an external event that informs the participating application that a CO-OP session is starting. CO-OP does not authenticate participants. Authentication is performed by the transport session provider. The host or light-host MUST bind each assigned participant identifier to the provider’s identity for that member, and MUST NOT accept a participant identifier that does not match the provider identity of the sender.</t>
                 <t>Once the session starts, the host or light-host sends a HELLO packet to the new participant and the session starts being active.
@@ -341,7 +357,7 @@ While in a session, if the host or light-host does not respond, and no TRANSFERH
             </section>
             <section anchor="wire-protocol-record">
                 <name>The Coop record</name>
-                <t>A Coop record is the outer envelope, with ids first, and the user record as the payload inside, as defined in <xref target="wire-protocol-record"/>. The envelope is the same for every packet; only the header differs by packet kind. The diagrams below show each kind, with its header, in wire order.</t>
+                <t>A Coop record is the outer envelope, with ids first, and the user record as the payload inside. The envelope is the same for every packet; only the header differs by packet kind. The diagrams below show each kind, with its header, in wire order.</t>
                 <figure anchor="fig-coop-record-object">
                     <name>The Coop packet: Object record</name>
                     <artset>
@@ -391,11 +407,11 @@ While in a session, if the host or light-host does not respond, and no TRANSFERH
                     </artset>
                 </figure>
                 <figure anchor="fig-coop-record-client">
-                    <name>The Coop packet: Client record</name>
+                    <name>The Coop packet: Client or Host record</name>
                     <artset>
                         <artwork type="ascii-art">
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| CBOR length (Major type 0, of what follows)                   |
+| Length (Major type 0, of what follows)                        |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Dictionary ID (Major type 0)                                  |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -419,7 +435,7 @@ While in a session, if the host or light-host does not respond, and no TRANSFERH
 <path d="M 8,192L 520,192" fill="none" stroke="black" stroke-linecap="round"/>
 <path d="M 8,224L 520,224" fill="none" stroke="black" stroke-linecap="round"/>
 <g fill="none" stroke-linecap="round">
-<text x="192" y="52" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">CBOR length (Major type 0, of what follows)</text>
+<text x="172" y="52" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Length (Major type 0, of what follows)</text>
 <text x="132" y="84" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Dictionary ID (Major type 0)</text>
 <text x="116" y="116" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Client ID (Major type 0)</text>
 <text x="196" y="148" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Presence mask (Major type 4 of Major type 0)</text>
@@ -430,21 +446,29 @@ While in a session, if the host or light-host does not respond, and no TRANSFERH
                     </artset>
                 </figure>
                 <t>
-For an Object packet, the header is the Creator ID, then the Instance ID, then the Owner ID, as defined in <xref target="wire-protocol-record"/>. The Creator ID is the participant id of the participant that created the instance. The Instance ID is a per-creator sequence number assigned by the creator at creation, unique within that creator's namespace. The (Creator ID, Instance ID) pair uniquely identifies the instance and never changes, even when ownership transfers. The Owner ID is the participant id of the current owner, it is a client participant id, or the host participant id 0 if the host owns the instance, and it changes on ownership transfer. For a Client record, the header is only the Client ID, with no separate Owner ID.  
+For an Object packet, the header is the Creator ID, then the Instance ID, then the Owner ID. The Creator ID is the participant id of the participant that created the instance. The Instance ID is a per-creator sequence number assigned by the creator at creation, unique within that creator's namespace. The (Creator ID, Instance ID) pair uniquely identifies the instance and never changes, even when ownership transfers. The Owner ID is the participant id of the current owner, it is a client participant id, or the host participant id 0 if the host owns the instance, and it changes on ownership transfer. For a Client record, the header is only the Client ID, with no separate Owner ID. A Host record uses the Client record header, with Client ID 0, the host participant id (<xref target="PID"/>); there is one instance of each Host record type. Host records stay under Client ID 0 when the host role moves with TRANSFERHOST.  
 
-The presence mask has one bit per variable, in dictionary order, 1 meaning present, 0 meaning absent, as defined in <xref target="wire-protocol-record"/>. It is sent as a CBOR array of unsigned integers, packed as defined in <xref target="BoolBitPacked"/>. Variables marked as 'NoSync' are not included.</t>
-                <t>The bool group packs all bool values in the packet together, in dictionary order, after the presence mask and before the non-bool variables, as defined in <xref target="wire-protocol-record"/>.  When the packet has no bool values then the bool group is sent as a 0 size variable array.  Where there are unused bits, they are padded with zeros.  Boolean variables marked a 'NoSync' are not included.
+The presence mask has one bit per variable, in dictionary order, 1 meaning present, 0 meaning absent. It is sent as an array of unsigned integers (Major type 4 of Major type 0), packed as defined in <xref target="BoolBitPacked"/>. Variables marked as 'NoSync' are not included.</t>
+                <t>The bool group packs all bool values in the packet together, in dictionary order, after the presence mask and before the non-bool variables.  When the packet has no bool values then the bool group is sent as a 0 size variable array.  Where there are unused bits, they are padded with zeros.  Boolean variables marked 'NoSync' are not included.
 
-The variable values follow, present variables only, in dictionary order, with no per-variable dictionary IDs sent, as defined in <xref target="wire-protocol-record"/>.</t>
-                <t>A nested record is inlined, with its own presence mask then its variables, and no separate dictionary ID or CBOR length, as defined in <xref target="wire-protocol-record"/>. Records marked a 'NoSync' are not included.</t>
+The variable values follow, present variables only, in dictionary order, with no per-variable dictionary IDs sent.</t>
+                <t>A nested record is inlined, with its own presence mask then its variables, and no separate dictionary ID or length. Records marked 'NoSync' are not included.</t>
                 <t>On the wire, a record is identified by its dictionary number, and each variable by its dictionary number, not by a name, a path, or a platform-specific address. This keeps the wire small, and keeps it independent of the application platform: the same dictionary numbers are used whether the application runs on one engine, one operating system, or another.</t>
                 <t>Both sides of a session <bcp14>MUST</bcp14> hold the same, or a compatible, data dictionary (<xref target="VersioningAndCompatability">Compatibility</xref>). A participant that receives a dictionary number it does not recognize <bcp14>MUST NOT</bcp14> guess at its meaning; it <bcp14>MUST</bcp14> treat the message as incompatible.</t>
                 <t>Variable wire order is definition order, as the variables appear in the Struct, direct and version-specific. No per-record Version ID is sent. </t>
-                <t>TODO: Rewrite this - it is confusing.
-Each {...} block, Struct, Version, Case, Default, nested record, and namespace with members, has its own presence mask and bool group for its members. A Switch itself has no presence mask, because each Case and Default has its own, so a Switch mask would have no meaning. A Switch has a presence bit marked in its block or container, and Kind is a normal variable in the enclosing mask. Kind is sent as a normal variable in dictionary order, then the matching Case block's variables are sent in place of the Switch, in definition order, after Kind, with no extra Case-chosen marker, because Kind tells the receiver. A Case block has its own presence mask, and its own bool group after its own mask. A Version block has its own presence mask and bool group. If no Case matches and no Default is provided, it is a protocol error, and the packet is NOT sent. If Default is provided and none match, Default is used. An empty Case block is accepted; it means mark it as skipped, with no variant variables for that discriminator value, only common variables sent. A namespace block with a direct variable has its own presence mask and bool group, and is sent the same way a 1-member Struct would be sent.</t>
-                <t>An enum variable is sent by its value  ID and not as a string. 
+                <t>A record is built from blocks. Each block that has members has its own presence mask and bool group, covering only its own members, followed by its own variable values. The blocks are:</t>
+                <ul>
+                    <li>a Struct, and a nested record;</li>
+                    <li>a Version block;</li>
+                    <li>a Case block and a Default block;</li>
+                    <li>a namespace block with members. A namespace block with a single direct variable is sent the same way as a Struct with one member.</li>
+                </ul>
+                <t>A block is sent at its position among the enclosing block's members: first its presence mask, then its bool group, then its variable values.</t>
+                <t>A Switch is not a block, and has no presence mask or bool group of its own. A Switch has a presence bit in its enclosing block. Its discriminator, Kind, is an ordinary variable of the enclosing block, sent in its normal place. At the Switch's position, the sender sends the block of the Case that matches Kind, or the Default block if no Case matches. No marker says which Case was chosen, because the receiver learns that from Kind.</t>
+                <t>If no Case matches Kind and there is no Default, the sender <bcp14>MUST NOT</bcp14> send the packet; it is a protocol error. A Case block with no variables is valid: its presence mask and bool group are each sent as an empty array, and only the enclosing block's own variables carry data.</t>
+                <t>An enum variable is sent as the Dictid of its member (Major type 0), not as the member's Value and not as its name. Each participant maps the Dictid to the member's Value locally.
 
-A removed variable is sent as CBOR null, as defined in <xref target="DeltaUpdates"/>. A variable that is nonnull <bcp14>MUST</bcp14> be filled before serialization, and still-null at serializer time cannot be sent as absent. A deprecated item is sent, and its id or value is not reused. </t>
+A removed variable is sent as null (Major type 7), as defined in <xref target="DeltaUpdates"/>. A variable that is nonnull <bcp14>MUST</bcp14> be filled before serialization, and still-null at serializer time cannot be sent as absent. A deprecated item, whether a variable, record, Version, enum, or enum value, is one that should not be used in future versions. On the wire it is treated like any other item: it may or may not be sent, it keeps its place and its presence bit, and its dictionary ID or value is never reused.</t>
             </section>
             <section anchor="wire-protocol-command-enum">
                 <name>The command Enum</name>
@@ -462,62 +486,62 @@ A removed variable is sent as CBOR null, as defined in <xref target="DeltaUpdate
                         <tr>
                             <td>0x434F4F50</td>
                             <td>HELLO</td>
-                            <td>The HELLO message</td>
+                            <td><xref target="wire-protocol-hello"/></td>
                         </tr>
                         <tr>
                             <td>1</td>
                             <td>GOODBYE</td>
-                            <td>Leave, good-by, and host leaves</td>
+                            <td><xref target="goodbye"/></td>
                         </tr>
                         <tr>
                             <td>2</td>
                             <td>GIVEOWNERSHIP</td>
-                            <td>Ownership transfer commands</td>
+                            <td><xref target="giveownership"/></td>
                         </tr>
                         <tr>
                             <td>3</td>
                             <td>REQUESTOWNERSHIP</td>
-                            <td>Ownership transfer commands</td>
+                            <td><xref target="requestownership"/></td>
                         </tr>
                         <tr>
                             <td>4</td>
                             <td>OWNERSHIPGRANTED</td>
-                            <td>Ownership transfer commands</td>
+                            <td><xref target="ownershipgranted"/></td>
                         </tr>
                         <tr>
                             <td>5</td>
                             <td>OWNERSHIPDENIED</td>
-                            <td>Ownership transfer commands</td>
+                            <td><xref target="ownershipdenied"/></td>
                         </tr>
                         <tr>
                             <td>6</td>
                             <td>TRANSFERHOST</td>
-                            <td>Leave, good-by, and host leaves</td>
+                            <td><xref target="wire-protocol-transfer-host"/></td>
                         </tr>
                         <tr>
                             <td>7</td>
                             <td>SYNC</td>
-                            <td>The SYNC packet</td>
+                            <td><xref target="wire-protocol-sync"/></td>
                         </tr>
                         <tr>
                             <td>8</td>
                             <td>JOINED</td>
-                            <td>Join and Snapshot</td>
+                            <td><xref target="wire-protocol-joined"/></td>
                         </tr>
                         <tr>
                             <td>9</td>
                             <td>TIEREPORT</td>
-                            <td>Tie reports and decisions</td>
+                            <td><xref target="wire-protocol-tie-report"/></td>
                         </tr>
                         <tr>
                             <td>10</td>
                             <td>PING</td>
-                            <td>PING</td>
+                            <td><xref target="wire-protocol-ping"/></td>
                         </tr>
                         <tr>
                             <td>11</td>
                             <td>WHOISTHEOWNER</td>
-                            <td>Ownership transfer commands</td>
+                            <td><xref target="whoistheowner"/></td>
                         </tr>
                         <tr>
                             <td>12</td>
@@ -535,19 +559,17 @@ A removed variable is sent as CBOR null, as defined in <xref target="DeltaUpdate
             </section>
             <section anchor="wire-encodings-data-types">
                 <name>Wire Encodings of Data Types</name>
-                <t>This section gives the wire encoding of each data type. These data types are defined in the Protocol Definition Language <xref target="CoOpLang"/>.  The wire values in this section are standard CBOR <xref target="RFC8949"/>.</t>
+                <t>This section gives the wire encoding of each data type. These data types are defined in the Flow Definition Language <xref target="FDL"/>.  The wire values in this section are standard CBOR <xref target="RFC8949"/>.</t>
                 <section anchor="Arrays">
                     <name>Arrays</name>
                     <t>There are two types of arrays:</t>
                     <ul>
-                        <li>Fixed size - A CBOR Major type 4</li>
-                        <li>Variable size - A CBOR Major type 4</li>
+                        <li>Fixed size - Major type 4</li>
+                        <li>Variable size - Major type 4</li>
                     </ul>
-                    <t>Arrays are sent in CBOR format.
-</t>
                     <section>
                         <name>Array - Fixed Size</name>
-                        <t>A fixed size array is sent as a CBOR Type 4 array:
+                        <t>A fixed size array is sent as a Major type 4 array:
 </t>
                         <figure anchor="ArrayFixedSize">
                             <name>Array - Fixed Size</name>
@@ -575,7 +597,7 @@ A removed variable is sent as CBOR null, as defined in <xref target="DeltaUpdate
                     </section>
                     <section anchor="array-variable-size">
                         <name>Array  - Variable Size</name>
-                        <t>A variable size array is sent as a CBOR Type 4 array:</t>
+                        <t>A variable size array is sent as a Major type 4 array:</t>
                         <figure anchor="ArrayFixedWire">
                             <name>Array - Variable Size - Over the Wire</name>
                             <artset>
@@ -600,6 +622,10 @@ A removed variable is sent as CBOR null, as defined in <xref target="DeltaUpdate
                             </artset>
                         </figure>
                     </section>
+                </section>
+                <section anchor="Bits">
+                    <name>Bits</name>
+                    <t>A Bits variable, of any Width from 1 to 128 <xref target="FDL"/>, is sent as one unsigned integer, whose low Width bits hold the value, with the first bit of the declaration as the most significant. It uses the shortest form, as for any integer (<xref target="Integers"/>): Major type 0, or a tag 2 bignum when the value is above 2^64-1. Unlike a Bool, a Bits variable is not packed into the bool group, even when its Width is 1.</t>
                 </section>
                 <section anchor="Blobs">
                     <name>Blob</name>
@@ -631,7 +657,7 @@ A removed variable is sent as CBOR null, as defined in <xref target="DeltaUpdate
                 <section anchor="BoolBitPacked">
                     <name>Bool</name>
                     <t>A Bool is 1 bit, not 8 bits. The Bools of a record are packed together into the bool group, which is sent right after the presence mask (<xref target="wire-protocol-record"/>).</t>
-                    <t>The bool group, and the presence mask, are each a CBOR array (Major type 4) of unsigned integers (Major type 0). Each element carries 8 bits, a value from 0 to 255. Element 0 holds the 8 lowest Dictids in the set, element 1 the next 8, and so on. Within an element, 0x80 is the lowest Dictid of that element and 0x01 the highest. Unused bits in the last element are zero.</t>
+                    <t>The bool group, and the presence mask, are each an array of unsigned integers (Major type 4 of Major type 0). Each element carries 8 bits, a value from 0 to 255. Element 0 holds the 8 lowest Dictids in the set, element 1 the next 8, and so on. Within an element, 0x80 is the lowest Dictid of that element and 0x01 the highest. Unused bits in the last element are zero.</t>
                     <t>For example, three Bools with the values true, false, true, in Dictid order, are sent as one element with the value 0xA0 (160).</t>
                     <figure anchor="figure">
                         <artset>
@@ -778,16 +804,18 @@ A removed variable is sent as CBOR null, as defined in <xref target="DeltaUpdate
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Day (Major Type 0)                                            |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Hour (Major Type 0)                                             |
+| Hour (Major Type 0)                                           |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Minute (Major Type 0)                                           |
+| Minute (Major Type 0)                                         |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Seconds (Major Type 0)                                          |
+| Seconds (Major Type 0)                                        |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Milliseconds (Major Type 0)                                   |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+</artwork>
-                            <artwork type="svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="224" width="544" viewBox="0 0 544 224">
+                            <artwork type="svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="256" width="528" viewBox="0 0 528 256">
 
-<path d="M 8,16L 8,208" fill="none" stroke="black" stroke-linecap="round"/>
-<path d="M 520,16L 520,112" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,16L 8,240" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 520,16L 520,240" fill="none" stroke="black" stroke-linecap="round"/>
 <path d="M 8,16L 520,16" fill="none" stroke="black" stroke-linecap="round"/>
 <path d="M 8,48L 520,48" fill="none" stroke="black" stroke-linecap="round"/>
 <path d="M 8,80L 520,80" fill="none" stroke="black" stroke-linecap="round"/>
@@ -795,16 +823,15 @@ A removed variable is sent as CBOR null, as defined in <xref target="DeltaUpdate
 <path d="M 8,144L 520,144" fill="none" stroke="black" stroke-linecap="round"/>
 <path d="M 8,176L 520,176" fill="none" stroke="black" stroke-linecap="round"/>
 <path d="M 8,208L 520,208" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,240L 520,240" fill="none" stroke="black" stroke-linecap="round"/>
 <g fill="none" stroke-linecap="round">
 <text x="160" y="36" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Year (Major Type 0 or Major Type 1)</text>
 <text x="100" y="68" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Month (Major Type 0)</text>
 <text x="92" y="100" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Day (Major Type 0)</text>
 <text x="96" y="132" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Hour (Major Type 0)</text>
-<text x="536" y="132" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">|</text>
 <text x="104" y="164" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Minute (Major Type 0)</text>
-<text x="536" y="164" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">|</text>
 <text x="108" y="196" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Seconds (Major Type 0)</text>
-<text x="536" y="196" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">|</text>
+<text x="128" y="228" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Milliseconds (Major Type 0)</text>
 </g>
 </svg></artwork>
                         </artset>
@@ -816,6 +843,7 @@ A removed variable is sent as CBOR null, as defined in <xref target="DeltaUpdate
                         <li>Hour has a range 0-23 inclusive.</li>
                         <li>Minute has a range 0-59 inclusive.</li>
                         <li>Seconds has a range 0-60 inclusive.</li>
+                        <li>Milliseconds has a range 0-999 inclusive.</li>
                     </ul>
                 </section>
                 <section>
@@ -825,9 +853,9 @@ A removed variable is sent as CBOR null, as defined in <xref target="DeltaUpdate
                         <name>Duration - Over the Wire</name>
                         <artset>
                             <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Days (Major Type 0)                                           |
-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Weeks (Major Type 0)                                          |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Days (Major Type 0)                                           |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Hours (Major Type 0)                                          |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -835,9 +863,8 @@ A removed variable is sent as CBOR null, as defined in <xref target="DeltaUpdate
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Seconds (Major Type 0)                                        |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Milliseconds ((Major Type 0)                                  |
-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-</artwork>
+| Milliseconds (Major Type 0)                                   |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+</artwork>
                             <artwork type="svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="224" width="528" viewBox="0 0 528 224">
 
 <path d="M 8,16L 8,208" fill="none" stroke="black" stroke-linecap="round"/>
@@ -850,26 +877,26 @@ A removed variable is sent as CBOR null, as defined in <xref target="DeltaUpdate
 <path d="M 8,176L 520,176" fill="none" stroke="black" stroke-linecap="round"/>
 <path d="M 8,208L 520,208" fill="none" stroke="black" stroke-linecap="round"/>
 <g fill="none" stroke-linecap="round">
-<text x="96" y="36" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Days (Major Type 0)</text>
-<text x="100" y="68" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Weeks (Major Type 0)</text>
+<text x="100" y="36" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Weeks (Major Type 0)</text>
+<text x="96" y="68" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Days (Major Type 0)</text>
 <text x="100" y="100" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Hours (Major Type 0)</text>
 <text x="108" y="132" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Minutes (Major Type 0)</text>
 <text x="108" y="164" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Seconds (Major Type 0)</text>
-<text x="132" y="196" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Milliseconds ((Major Type 0)</text>
+<text x="128" y="196" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Milliseconds (Major Type 0)</text>
 </g>
 </svg></artwork>
                         </artset>
                     </figure>
                     <ul>
-                        <li>Days - The duration in days.</li>
                         <li>Weeks - The duration in weeks.</li>
+                        <li>Days - The duration in days.</li>
                         <li>Hours - The duration in hours.</li>
                         <li>Minutes - The duration in minutes.</li>
                         <li>Seconds - The duration in seconds.</li>
                         <li>Milliseconds - The duration in milliseconds.</li>
                     </ul>
                 </section>
-                <section>
+                <section anchor="EulerD">
                     <name>EulerD (Degree)</name>
                     <t>A Euler angle, in degrees.   The presence bit for a EulerD is for all values, or none of them. If any part of a EulerD is sent, then all of the parts of a EulerD <bcp14>MUST</bcp14> be sent.
 The wire format for each of the EulerD  sizes is:</t>
@@ -1094,7 +1121,7 @@ The wire format for each of the EulerD  sizes is:</t>
                 </section>
                 <section anchor="FloatingPoint">
                     <name>Floating-point numbers</name>
-                    <t>A Float16, Float32, and Float64 variable is sent as a CBOR Major type 7, using the shortest form that preserves the value, as defined in [<xref target="RFC8949">RFC8949</xref>] Section 4.2.1.  The forms are half precision (additional information 25), single precision (additional information 26), and double precision (additional information 27).  
+                    <t>A Float16, Float32, and Float64 variable is sent as Major type 7, using the shortest form that preserves the value, as defined in [<xref target="RFC8949">RFC8949</xref>] Section 4.2.1.  The forms are half precision (additional information 25), single precision (additional information 26), and double precision (additional information 27).  
 
 A Float128 variable is sent as an <xref target="RFC8746"/> typed array of one element: CBOR tag 83 (IEEE 754 binary128, big endian, Typed Array), enclosing a Major type 2 string of exactly 16 octets.  The 16 octets are the IEEE 754 binary128 value, as defined in [<xref target="IEEE754">IEEE754</xref>]: 1 sign bit, 15 exponent bits, and 112 significand bits, with a bias of 16383, most significant octet first.  On the wire this is the tag header 0xD8 0x53, the byte string header 0x50, then the 16 value octets, for 19 octets in all.  The shortest-form rule does not apply to Float128: a Float128 variable is always sent in this form.  A receiver MUST treat a tag 83 byte string whose length is not 16 octets as an error for a Float128 variable.</t>
                     <t>NaN handling: both kinds of NaN MAY be sent on the wire, and a receiver MUST NOT reject a record because a floating-point variable contains a NaN.  If a value is a NaN, the sender MUST send the canonical pattern for its kind, discarding any other payload bits, so that only two NaN patterns appear on the wire for each type:</t>
@@ -1155,7 +1182,7 @@ A Float128 variable is sent as an <xref target="RFC8746"/> typed array of one el
                     <t>The canonical qNaN has all exponent bits set, the most significant fraction bit set, and all other bits clear.  The canonical sNaN has all exponent bits set, the most significant fraction bit clear, and only the least significant fraction bit set.</t>
                     <t>The shortest-form rule applies only when the value is exactly representable in the shorter form, meaning the conversion preserves the value, including the NaN payload, and does not merely truncate it.  A qNaN is exactly representable in a narrower form, because narrowing preserves the quiet bit, so a Float32 or Float64 qNaN MAY be sent as a Float16 qNaN.  The canonical sNaN is not exactly representable in a narrower form, because narrowing would discard its only payload bit and turn it into an infinity, so an sNaN is sent in the variable's declared form.</t>
                     <t>A receiver that cares about the difference between qNaN and sNaN MUST examine the raw bits before loading the value into a floating-point variable, because many platforms convert an sNaN to a qNaN on first use.  A receiver that does not care about the difference MAY treat both as NaN, and MUST then test for NaN with an IsNaN operation, not with equality, because in IEEE 754 a NaN compares unequal to everything, including itself.</t>
-                    <t>NaN payloads other than the canonical patterns are not portable and MUST NOT be relied upon for meaning.  Which kind of NaN an application cares about, and what a qNaN or an sNaN means for a given variable, is defined by the application protocol, as defined in the Protocol Definition Language [CoOpLang].</t>
+                    <t>NaN payloads other than the canonical patterns are not portable and MUST NOT be relied upon for meaning.  Which kind of NaN an application cares about, and what a qNaN or an sNaN means for a given variable, is defined by the application protocol, as defined in the Flow Definition Language <xref target="FDL"/>.</t>
                     <t>Half precision is commonly used in graphics, shader, mobile, and machine learning work, where wire size and memory size matter more than last-bit precision, and where values are commonly converted to Float32 for computation.</t>
                     <figure anchor="Float16-Wire">
                         <name>Float16 - Over the Wire</name>
@@ -1184,7 +1211,7 @@ A Float128 variable is sent as an <xref target="RFC8746"/> typed array of one el
                         <name>Float32 - Over the Wire</name>
                         <artset>
                             <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Type 7, 26 (IEEE 754 Half-Precision Float)                    |
+| Type 7, 26 (IEEE 754 Single-Precision Float)                    |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | 32 bits follow ...
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -1207,7 +1234,7 @@ A Float128 variable is sent as an <xref target="RFC8746"/> typed array of one el
                         <name>Float64 - Over the Wire</name>
                         <artset>
                             <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Type 7, 27 (IEEE 754 Half-Precision Float)                    |
+| Type 7, 27 (IEEE 754 Double-Precision Float)                   |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | 64 bits follow ...
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -1252,7 +1279,7 @@ A Float128 variable is sent as an <xref target="RFC8746"/> typed array of one el
                 </section>
                 <section anchor="Integers">
                     <name>Integers</name>
-                    <t>Over the wire, an integer is sent as a CBOR integer, as defined in <xref target="RFC8949"/>, in the shortest form that preserves the value, as defined in <xref target="RFC8949" section="4.1"/>. The declared integer type, Int8 through Int128 and UInt8 through UInt128 <xref target="CoOpLang"/>, gives the range of values the variable may take; it does not fix the wire form. The wire form follows the value.</t>
+                    <t>Over the wire, an integer is sent as Major type 0 or Major type 1, as defined in <xref target="RFC8949"/>, in the shortest form that preserves the value, as defined in <xref target="RFC8949" section="4.1"/>. The declared integer type, Int8 through Int128 and UInt8 through UInt128 <xref target="FDL"/>, gives the range of values the variable may take; it does not fix the wire form. The wire form follows the value.</t>
                     <t>A value from 0 to 2^64-1 is sent as an unsigned integer, Major type 0.  A value from -2^64 to -1 is sent as a negative integer, Major type 1.</t>
                     <t>A value outside that range can occur only in an Int128 or UInt128 variable. It is sent as a CBOR bignum, as defined in <xref target="RFC8949" section="3.4.3"/>:</t>
                     <ul>
@@ -1441,9 +1468,13 @@ If any part of a Quaternion is sent, then all of the parts of a Quaternion <bcp1
                         </artset>
                     </figure>
                 </section>
+                <section anchor="MimeWire">
+                    <name>Mime</name>
+                    <t>A Mime variable holds the predefined Mime record <xref target="FDL"/>. It is sent as a nested record, as defined in <xref target="wire-protocol-record"/>, and has no wire encoding of its own.</t>
+                </section>
                 <section anchor="Strings">
                     <name>String</name>
-                    <t>All String values are encoded in UTF-8, in order and sent as a Major Type 3 array.</t>
+                    <t>All String values are encoded in UTF-8, in order and sent as a Major Type 3 string.</t>
                     <figure anchor="String-Wire">
                         <name>String - Over the Wire</name>
                         <artset>
@@ -1476,25 +1507,28 @@ If any part of a Quaternion is sent, then all of the parts of a Quaternion <bcp1
                         <name>Time - Over the Wire</name>
                         <artset>
                             <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Hour(Major Type 0)                                            |
+| Hour (Major Type 0)                                           |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Minute(Major Type 0)                                          |
+| Minute (Major Type 0)                                         |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Seconds(Major Type 0)                                         |
+| Seconds (Major Type 0)                                        |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-</artwork>
-                            <artwork type="svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="128" width="528" viewBox="0 0 528 128">
+| Milliseconds (Major Type 0)                                   |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+</artwork>
+                            <artwork type="svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="160" width="528" viewBox="0 0 528 160">
 
-<path d="M 8,16L 8,112" fill="none" stroke="black" stroke-linecap="round"/>
-<path d="M 520,16L 520,112" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,16L 8,144" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 520,16L 520,144" fill="none" stroke="black" stroke-linecap="round"/>
 <path d="M 8,16L 520,16" fill="none" stroke="black" stroke-linecap="round"/>
 <path d="M 8,48L 520,48" fill="none" stroke="black" stroke-linecap="round"/>
 <path d="M 8,80L 520,80" fill="none" stroke="black" stroke-linecap="round"/>
 <path d="M 8,112L 520,112" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,144L 520,144" fill="none" stroke="black" stroke-linecap="round"/>
 <g fill="none" stroke-linecap="round">
-<text x="92" y="36" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Hour(Major Type 0)</text>
-<text x="100" y="68" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Minute(Major Type 0)</text>
-<text x="104" y="100" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Seconds(Major Type 0)</text>
+<text x="96" y="36" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Hour (Major Type 0)</text>
+<text x="104" y="68" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Minute (Major Type 0)</text>
+<text x="108" y="100" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Seconds (Major Type 0)</text>
+<text x="128" y="132" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Milliseconds (Major Type 0)</text>
 </g>
 </svg></artwork>
                         </artset>
@@ -1503,11 +1537,13 @@ If any part of a Quaternion is sent, then all of the parts of a Quaternion <bcp1
                         <li>Hour has a range 0-23 inclusive.</li>
                         <li>Minute has a range 0-59 inclusive.</li>
                         <li>Seconds has a range 0-60 inclusive.</li>
+                        <li>Milliseconds has a range 0-999 inclusive.</li>
                     </ul>
                 </section>
                 <section>
                     <name>Transform</name>
-                    <t>The presence bit for each Transform is for all of these values, or none of them. If any part of a Transform is sent, then all of the parts of a Transform <bcp14>MUST</bcp14> be sent.  The Protocol Definition Language for Transform is:</t>
+                    <t>A Transform is a position, a rotation, and a scale. The position is a Vector3, the rotation is an EulerD, Euler angles in degrees, as defined in <xref target="EulerD"/>, and the scale is a Vector3. All nine values use the precision of the Transform variant: Transform16 sends nine Float16 values, and so on.</t>
+                    <t>The presence bit for each Transform is for all of these values, or none of them. If any part of a Transform is sent, then all of the parts of a Transform <bcp14>MUST</bcp14> be sent. Over the wire, a Transform is:</t>
                     <figure anchor="Transform16-Wire">
                         <name>Transform16 - Over the Wire</name>
                         <artset>
@@ -1518,11 +1554,11 @@ If any part of a Quaternion is sent, then all of the parts of a Quaternion <bcp1
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Position_z (CO-OP Float16)                                    |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Rotation_x (CO-OP Float16)                                    |
+| Rotation_x, degrees (CO-OP Float16)                           |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Rotation_y (CO-OP Float16)                                    |
+| Rotation_y, degrees (CO-OP Float16)                           |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Rotation_z (CO-OP Float16)                                    |
+| Rotation_z, degrees (CO-OP Float16)                           |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Scale_x (CO-OP Float16)                                       |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -1549,9 +1585,9 @@ If any part of a Quaternion is sent, then all of the parts of a Quaternion <bcp1
 <text x="124" y="36" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Position_x (CO-OP Float16)</text>
 <text x="124" y="68" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Position_y (CO-OP Float16)</text>
 <text x="124" y="100" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Position_z (CO-OP Float16)</text>
-<text x="124" y="132" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Rotation_x (CO-OP Float16)</text>
-<text x="124" y="164" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Rotation_y (CO-OP Float16)</text>
-<text x="124" y="196" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Rotation_z (CO-OP Float16)</text>
+<text x="160" y="132" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Rotation_x, degrees (CO-OP Float16)</text>
+<text x="160" y="164" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Rotation_y, degrees (CO-OP Float16)</text>
+<text x="160" y="196" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Rotation_z, degrees (CO-OP Float16)</text>
 <text x="112" y="228" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Scale_x (CO-OP Float16)</text>
 <text x="112" y="260" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Scale_y (CO-OP Float16)</text>
 <text x="112" y="292" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Scale_z (CO-OP Float16)</text>
@@ -1569,11 +1605,11 @@ If any part of a Quaternion is sent, then all of the parts of a Quaternion <bcp1
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Position_z (CO-OP Float32)                                    |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Rotation_x (CO-OP Float32)                                    |
+| Rotation_x, degrees (CO-OP Float32)                           |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Rotation_y (CO-OP Float32)                                    |
+| Rotation_y, degrees (CO-OP Float32)                           |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Rotation_z (CO-OP Float32)                                    |
+| Rotation_z, degrees (CO-OP Float32)                           |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Scale_x (CO-OP Float32)                                       |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -1600,9 +1636,9 @@ If any part of a Quaternion is sent, then all of the parts of a Quaternion <bcp1
 <text x="124" y="36" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Position_x (CO-OP Float32)</text>
 <text x="124" y="68" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Position_y (CO-OP Float32)</text>
 <text x="124" y="100" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Position_z (CO-OP Float32)</text>
-<text x="124" y="132" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Rotation_x (CO-OP Float32)</text>
-<text x="124" y="164" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Rotation_y (CO-OP Float32)</text>
-<text x="124" y="196" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Rotation_z (CO-OP Float32)</text>
+<text x="160" y="132" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Rotation_x, degrees (CO-OP Float32)</text>
+<text x="160" y="164" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Rotation_y, degrees (CO-OP Float32)</text>
+<text x="160" y="196" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Rotation_z, degrees (CO-OP Float32)</text>
 <text x="112" y="228" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Scale_x (CO-OP Float32)</text>
 <text x="112" y="260" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Scale_y (CO-OP Float32)</text>
 <text x="112" y="292" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Scale_z (CO-OP Float32)</text>
@@ -1620,11 +1656,11 @@ If any part of a Quaternion is sent, then all of the parts of a Quaternion <bcp1
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Position_z (CO-OP Float64)                                    |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Rotation_x (CO-OP Float64)                                    |
+| Rotation_x, degrees (CO-OP Float64)                           |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Rotation_y (CO-OP Float64)                                    |
+| Rotation_y, degrees (CO-OP Float64)                           |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Rotation_z (CO-OP Float64)                                    |
+| Rotation_z, degrees (CO-OP Float64)                           |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Scale_x (CO-OP Float64)                                       |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -1651,9 +1687,9 @@ If any part of a Quaternion is sent, then all of the parts of a Quaternion <bcp1
 <text x="124" y="36" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Position_x (CO-OP Float64)</text>
 <text x="124" y="68" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Position_y (CO-OP Float64)</text>
 <text x="124" y="100" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Position_z (CO-OP Float64)</text>
-<text x="124" y="132" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Rotation_x (CO-OP Float64)</text>
-<text x="124" y="164" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Rotation_y (CO-OP Float64)</text>
-<text x="124" y="196" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Rotation_z (CO-OP Float64)</text>
+<text x="160" y="132" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Rotation_x, degrees (CO-OP Float64)</text>
+<text x="160" y="164" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Rotation_y, degrees (CO-OP Float64)</text>
+<text x="160" y="196" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Rotation_z, degrees (CO-OP Float64)</text>
 <text x="112" y="228" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Scale_x (CO-OP Float64)</text>
 <text x="112" y="260" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Scale_y (CO-OP Float64)</text>
 <text x="112" y="292" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Scale_z (CO-OP Float64)</text>
@@ -1671,11 +1707,11 @@ If any part of a Quaternion is sent, then all of the parts of a Quaternion <bcp1
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Position_z (CO-OP Float128)                                   |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Rotation_x (CO-OP Float128)                                   |
+| Rotation_x, degrees (CO-OP Float128)                          |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Rotation_y (CO-OP Float128)                                   |
+| Rotation_y, degrees (CO-OP Float128)                          |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Rotation_z (CO-OP Float128)                                   |
+| Rotation_z, degrees (CO-OP Float128)                          |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Scale_x (CO-OP Float128)                                      |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -1701,9 +1737,9 @@ If any part of a Quaternion is sent, then all of the parts of a Quaternion <bcp1
 <text x="128" y="36" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Position_x (CO-OP Float128)</text>
 <text x="128" y="68" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Position_y (CO-OP Float128)</text>
 <text x="128" y="100" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Position_z (CO-OP Float128)</text>
-<text x="128" y="132" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Rotation_x (CO-OP Float128)</text>
-<text x="128" y="164" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Rotation_y (CO-OP Float128)</text>
-<text x="128" y="196" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Rotation_z (CO-OP Float128)</text>
+<text x="164" y="132" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Rotation_x, degrees (CO-OP Float128)</text>
+<text x="164" y="164" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Rotation_y, degrees (CO-OP Float128)</text>
+<text x="164" y="196" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Rotation_z, degrees (CO-OP Float128)</text>
 <text x="116" y="228" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Scale_x (CO-OP Float128)</text>
 <text x="116" y="260" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Scale_y (CO-OP Float128)</text>
 <text x="116" y="292" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Scale_z (CO-OP Float128)</text>
@@ -1714,7 +1750,7 @@ If any part of a Quaternion is sent, then all of the parts of a Quaternion <bcp1
                 </section>
                 <section>
                     <name>Vector2D</name>
-                    <t>The presence bit for each Vector2 is for all of these values, or none of them. If any part of a Vector2 is sent, then all of the parts of a Vector2 <bcp14>MUST</bcp14> be sent.  The Protocol Definition Language for Vector2 is:</t>
+                    <t>The presence bit for each Vector2 is for all of these values, or none of them. If any part of a Vector2 is sent, then all of the parts of a Vector2 <bcp14>MUST</bcp14> be sent. Although <xref target="FDL">[FDL]</xref> defines a Vector2D as a 2-element array, it is not sent as a <xref target="Arrays">Array (Section 10.5.1)</xref>: its components are sent in order with no array header.  Over the wire, a Vector2 is:</t>
                     <figure anchor="Vector2D16-Wire">
                         <name>Vector2D16 - Over the Wire</name>
                         <artset>
@@ -1809,7 +1845,9 @@ If any part of a Quaternion is sent, then all of the parts of a Quaternion <bcp1
                 </section>
                 <section>
                     <name>Vector3D</name>
-                    <t>The presence bit for each Vector3 is for all of these values, or none of them. If any part of a Vector3 is sent, then all of the parts of a Vector3 <bcp14>MUST</bcp14> be sent.  The Protocol Definition Language for Vector3 is:</t>
+                    <t>The presence bit for each Vector3 is for all of these values, or none of them. If any part of a Vector3 is sent, then all of the parts of a Vector3 <bcp14>MUST</bcp14> be sent.   Although [FDL] defines a Vector3D as a 3-element array, it is not sent as a <xref target="Arrays">Array (Section 10.5.1)</xref>: its components are sent in order with no array header.
+
+Over the wire, a Vector3 is:</t>
                     <figure anchor="Vector3D16-Wire">
                         <name>Vector3D16 - Over the Wire</name>
                         <artset>
@@ -1933,7 +1971,7 @@ If any part of a Quaternion is sent, then all of the parts of a Quaternion <bcp1
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Application identity (Major Type 3)                           |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Application protocol versions (Major type 4 of Major Type 0)  |
+| Application protocol versions (Major Type 0)                  |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Client-id (Major type 0)                                      |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -1964,17 +2002,52 @@ If any part of a Quaternion is sent, then all of the parts of a Quaternion <bcp1
                 <ul>
                     <li>The CO-OP version, a one (1) for implementations conforming to this specification. </li>
                     <li>The application identity is a Major type 3 string.</li>
-                    <li>The application protocol version list is one or  unsigned integers, each the version of that application's shared-state definition.</li>
+                    <li>The highest application protocol version the sender supports. Section 9 defines when two versions are compatible. (See <xref target="VersioningAndCompatability"/>)</li>
                     <li>The client-id. It is present in every HELLO: in a HELLO from the host or light-host it is the new participant's assigned identifier, and in a HELLO from a participant it is that participant's own identifier, as defined in <xref target="PID"/>.</li>
                     <li>The Term in the common header. In the host's or light-host's HELLO it is the current term, which is how a new participant learns it; the participant's HELLO reply echoes it.</li>
                 </ul>
             </section>
             <section anchor="goodbye">
                 <name>GOODBYE</name>
+                <t>GOODBYE tells the other participants that a participant is leaving the session, as defined in <xref target="AllKindsOfBye"/>.</t>
+                <figure anchor="fig-goodbye">
+                    <name>GOODBYE</name>
+                    <artset>
+                        <artwork type="ascii-art">
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Common header (GOODBYE, Term)                                 |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Client ID (unsigned int)                                      |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</artwork>
+                        <artwork type="svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="96" width="528" viewBox="0 0 528 96">
+
+<path d="M 8,16L 8,80" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 520,16L 520,80" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,16L 520,16" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,48L 520,48" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,80L 520,80" fill="none" stroke="black" stroke-linecap="round"/>
+<g fill="none" stroke-linecap="round">
+<text x="136" y="36" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Common header (GOODBYE, Term)</text>
+<text x="116" y="68" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Client ID (unsigned int)</text>
+</g>
+</svg></artwork>
+                    </artset>
+                </figure>
+                <t>The command is the GOODBYE command from the command Enum, value 1, sent as an unsigned integer, as defined in <xref target="wire-protocol-command-enum"/>.</t>
+                <t>The Client ID is an unsigned integer: the participant id of the participant that is leaving. A participant that leaves sends its own id. When the host or light-host sends GOODBYE on behalf of a participant it has determined is gone, the Client ID is that participant's id, not the host's.</t>
+                <t>A leaving participant sends GOODBYE to the host or light-host and to every participant it is connected to, and then closes its connections. A host or light-host that leaves sends TRANSFERHOST first, as defined in <xref target="AllKindsOfBye"/>. GOODBYE <bcp14>MUST</bcp14> be sent over a reliable transport, as defined in <xref target="TransportConsiderations"/>.</t>
+                <t>A receiver handles the departed participant's objects as defined in <xref target="AllKindsOfBye"/>.</t>
             </section>
             <section anchor="wire-protocol-joined">
                 <name>JOINED</name>
-                <t>A JOINED packet tells existing clients about a new participant, so they learn its address and can connect to it directly. The new participant sends it to all existing clients after replying to the host with its HELLO.</t>
+                <t>A JOINED packet tells one participant about another participant in the session, so that it learns its client-id and how to reach it. JOINED is sent by the host or light-host, the participant that sent the new participant its HELLO, because it is the only participant that knows every other participant.</t>
+                <t>When a new participant has replied to its HELLO, as defined in <xref target="HELLO"/>, the host or light-host:</t>
+                <ul>
+                    <li>sends each existing client a JOINED that describes the new participant; and</li>
+                    <li>sends the new participant one JOINED for each existing client, describing that client.</li>
+                </ul>
+                <t>A participant that receives JOINED may then connect to the described participant directly, if the transport and the application allow it. If they do not, packets between them go through the host. JOINED <bcp14>MUST</bcp14> be sent over a reliable transport, as defined in <xref target="TransportConsiderations"/>.</t>
                 <figure anchor="Joined-Wire">
                     <name>JOINED</name>
                     <artset>
@@ -1982,49 +2055,114 @@ If any part of a Quaternion is sent, then all of the parts of a Quaternion <bcp1
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Common header (JOINED, Term)                                  |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Client-id (Major Type 0)                                      |
+| Client-id (unsigned int)                                      |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| IP address length (Major Type 0)                              |
-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| IP address (Major Type 2 of Major Type 0)                     |
-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Port (Major Type 0)                                           |
+| Locator (Major type 2)                                        |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 </artwork>
-                        <artwork type="svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="208" width="528" viewBox="0 0 528 208">
+                        <artwork type="svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="128" width="528" viewBox="0 0 528 128">
 
-<path d="M 8,32L 8,192" fill="none" stroke="black" stroke-linecap="round"/>
-<path d="M 520,32L 520,192" fill="none" stroke="black" stroke-linecap="round"/>
-<path d="M 8,32L 520,32" fill="none" stroke="black" stroke-linecap="round"/>
-<path d="M 8,64L 520,64" fill="none" stroke="black" stroke-linecap="round"/>
-<path d="M 8,96L 520,96" fill="none" stroke="black" stroke-linecap="round"/>
-<path d="M 8,128L 520,128" fill="none" stroke="black" stroke-linecap="round"/>
-<path d="M 8,160L 520,160" fill="none" stroke="black" stroke-linecap="round"/>
-<path d="M 8,192L 520,192" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,16L 8,112" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 520,16L 520,112" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,16L 520,16" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,48L 520,48" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,80L 520,80" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,112L 520,112" fill="none" stroke="black" stroke-linecap="round"/>
 <g fill="none" stroke-linecap="round">
-<text x="132" y="52" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Common header (JOINED, Term)</text>
-<text x="116" y="84" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Client-id (Major Type 0)</text>
-<text x="148" y="116" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">IP address length (Major Type 0)</text>
-<text x="184" y="148" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">IP address (Major Type 2 of Major Type 0)</text>
-<text x="96" y="180" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Port (Major Type 0)</text>
+<text x="132" y="36" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Common header (JOINED, Term)</text>
+<text x="116" y="68" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Client-id (unsigned int)</text>
+<text x="108" y="100" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Locator (Major type 2)</text>
 </g>
 </svg></artwork>
                     </artset>
                 </figure>
                 <ul>
-                    <li>The command is the CO-OP JOINED command</li>
-                    <li>The client participant-id.</li>
-                    <li>The IP address where the sender can be reached. Its own or that of a proxy.</li>
-                    <li>The port number where the sender can be reached. its own or that of a proxy.</li>
+                    <li>The command is the JOINED command from the command Enum, value 8, sent as an unsigned integer, as defined in <xref target="wire-protocol-command-enum"/>.</li>
+                    <li>The client-id is an unsigned integer, the participant id of the participant being described, not of the sender.</li>
+                    <li>The locator is a byte string (Major type 2) that tells the receiver how to reach the described participant, its own address or that of a proxy or relay. CO-OP does not look inside it; its format is defined by the transport, as described in <xref target="draft-royer-coop-transport"/>. For example, it may hold an IP address and port, a session provider's peer identifier, or a relay address and token. An empty locator means the described participant can be reached only through the host.</li>
                 </ul>
             </section>
-            <section>
+            <section anchor="ownership-2">
                 <name>Ownership</name>
                 <section anchor="giveownership">
                     <name>GIVEOWNERSHIP</name>
+                    <t>GIVEOWNERSHIP hands an object to a named participant, without a request from that participant, as defined in <xref target="OwnershipTransfer"/>. It is sent by the current owner, or by the host or light-host, to the new owner. The sender then sends OWNERSHIPGRANTED to all participants, carrying the Handoff version; the transfer takes effect by that grant, as for any other transfer. There is no accept step.</t>
+                    <figure anchor="fig-giveownership">
+                        <name>GIVEOWNERSHIP</name>
+                        <artset>
+                            <artwork type="ascii-art">
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Common header (GIVEOWNERSHIP, Term)                           |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Creator ID (unsigned int)                                     |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Instance ID (unsigned int)                                    |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| New Owner ID (unsigned int)                                   |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</artwork>
+                            <artwork type="svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="160" width="528" viewBox="0 0 528 160">
+
+<path d="M 8,16L 8,144" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 520,16L 520,144" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,16L 520,16" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,48L 520,48" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,80L 520,80" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,112L 520,112" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,144L 520,144" fill="none" stroke="black" stroke-linecap="round"/>
+<g fill="none" stroke-linecap="round">
+<text x="160" y="36" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Common header (GIVEOWNERSHIP, Term)</text>
+<text x="120" y="68" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Creator ID (unsigned int)</text>
+<text x="124" y="100" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Instance ID (unsigned int)</text>
+<text x="128" y="132" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">New Owner ID (unsigned int)</text>
+</g>
+</svg></artwork>
+                        </artset>
+                    </figure>
+                    <t>The command is the GIVEOWNERSHIP command from the command Enum, value 2, sent as an unsigned integer, as defined in <xref target="wire-protocol-command-enum"/>.</t>
+                    <t>The Creator ID and the Instance ID are unsigned integers, identifying the instance: the (Creator ID, Instance ID) pair uniquely identifies the instance and never changes.</t>
+                    <t>The New Owner ID is an unsigned integer, the participant id of the participant that receives ownership. It is the same New Owner ID that the following OWNERSHIPGRANTED carries.</t>
+                    <t>GIVEOWNERSHIP <bcp14>MUST</bcp14> be sent over a reliable transport, as defined in <xref target="TransportConsiderations"/>.</t>
                 </section>
                 <section anchor="ownershipdenied">
                     <name>OWNERSHIPDENIED</name>
+                    <t>OWNERSHIPDENIED refuses a REQUESTOWNERSHIP, as defined in <xref target="OwnershipTransfer"/>. It is sent by the current owner, or by the host or light-host, to the participant that sent the request, and to no one else. The owner does not change.</t>
+                    <figure anchor="fig-ownershipdenied">
+                        <name>OWNERSHIPDENIED</name>
+                        <artset>
+                            <artwork type="ascii-art">
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Common header (OWNERSHIPDENIED, Term)                         |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Creator ID (unsigned int)                                     |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Instance ID (unsigned int)                                    |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Owner ID (unsigned int)                                       |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</artwork>
+                            <artwork type="svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="160" width="528" viewBox="0 0 528 160">
+
+<path d="M 8,16L 8,144" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 520,16L 520,144" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,16L 520,16" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,48L 520,48" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,80L 520,80" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,112L 520,112" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,144L 520,144" fill="none" stroke="black" stroke-linecap="round"/>
+<g fill="none" stroke-linecap="round">
+<text x="168" y="36" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Common header (OWNERSHIPDENIED, Term)</text>
+<text x="120" y="68" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Creator ID (unsigned int)</text>
+<text x="124" y="100" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Instance ID (unsigned int)</text>
+<text x="112" y="132" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Owner ID (unsigned int)</text>
+</g>
+</svg></artwork>
+                        </artset>
+                    </figure>
+                    <t>The command is the OWNERSHIPDENIED command from the command Enum, value 5, sent as an unsigned integer, as defined in <xref target="wire-protocol-command-enum"/>.</t>
+                    <t>The Creator ID and the Instance ID are unsigned integers, identifying the instance: the (Creator ID, Instance ID) pair uniquely identifies the instance and never changes.</t>
+                    <t>The Owner ID is an unsigned integer, the participant id of the current owner, which is unchanged.</t>
+                    <t>OWNERSHIPDENIED <bcp14>MUST</bcp14> be sent over a reliable transport, as defined in <xref target="TransportConsiderations"/>.</t>
                 </section>
                 <section anchor="ownershipgranted">
                     <name>OWNERSHIPGRANTED</name>
@@ -2035,13 +2173,13 @@ If any part of a Quaternion is sent, then all of the parts of a Quaternion <bcp1
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Common header (OWNERSHIPGRANTED, Term)                        |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Creator ID (CBOR uint)                                        |
+| Creator ID (unsigned int)                                     |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Instance ID (CBOR uint)                                       |
+| Instance ID (unsigned int)                                    |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| New Owner ID (CBOR uint)                                      |
+| New Owner ID (unsigned int)                                   |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Handoff version (CBOR uint)                                   |
+| Handoff version (unsigned int)                                |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 </artwork>
                             <artwork type="svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="208" width="528" viewBox="0 0 528 208">
@@ -2056,18 +2194,51 @@ If any part of a Quaternion is sent, then all of the parts of a Quaternion <bcp1
 <path d="M 8,192L 520,192" fill="none" stroke="black" stroke-linecap="round"/>
 <g fill="none" stroke-linecap="round">
 <text x="172" y="52" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Common header (OWNERSHIPGRANTED, Term)</text>
-<text x="108" y="84" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Creator ID (CBOR uint)</text>
-<text x="112" y="116" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Instance ID (CBOR uint)</text>
-<text x="116" y="148" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">New Owner ID (CBOR uint)</text>
-<text x="128" y="180" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Handoff version (CBOR uint)</text>
+<text x="120" y="84" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Creator ID (unsigned int)</text>
+<text x="124" y="116" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Instance ID (unsigned int)</text>
+<text x="128" y="148" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">New Owner ID (unsigned int)</text>
+<text x="140" y="180" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Handoff version (unsigned int)</text>
 </g>
 </svg></artwork>
                         </artset>
                     </figure>
-                    <t>OWNERSHIPGRANTED grants ownership of an object to a new owner, as defined in <xref target="OwnershipTransfer"/>. The command is the OWNERSHIPGRANTED command from the command Enum, value 4, sent as a CBOR integer, as defined in <xref target="wire-protocol-command-enum"/>. The Creator ID and the Instance ID are CBOR unsigned integers, identifying the instance: the (Creator ID, Instance ID) pair uniquely identifies the instance and never changes. The New Owner ID is a CBOR unsigned integer, the participant id of the new owner. The Handoff version is a CBOR unsigned integer, the last version the old owner may send for this instance; the new owner's first change is Handoff version plus 1. The grant is sent to all participants.</t>
+                    <t>OWNERSHIPGRANTED grants ownership of an object to a new owner, as defined in <xref target="OwnershipTransfer"/>. The command is the OWNERSHIPGRANTED command from the command Enum, value 4, sent as an unsigned integer, as defined in <xref target="wire-protocol-command-enum"/>. The Creator ID and the Instance ID are unsigned integers, identifying the instance: the (Creator ID, Instance ID) pair uniquely identifies the instance and never changes. The New Owner ID is an unsigned integer, the participant id of the new owner. The Handoff version is an unsigned integer, the last version the old owner may send for this instance; the new owner's first change is Handoff version plus 1. The grant is sent to all participants.</t>
                 </section>
                 <section anchor="requestownership">
                     <name>REQUESTOWNERSHIP</name>
+                    <t>REQUESTOWNERSHIP asks for ownership of an object, as defined in <xref target="OwnershipTransfer"/>. A participant sends it to the current owner of the instance. The answer is OWNERSHIPGRANTED, sent to all participants, or OWNERSHIPDENIED, sent to the requester only, from the owner, the host, or the light-host.</t>
+                    <figure anchor="fig-requestownership">
+                        <name>REQUESTOWNERSHIP</name>
+                        <artset>
+                            <artwork type="ascii-art">
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Common header (REQUESTOWNERSHIP, Term)                        |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Creator ID (unsigned int)                                     |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Instance ID (unsigned int)                                    |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</artwork>
+                            <artwork type="svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="128" width="528" viewBox="0 0 528 128">
+
+<path d="M 8,16L 8,112" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 520,16L 520,112" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,16L 520,16" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,48L 520,48" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,80L 520,80" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,112L 520,112" fill="none" stroke="black" stroke-linecap="round"/>
+<g fill="none" stroke-linecap="round">
+<text x="172" y="36" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Common header (REQUESTOWNERSHIP, Term)</text>
+<text x="120" y="68" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Creator ID (unsigned int)</text>
+<text x="124" y="100" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Instance ID (unsigned int)</text>
+</g>
+</svg></artwork>
+                        </artset>
+                    </figure>
+                    <t>The command is the REQUESTOWNERSHIP command from the command Enum, value 3, sent as an unsigned integer, as defined in <xref target="wire-protocol-command-enum"/>.</t>
+                    <t>The Creator ID and the Instance ID are unsigned integers, identifying the instance: the (Creator ID, Instance ID) pair uniquely identifies the instance and never changes.</t>
+                    <t>The requester is the sender of the packet. The sender is identified by the transport, as with PING; there is no sender field in the packet.</t>
+                    <t>REQUESTOWNERSHIP <bcp14>MUST</bcp14> be sent over a reliable transport, as defined in <xref target="TransportConsiderations"/>.</t>
                 </section>
                 <section anchor="whoistheowner">
                     <name>WHOISTHEOWNER</name>
@@ -2078,9 +2249,9 @@ If any part of a Quaternion is sent, then all of the parts of a Quaternion <bcp1
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Common header (WHOISTHEOWNER, Term)                           |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Creator ID (CBOR uint)                                        |
+| Creator ID (unsigned int)                                     |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Instance ID (CBOR uint)                                       |
+| Instance ID (unsigned int)                                    |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 </artwork>
                             <artwork type="svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="144" width="528" viewBox="0 0 528 144">
@@ -2093,13 +2264,13 @@ If any part of a Quaternion is sent, then all of the parts of a Quaternion <bcp1
 <path d="M 8,128L 520,128" fill="none" stroke="black" stroke-linecap="round"/>
 <g fill="none" stroke-linecap="round">
 <text x="160" y="52" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Common header (WHOISTHEOWNER, Term)</text>
-<text x="108" y="84" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Creator ID (CBOR uint)</text>
-<text x="112" y="116" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Instance ID (CBOR uint)</text>
+<text x="120" y="84" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Creator ID (unsigned int)</text>
+<text x="124" y="116" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Instance ID (unsigned int)</text>
 </g>
 </svg></artwork>
                         </artset>
                     </figure>
-                    <t>WHOISTHEOWNER asks the host who owns an object, as defined in <xref target="OwnershipTransfer"/>. The command is the WHOISTHEOWNER command, sent as a CBOR integer, as defined in <xref target="wire-protocol-command-enum"/>. The Creator ID and the Instance ID are CBOR unsigned integers, identifying the object: the (Creator ID, Instance ID) pair uniquely identifies the instance and never changes. A participant sends WHOISTHEOWNER to the host when it has held an out-of-order SYNC past the hold timeout and still has not seen the grant for that instance. The host replies by re-sending the OWNERSHIPGRANTED for that instance to the requesting client, as defined in <xref target="ownershipgranted"/>, which carries the Creator ID, the Instance ID, the New Owner ID, and the Handoff version. If the requester's version is below the Handoff version, the host also sends the record state at the Handoff version, in a SYNC.</t>
+                    <t>WHOISTHEOWNER asks the host who owns an object, as defined in <xref target="OwnershipTransfer"/>. The command is the WHOISTHEOWNER command, sent as an unsigned integer, as defined in <xref target="wire-protocol-command-enum"/>. The Creator ID and the Instance ID are unsigned integers, identifying the object: the (Creator ID, Instance ID) pair uniquely identifies the instance and never changes. A participant sends WHOISTHEOWNER to the host when it has held an out-of-order SYNC past the hold timeout and still has not seen the grant for that instance. The host replies by re-sending the OWNERSHIPGRANTED for that instance to the requesting client, as defined in <xref target="ownershipgranted"/>, which carries the Creator ID, the Instance ID, the New Owner ID, and the Handoff version. If the requester's version is below the Handoff version, the host also sends the record state at the Handoff version, in a SYNC.</t>
                 </section>
             </section>
             <section anchor="wire-protocol-ping">
@@ -2128,13 +2299,264 @@ If any part of a Quaternion is sent, then all of the parts of a Quaternion <bcp1
                 <t>Two seconds intervals and three retries are a suggested minimum values for PING.
 
 Only the next host or light-host in line sends PING, and only to the host or light-host. The host or light-host replies with a PING to the sender. The next in line sends a PING every interval seconds, plus or minus 20 percent. When the next in line stops getting PING replies, it takes over: it declares the host or light-host dead after, (interval seconds times retries) seconds with no PING reply, and at least 3 PINGs sent in that window, then issues TRANSFERHOST to itself. A PING reply, even a late reply to an earlier PING, resets the count and restarts the clock.</t>
-                <aside><t>A PING packet carries only the command field. The sender is identified by the transport: a QUIC connection identifies its peer, a P2P packet carries the sender's peer identifier, and a TCP and UDP carries the source address. The host or light-host replies to the sender as identified by the transport.</t><t>A host or light-host may ignore a PING from clients that are not next in line.</t></aside>
+                <aside><t>A PING packet has no fields of its own: it carries only the common header (Section 10.2), the command and the Term. The sender is identified by the transport: a QUIC connection identifies its peer, a P2P packet carries the sender's peer identifier, and TCP and UDP carry the source address. The host or light-host replies to the sender as identified by the transport.</t><t>A host or light-host may ignore a PING from clients that are not next in line.</t></aside>
+            </section>
+            <section anchor="wire-protocol-stream-data">
+                <name>Stream data</name>
+                <t>A Stream, declared as defined in <xref target="FDL"/>, is not carried in SYNC packets. Its data is a sequence of items, one per Stream record, sent on the channel named in the Stream's StreamMenu choice. Each item is one definite-length CBOR data item in shortest form. The open-ended length of a Stream is in the sequence of items, not inside one item, so no indefinite-length encoding is used, and each item parses on its own: a lost item does not corrupt the framing of the next one.</t>
+                <t>Delivery follows the Stream's care factor, as for any other value (<xref target="TransportConsiderations"/>). A Care 100 Stream is sent over a reliable, ordered transport, such as TCP or a reliable QUIC stream. A Care 0 Stream <bcp14>MAY</bcp14> be sent over an unreliable transport, such as QUIC datagrams or UDP, with no retransmission. Flow control and backpressure are handled by the transport, not by CO-OP.</t>
+                <t>What an item holds is what the application chose from the StreamMenu. An item that is a snapshot of a CO-OP record is encoded like the payload of a Coop record: presence mask, bool group, then the present variable values, as defined in <xref target="wire-protocol-record"/>. An item of other application data, such as live PCM audio, or raw data such as WAV, is sent as a byte string (Major type 2).</t>
             </section>
             <section anchor="streamcontrol">
                 <name>STREAMCONTROL</name>
+                <t>STREAMCONTROL controls a Stream in the manner of a VCR: it moves the reader's position in the Stream, pauses delivery, or resumes it. It is one CO-OP command with an operation argument, not a separate command per operation. It is sent by a reader to the writer, and it applies to that reader's feed of the Stream only. Stop is STREAMEND, not a STREAMCONTROL operation. What the operations mean for a Stream is defined in the Flow Definition Language <xref target="FDL"/>, in the section "Ending a Stream: STREAMEND and STREAMCONTROL".</t>
+                <t>VCR control applies only if the application supports it: in some cases it makes no sense, for example rewinding a live microphone feed, while rewinding a recorded or sequential stream does.</t>
+                <t>A STREAMCONTROL packet carries only the common header and the fields below. The sender is identified by the transport, as with PING: a QUIC connection identifies its peer, a P2P packet carries the sender's peer identifier, and a TCP connection or UDP packet identifies the source address. There is no sender field in the packet.</t>
+                <t>STREAMCONTROL <bcp14>MUST</bcp14> be sent over a reliable transport, as defined in <xref target="TransportConsiderations"/>, so that a PAUSE, PLAY, or other operation is not silently lost.</t>
+                <figure anchor="fig-streamcontrol-object">
+                    <name>STREAMCONTROL: Object record</name>
+                    <artset>
+                        <artwork type="ascii-art">
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Common header (STREAMCONTROL, Term)                           |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Stream dictionary ID (unsigned int)                           |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Creator ID (unsigned int)                                     |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Instance ID (unsigned int)                                    |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Operation (unsigned int, from the Operation Enum)             |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Step (unsigned int)                                           |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</artwork>
+                        <artwork type="svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="240" width="528" viewBox="0 0 528 240">
+
+<path d="M 8,32L 8,224" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 520,32L 520,224" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,32L 520,32" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,64L 520,64" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,96L 520,96" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,128L 520,128" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,160L 520,160" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,192L 520,192" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,224L 520,224" fill="none" stroke="black" stroke-linecap="round"/>
+<g fill="none" stroke-linecap="round">
+<text x="157" y="52" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Common header (STREAMCONTROL, Term)</text>
+<text x="160" y="84" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Stream dictionary ID (unsigned int)</text>
+<text x="120" y="116" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Creator ID (unsigned int)</text>
+<text x="124" y="148" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Instance ID (unsigned int)</text>
+<text x="216" y="180" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Operation (unsigned int, from the Operation Enum)</text>
+<text x="96" y="212" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Step (unsigned int)</text>
+</g>
+</svg></artwork>
+                    </artset>
+                </figure>
+                <figure anchor="fig-streamcontrol-client">
+                    <name>STREAMCONTROL: Client or Host record</name>
+                    <artset>
+                        <artwork type="ascii-art">
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Common header (STREAMCONTROL, Term)                           |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Stream dictionary ID (unsigned int)                           |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Client ID (unsigned int)                                      |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Operation (unsigned int, from the Operation Enum)             |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Step (unsigned int)                                           |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</artwork>
+                        <artwork type="svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="208" width="528" viewBox="0 0 528 208">
+
+<path d="M 8,32L 8,192" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 520,32L 520,192" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,32L 520,32" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,64L 520,64" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,96L 520,96" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,128L 520,128" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,160L 520,160" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,192L 520,192" fill="none" stroke="black" stroke-linecap="round"/>
+<g fill="none" stroke-linecap="round">
+<text x="157" y="52" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Common header (STREAMCONTROL, Term)</text>
+<text x="160" y="84" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Stream dictionary ID (unsigned int)</text>
+<text x="116" y="116" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Client ID (unsigned int)</text>
+<text x="216" y="148" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Operation (unsigned int, from the Operation Enum)</text>
+<text x="96" y="180" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Step (unsigned int)</text>
+</g>
+</svg></artwork>
+                    </artset>
+                </figure>
+                <t>The command is the STREAMCONTROL command, sent as an unsigned integer, as defined in <xref target="wire-protocol-command-enum"/>.</t>
+                <t>The Stream dictionary ID is an unsigned integer: the Dictid of the Stream &lt;V&gt;. The dictionary determines the record that contains the Stream and the kind of that record (Object, Client, or Host), which determines the shape of the instance fields that follow.</t>
+                <t>For a Stream in an Object record, the Creator ID and the Instance ID are unsigned integers, identifying the object instance whose Stream this is: the (Creator ID, Instance ID) pair uniquely identifies the instance and never changes. For a Stream in a Client record, the Client ID is an unsigned integer, identifying the participant whose Stream this is. The Client ID names the owner of the Stream, not necessarily the sender of this packet; the sender is identified by the transport. A Stream in a Host record uses the Client record layout, with Client ID 0.</t>
+                <t>The Operation is an unsigned integer, a value from the Operation Enum in <xref target="StreamControl-Operations"/>.</t>
+                <table anchor="StreamControl-Operations">
+                    <name>STREAMCONTROL Operation Enum</name>
+                    <thead>
+                        <tr>
+                            <th align="center">Value</th>
+                            <th align="center">Operation</th>
+                            <th align="left">Meaning</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>0</td>
+                            <td>BEGINNING</td>
+                            <td>Go to the start of the Stream.</td>
+                        </tr>
+                        <tr>
+                            <td>1</td>
+                            <td>REWIND</td>
+                            <td>Step back by Step.</td>
+                        </tr>
+                        <tr>
+                            <td>2</td>
+                            <td>FASTFORWARD</td>
+                            <td>Step forward by Step.</td>
+                        </tr>
+                        <tr>
+                            <td>3</td>
+                            <td>PAUSE</td>
+                            <td>Pause delivery to this reader.</td>
+                        </tr>
+                        <tr>
+                            <td>4</td>
+                            <td>PLAY</td>
+                            <td>Resume delivery to this reader.</td>
+                        </tr>
+                        <tr>
+                            <td>5</td>
+                            <td>GOTOLIVE</td>
+                            <td>Skip ahead to the newest record, discarding the reader's unread queued records.</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <t>GOTOLIVE is an explicit exception to the Care 100 rule that every record is consumed in order, with no skipping.</t>
+                <t>Not every Stream supports every operation. The writer lists the operations it supports for a Stream in the Controls field of that Stream's StreamMenu choice, as defined in <xref target="FDL"/>, and a reader learns them there before it sends STREAMCONTROL. A writer <bcp14>MUST</bcp14> ignore an Operation it does not support for that Stream, or a value that is not in the Operation Enum. A REWIND or FASTFORWARD that would move past the records the writer holds moves to the oldest or newest record it holds.</t>
+                <t>The Step is an unsigned integer. It is meaningful only for REWIND and FASTFORWARD. It is the step amount. The unit of Step is defined by the application specification for the Stream's payload type, for example milliseconds, frames, or records; see "Ending a Stream: STREAMEND and STREAMCONTROL" in <xref target="FDL"/>. A reader cannot interpret Step without knowing that type. For all other operations the sender <bcp14>MUST</bcp14> send 0 and the receiver <bcp14>MUST</bcp14> ignore it.</t>
+                <t>PAUSE stops delivery to that reader; it does not stop the writer. While a reader is paused, the writer holds the records it would have sent to that reader, and PLAY resumes delivery with the oldest record held. For a Stream with Care 100, the writer <bcp14>MUST NOT</bcp14> drop held records, because Care 100 records are consumed in order, with no skipping. For a Stream with a lower care value, the writer <bcp14>MAY</bcp14> drop held records, as that care value allows. The application specification defines how much the writer holds for a paused reader. If a Care 100 reader's held records exceed that limit, the writer ends the Stream for that reader with a STREAMEND carrying the Reason OVERRUN, as defined in <xref target="streamend"/>.</t>
             </section>
             <section anchor="streamend">
                 <name>STREAMEND</name>
+                <t>STREAMEND ends a Stream. It is one command for both directions, and the sender disambiguates it. If the writer receives a STREAMEND from a reader, it can only mean a request to end early. If a reader receives a STREAMEND from the writer, it knows there is no more data. There is no separate request command. What ending a Stream means for the Stream, and the events it fires, are defined in the Flow Definition Language <xref target="FDL"/>, in the sections "Ending a Stream: STREAMEND and STREAMCONTROL" and "Stream events and cleanup".</t>
+                <t>A reader's STREAMEND ends the Stream for that reader only, not for all readers: the writer keeps sending to the other readers, and only stops sending to the reader that asked. The writer's own STREAMEND, when it finishes, ends the Stream for everyone. When a reader requests an early end, the writer sends a STREAMEND back to that reader only, to confirm it, and the reader then discards its queue and stops.</t>
+                <t>A STREAMEND packet carries only the common header and the fields below. The sender is identified by the transport, as with PING: a QUIC connection identifies its peer, a P2P packet carries the sender's peer identifier, and a TCP connection or UDP packet identifies the source address. There is no sender field in the packet.</t>
+                <t>STREAMEND <bcp14>MUST</bcp14> be sent over a reliable transport, as defined in <xref target="TransportConsiderations"/>. A lost STREAMEND would leave the reader waiting, and the end would later be reported as Unexpected instead of Normal or Requested.</t>
+                <figure anchor="fig-streamend-object">
+                    <name>STREAMEND: Object record</name>
+                    <artset>
+                        <artwork type="ascii-art">
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Common header (STREAMEND, Term)                               |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Stream dictionary ID (unsigned int)                           |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Creator ID (unsigned int)                                     |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Instance ID (unsigned int)                                    |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Reason (unsigned int, from the Reason Enum)                   |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</artwork>
+                        <artwork type="svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="208" width="528" viewBox="0 0 528 208">
+
+<path d="M 8,32L 8,192" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 520,32L 520,192" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,32L 520,32" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,64L 520,64" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,96L 520,96" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,128L 520,128" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,160L 520,160" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,192L 520,192" fill="none" stroke="black" stroke-linecap="round"/>
+<g fill="none" stroke-linecap="round">
+<text x="142" y="52" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Common header (STREAMEND, Term)</text>
+<text x="160" y="84" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Stream dictionary ID (unsigned int)</text>
+<text x="120" y="116" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Creator ID (unsigned int)</text>
+<text x="124" y="148" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Instance ID (unsigned int)</text>
+<text x="192" y="180" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Reason (unsigned int, from the Reason Enum)</text>
+</g>
+</svg></artwork>
+                    </artset>
+                </figure>
+                <figure anchor="fig-streamend-client">
+                    <name>STREAMEND: Client or Host record</name>
+                    <artset>
+                        <artwork type="ascii-art">
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Common header (STREAMEND, Term)                               |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Stream dictionary ID (unsigned int)                           |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Client ID (unsigned int)                                      |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Reason (unsigned int, from the Reason Enum)                   |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</artwork>
+                        <artwork type="svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="176" width="528" viewBox="0 0 528 176">
+
+<path d="M 8,32L 8,160" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 520,32L 520,160" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,32L 520,32" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,64L 520,64" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,96L 520,96" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,128L 520,128" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,160L 520,160" fill="none" stroke="black" stroke-linecap="round"/>
+<g fill="none" stroke-linecap="round">
+<text x="142" y="52" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Common header (STREAMEND, Term)</text>
+<text x="160" y="84" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Stream dictionary ID (unsigned int)</text>
+<text x="116" y="116" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Client ID (unsigned int)</text>
+<text x="192" y="148" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Reason (unsigned int, from the Reason Enum)</text>
+</g>
+</svg></artwork>
+                    </artset>
+                </figure>
+                <t>The command is the STREAMEND command, sent as an unsigned integer, as defined in <xref target="wire-protocol-command-enum"/>.</t>
+                <t>The Stream dictionary ID is an unsigned integer: the Dictid of the Stream &lt;V&gt;. The dictionary determines the record that contains the Stream and the kind of that record (Object, Client, or Host), which determines the shape of the instance fields that follow.</t>
+                <t>For a Stream in an Object record, the Creator ID and the Instance ID are unsigned integers, identifying the object instance whose Stream this is: the (Creator ID, Instance ID) pair uniquely identifies the instance and never changes. For a Stream in a Client record, the Client ID is an unsigned integer, identifying the participant whose Stream this is. The Client ID names the owner of the Stream, not necessarily the sender of this packet; the sender is identified by the transport. A Stream in a Host record uses the Client record layout, with Client ID 0.</t>
+                <t>The Reason is an unsigned integer, a value from the Reason Enum in <xref target="StreamEnd-Reasons"/>.</t>
+                <table anchor="StreamEnd-Reasons">
+                    <name>STREAMEND Reason Enum</name>
+                    <thead>
+                        <tr>
+                            <th align="center">Value</th>
+                            <th align="center">Reason</th>
+                            <th align="center">Sent</th>
+                            <th align="left">Meaning</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>0</td>
+                            <td>NORMAL</td>
+                            <td>Yes</td>
+                            <td>The writer finished. The reader drains its queue first, and only then does the Stream end; unread queued records are not discarded.</td>
+                        </tr>
+                        <tr>
+                            <td>1</td>
+                            <td>REQUESTED</td>
+                            <td>Yes</td>
+                            <td>A reader requested an early end, and the writer is confirming it. The reader discards its queue and stops now, with no draining.</td>
+                        </tr>
+                        <tr>
+                            <td>2</td>
+                            <td>UNEXPECTED</td>
+                            <td>No</td>
+                            <td>Local only. The value the runtime assigns to the StreamEnded event when it detects an end without receiving a STREAMEND: the writer left or crashed, the transport failed, or a participant disconnected.</td>
+                        </tr>
+                        <tr>
+                            <td>3</td>
+                            <td>OVERRUN</td>
+                            <td>Yes</td>
+                            <td>The reader was paused and fell further behind than the writer holds, as defined in <xref target="streamcontrol"/>. The reader discards its queue and stops now, with no draining.</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <t>A reader's STREAMEND always carries REQUESTED, because a reader's STREAMEND can only mean a request to end early. A writer's STREAMEND carries NORMAL when it finished, REQUESTED when confirming a reader's request, or OVERRUN when the reader fell too far behind while paused. UNEXPECTED is never sent on the wire. The Reason a reader reports in its StreamEnded event is the Reason in the STREAMEND it received, or UNEXPECTED when it received none.</t>
+                <t>A reader that receives a STREAMEND from the writer with a Reason that is not NORMAL, REQUESTED, or OVERRUN, including UNEXPECTED, <bcp14>MUST</bcp14> treat it as REQUESTED: it discards its queue and stops, and reports REQUESTED in its StreamEnded event. A writer that receives a STREAMEND from a reader treats it as a request to end early whatever its Reason, so it ignores the Reason value.</t>
             </section>
             <section anchor="wire-protocol-sync">
                 <name>SYNC</name>
@@ -2146,11 +2568,11 @@ Only the next host or light-host in line sends PING, and only to the host or lig
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Common header (SYNC, Term)                                    |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Sender client-id (CBOR uint)                                  |
+| Sender client-id (unsigned int)                               |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Base version (CBOR uint)                                      |
+| Base version (unsigned int)                                   |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| New version (CBOR uint)                                       |
+| New version (unsigned int)                                    |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Record envelope (Coop record)                                 |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -2167,22 +2589,22 @@ Only the next host or light-host in line sends PING, and only to the host or lig
 <path d="M 8,192L 520,192" fill="none" stroke="black" stroke-linecap="round"/>
 <g fill="none" stroke-linecap="round">
 <text x="124" y="52" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Common header (SYNC, Term)</text>
-<text x="132" y="84" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Sender client-id (CBOR uint)</text>
-<text x="116" y="116" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Base version (CBOR uint)</text>
-<text x="112" y="148" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">New version (CBOR uint)</text>
+<text x="144" y="84" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Sender client-id (unsigned int)</text>
+<text x="128" y="116" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Base version (unsigned int)</text>
+<text x="124" y="148" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">New version (unsigned int)</text>
 <text x="136" y="180" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Record envelope (Coop record)</text>
 </g>
 </svg></artwork>
                     </artset>
                 </figure>
-                <t>The command is the SYNC command from the command Enum, value 7, sent as a CBOR integer, as defined in <xref target="wire-protocol-command-enum"/>.</t>
-                <t>The sender client-id is a CBOR unsigned integer.</t>
-                <t>The base version and the new version are CBOR unsigned integers. The version counter is per instance, starting at 0, incrementing by 1 on each accepted write, as defined in <xref target="OwnershipAndOrdering"/>.</t>
+                <t>The command is the SYNC command from the command Enum, value 7, sent as an unsigned integer, as defined in <xref target="wire-protocol-command-enum"/>.</t>
+                <t>The sender client-id is an unsigned integer.</t>
+                <t>The base version and the new version are unsigned integers. The version counter is per instance, starting at 0, incrementing by 1 on each accepted write, as defined in <xref target="OwnershipAndOrdering"/>.</t>
                 <t>The record envelope is the Coop record shown in <xref target="wire-protocol-record"/>.</t>
             </section>
             <section anchor="wire-protocol-tie-report">
                 <name>TIEREPORT</name>
-                <t>A TIEREPORT tells the host or light-host about a tie, as defined in <xref target="TieReportsAndDecisions"/>. The header is the command, the dictionary ID, the Creator ID, the Instance ID, the Owner ID, and the two versions; the payload is the conflicting sets. The command is the TIEREPORT command from the command Enum, value 9, sent as a CBOR integer, as defined in <xref target="wire-protocol-command-enum"/>.</t>
+                <t>A TIEREPORT tells the host or light-host about a tie, as defined in <xref target="TieReportsAndDecisions"/>. The header is the command, the dictionary ID, the Creator ID, the Instance ID, the Owner ID, and the two versions; the payload is the array of conflicting sets. The command is the TIEREPORT command from the command Enum, sent as an unsigned integer, as defined in <xref target="wire-protocol-command-enum"/>.</t>
                 <figure anchor="fig-tie-report">
                     <name>TIEREPORT</name>
                     <artset>
@@ -2190,55 +2612,43 @@ Only the next host or light-host in line sends PING, and only to the host or lig
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Common header (TIEREPORT, Term)                               |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Dictionary ID (CBOR uint)                                     |
+| Dictionary ID (unsigned int)                                  |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Creator ID (CBOR uint)                                        |
+| Creator ID (unsigned int)                                     |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Instance ID (CBOR uint)                                       |
+| Instance ID (unsigned int)                                    |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Owner ID (CBOR uint)                                          |
+| Owner ID (unsigned int)                                       |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Base version (CBOR uint)                                      |
+| Base version (unsigned int)                                   |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| New version (CBOR uint)                                       |
+| New version (unsigned int)                                    |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Conflicting set 1 (see below)                                 |
-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Conflicting set 2 (see below)                                 |
-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| ...                                                           |
-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Conflicting set N (see below)                                 |
+| Conflicting sets (Major type 4, 2 or more sets)               |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 </artwork>
-                        <artwork type="svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="400" width="528" viewBox="0 0 528 400">
+                        <artwork type="svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="288" width="528" viewBox="0 0 528 288">
 
-<path d="M 8,32L 8,384" fill="none" stroke="black" stroke-linecap="round"/>
-<path d="M 520,32L 520,384" fill="none" stroke="black" stroke-linecap="round"/>
-<path d="M 8,32L 520,32" fill="none" stroke="black" stroke-linecap="round"/>
-<path d="M 8,64L 520,64" fill="none" stroke="black" stroke-linecap="round"/>
-<path d="M 8,96L 520,96" fill="none" stroke="black" stroke-linecap="round"/>
-<path d="M 8,128L 520,128" fill="none" stroke="black" stroke-linecap="round"/>
-<path d="M 8,160L 520,160" fill="none" stroke="black" stroke-linecap="round"/>
-<path d="M 8,192L 520,192" fill="none" stroke="black" stroke-linecap="round"/>
-<path d="M 8,224L 520,224" fill="none" stroke="black" stroke-linecap="round"/>
-<path d="M 8,256L 520,256" fill="none" stroke="black" stroke-linecap="round"/>
-<path d="M 8,288L 520,288" fill="none" stroke="black" stroke-linecap="round"/>
-<path d="M 8,320L 520,320" fill="none" stroke="black" stroke-linecap="round"/>
-<path d="M 8,352L 520,352" fill="none" stroke="black" stroke-linecap="round"/>
-<path d="M 8,384L 520,384" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,16L 8,272" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 520,16L 520,272" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,16L 520,16" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,48L 520,48" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,80L 520,80" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,112L 520,112" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,144L 520,144" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,176L 520,176" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,208L 520,208" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,240L 520,240" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,272L 520,272" fill="none" stroke="black" stroke-linecap="round"/>
 <g fill="none" stroke-linecap="round">
-<text x="144" y="52" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Common header (TIEREPORT, Term)</text>
-<text x="120" y="84" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Dictionary ID (CBOR uint)</text>
-<text x="108" y="116" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Creator ID (CBOR uint)</text>
-<text x="112" y="148" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Instance ID (CBOR uint)</text>
-<text x="100" y="180" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Owner ID (CBOR uint)</text>
-<text x="116" y="212" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Base version (CBOR uint)</text>
-<text x="112" y="244" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">New version (CBOR uint)</text>
-<text x="136" y="276" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Conflicting set 1 (see below)</text>
-<text x="136" y="308" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Conflicting set 2 (see below)</text>
-<text x="32" y="340" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">...</text>
-<text x="136" y="372" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Conflicting set N (see below)</text>
+<text x="144" y="36" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Common header (TIEREPORT, Term)</text>
+<text x="132" y="68" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Dictionary ID (unsigned int)</text>
+<text x="120" y="100" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Creator ID (unsigned int)</text>
+<text x="124" y="132" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Instance ID (unsigned int)</text>
+<text x="112" y="164" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Owner ID (unsigned int)</text>
+<text x="128" y="196" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Base version (unsigned int)</text>
+<text x="124" y="228" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">New version (unsigned int)</text>
+<text x="208" y="260" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Conflicting sets (Major type 4, 2 or more sets)</text>
 </g>
 </svg></artwork>
                     </artset>
@@ -2248,39 +2658,45 @@ Only the next host or light-host in line sends PING, and only to the host or lig
                     <artset>
                         <artwork type="ascii-art">
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Writer client-id (CBOR uint)                                  |
+| Major type 4 + element count                                  |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Presence mask (CBOR uint; bits only for changed variables)       |
+| Writer client-id (Major type 0)                               |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Changed variable values (present only, dictionary order)         |
+| Presence mask (Major type 4 of Major type 0)                  |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Bool group (Major type 4 of Major type 0)                     |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| Changed variable values (present only, dictionary order)      |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 </artwork>
-                        <artwork type="svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="144" width="552" viewBox="0 0 552 144">
+                        <artwork type="svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="192" width="528" viewBox="0 0 528 192">
 
-<path d="M 8,32L 8,128" fill="none" stroke="black" stroke-linecap="round"/>
-<path d="M 520,32L 520,64" fill="none" stroke="black" stroke-linecap="round"/>
-<path d="M 8,32L 520,32" fill="none" stroke="black" stroke-linecap="round"/>
-<path d="M 8,64L 520,64" fill="none" stroke="black" stroke-linecap="round"/>
-<path d="M 8,96L 520,96" fill="none" stroke="black" stroke-linecap="round"/>
-<path d="M 8,128L 520,128" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,16L 8,176" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 520,16L 520,176" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,16L 520,16" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,48L 520,48" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,80L 520,80" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,112L 520,112" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,144L 520,144" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,176L 520,176" fill="none" stroke="black" stroke-linecap="round"/>
 <g fill="none" stroke-linecap="round">
-<text x="132" y="52" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Writer client-id (CBOR uint)</text>
-<text x="252" y="84" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Presence mask (CBOR uint; bits only for changed variables)</text>
-<text x="544" y="84" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">|</text>
-<text x="244" y="116" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Changed variable values (present only, dictionary order)</text>
-<text x="544" y="116" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">|</text>
+<text x="132" y="36" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Major type 4 + element count</text>
+<text x="144" y="68" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Writer client-id (Major type 0)</text>
+<text x="196" y="100" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Presence mask (Major type 4 of Major type 0)</text>
+<text x="184" y="132" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Bool group (Major type 4 of Major type 0)</text>
+<text x="244" y="164" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Changed variable values (present only, dictionary order)</text>
 </g>
 </svg></artwork>
                     </artset>
                 </figure>
-                <t>The dictionary ID is a CBOR unsigned integer, identifying the record the tie is on. The Creator ID and the Instance ID are CBOR unsigned integers, identifying the tied instance: the (Creator ID, Instance ID) pair uniquely identifies the instance and never changes. The Owner ID is a CBOR unsigned integer, the participant id of the current owner at the time of the report. The base version and the new version are CBOR unsigned integers, the same versions the conflicting writes claimed: the base version the writes were based on, and the new version, base version plus 1.</t>
-                <t>Each conflicting set carries the writer's client-id, a CBOR unsigned integer, and the data that writer wrote, with the presence bit on only for the conflicting data, as defined in <xref target="TieReportsAndDecisions"/>. The presence mask in a set is a CBOR unsigned integer, covering the record's variables. The changed variable values follow, present variables only, in dictionary order.</t>
+                <t>The dictionary ID is an unsigned integer, identifying the record the tie is on. The Creator ID and the Instance ID are unsigned integers, identifying the tied instance: the (Creator ID, Instance ID) pair uniquely identifies the instance and never changes. The Owner ID is an unsigned integer, the participant id of the current owner at the time of the report. The base version and the new version are unsigned integers, the same versions the conflicting writes claimed: the base version the writes were based on, and the new version, base version plus 1.</t>
+                <t>The conflicting sets are sent as one array (Major type 4), with one element per conflicting write. The array <bcp14>MUST</bcp14> hold two or more elements; a receiver <bcp14>MUST</bcp14> discard a TIEREPORT whose array holds fewer than two.</t>
+                <t>Each element of that array is one conflicting set, itself an array (Major type 4), as shown in <xref target="fig-tie-report-set"/>. It holds, in order: the writer's client-id, an unsigned integer; the presence mask; the bool group; and the changed variable values. The presence mask and the bool group are encoded as in a Coop record, as defined in <xref target="BoolBitPacked"/>, with presence bits on only for the variables that writer changed, as defined in <xref target="TieReportsAndDecisions"/>. The changed variable values follow, present non-bool variables only, in dictionary order. The element count of the set array is 3 plus the number of data items that carry the changed variable values; a value sent as several data items, such as a Vector3, counts once for each item.</t>
                 <t>The host or light-host picks a winner, tosses the loser's data whole, and broadcasts the winner's state in a SYNC, as defined in <xref target="TieReportsAndDecisions"/>. The decision SYNC's sender client-id is 0, whether the host or the light-host broadcasts it. A participant uses its own client-id when it acts on its own behalf, and id 0 when it acts as light-host. A decision from id 0 is authoritative and does not create a new tie, so it cannot re-trigger a tie-break.</t>
-                <t>TODO: how a receiver knows how many conflicting sets there are is not specified. Either a count is sent before the sets, or the receiver reads sets until the end of the transport message.</t>
             </section>
             <section anchor="wire-protocol-transfer-host">
                 <name>TRANSFERHOST</name>
-                <t>TRANSFERHOST transfers the host role or the light-host role, as defined in <xref target="host-and-light-host"/>. The command is the TRANSFERHOST command from the command Enum, value 6, sent as a CBOR integer, as defined in <xref target="wire-protocol-command-enum"/>.</t>
+                <t>TRANSFERHOST transfers the host role or the light-host role, as defined in <xref target="host-and-light-host"/>. The command is the TRANSFERHOST command from the command Enum, value 6, sent as an unsigned integer, as defined in <xref target="wire-protocol-command-enum"/>.</t>
                 <figure anchor="fig-transfer-host">
                     <name>TRANSFERHOST</name>
                     <artset>
@@ -2288,9 +2704,9 @@ Only the next host or light-host in line sends PING, and only to the host or lig
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Common header (TRANSFERHOST, Term)                            |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Flag (CBOR bool; true = host, false = light-host)             |
+| Flag (bool; true = host, false = light-host)                  |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| New holder client-id (CBOR uint)                              |
+| New holder client-id (unsigned int)                           |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
                     </artwork>
                         <artwork type="svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="160" width="528" viewBox="0 0 528 160">
@@ -2303,24 +2719,25 @@ Only the next host or light-host in line sends PING, and only to the host or lig
 <path d="M 8,128L 520,128" fill="none" stroke="black" stroke-linecap="round"/>
 <g fill="none" stroke-linecap="round">
 <text x="156" y="52" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Common header (TRANSFERHOST, Term)</text>
-<text x="216" y="84" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Flag (CBOR bool; true = host, false = light-host)</text>
-<text x="148" y="116" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">New holder client-id (CBOR uint)</text>
+<text x="196" y="84" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Flag (bool; true = host, false = light-host)</text>
+<text x="160" y="116" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">New holder client-id (unsigned int)</text>
 </g>
 </svg></artwork>
                     </artset>
                 </figure>
-                <t>The flag is a CBOR boolean: true if the transfer is of the host role, false if it is of the light-host role. The new holder client-id is a CBOR unsigned integer, the participant that receives the role. The sender is the current holder of the role, except when the next in line takes over after a failure, in which case the sender is the successor and the new holder is itself.</t>
+                <t>The flag is a boolean (Major type 7): true if the transfer is of the host role, false if it is of the light-host role. The new holder client-id is an unsigned integer, the participant that receives the role. The sender is the current holder of the role, except when the next in line takes over after a failure, in which case the sender is the successor and the new holder is itself.</t>
                 <t>The Term in the common header of a TRANSFERHOST is the new term: the sender's current term plus 1, as defined in <xref target="host-and-light-host"/>.</t>
-                <t>The flag and the new holder's client-id are the rest of the TRANSFERHOST packet. Additional fields are added in a later revision only if a need for them is found.</t>
+                <t>The flag and the new holder's client-id are the rest of the TRANSFERHOST packet.</t>
             </section>
         </section>
         <section anchor="SecurityConsiderations">
             <name>Security Considerations</name>
-            <t>Synchronization without ownership enforcement would let a participant forge another participant's state. <xref target="OwnershipAndOrdering"/> therefore requires that a participant synchronize only its own per-participant records, and that a host enforce that rule where a host exists. An implementation <bcp14>MUST NOT</bcp14> trust a participant identifier carried in a record without checking it against the transport's authenticated identity for that participant, where such authentication exists.</t>
+            <t>Synchronization without ownership enforcement would let a participant forge another participant's state. <xref target="OwnershipAndOrdering"/> therefore requires that a participant synchronize only its own per-participant records, and that a host enforce that rule where a host exists. CO-OP does not authenticate participants: authentication is performed by the transport session provider, and the host or light-host binds each participant identifier to the provider's identity for that participant, as defined in <xref target="wire-protocol-sessions"/>. An implementation <bcp14>MUST NOT</bcp14> accept a participant identifier that does not match that binding.</t>
+            <t>Ties occur only between two clients that do not own the record, and the owner reports them, as defined in <xref target="TieReportsAndDecisions"/>. A record that needs protection against cheating <bcp14>SHOULD</bcp14> be Host owned, so that the trusted host is the owner and reports any tie.</t>
             <t>A participant that receives a dictionary number it does not recognize <bcp14>MUST NOT</bcp14> act on the associated value. Unknown numbers are a compatibility signal, not data to be guessed at.</t>
             <t>Care 0 traffic, because it is unreliable and frequent, is a natural target for spoofing and amplification attacks if it is sent peer-to-peer without authentication. A peer-to-peer deployment <bcp14>MUST</bcp14> consider authentication, rate limiting, and amplification protection for low-care traffic, even though the traffic itself is low value.</t>
             <t>This section is not a complete security analysis. A future revision of this draft <bcp14>SHOULD</bcp14> include a fuller analysis, covering authentication of participants, confidentiality of shared state, and denial-of-service resistance of the HELLO and snapshot mechanisms.</t>
-            <t>This section stays open. The IETF will pressure us to define our security as TLS, DTLS, or unencrypted. So we have to declare, in this draft, that CO-OP is a protocol, not a transport, while strongly suggesting that implementers use a secure transport. CO-OP itself does not define TLS, DTLS, or unencrypted transport; it runs over a transport, and that transport <bcp14>SHOULD</bcp14> be secure.</t>
+            <t>CO-OP is a protocol, not a transport. It does not define TLS, DTLS, or any other confidentiality or integrity mechanism; it runs over a transport, and that transport <bcp14>SHOULD</bcp14> provide confidentiality and integrity, such as QUIC, as described in <xref target="I-D.royer-coop-quic"/>, or TLS.</t>
         </section>
         <section anchor="IANAConsiderations">
             <name>IANA Considerations</name>
@@ -2336,39 +2753,24 @@ Only the next host or light-host in line sends PING, and only to the host or lig
                 <name>Normative References</name>
                 <reference anchor="IEEE754" target="https://ieeexplore.ieee.org/document/8766229">
                     <front>
-                        <title>IEEE, "IEEE Standard for Floating-Point Arithmetic", IEEE Std 754-2019, DOI 10.1109/IEEESTD.2019.8766229</title>
+                        <title>IEEE Standard for Floating-Point Arithmetic</title>
                         <author>
                             <organization>IEEE</organization>
                         </author>
                         <date month="July" year="2019"/>
                     </front>
+                    <seriesInfo name="IEEE Std" value="754-2019"/>
+                    <seriesInfo name="DOI" value="10.1109/IEEESTD.2019.8766229"/>
                 </reference>
-                <reference anchor="I-D.royer-coop-quic">
+                <reference anchor="FDL">
                     <front>
-                        <title>Internet Coordination Protocol (CO-OP) over QUIC</title>
+                        <title>Internet Coordination Protocol (CO-OP) Flow Definition Language</title>
                         <author fullname="Doug Royer" initials="D." surname="Royer">
                             <organization>RiverExplorer LLC</organization>
                         </author>
-                        <date month="November" year="2026"/>
+                        <date month="December" year="2026"/>
                     </front>
-                    <seriesInfo name="Internet-Draft" value="draft-royer-coop-quic-00"/>
-                    <annotation>Work in progress. Defines the QUIC transport mapping for CO-OP: connection establishment, the stream mapping, the HELLO handshake over QUIC, and datagrams.</annotation>
-                </reference>
-                <reference anchor="CoOpLang">
-                    <stream>independent</stream>
-                    <front>
-                        <title>Internet Coordination Protocol (CO-OP) Protocol Definition Language</title>
-                        <author fullname="Doug Royer" initials="D." surname="Royer">
-                            <organization>RiverExplorer LLC</organization>
-                        </author>
-                        <date month="November" year="2026"/>
-                    </front>
-                </reference>
-                <reference anchor="draft-royer-coop-transport">
-                    <front>
-                        <title>CO-OP Transport</title>
-                        <author fullname="Doug Royer" initials="D." surname="Royer"/>
-                    </front>
+                    <seriesInfo name="Internet-Draft" value="draft-royer-coop-fdl-00"/>
                 </reference>
                 <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.2119.xml"/>
                 <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.8174.xml"/>
@@ -2377,8 +2779,28 @@ Only the next host or light-host in line sends PING, and only to the host or lig
             </references>
             <references>
                 <name>Informative References</name>
-                <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.4506.xml"/>
-                <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.4324.xml"/>
+                <reference anchor="I-D.royer-coop-quic">
+                    <front>
+                        <title>Internet Coordination Protocol (CO-OP) over QUIC</title>
+                        <author fullname="Doug Royer" initials="D." surname="Royer">
+                            <organization>RiverExplorer LLC</organization>
+                        </author>
+                        <date month="December" year="2026"/>
+                    </front>
+                    <seriesInfo name="Internet-Draft" value="draft-royer-coop-quic-00"/>
+                    <annotation>Work in progress. Defines the QUIC transport mapping for CO-OP: connection establishment, the stream mapping, the HELLO handshake over QUIC, and datagrams.</annotation>
+                </reference>
+                <reference anchor="draft-royer-coop-transport">
+                    <front>
+                        <title>Internet Coordination Protocol (CO-OP) Transport</title>
+                        <author fullname="Doug Royer" initials="D." surname="Royer">
+                            <organization>RiverExplorer LLC</organization>
+                        </author>
+                        <date month="December" year="2026"/>
+                    </front>
+                    <seriesInfo name="Internet-Draft" value="draft-royer-coop-transport-00"/>
+                    <annotation>Work in progress. Will define how CO-OP runs over a transport: transport sessions, addressing and locators, and NAT traversal.</annotation>
+                </reference>
             </references>
         </references>
         <section anchor="appendix-a">
@@ -2397,9 +2819,13 @@ Only the next host or light-host in line sends PING, and only to the host or lig
             <name>Open Questions</name>
             <t>The following questions are explicitly left open in this draft, for discussion, and <bcp14>MUST NOT</bcp14> be treated as settled by an implementer reading this draft alone:</t>
             <ol>
-                <li>The Security section (<xref target="SecurityConsiderations"/>). It stays open; see <xref target="SecurityConsiderations"/> for the position on TLS, DTLS, and unencrypted transport. 2. Whether Coop namespace records need a Host, Client, or Object tag (the Protocol Definition Language <xref target="CoOpLang"/> and <xref target="OwnershipTransfer"/>). Yes, for now. Maybe later if we find out we do not need them. 3. Whether the breaking-change rule applies to unpublished drafts as well as published applications (<xref target="WhatIsIncompatible"/>). 4. Whether CO-OP names the whole protocol, or only the coordination layer described here, with transport and application layers named separately. 5. The exact tolerance, if any, for approximate comparison of shared values, and whether such comparison belongs in CO-OP at all, or in the application language that uses CO-OP. 6. The content of the first Coop command to be nailed down, planned for discussion on 2026-11-05. The HELLO command payload contains the HELLO constant and the items in <xref target="HELLO"/>, and <bcp14>MAY</bcp14> contain more; that "more" is not yet fully defined.</li>
+                <li>The Security section (<xref target="SecurityConsiderations"/>). A fuller security analysis is still needed.</li>
+                <li>Whether Coop namespace records need a Host, Client, or Object tag (the Flow Definition Language <xref target="FDL"/> and <xref target="OwnershipTransfer"/>). The current answer is yes; this may change if the tags prove unnecessary.</li>
+                <li>Whether the breaking-change rule applies to unpublished drafts as well as published applications (<xref target="WhatIsIncompatible"/>).</li>
+                <li>Whether CO-OP names the whole protocol, or only the coordination layer described here, with transport and application layers named separately.</li>
+                <li>The exact tolerance, if any, for approximate comparison of shared values, and whether such comparison belongs in CO-OP at all, or in the application language that uses CO-OP.</li>
+                <li>The full content of the HELLO command. The HELLO payload contains the HELLO constant and the items in <xref target="HELLO"/>, and <bcp14>MAY</bcp14> contain more; that "more" is not yet fully defined.</li>
             </ol>
-            <t>Settled since the previous -00 revision, and therefore removed from this open list: the middle care bands are up to the application (<xref target="CareMiddle"/>), identifier 0 is the host, with the local participant as 'Self' (<xref target="PID"/> and <xref target="PerParticipantRecords"/>), the TRANSFERHOST packet structure, and the light-host election default (lowest participant id, first in session; the application specification may override it), and the host or light-host sending the first HELLO when it sees a transport session join (<xref target="HELLO"/>).</t>
         </section>
     </back>
 </rfc>

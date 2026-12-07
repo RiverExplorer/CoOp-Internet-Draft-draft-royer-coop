@@ -4,8 +4,8 @@
 
 Network Working Group                                           D. Royer
 Internet-Draft                                         RiverExplorer LLC
-Intended status: Standards Track                         5 December 2026
-Expires: 8 June 2027
+Intended status: Standards Track                         7 December 2026
+Expires: 10 June 2027
 
 
     Internet Coordination Protocol (CO-OP) Flow Definition Language
@@ -38,7 +38,7 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 8 June 2027.
+   This Internet-Draft will expire on 10 June 2027.
 
 Copyright Notice
 
@@ -53,7 +53,7 @@ Copyright Notice
 
 
 
-Royer                      Expires 8 June 2027                  [Page 1]
+Royer                     Expires 10 June 2027                  [Page 1]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -69,68 +69,72 @@ Table of Contents
    3.  Broadcast . . . . . . . . . . . . . . . . . . . . . . . . . .   5
    4.  Callable  . . . . . . . . . . . . . . . . . . . . . . . . . .   6
      4.1.  Using Parameters and Variables  . . . . . . . . . . . . .   7
-   5.  Care Factor . . . . . . . . . . . . . . . . . . . . . . . . .   7
-   6.  Data Types  . . . . . . . . . . . . . . . . . . . . . . . . .   8
+   5.  Care Factor . . . . . . . . . . . . . . . . . . . . . . . . .   8
+   6.  Data Types  . . . . . . . . . . . . . . . . . . . . . . . . .   9
      6.1.  Arrays  . . . . . . . . . . . . . . . . . . . . . . . . .  12
-       6.1.1.  Fixed Size Arrays . . . . . . . . . . . . . . . . . .  13
-       6.1.2.  Variable Size Arrays  . . . . . . . . . . . . . . . .  13
-     6.2.  Bits  . . . . . . . . . . . . . . . . . . . . . . . . . .  14
-     6.3.  Blob  . . . . . . . . . . . . . . . . . . . . . . . . . .  16
-     6.4.  Bool  . . . . . . . . . . . . . . . . . . . . . . . . . .  18
-     6.5.  Char  . . . . . . . . . . . . . . . . . . . . . . . . . .  20
-     6.6.  Date, Time, DateTime, and Duration  . . . . . . . . . . .  20
-       6.6.1.  Date  . . . . . . . . . . . . . . . . . . . . . . . .  20
-       6.6.2.  Time  . . . . . . . . . . . . . . . . . . . . . . . .  22
-       6.6.3.  DateTime  . . . . . . . . . . . . . . . . . . . . . .  25
-       6.6.4.  Duration  . . . . . . . . . . . . . . . . . . . . . .  27
-     6.7.  Floating-point numbers  . . . . . . . . . . . . . . . . .  29
-     6.8.  Integers  . . . . . . . . . . . . . . . . . . . . . . . .  35
-     6.9.  String  . . . . . . . . . . . . . . . . . . . . . . . . .  38
-     6.10. Vectors, transforms, Euler, and Quaternion  . . . . . . .  40
-     6.11. TODO: other types . . . . . . . . . . . . . . . . . . . .  41
-   7.  Element identifiers (id)  . . . . . . . . . . . . . . . . . .  41
-   8.  Event . . . . . . . . . . . . . . . . . . . . . . . . . . . .  41
-   9.  Presence Mask . . . . . . . . . . . . . . . . . . . . . . . .  41
-   10. Records . . . . . . . . . . . . . . . . . . . . . . . . . . .  42
-     10.1.  Declaring a record . . . . . . . . . . . . . . . . . . .  42
-       10.1.1.  Syntax . . . . . . . . . . . . . . . . . . . . . . .  42
-       10.1.2.  Includes, namespaces, and using  . . . . . . . . . .  43
-       10.1.3.  Identifiers and reserved words . . . . . . . . . . .  44
-       10.1.4.  Sync, Care, defaults, and null . . . . . . . . . . .  45
-       10.1.5.  Enums  . . . . . . . . . . . . . . . . . . . . . . .  46
-       10.1.6.  Switch and Case  . . . . . . . . . . . . . . . . . .  46
-       10.1.7.  Ownership kinds, Authority, and instances  . . . . .  47
-       10.1.8.  Deprecation  . . . . . . . . . . . . . . . . . . . .  48
-       10.1.9.  Generated code . . . . . . . . . . . . . . . . . . .  48
-       10.1.10. Compiler errors and warnings . . . . . . . . . . . .  48
-       10.1.11. Versions directive . . . . . . . . . . . . . . . . .  49
-       10.1.12. Dictionary numbers in the file . . . . . . . . . . .  49
-     10.2.  The data dictionary  . . . . . . . . . . . . . . . . . .  49
+     6.2.  Arrays, fixed size  . . . . . . . . . . . . . . . . . . .  12
+     6.3.  Arrays, variable size . . . . . . . . . . . . . . . . . .  13
+     6.4.  Bits  . . . . . . . . . . . . . . . . . . . . . . . . . .  13
+     6.5.  Blob  . . . . . . . . . . . . . . . . . . . . . . . . . .  16
+     6.6.  Bool  . . . . . . . . . . . . . . . . . . . . . . . . . .  18
+     6.7.  Calendar and time rules . . . . . . . . . . . . . . . . .  20
+     6.8.  Char  . . . . . . . . . . . . . . . . . . . . . . . . . .  20
+     6.9.  Date  . . . . . . . . . . . . . . . . . . . . . . . . . .  20
+     6.10. DateTime  . . . . . . . . . . . . . . . . . . . . . . . .  22
+     6.11. Duration  . . . . . . . . . . . . . . . . . . . . . . . .  25
+     6.12. Euler . . . . . . . . . . . . . . . . . . . . . . . . . .  27
+     6.13. Floating-point numbers  . . . . . . . . . . . . . . . . .  28
+     6.14. Integers  . . . . . . . . . . . . . . . . . . . . . . . .  34
+     6.15. Mime  . . . . . . . . . . . . . . . . . . . . . . . . . .  37
+     6.16. Quaternion  . . . . . . . . . . . . . . . . . . . . . . .  39
+     6.17. String  . . . . . . . . . . . . . . . . . . . . . . . . .  40
+     6.18. Time  . . . . . . . . . . . . . . . . . . . . . . . . . .  42
+     6.19. Transform . . . . . . . . . . . . . . . . . . . . . . . .  44
+     6.20. Vectors . . . . . . . . . . . . . . . . . . . . . . . . .  45
+     6.21. TODO: other types . . . . . . . . . . . . . . . . . . . .  45
+   7.  Element names (Name)  . . . . . . . . . . . . . . . . . . . .  46
+   8.  Event . . . . . . . . . . . . . . . . . . . . . . . . . . . .  47
+   9.  Presence Mask . . . . . . . . . . . . . . . . . . . . . . . .  47
+   10. Records . . . . . . . . . . . . . . . . . . . . . . . . . . .  47
+     10.1.  Declaring a record . . . . . . . . . . . . . . . . . . .  47
+       10.1.1.  Syntax . . . . . . . . . . . . . . . . . . . . . . .  48
+       10.1.2.  Includes, namespaces, and using  . . . . . . . . . .  48
+       10.1.3.  Identifiers and reserved words . . . . . . . . . . .  50
+       10.1.4.  Sync, Care, defaults, and null . . . . . . . . . . .  52
+       10.1.5.  Enums  . . . . . . . . . . . . . . . . . . . . . . .  53
+       10.1.6.  Switch and Case  . . . . . . . . . . . . . . . . . .  54
+       10.1.7.  Ownership kinds, Authority, and instances  . . . . .  55
+       10.1.8.  Deprecation  . . . . . . . . . . . . . . . . . . . .  55
+       10.1.9.  Generated code . . . . . . . . . . . . . . . . . . .  56
 
 
 
-Royer                      Expires 8 June 2027                  [Page 2]
+Royer                     Expires 10 June 2027                  [Page 2]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
 
-     10.3.  Dictionary ID numbers  . . . . . . . . . . . . . . . . .  50
-   11. Streams . . . . . . . . . . . . . . . . . . . . . . . . . . .  50
-     11.1.  Declaring a Stream . . . . . . . . . . . . . . . . . . .  51
-     11.2.  What goes on the wire  . . . . . . . . . . . . . . . . .  52
-     11.3.  Connect and Disconnect . . . . . . . . . . . . . . . . .  52
-     11.4.  Stream events and cleanup  . . . . . . . . . . . . . . .  53
-     11.5.  Ending a Stream: STREAMEND and STREAMCONTROL . . . . . .  54
-     11.6.  Discovery: the StreamMenu record . . . . . . . . . . . .  55
-   12. Sync  . . . . . . . . . . . . . . . . . . . . . . . . . . . .  55
-   13. Tasks . . . . . . . . . . . . . . . . . . . . . . . . . . . .  55
-   14. Security Considerations . . . . . . . . . . . . . . . . . . .  56
-   15. IANA Considerations . . . . . . . . . . . . . . . . . . . . .  56
-   16. References  . . . . . . . . . . . . . . . . . . . . . . . . .  56
-     16.1.  Normative References . . . . . . . . . . . . . . . . . .  56
-     16.2.  Informative References . . . . . . . . . . . . . . . . .  56
-   Index . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .  57
-   Author's Address  . . . . . . . . . . . . . . . . . . . . . . . .  63
+       10.1.10. Compiler errors and warnings . . . . . . . . . . . .  56
+       10.1.11. Versions directive . . . . . . . . . . . . . . . . .  56
+       10.1.12. Dictionary numbers in the file . . . . . . . . . . .  57
+     10.2.  The data dictionary  . . . . . . . . . . . . . . . . . .  57
+     10.3.  Dictionary ID numbers  . . . . . . . . . . . . . . . . .  58
+   11. Streams . . . . . . . . . . . . . . . . . . . . . . . . . . .  58
+     11.1.  Declaring a Stream . . . . . . . . . . . . . . . . . . .  59
+     11.2.  On the wire  . . . . . . . . . . . . . . . . . . . . . .  60
+     11.3.  Connect and Disconnect . . . . . . . . . . . . . . . . .  60
+     11.4.  Stream events and cleanup  . . . . . . . . . . . . . . .  61
+     11.5.  Ending a Stream: STREAMEND and STREAMCONTROL . . . . . .  62
+     11.6.  Discovery: the StreamMenu record . . . . . . . . . . . .  63
+   12. Sync  . . . . . . . . . . . . . . . . . . . . . . . . . . . .  63
+   13. Tasks . . . . . . . . . . . . . . . . . . . . . . . . . . . .  63
+   14. Security Considerations . . . . . . . . . . . . . . . . . . .  64
+   15. IANA Considerations . . . . . . . . . . . . . . . . . . . . .  64
+   16. References  . . . . . . . . . . . . . . . . . . . . . . . . .  64
+     16.1.  Normative References . . . . . . . . . . . . . . . . . .  64
+     16.2.  Informative References . . . . . . . . . . . . . . . . .  65
+   Index . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .  65
+   Author's Address  . . . . . . . . . . . . . . . . . . . . . . . .  71
 
 1.  Introduction
 
@@ -156,19 +160,21 @@ Internet-Draft                  CO-OP FDL                  December 2026
    requires.  Definition files use the file extension .coop. for example
    if the output process is set to "C", then "C" code will be generated.
 
+
+
+
+
+
+Royer                     Expires 10 June 2027                  [Page 3]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
    This FDL specification does not describe the wire format or bits on
    the wire.  How the declared records and variables are encoded for
    transmission is defined in the companion [CO-OP] document.  This
    document defines what a protocol is; that document defines how it is
    sent.
-
-
-
-
-Royer                      Expires 8 June 2027                  [Page 3]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
 
    When local or over the networks data changed happen, Event's can be
    invoked.  The implementation can watch and wait for these events, and
@@ -209,22 +215,22 @@ Internet-Draft                  CO-OP FDL                  December 2026
        to write.  Con: All record data is sent if any of the data is
        sent.
 
+
+
+
+
+
+
+Royer                     Expires 10 June 2027                  [Page 4]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
    2.  Self describing; text or binary.  JSON text and XML text object
        contain the object value and its name.  At runtime the code
        parses both and knows how to use them.  Binary protocols tag the
        data over the wire.  Pro: Easy to read.  Con: uses a lot more
        bandwidth by repeating the same descriptors over and over.
-
-
-
-
-
-
-
-Royer                      Expires 8 June 2027                  [Page 4]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
 
    3.  Dynamic content, the types are predefined and an algorithm
        determines the contents at run time.  Some tag the data with a
@@ -257,7 +263,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
    VariableChanged Event is broadcast by the Flow implementation or by
    code that could be in another file.  Example:
 
-   <Event id="VariableChanged:Temperature">
+   <Event Name="VariableChanged:Temperature">
        <Param Name="Value" Type="Float16"/>
    </Event>
 
@@ -267,29 +273,27 @@ Internet-Draft                  CO-OP FDL                  December 2026
    in the same file, another file, or could be part of a synchronized
    <Record> across the network.
 
-   <V id="Temperature" Type="Float16" BroadcastOnChange="true".../>
+   <V Name="Temperature" Type="Float16" BroadcastOnChange="true".../>
+
+
+
+Royer                     Expires 10 June 2027                  [Page 5]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
 
    When Temperature changes, an event is fired.  It is only fired after
    the Flow implementation has determined that the variable has the
    BroadcastOnChange="true" attribute, and that the source of the change
    is from a authoritative source.
 
-
-
-
-Royer                      Expires 8 June 2027                  [Page 5]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
-
-   Event Name: OnVariableChanged
-   Parameter VariableName: Temperature
+   Event Name: VariableChanged:Temperature
    Parameter Value:  102.3
 
    The implementer could have written this <Thread>.  A Thread is a
    special subroutine does some specific task.
 
-   <Thread id="TemperatureWatcher">
+   <Thread Name="TemperatureWatcher">
        <!-- This thread does nothing, until this event arrives.-->
        <Wait EventRef="VariableChanged:Temperature"/>
        <Call CallableRef="HandleTempChange">
@@ -313,13 +317,12 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
    This callable declares that the HandleTempChanged is a callable
    routine.  It declares that it is called with one paramater (Value)
-   and that Value is a Float 16.  This callable has no body.  So this
-   would call the implementations language code API.  If the language is
-   a "C" library, then at runtime, it will call the "C" entry point
-   named "HandleTempChanged" and pass it the named parameter.
+   and that Value is a Float 16.  This callable has no body, so it is a
+   C API call: at runtime, it calls the C function named
+   "HandleTempChanged" and passes it the parameter.
 
-   <Callable id="HandleTempChanged">
-       <Param Name="Value" type="Float16"/>
+   <Callable Name="HandleTempChanged">
+       <Param Name="Value" Type="Float16"/>
        <!-- No body -->
    </Callable>
 
@@ -330,16 +333,13 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-
-
-
-Royer                      Expires 8 June 2027                  [Page 6]
+Royer                     Expires 10 June 2027                  [Page 6]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
 
-   <Callable id="HandleTempChanged">
-       <Param Name="Value" type="Float16"/>
+   <Callable Name="HandleTempChanged">
+       <Param Name="Value" Type="Float16"/>
        <!-- Begin body -->
        <If VarRef="${Value}" op=">78.0">
            <Then>
@@ -365,8 +365,52 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 4.1.  Using Parameters and Variables
 
-   When declared and invoked, a Callable has zero or more parameters.
-   Those parameters have a Name attribute.
+   A Callable declares zero or more parameters, each with a <Param>
+   element that has a Name and a Type.  The Type is any CO-OP type, or a
+   Record or Enum.  A Param name MUST be unique within its Callable, as
+   defined in Section 7; the same name may be used by other Callables.
+
+   <Callable Name="SetTarget">
+       <Param Name="Low" Type="Float16"/>
+       <Param Name="High" Type="Float16"/>
+   </Callable>
+
+   A Call passes the parameters with Param elements that have a Name and
+   a Value.  Parameters are matched by Name, not by position, so they
+   may be written in any order.  Each declared Param MUST be given
+   exactly once.  A Call that leaves out a declared Param, gives one
+   twice, or gives a Param the Callable does not declare, is a compiler
+   error.
+
+   <Call CallableRef="SetTarget">
+       <Param Name="High" Value="78.0"/>
+       <Param Name="Low" Value="${Comfort}"/>
+   </Call>
+
+
+
+Royer                     Expires 10 June 2027                  [Page 7]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
+   A Value is either a literal, such as 78.0, or a reference written
+   ${Name}. Its type MUST match the declared Type of the Param; a
+   mismatch is a compiler error.
+
+   Inside a Callable body, ${Name} refers to the Param of that name.
+   When the Callable has no Param of that name, it refers to the
+   variable of that name that is visible from the Callable's namespace,
+   as defined in Section 10.1.2, such as ${Temperature}. A name that is
+   neither is a compiler error.
+
+   Parameters are passed by value.  Changing a Param inside a Callable
+   does not change the variable that was passed to it.
+
+   A Callable with no body is a C API call: the call goes to the C
+   function of the same name, as described in Section 4.  The parameters
+   are passed to it as C arguments, in the order they are declared in
+   the Callable, whatever order the Call wrote them in.
 
 5.  Care Factor
 
@@ -389,33 +433,45 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                      Expires 8 June 2027                  [Page 7]
+
+
+
+
+
+
+
+
+
+
+
+
+Royer                     Expires 10 June 2027                  [Page 8]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
 
-   <Record id="Preferences" ...>
-       <V id="Name" Type="String" Value="Doug" .../>
-       <V id="Theme" Type="String" Value="Dark" .../>
-       <V id="OnlineStatus" Type="Bool" Default="false" .../>
+   <Record Name="Preferences" ...>
+       <V Name="Name" Type="String" Value="Doug" .../>
+       <V Name="Theme" Type="String" Value="Dark" .../>
+       <V Name="OnlineStatus" Type="Bool" Default="false" .../>
        ...
    </Record>
 
-   <Record id="Person" Care="100" ...>
+   <Record Name="Person" Care="100" ...>
        <!-- Display name almost never changes -->
-       <V id="DisplayName" Type="String" Care="15" .../>
+       <V Name="DisplayName" Type="String" Care="15" .../>
 
        <!-- Must be as close to live as possible -->
-       <V id="MicAudio" Type="Blob" Stream="true" Value="Mic1" ... />
+       <V Name="MicAudio" Type="Blob" Stream="true" Value="Mic1" ... />
 
        <!-- Almost never changes -->
-       <V id="Prefs" Type="Preferences" Care="15" .../>
+       <V Name="Prefs" Type="Preferences" Care="15" .../>
        ...
    </Record>
 
-   <Record id="PersonUpdate" Care="100" ...>
-       <V id="Who" Type="Person" .../>
-       <V id="Status" Type="CurrentStatus" .../>
+   <Record Name="PersonUpdate" Care="100" ...>
+       <V Name="Who" Type="Person" .../>
+       <V Name="Status" Type="CurrentStatus" .../>
    </Record>
 
    When any record is sent the record data is proceeded by a Presence
@@ -445,66 +501,25 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                      Expires 8 June 2027                  [Page 8]
+Royer                     Expires 10 June 2027                  [Page 9]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
 
    *  Date: Year, Month, Day - in UTC
 
-   *  DateTime: Year, Month, Day, Hour, Minute, Second - in UTC
+   *  DateTime: Year, Month, Day, Hour, Minute, Second, Millisecond - in
+      UTC
 
-   *  Duration: A period of Months, Weeks, Days, Hours, Minutes,
-      Seconds, Milliseconds.
+   *  Duration: A period of Weeks, Days, Hours, Minutes, Seconds,
+      Milliseconds.
 
-   *  EulerD: A degree Euler, in 16, 32, 64, and 128 bit precision
-      variations.
+   *  EulerD: Euler angles in degrees; see Section 6.12.
 
-                +===========+=============================+
-                | Data Type |          Precision          |
-                +===========+=============================+
-                | EulerD16  | 16-bit half precision       |
-                +-----------+-----------------------------+
-                | EulerD32  | 32-bit single precision     |
-                +-----------+-----------------------------+
-                | EulerD64  | 64-bit double precision     |
-                +-----------+-----------------------------+
-                | EulerD128 | 128-bit quadruple precision |
-                +-----------+-----------------------------+
-
-                   Table 1: Euler - Degrees - Variations
-
-   *  EulerR: A radian Euler, in 16, 32, 64, and 128 bit precision
-      variations.
-
-                +===========+=============================+
-                | Data Type |          Precision          |
-                +===========+=============================+
-                | EulerR16  | 16-bit half precision       |
-                +-----------+-----------------------------+
-                | EulerR32  | 32-bit single precision     |
-                +-----------+-----------------------------+
-                | EulerR64  | 64-bit double precision     |
-                +-----------+-----------------------------+
-                | EulerR128 | 128-bit quadruple precision |
-                +-----------+-----------------------------+
-
-                   Table 2: Euler - Radians - Variations
+   *  EulerR: Euler angles in radians; see Section 6.12.
 
    *  Float: A floating point number, in 16, 32, 64, and 128 bit
       precision variations.
-
-
-
-
-
-
-
-
-Royer                      Expires 8 June 2027                  [Page 9]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
 
                 +===========+=============================+
                 | Data Type |          Precision          |
@@ -518,7 +533,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
                 | Float128  | 128-bit quadruple precision |
                 +-----------+-----------------------------+
 
-                        Table 3: Float - Variations
+                        Table 1: Float - Variations
 
    *  Integers
 
@@ -536,87 +551,27 @@ Internet-Draft                  CO-OP FDL                  December 2026
               | UInt128          | 128-bit | Int128         |
               +------------------+---------+----------------+
 
-                       Table 4: Integer - Variations
+                       Table 2: Integer - Variations
 
-   *  Mime: MIME body parts.
+   *  Mime: a MIME body part, with its headers; see Section 6.15.
+
+
+
+Royer                     Expires 10 June 2027                 [Page 10]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
 
    *  String: A UTF-8 string.
 
-   *  Time: Hour, Minute, Second - in UTC.
+   *  Time: Hour, Minute, Second, Millisecond - in UTC.
 
-   *  Transform: Position, Rotation, and Scale, in 16, 32, 64, and 128
-      bit precision variations.
+   *  Quaternion: a rotation with four components; see Section 6.16.
 
+   *  Transform: a position, a rotation, and a scale; see Section 6.19.
 
-
-
-
-
-
-
-
-
-
-Royer                      Expires 8 June 2027                 [Page 10]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
-
-              +==============+=============================+
-              |  Data Type   |          Precision          |
-              +==============+=============================+
-              | Transform16  | 16-bit half precision       |
-              +--------------+-----------------------------+
-              | Transform32  | 32-bit single precision     |
-              +--------------+-----------------------------+
-              | Transform64  | 64-bit double precision     |
-              +--------------+-----------------------------+
-              | Transform128 | 128-bit quadruple precision |
-              +--------------+-----------------------------+
-
-                     Table 5: Transform - Variations
-
-   *  Vector2D: In 16, 32, 64, and 128 bit precision variations.  With X
-      and Y values.
-
-               +=============+=============================+
-               |  Data Type  |          Precision          |
-               +=============+=============================+
-               | Vector2D16  | 16-bit half precision       |
-               +-------------+-----------------------------+
-               | Vector2D32  | 32-bit single precision     |
-               +-------------+-----------------------------+
-               | Vector2D64  | 64-bit double precision     |
-               +-------------+-----------------------------+
-               | Vector2D128 | 128-bit quadruple precision |
-               +-------------+-----------------------------+
-
-                       Table 6: Vector2D - Variations
-
-   *  Vector3D: In 16, 32, 64, and 128 bit precision variations.  With
-      X, Y, and Z values.
-
-               +=============+=============================+
-               |  Data Type  |          Precision          |
-               +=============+=============================+
-               | Vector3D16  | 16-bit half precision       |
-               +-------------+-----------------------------+
-               | Vector3D32  | 32-bit single precision     |
-               +-------------+-----------------------------+
-               | Vector3D64  | 64-bit double precision     |
-               +-------------+-----------------------------+
-               | Vector3D128 | 128-bit quadruple precision |
-               +-------------+-----------------------------+
-
-                       Table 7: Vector3D - Variations
-
-
-
-
-Royer                      Expires 8 June 2027                 [Page 11]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
+   *  Vector2D and Vector3D: 2 and 3 component vectors; see
+      Section 6.20.
 
    Variables arrays of data types.  These arrays can be fixed-size or
    variable-size arrays.
@@ -624,19 +579,19 @@ Internet-Draft                  CO-OP FDL                  December 2026
    <!--
         A fixed sized array with 40 entries.
     -->
-   <V id="DataPoints" Type="Float32" Size="40"/>
+   <V Name="DataPoints" Type="Float32" Size="40"/>
 
    <!--
        A variable sized array, with at least 2
        and no more than 10 entries.
    -->
-   <V id="SpeedCurve" Type="Float64" MinSize="2" MaxSize="10"/>
+   <V Name="SpeedCurve" Type="Float64" MinSize="2" MaxSize="10"/>
 
    Variables can be grouped together into Records:
 
-   <Record id="Data">
-       <V id="Speed" Type="Float32" MinSize="2" MaxSize="10"/>
-       <V id="TakenAt" Type="Time" MinSize="2" MaxSize="10"/>
+   <Record Name="Data">
+       <V Name="Speed" Type="Float32" MinSize="2" MaxSize="10"/>
+       <V Name="TakenAt" Type="Time" MinSize="2" MaxSize="10"/>
    </Record>
 
    Records may contain records:
@@ -644,14 +599,24 @@ Internet-Draft                  CO-OP FDL                  December 2026
    <Typedef Name="PersonAge" MinInclusive="0" MaxInclusive="130"/>
 
    <Record Name="Person">
-     <V id="Name" Type="String"/>
-     <V id="Age" Type="PersonAge"/>
+     <V Name="Name" Type="String"/>
+     <V Name="Age" Type="PersonAge"/>
    </Record>
 
    <Record Name="Teacher">
-     <V id="Who" Type="Person"/>
-     <V id="ClassRoom" Type="String"/>
+     <V Name="Who" Type="Person"/>
+     <V Name="ClassRoom" Type="String"/>
    </Record>
+
+
+
+
+
+
+Royer                     Expires 10 June 2027                 [Page 11]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
 
 6.1.  Arrays
 
@@ -667,13 +632,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
    *  An array size in a declaration is an element count, not an octet
       count, for every element type.
 
-
-
-Royer                      Expires 8 June 2027                 [Page 12]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
-
    For example, a fixed size *Char* array of 10 elements means 10 UTF-8
    characters, not 10 octets.  It holds 10 characters, and each UTF-8
    character can be be from 1 to 4 octets in size, each.  So the fixed
@@ -682,14 +640,14 @@ Internet-Draft                  CO-OP FDL                  December 2026
    A fixed size UInt8 array of 10 elements means 10 UInt8 octets, and is
    always 10 octets in size.
 
-6.1.1.  Fixed Size Arrays
+6.2.  Arrays, fixed size
 
    A fixed size array is a <V> element with the Size attribute.  The
    data type for the Size attribute is UInt32, where the value MUST BE
    greater than zero.  A fixed size array of zero elements has no
    meaning.
 
-   <V id="CatNames" Type="UInt8" Size="10"/>
+   <V Name="CatNames" Type="UInt8" Size="10"/>
 
    Would be an array of 10 UInt8 characters, 10 octets in size, and must
    always have 10 entries.  If padding is needed in some cases the
@@ -707,7 +665,16 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
    *  MUST NOT have a MinSize attribute
 
-6.1.2.  Variable Size Arrays
+
+
+
+
+Royer                     Expires 10 June 2027                 [Page 12]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
+6.3.  Arrays, variable size
 
    A variable sized array is a <V> element with one or both of 'MinSize'
    or 'MaxSize' attributes.  The data type for the MinSize and MaxSize
@@ -723,20 +690,13 @@ Internet-Draft                  CO-OP FDL                  December 2026
    *  A MinSize without a MaxSize means it has a minimum of MinSize
       entries, an up to an unlimited amount of entries.
 
-
-
-Royer                      Expires 8 June 2027                 [Page 13]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
-
    *  A MaxSize without a MinSize means it has a minimum of zero (0)
       entries and up to MaxSize entries.
 
    *  A MinSize of zero (0) and a MaxSize of zero (0), means it is a
       variable array, with no minimum and maximum size.
 
-   <V id="Hats" Type="String" MinSize="3" MaxSize="10"/>
+   <V Name="Hats" Type="String" MinSize="3" MaxSize="10"/>
 
    Is a variable size array with at least 3 UTF-8 Strings, and has up to
    10 UTF-8 Strings.
@@ -744,19 +704,39 @@ Internet-Draft                  CO-OP FDL                  December 2026
    <Typedef Name="LimitedString" Type="String" MinInclusive="3"
      MaxInclusive="10"/>
 
-   <V id="LimitedHats" Type="LimitedString" MinSize="3"
+   <V Name="LimitedHats" Type="LimitedString" MinSize="3"
      MaxSize="10"/>
 
    Would be no less than 3 constricted size LimitedStrings, and no more
    then 10, and each string would be from 3 to 10 UTF-8 characters long.
 
-6.2.  Bits
+6.4.  Bits
 
-   Bits is from 1 to many 1-bit values that are grouped together.
+   Bits is a group of 1 to 128 bits, held as one unsigned value.  Width
+   gives the number of bits, and MUST be supplied.
+
+   Value and Default are written as a number in hexadecimal, octal,
+   decimal, or binary; a binary value is written with a trailing b, for
+   example 1000b, with the most significant bit first.  A value that
+   does not fit in Width bits is a compiler error.
+
+
+
+
+
+
+Royer                     Expires 10 June 2027                 [Page 13]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
+   Bool is a 1-bit Bits that is packed with the other Bools of its
+   record.  A Bits variable, of any Width, is not packed that way: it is
+   sent as one unsigned integer, as defined in [CO-OP].
 
    Example usage:
 
-   <V id="DeviceStatus" Type="Bits" Width="4"
+   <V Name="DeviceStatus" Type="Bits" Width="4"
        Default="1000b" Sync="Sync"/>
 
      +===================+===========================================+
@@ -776,17 +756,9 @@ Internet-Draft                  CO-OP FDL                  December 2026
      |                   | Decimal, or Binary.  Default value is 0.  |
      |                   | Not uses with arrays.                     |
      +-------------------+-------------------------------------------+
-     | Deprecated        | When true, it is strongly suggested that  |
-     |                   | this variable no be used any more.        |
-
-
-
-Royer                      Expires 8 June 2027                 [Page 14]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
-
-     |                   | Default is false.                         |
+     | Deprecated        | When true, this variable should not be    |
+     |                   | used in future versions.  Default is      |
+     |                   | false.                                    |
      +-------------------+-------------------------------------------+
      | Dictid            | The dictionary ID for this variable -     |
      |                   | READ ONLY.                                |
@@ -797,15 +769,23 @@ Internet-Draft                  CO-OP FDL                  December 2026
      |                   | variable is not a fixed size array.  MUST |
      |                   | BE 0 if MaxSize or MinSize is non-zero.   |
      +-------------------+-------------------------------------------+
-     | id                | The protocol unique identifier            |
-     |                   | (Section 7) for this variable.  No        |
-     |                   | default, MUST BE supplied.                |
+     | Name              | The name (Section 7) of this variable,    |
+     |                   | unique within its Record.  No default; it |
+     |                   | MUST be supplied.                         |
      +-------------------+-------------------------------------------+
      | NonNull           | When true, this variable must be set.     |
      |                   | When false the variable might not have a  |
      |                   | value.  Default is true.                  |
      +-------------------+-------------------------------------------+
      | MaxSize           | When a variable sized array, the maximum  |
+
+
+
+Royer                     Expires 10 June 2027                 [Page 14]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
      |                   | number of elements in the array.  Default |
      |                   | is not supplied.                          |
      +-------------------+-------------------------------------------+
@@ -834,14 +814,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
      +-------------------+-------------------------------------------+
      | Public            | When true, this variable is viewable      |
      |                   | outside of its namespace.  When false, it |
-
-
-
-Royer                      Expires 8 June 2027                 [Page 15]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
-
      |                   | can only be accessed withing its own      |
      |                   | namespace.                                |
      +-------------------+-------------------------------------------+
@@ -852,21 +824,31 @@ Internet-Draft                  CO-OP FDL                  December 2026
      |                   | be synchronized.  When Record, it will    |
      |                   | use the Records Sync attribute value.     |
      +-------------------+-------------------------------------------+
-     | Width             | The number of bits in the value. (# Bits) |
+     | Width             | The number of bits in the value, from 1   |
+     |                   | to 128.  No default; it MUST be supplied. |
      +-------------------+-------------------------------------------+
      | Value             | The value of the variable.  Not used with |
      |                   | arrays.                                   |
      +-------------------+-------------------------------------------+
 
-                  Table 8: Bits Element - Valid Attributes
+                  Table 3: Bits Element - Valid Attributes
 
-6.3.  Blob
 
-   A Blob is how opaque data is sent.  A Blob is a Major type 2.
+
+
+
+Royer                     Expires 10 June 2027                 [Page 15]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
+6.5.  Blob
+
+   A Blob holds opaque data.  Its wire encoding is defined in [CO-OP].
    Example of Blob, and example of overriding the minimum size:
 
-   <Blob id="Data"/>
-   <Blob id="WAVPCMFile" MinSize="44" Mime="audio/x-wav"/>
+   <Blob Name="Data"/>
+   <Blob Name="WAVPCMFile" MinSize="44" Mime="audio/x-wav"/>
 
      +===================+===========================================+
      |   Attribute Name  |                Description                |
@@ -882,30 +864,22 @@ Internet-Draft                  CO-OP FDL                  December 2026
      +-------------------+-------------------------------------------+
      | Default           | NOT VALID                                 |
      +-------------------+-------------------------------------------+
-     | Deprecated        | When true, it is strongly suggested that  |
-     |                   | this variable no be used any more.        |
-     |                   | Default is false.                         |
+     | Deprecated        | When true, this variable should not be    |
+     |                   | used in future versions.  Default is      |
+     |                   | false.                                    |
      +-------------------+-------------------------------------------+
      | Dictid            | The dictionary ID for this variable -     |
      |                   | READ ONLY.                                |
      +-------------------+-------------------------------------------+
      | Size              | When an array, this value will be > 0,    |
-
-
-
-Royer                      Expires 8 June 2027                 [Page 16]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
-
      |                   | and the fixed number of elements.         |
      |                   | Default is not supplied.  When 0, the     |
      |                   | variable is not a fixed size array.  MUST |
      |                   | BE 0 if MaxSize or MinSize is non-zero.   |
      +-------------------+-------------------------------------------+
-     | id                | The protocol unique identifier            |
-     |                   | (Section 7) for this variable.  No        |
-     |                   | default, MUST BE supplied.                |
+     | Name              | The name (Section 7) of this variable,    |
+     |                   | unique within its Record.  No default; it |
+     |                   | MUST be supplied.                         |
      +-------------------+-------------------------------------------+
      | NonNull           | When true, this variable must be set.     |
      |                   | When false the variable might not have a  |
@@ -916,6 +890,14 @@ Internet-Draft                  CO-OP FDL                  December 2026
      |                   | is no maximum size.                       |
      +-------------------+-------------------------------------------+
      | MaxExclusive      | NOT VALID                                 |
+
+
+
+Royer                     Expires 10 June 2027                 [Page 16]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
      +-------------------+-------------------------------------------+
      | MaxInclusive      | NOT VALID                                 |
      +-------------------+-------------------------------------------+
@@ -926,6 +908,12 @@ Internet-Draft                  CO-OP FDL                  December 2026
      | MinSize           | To make this a variable sized array with  |
      |                   | a minimum size, set this to the minimum   |
      |                   | size. 0 means non minimum size.           |
+     +-------------------+-------------------------------------------+
+     | Mime              | The MIME media type of the data, for      |
+     |                   | example audio/x-wav, as defined in        |
+     |                   | [RFC2045].  Default is not supplied.  For |
+     |                   | data that also needs MIME headers, use    |
+     |                   | the Mime type (Section 6.15) instead.     |
      +-------------------+-------------------------------------------+
      | Optional          | When false (the default), this variable   |
      |                   | MUST BE sent each time, even when its     |
@@ -946,14 +934,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
      |                   | in sync with other networked              |
      |                   | participants.  When NoSync, it will not   |
      |                   | be synchronized.  When Record, it will    |
-
-
-
-Royer                      Expires 8 June 2027                 [Page 17]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
-
      |                   | use the Records Sync attribute value.     |
      +-------------------+-------------------------------------------+
      | Width             | NOT VALID                                 |
@@ -962,15 +942,25 @@ Internet-Draft                  CO-OP FDL                  December 2026
      |                   | arrays.                                   |
      +-------------------+-------------------------------------------+
 
-                  Table 9: Blob Element - Valid Attributes
+                  Table 4: Blob Element - Valid Attributes
 
-6.4.  Bool
 
-   A Bool has only two states (0) false, and (1) true.  A Bool is 1 bit
-   in size on the wire.  Example of Bool, and example of overriding the
-   minimum size:
 
-   <Bool id="IsActive" Default="false" Value="true"/>
+
+
+
+Royer                     Expires 10 June 2027                 [Page 17]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
+6.6.  Bool
+
+   A Bool has only two states (0) false, and (1) true.  Its wire
+   encoding, packed one bit per Bool, is defined in [CO-OP].  Example of
+   Bool, and example of overriding the minimum size:
+
+   <Bool Name="IsActive" Default="false" Value="true"/>
 
      +===================+===========================================+
      |   Attribute Name  |                Description                |
@@ -989,9 +979,9 @@ Internet-Draft                  CO-OP FDL                  December 2026
      |                   | 'true'.  When not supplied the default is |
      |                   | 'false'.                                  |
      +-------------------+-------------------------------------------+
-     | Deprecated        | When true, it is strongly suggested that  |
-     |                   | this variable no be used any more.        |
-     |                   | Default is false.                         |
+     | Deprecated        | When true, this variable should not be    |
+     |                   | used in future versions.  Default is      |
+     |                   | false.                                    |
      +-------------------+-------------------------------------------+
      | Dictid            | The dictionary ID for this variable -     |
      |                   | READ ONLY.                                |
@@ -1002,17 +992,9 @@ Internet-Draft                  CO-OP FDL                  December 2026
      |                   | variable is not a fixed size array.  MUST |
      |                   | BE 0 if MaxSize or MinSize is non-zero.   |
      +-------------------+-------------------------------------------+
-
-
-
-Royer                      Expires 8 June 2027                 [Page 18]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
-
-     | id                | The protocol unique identifier            |
-     |                   | (Section 7) for this variable.  No        |
-     |                   | default, MUST BE supplied.                |
+     | Name              | The name (Section 7) of this variable,    |
+     |                   | unique within its Record.  No default; it |
+     |                   | MUST be supplied.                         |
      +-------------------+-------------------------------------------+
      | NonNull           | NOT VALID - A Bool is a 1-bit 0 or 1, so  |
      |                   | it is always set.                         |
@@ -1020,6 +1002,14 @@ Internet-Draft                  CO-OP FDL                  December 2026
      | MaxSize           | To make a maximum Bool array size, set    |
      |                   | this to the maximum size.  When set to 0, |
      |                   | there is no maximum size.  MUST BE zero   |
+
+
+
+Royer                     Expires 10 June 2027                 [Page 18]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
      |                   | when Size is > 0.                         |
      +-------------------+-------------------------------------------+
      | MaxExclusive      | NOT VALID                                 |
@@ -1058,36 +1048,34 @@ Internet-Draft                  CO-OP FDL                  December 2026
      +-------------------+-------------------------------------------+
      | Width             | NOT VALID                                 |
      +-------------------+-------------------------------------------+
-
-
-
-Royer                      Expires 8 June 2027                 [Page 19]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
-
      | Value             | The value of the variable.  Not used with |
      |                   | arrays.                                   |
      +-------------------+-------------------------------------------+
 
-                 Table 10: Bool Element - Valid Attributes
+                  Table 5: Bool Element - Valid Attributes
 
-6.5.  Char
 
-   Char is a single UTF-8 [RFC3629] character.  It is not signed or
-   unsigned, it can be from 1 to 4 octets in size.  A Char is a one
-   UTF-8 character String (Section 6.9).  Char takes the same attributes
-   as String.
 
-6.6.  Date, Time, DateTime, and Duration
 
-   Date, Time, DateTime, and Duration are defined here.  The CO-OP
-   protocol facilitates the transfer Date, DateTime, and Time.  It is
-   based on iCalendar [RFC5545] date time.  Except CO-OP is in binary
-   format.  And always in UTC (also known as Z time).
 
-   The year, month, day, hour, minutes, second, are all an unsigned CBOR
-   integer.
+
+
+
+Royer                     Expires 10 June 2027                 [Page 19]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
+6.7.  Calendar and time rules
+
+   Date, Time, DateTime, and Duration are defined in the sections that
+   follow.  The CO-OP protocol facilitates the transfer Date, DateTime,
+   and Time.  It is based on iCalendar [RFC5545] date time.  Except CO-
+   OP is in binary format.  And always in UTC (also known as Z time).
+
+   The year may be negative; every other field is zero or positive.  The
+   wire encoding of Date, Time, DateTime, and Duration is defined in
+   [CO-OP].
 
    Calendar conversion, and leap second handling, are application
    responsibilities, not CO-OP responsibilities.  Participants in the
@@ -1095,9 +1083,16 @@ Internet-Draft                  CO-OP FDL                  December 2026
    second and leap year handling.  The application is also responsible
    for converting any local times to and from UTC.
 
-6.6.1.  Date
+6.8.  Char
 
-   Date in UTC is sent in this order:
+   Char is a single UTF-8 [RFC3629] character.  It is not signed or
+   unsigned, it can be from 1 to 4 octets in size.  A Char is a one
+   UTF-8 character String (Section 6.17).  Char takes the same
+   attributes as String.
+
+6.9.  Date
+
+   A Date, in UTC, has these fields, in this order:
 
    *  Year - with negative numbers for B.C.
 
@@ -1106,21 +1101,12 @@ Internet-Draft                  CO-OP FDL                  December 2026
    *  Day
 
    <Record Name="Date">
-    <V id="Year" Type="Int32" Default="0"/>
-    <V id="Month" Type="UInt8" MinInclusive="1"
-       MaxInclusive="12" Default="1"/>
-    <V id="Day" Type="UInt8" MinInclusive="1"
-       MaxInclusive="31" Default="1"/>
+    <V Name="Year" Type="Int32" Default="1"/>
+    <V Name="Month" Type="UInt8" MinInclusive="1"
+   MaxInclusive="12" Default="1"/>
+    <V Name="Day" Type="UInt8" MinInclusive="1"
+   MaxInclusive="31" Default="1"/>
    </Record>
-
-
-
-
-
-Royer                      Expires 8 June 2027                 [Page 20]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
 
      +===================+===========================================+
      |   Attribute Name  |                Description                |
@@ -1128,6 +1114,14 @@ Internet-Draft                  CO-OP FDL                  December 2026
      | BroadcastOnChange | When true, broadcast (Section 3) an Event |
      |                   | (Section 8) to the Flow system, that this |
      |                   | variable value has changed.  Default is   |
+
+
+
+Royer                     Expires 10 June 2027                 [Page 20]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
      |                   | false.                                    |
      +-------------------+-------------------------------------------+
      | Care              | The care factor (Section 5).  A (-1)      |
@@ -1137,9 +1131,9 @@ Internet-Draft                  CO-OP FDL                  December 2026
      | Default           | When supplied, the default value for the  |
      |                   | variable.                                 |
      +-------------------+-------------------------------------------+
-     | Deprecated        | When true, it is strongly suggested that  |
-     |                   | this variable no be used any more.        |
-     |                   | Default is false.                         |
+     | Deprecated        | When true, this variable should not be    |
+     |                   | used in future versions.  Default is      |
+     |                   | false.                                    |
      +-------------------+-------------------------------------------+
      | Dictid            | The dictionary ID for this variable -     |
      |                   | READ ONLY.                                |
@@ -1150,9 +1144,9 @@ Internet-Draft                  CO-OP FDL                  December 2026
      |                   | variable is not a fixed size array.  MUST |
      |                   | BE 0 if MaxSize or MinSize is non-zero.   |
      +-------------------+-------------------------------------------+
-     | id                | The protocol unique identifier            |
-     |                   | (Section 7) for this variable.  No        |
-     |                   | default, MUST BE supplied.                |
+     | Name              | The name (Section 7) of this variable,    |
+     |                   | unique within its Record.  No default; it |
+     |                   | MUST be supplied.                         |
      +-------------------+-------------------------------------------+
      | NonNull           | When true, this variable must be set.     |
      |                   | When false the variable might not have a  |
@@ -1170,20 +1164,20 @@ Internet-Draft                  CO-OP FDL                  December 2026
      |                   | be less than or equal to this value.  Not |
      |                   | used with arrays.                         |
      +-------------------+-------------------------------------------+
-
-
-
-Royer                      Expires 8 June 2027                 [Page 21]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
-
      | MinExclusive      | When set, the value of this variable must |
      |                   | be greater than this value.  Not used     |
      |                   | with arrays.                              |
      +-------------------+-------------------------------------------+
      | MinInclusive      | When set, the value of this variable must |
      |                   | be greater than or equal to this value.   |
+
+
+
+Royer                     Expires 10 June 2027                 [Page 21]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
      |                   | Not used with arrays.                     |
      +-------------------+-------------------------------------------+
      | MinSize           | To make a minimum sized Date array, set   |
@@ -1218,159 +1212,45 @@ Internet-Draft                  CO-OP FDL                  December 2026
      |                   | arrays.                                   |
      +-------------------+-------------------------------------------+
 
-                 Table 11: Date Element - Valid Attributes
+                  Table 6: Date Element - Valid Attributes
 
-6.6.2.  Time
+6.10.  DateTime
 
-   The value for time is an hour, minute, Second value, or the word
-   'now'.  Time in UTC is sent in this order:
+   A DateTime, in UTC, has these fields, in this order:
 
-   *  Hour - 24 hour format.  (CBOR unsigned int)
+   *  Year - with negative numbers for B.C.
+
+   *  Month
+
+   *  Day
+
+   *  Hour
 
 
 
-Royer                      Expires 8 June 2027                 [Page 22]
+
+Royer                     Expires 10 June 2027                 [Page 22]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
 
-   *  Minute (CBOR unsigned int)
+   *  Minute
 
-   *  Second (CBOR unsigned int)
+   *  Seconds
 
-   <Record Name="Time">
-    <V id="Hour" Type="UInt8" MaxInclusive="23" Default="0"/>
-    <V id="Minute" Type="UInt8" MaxInclusive="59" Default="0"/>
-    <V id="Second" Type="UInt8" MaxInclusive="60" Default="0"/>
-   </Record>
-
-   <V id="When" Type="Time" ...>
-       <!-- This is an example of Time -->
-   </V>
-
-     +===================+===========================================+
-     |   Attribute Name  |                Description                |
-     +===================+===========================================+
-     | BroadcastOnChange | When true, broadcast (Section 3) an Event |
-     |                   | (Section 8) to the Flow system, that this |
-     |                   | variable value has changed.  Default is   |
-     |                   | false.                                    |
-     +-------------------+-------------------------------------------+
-     | Care              | The care factor (Section 5).  A (-1)      |
-     |                   | Means use the default set on the Record,  |
-     |                   | when in a Record.  Default is (-1).       |
-     +-------------------+-------------------------------------------+
-     | Default           | When supplied, the default value for the  |
-     |                   | variable.                                 |
-     +-------------------+-------------------------------------------+
-     | Deprecated        | When true, it is strongly suggested that  |
-     |                   | this variable no be used any more.        |
-     |                   | Default is false.                         |
-     +-------------------+-------------------------------------------+
-     | Dictid            | The dictionary ID for this variable -     |
-     |                   | READ ONLY.                                |
-     +-------------------+-------------------------------------------+
-     | Size              | When an array, this value will be > 0,    |
-     |                   | and the fixed number of elements.         |
-     |                   | Default is not supplied.  When 0, the     |
-     |                   | variable is not a fixed size array.  MUST |
-     |                   | BE 0 if MaxSize or MinSize is non-zero.   |
-     +-------------------+-------------------------------------------+
-     | id                | The protocol unique identifier            |
-     |                   | (Section 7) for this variable.  No        |
-     |                   | default, MUST BE supplied.                |
-     +-------------------+-------------------------------------------+
-     | NonNull           | NOT VALID - A Bool is a 1-bit 0 or 1, so  |
-     |                   | it is always set.                         |
-
-
-
-Royer                      Expires 8 June 2027                 [Page 23]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
-
-     +-------------------+-------------------------------------------+
-     | MaxSize           | To make a maximum Time array size, set    |
-     |                   | this to the maximum size.  When set to 0, |
-     |                   | there is no maximum size.  MUST BE zero   |
-     |                   | when Size is > 0.                         |
-     +-------------------+-------------------------------------------+
-     | MaxExclusive      | NOT VALID                                 |
-     +-------------------+-------------------------------------------+
-     | MaxInclusive      | NOT VALID                                 |
-     +-------------------+-------------------------------------------+
-     | MinExclusive      | NOT VALID                                 |
-     +-------------------+-------------------------------------------+
-     | MinInclusive      | NOT VALID                                 |
-     +-------------------+-------------------------------------------+
-     | MinSize           | To make a minimum sized Time array, set   |
-     |                   | this to the minimum size.  When set to 0, |
-     |                   | there is no minimum size.  MUST BE zero   |
-     |                   | when Size is > 0.                         |
-     +-------------------+-------------------------------------------+
-     | Optional          | When false (the default), this variable   |
-     |                   | MUST BE sent each time, even when its     |
-     |                   | values has not changed.                   |
-     +-------------------+-------------------------------------------+
-     | Persist           | When true, this variable remembers its    |
-     |                   | value across instances of the             |
-     |                   | applications.  Default is false.  NOT     |
-     |                   | VALID when Stream is true.                |
-     +-------------------+-------------------------------------------+
-     | Public            | When true, this variable is viewable      |
-     |                   | outside of its namespace.  When false, it |
-     |                   | can only be accessed withing its own      |
-     |                   | namespace.                                |
-     +-------------------+-------------------------------------------+
-     | Sync              | One of 'Record', 'Sync' or 'NoSync'       |
-     |                   | (Section 12) When Sync, it will be kept   |
-     |                   | in sync with other networked              |
-     |                   | participants.  When NoSync, it will not   |
-     |                   | be synchronized.  When Record, it will    |
-     |                   | use the Records Sync attribute value.     |
-     +-------------------+-------------------------------------------+
-     | Width             | NOT VALID                                 |
-     +-------------------+-------------------------------------------+
-     | Value             | The value of the variable.  Not used with |
-     |                   | arrays.                                   |
-     +-------------------+-------------------------------------------+
-
-                 Table 12: Time Element - Valid Attributes
-
-
-
-
-Royer                      Expires 8 June 2027                 [Page 24]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
-
-6.6.3.  DateTime
-
-   DateTime in UTC is sent in this order.:
-
-   *  Year - with negative numbers for B.C.  (CBOR signed int)
-
-   *  Month (CBOR unsigned int)
-
-   *  Day (CBOR unsigned int)
-
-   *  Hour (CBOR unsigned int)
-
-   *  Minute (CBOR unsigned int)
-
-   *  Seconds (CBOR unsigned int)
+   *  Millisecond
 
    <Record Name="DateTime">
-     <V id="Year" Type="Int32" Default="0"/>
-     <V id="Month" Type="UInt8" MinInclusive="1"
+     <V Name="Year" Type="Int32" Default="1"/>
+     <V Name="Month" Type="UInt8" MinInclusive="1"
       MaxInclusive="12" Default="1"/>
-     <V id="Day" Type="UInt8" MinInclusive="1"
-       MaxInclusive="31" Default="1"/>
-     <V id="Hour" Type="UInt8" MaxInclusive="23" Default="0"/>
-     <V id="Minute" Type="UInt8" MaxInclusive="59" Default="0"/>
-     <V id="Second" Type="UInt8" MaxInclusive="60" Default="0"/>
+     <V Name="Day" Type="UInt8" MinInclusive="1"
+   MaxInclusive="31" Default="1"/>
+     <V Name="Hour" Type="UInt8" MaxInclusive="23" Default="0"/>
+     <V Name="Minute" Type="UInt8" MaxInclusive="59" Default="0"/>
+     <V Name="Second" Type="UInt8" MaxInclusive="60" Default="0"/>
+     <V Name="Millisecond" Type="UInt16" MaxInclusive="999"
+       Default="0"/>
    </Record>
 
      +===================+===========================================+
@@ -1388,20 +1268,12 @@ Internet-Draft                  CO-OP FDL                  December 2026
      | Default           | When supplied, the default value for the  |
      |                   | variable.                                 |
      +-------------------+-------------------------------------------+
-     | Deprecated        | When true, it is strongly suggested that  |
-     |                   | this variable no be used any more.        |
-     |                   | Default is false.                         |
+     | Deprecated        | When true, this variable should not be    |
+     |                   | used in future versions.  Default is      |
+     |                   | false.                                    |
      +-------------------+-------------------------------------------+
      | Dictid            | The dictionary ID for this variable -     |
      |                   | READ ONLY.                                |
-
-
-
-Royer                      Expires 8 June 2027                 [Page 25]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
-
      +-------------------+-------------------------------------------+
      | Size              | When an array, this value will be > 0,    |
      |                   | and the fixed number of elements.         |
@@ -1409,9 +1281,17 @@ Internet-Draft                  CO-OP FDL                  December 2026
      |                   | variable is not a fixed size array.  MUST |
      |                   | BE 0 if MaxSize or MinSize is non-zero.   |
      +-------------------+-------------------------------------------+
-     | id                | The protocol unique identifier            |
-     |                   | (Section 7) for this variable.  No        |
-     |                   | default, MUST BE supplied.                |
+     | Name              | The name (Section 7) of this variable,    |
+
+
+
+Royer                     Expires 10 June 2027                 [Page 23]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
+     |                   | unique within its Record.  No default; it |
+     |                   | MUST be supplied.                         |
      +-------------------+-------------------------------------------+
      | NonNull           | When true the value must be supplied.     |
      |                   | When false the value does not have to be  |
@@ -1450,14 +1330,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
      |                   | VALID when Stream is true.                |
      +-------------------+-------------------------------------------+
      | Public            | When true, this variable is viewable      |
-
-
-
-Royer                      Expires 8 June 2027                 [Page 26]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
-
      |                   | outside of its namespace.  When false, it |
      |                   | can only be accessed withing its own      |
      |                   | namespace.                                |
@@ -1466,6 +1338,14 @@ Internet-Draft                  CO-OP FDL                  December 2026
      |                   | (Section 12) When Sync, it will be kept   |
      |                   | in sync with other networked              |
      |                   | participants.  When NoSync, it will not   |
+
+
+
+Royer                     Expires 10 June 2027                 [Page 24]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
      |                   | be synchronized.  When Record, it will    |
      |                   | use the Records Sync attribute value.     |
      +-------------------+-------------------------------------------+
@@ -1475,19 +1355,20 @@ Internet-Draft                  CO-OP FDL                  December 2026
      |                   | arrays.                                   |
      +-------------------+-------------------------------------------+
 
-               Table 13: DateTime Element - Valid Attributes
+                Table 7: DateTime Element - Valid Attributes
 
-6.6.4.  Duration
+6.11.  Duration
 
-   A Duration of time and is sent in this order:
+   A Duration is a period of time, with these fields, in this order:
+   Weeks, Days, Hours, Minutes, Seconds, Milliseconds.
 
    <Record Name="Duration">
-     <V id="Days" Type="UInt16" Default="0"/>
-     <V id="Weeks" Type="UInt16" Default="0"/>
-     <V id="Hours" Type="UInt16" Default="0"/>
-     <V id="Minutes" Type="UInt16" Default="0"/>
-     <V id="Seconds" Type="UInt16" Default="0"/>
-     <V id="Milliseconds" Type="UInt64" Default="0"/>
+     <V Name="Weeks" Type="UInt16" Default="0"/>
+     <V Name="Days" Type="UInt16" Default="0"/>
+     <V Name="Hours" Type="UInt16" Default="0"/>
+     <V Name="Minutes" Type="UInt16" Default="0"/>
+     <V Name="Seconds" Type="UInt16" Default="0"/>
+     <V Name="Milliseconds" Type="UInt64" Default="0"/>
    </Record>
 
      +===================+===========================================+
@@ -1505,30 +1386,30 @@ Internet-Draft                  CO-OP FDL                  December 2026
      | Default           | When supplied, the default value for the  |
      |                   | variable.                                 |
      +-------------------+-------------------------------------------+
-     | Deprecated        | When true, it is strongly suggested that  |
-
-
-
-Royer                      Expires 8 June 2027                 [Page 27]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
-
-     |                   | this variable no be used any more.        |
-     |                   | Default is false.                         |
+     | Deprecated        | When true, this variable should not be    |
+     |                   | used in future versions.  Default is      |
+     |                   | false.                                    |
      +-------------------+-------------------------------------------+
      | Dictid            | The dictionary ID for this variable -     |
      |                   | READ ONLY.                                |
      +-------------------+-------------------------------------------+
      | Size              | When an array, this value will be > 0,    |
+
+
+
+Royer                     Expires 10 June 2027                 [Page 25]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
      |                   | and the fixed number of elements.         |
      |                   | Default is not supplied.  When 0, the     |
      |                   | variable is not a fixed size array.  MUST |
      |                   | BE 0 if MaxSize or MinSize is non-zero.   |
      +-------------------+-------------------------------------------+
-     | id                | The protocol unique identifier            |
-     |                   | (Section 7) for this variable.  No        |
-     |                   | default, MUST BE supplied.                |
+     | Name              | The name (Section 7) of this variable,    |
+     |                   | unique within its Record.  No default; it |
+     |                   | MUST be supplied.                         |
      +-------------------+-------------------------------------------+
      | NonNull           | When true the value must be supplied.     |
      |                   | When false the value does not have to be  |
@@ -1562,14 +1443,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
      +-------------------+-------------------------------------------+
      | Persist           | When true, this variable remembers its    |
      |                   | value across instances of the             |
-
-
-
-Royer                      Expires 8 June 2027                 [Page 28]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
-
      |                   | applications.  Default is false.  NOT     |
      |                   | VALID when Stream is true.                |
      +-------------------+-------------------------------------------+
@@ -1577,6 +1450,14 @@ Internet-Draft                  CO-OP FDL                  December 2026
      |                   | outside of its namespace.  When false, it |
      |                   | can only be accessed withing its own      |
      |                   | namespace.                                |
+
+
+
+Royer                     Expires 10 June 2027                 [Page 26]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
      +-------------------+-------------------------------------------+
      | Sync              | One of 'Record', 'Sync' or 'NoSync'       |
      |                   | (Section 12) When Sync, it will be kept   |
@@ -1591,9 +1472,63 @@ Internet-Draft                  CO-OP FDL                  December 2026
      |                   | arrays.                                   |
      +-------------------+-------------------------------------------+
 
-               Table 14: Duration Element - Valid Attributes
+                Table 8: Duration Element - Valid Attributes
 
-6.7.  Floating-point numbers
+6.12.  Euler
+
+   An Euler rotation has three angles, X, Y, and Z.  There are two Euler
+   types, which differ only in their unit, so a receiver knows from the
+   type name which unit it is getting:
+
+   *  EulerD: angles in degrees, wrapping modulo 360.  EulerD is the
+      most compatible with common 3D libraries, most of which use
+      degrees.
+
+   *  EulerR: angles in radians, wrapping modulo 2 pi, for applications
+      that work in radians.
+
+   Euler angles are applied Z, then Y, then X, intrinsic: first rotate
+   about Z, then about Y in its new orientation, then about X in its new
+   orientation.  This is yaw, pitch, roll order.
+
+                +===========+=============================+
+                | Data Type |          Precision          |
+                +===========+=============================+
+                | EulerD16  | 16-bit half precision       |
+                +-----------+-----------------------------+
+                | EulerD32  | 32-bit single precision     |
+                +-----------+-----------------------------+
+                | EulerD64  | 64-bit double precision     |
+                +-----------+-----------------------------+
+                | EulerD128 | 128-bit quadruple precision |
+                +-----------+-----------------------------+
+
+                        Table 9: EulerD - Variations
+
+
+
+
+
+Royer                     Expires 10 June 2027                 [Page 27]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
+                +===========+=============================+
+                | Data Type |          Precision          |
+                +===========+=============================+
+                | EulerR16  | 16-bit half precision       |
+                +-----------+-----------------------------+
+                | EulerR32  | 32-bit single precision     |
+                +-----------+-----------------------------+
+                | EulerR64  | 64-bit double precision     |
+                +-----------+-----------------------------+
+                | EulerR128 | 128-bit quadruple precision |
+                +-----------+-----------------------------+
+
+                       Table 10: EulerR - Variations
+
+6.13.  Floating-point numbers
 
    Floating-point types are IEEE 754 binary formats, as defined in
    [IEEE754], named by bits, consistent with integer naming, with
@@ -1621,38 +1556,47 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                      Expires 8 June 2027                 [Page 29]
+
+
+
+
+
+
+
+
+
+Royer                     Expires 10 June 2027                 [Page 28]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
 
-    +=====================================================+===========+
-    |                      Data Type                      | Precision |
-    +=====================================================+===========+
-    | Float16                                             | 16-bits   |
-    |                                                     | half      |
-    |                                                     | precision |
-    +-----------------------------------------------------+-----------+
-    | Informative notes:                                              |
-    |                                                                 |
-    | IEEE 754 binary16, as defined in [IEEE754], 1 sign bit, 5       |
-    | exponent bits, 10 mantissa bits.  This means IEEE 754 binary16. |
-    |                                                                 |
-    | -Most negative finite value: -65504.0                           |
-    |                                                                 |
-    | -Smallest positive normal value: 2^-14 (6.103515625e-05, or     |
-    | 1/16384)                                                        |
-    |                                                                 |
-    | -Smallest positive subnormal value: 2^-24 (5.960464477539063e-  |
-    | 08, or 1/16777216)                                              |
-    |                                                                 |
-    | -Largest finite value: 65504.0 (hex bit pattern 0x7BFF)         |
-    |                                                                 |
-    | -Smallest value that overflows to +∞ : 65520.0 (under default   |
-    | round-to-nearest-even                                           |
-    +-----------------------------------------------------------------+
+         +==========================================+===========+
+         |                Data Type                 | Precision |
+         +==========================================+===========+
+         | Float16                                  | 16-bit    |
+         |                                          | half      |
+         |                                          | precision |
+         +------------------------------------------+-----------+
+         | Informative notes:                                   |
+         |                                                      |
+         | IEEE 754 binary16, as defined in [IEEE754]: 1 sign   |
+         | bit, 5 exponent bits, 10 mantissa bits.              |
+         |                                                      |
+         | - Most negative finite value: -65504.0               |
+         |                                                      |
+         | - Smallest positive normal value: 2^-14              |
+         | (6.103515625e-05, or 1/16384)                        |
+         |                                                      |
+         | - Smallest positive subnormal value: 2^-24           |
+         | (5.960464477539063e-08, or 1/16777216)               |
+         |                                                      |
+         | - Largest finite value: 65504.0 (bit pattern 0x7BFF) |
+         |                                                      |
+         | - Smallest value that overflows to +∞: 65520.0       |
+         | (under default round-to-nearest-even)                |
+         +------------------------------------------------------+
 
-                 Table 15: Float 16 - Floating Point Types
+                 Table 11: Float16 - Floating Point Types
 
 
 
@@ -1677,119 +1621,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                      Expires 8 June 2027                 [Page 30]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
-
-     +==================================================+===========+
-     |                    Data Type                     | Precision |
-     +==================================================+===========+
-     | Float32                                          | 32- bits  |
-     |                                                  | single    |
-     |                                                  | precision |
-     +--------------------------------------------------+-----------+
-     | Informative notes:                                           |
-     |                                                              |
-     | IEEE 754 binary32, as defined in [IEEE754], 1 sign bit, 8    |
-     | exponent bits, 23 mantissa bits.                             |
-     |                                                              |
-     | -Most negative finite value. -3.4028235e+38                  |
-     |                                                              |
-     | -Smallest positive normal value. 2^-126                      |
-     |                                                              |
-     | -Smallest positive subnormal value. 2^-149                   |
-     |                                                              |
-     | -Most negative overall value.  -∞                            |
-     |                                                              |
-     | -Largest finite value. 3.4028234663852886e+38                |
-     | -Smallest value that overflows to +∞. 3.4028235677973366e+38 |
-     |                                                              |
-     | -Positive infinity: +∞)                                      |
-     +--------------------------------------------------------------+
-
-                 Table 16: Float32 - Floating Point Types
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-Royer                      Expires 8 June 2027                 [Page 31]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
-
-    +====================================================+===========+
-    |                     Data Type                      | Precision |
-    +====================================================+===========+
-    | Float64                                            | 64-bits   |
-    |                                                    | double    |
-    |                                                    | precision |
-    +----------------------------------------------------+-----------+
-    | Informative notes:                                             |
-    |                                                                |
-    | IEEE 754 binary64, as defined in [IEEE754], 1 sign bit, 11     |
-    | exponent bits, 52 mantissa bits.                               |
-    |                                                                |
-    | -Most negative finite value. -1.7976931348623157e+308          |
-    |                                                                |
-    | -Smallest positive normal value. 2^-1022                       |
-    |                                                                |
-    | -Smallest positive subnormal value. 2^-1074                    |
-    |                                                                |
-    | -Most negative overall value.-∞)                               |
-    |                                                                |
-    | -Largest finite value. 1.7976931348623157e+308                 |
-    |                                                                |
-    | -Smallest value that overflows to +∞). 1.7976931348623159e+308 |
-    |                                                                |
-    | -Most negative overall value. -∞)                              |
-    +----------------------------------------------------------------+
-
-                 Table 17: Float64 - Floating Point Types
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-Royer                      Expires 8 June 2027                 [Page 32]
+Royer                     Expires 10 June 2027                 [Page 29]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -1797,34 +1629,142 @@ Internet-Draft                  CO-OP FDL                  December 2026
      +===================================================+===========+
      |                     Data Type                     | Precision |
      +===================================================+===========+
-     | Float128                                          | 128-bits  |
+     | Float32                                           | 32-bit    |
+     |                                                   | single    |
+     |                                                   | precision |
+     +---------------------------------------------------+-----------+
+     | Informative notes:                                            |
+     |                                                               |
+     | IEEE 754 binary32, as defined in [IEEE754]: 1 sign bit, 8     |
+     | exponent bits, 23 mantissa bits.                              |
+     |                                                               |
+     | - Most negative finite value: -3.4028234663852886e+38         |
+     |                                                               |
+     | - Smallest positive normal value: 2^-126                      |
+     |                                                               |
+     | - Smallest positive subnormal value: 2^-149                   |
+     |                                                               |
+     | - Largest finite value: 3.4028234663852886e+38                |
+     |                                                               |
+     | - Smallest value that overflows to +∞: 3.4028235677973366e+38 |
+     +---------------------------------------------------------------+
+
+                  Table 12: Float32 - Floating Point Types
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Royer                     Expires 10 June 2027                 [Page 30]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
+    +====================================================+===========+
+    |                     Data Type                      | Precision |
+    +====================================================+===========+
+    | Float64                                            | 64-bit    |
+    |                                                    | double    |
+    |                                                    | precision |
+    +----------------------------------------------------+-----------+
+    | Informative notes:                                             |
+    |                                                                |
+    | IEEE 754 binary64, as defined in [IEEE754]: 1 sign bit, 11     |
+    | exponent bits, 52 mantissa bits.                               |
+    |                                                                |
+    | - Most negative finite value: -1.7976931348623157e+308         |
+    |                                                                |
+    | - Smallest positive normal value: 2^-1022                      |
+    |                                                                |
+    | - Smallest positive subnormal value: 2^-1074                   |
+    |                                                                |
+    | - Largest finite value: 1.7976931348623157e+308                |
+    |                                                                |
+    | - Smallest value that overflows to +∞: 1.7976931348623159e+308 |
+    +----------------------------------------------------------------+
+
+                 Table 13: Float64 - Floating Point Types
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Royer                     Expires 10 June 2027                 [Page 31]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
+     +===================================================+===========+
+     |                     Data Type                     | Precision |
+     +===================================================+===========+
+     | Float128                                          | 128-bit   |
      |                                                   | quadruple |
      |                                                   | precision |
      +---------------------------------------------------+-----------+
      | Informative notes:                                            |
      |                                                               |
-     | IEEE 754 binary128, as defined in [IEEE754], 1 sign bit, 15   |
+     | IEEE 754 binary128, as defined in [IEEE754]: 1 sign bit, 15   |
      | exponent bits, 112 significand bits, exponent bias 16383,     |
-     | approximately 34 decimal digits of precision.                 |
+     | about 34 decimal digits of precision.                         |
      |                                                               |
-     | -Most negative finite value.                                  |
+     | - Most negative finite value:                                 |
      | -1.189731495357231765085759326628007016e+4932                 |
      |                                                               |
-     | -Smallest positive normal value. 2^-16382                     |
+     | - Smallest positive normal value: 2^-16382                    |
      |                                                               |
-     | -Smallest positive subnormal value. 2^-16494                  |
+     | - Smallest positive subnormal value: 2^-16494                 |
      |                                                               |
-     | -Most negative overall value. -∞)                             |
-     |                                                               |
-     | -Largest finite value.                                        |
+     | - Largest finite value:                                       |
      | 1.189731495357231765085759326628007016e+4932                  |
      |                                                               |
-     | -Smallest value that overflows to +∞). (2 - 2^-113) × 2^16383 |
-     |                                                               |
-     | -Positive infinity+∞)                                         |
+     | - Smallest value that overflows to +∞: (2 - 2^-113) × 2^16383 |
      +---------------------------------------------------------------+
 
-                 Table 18: Float128 - Floating Point Types
+                 Table 14: Float128 - Floating Point Types
 
    Float Attributes:
 
@@ -1842,18 +1782,18 @@ Internet-Draft                  CO-OP FDL                  December 2026
      +-------------------+-------------------------------------------+
      | Default           | When supplied, the default value for the  |
      |                   | variable.                                 |
+     +-------------------+-------------------------------------------+
+     | Deprecated        | When true, this variable should not be    |
+     |                   | used in future versions.  Default is      |
+     |                   | false.                                    |
 
 
 
-Royer                      Expires 8 June 2027                 [Page 33]
+Royer                     Expires 10 June 2027                 [Page 32]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
 
-     +-------------------+-------------------------------------------+
-     | Deprecated        | When true, it is strongly suggested that  |
-     |                   | this variable no be used any more.        |
-     |                   | Default is false.                         |
      +-------------------+-------------------------------------------+
      | Dictid            | The dictionary ID for this variable -     |
      |                   | READ ONLY.                                |
@@ -1864,9 +1804,9 @@ Internet-Draft                  CO-OP FDL                  December 2026
      |                   | variable is not a fixed size array.  MUST |
      |                   | BE 0 if MaxSize or MinSize is non-zero.   |
      +-------------------+-------------------------------------------+
-     | id                | The protocol unique identifier            |
-     |                   | (Section 7) for this variable.  No        |
-     |                   | default, MUST BE supplied.                |
+     | Name              | The name (Section 7) of this variable,    |
+     |                   | unique within its Record.  No default; it |
+     |                   | MUST be supplied.                         |
      +-------------------+-------------------------------------------+
      | NonNull           | When true the value must be supplied.     |
      |                   | When false the value does not have to be  |
@@ -1898,18 +1838,18 @@ Internet-Draft                  CO-OP FDL                  December 2026
      |                   | MUST BE sent each time, even when its     |
      |                   | values has not changed.                   |
      +-------------------+-------------------------------------------+
-
-
-
-Royer                      Expires 8 June 2027                 [Page 34]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
-
      | Persist           | When true, this variable remembers its    |
      |                   | value across instances of the             |
      |                   | applications.  Default is false.  NOT     |
      |                   | VALID when Stream is true.                |
+
+
+
+Royer                     Expires 10 June 2027                 [Page 33]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
      +-------------------+-------------------------------------------+
      | Public            | When true, this variable is viewable      |
      |                   | outside of its namespace.  When false, it |
@@ -1929,9 +1869,9 @@ Internet-Draft                  CO-OP FDL                  December 2026
      |                   | arrays.                                   |
      +-------------------+-------------------------------------------+
 
-                 Table 19: Float Element - Valid Attributes
+                 Table 15: Float Element - Valid Attributes
 
-6.8.  Integers
+6.14.  Integers
 
    Integers are fixed size.  Integers are in two's complement form for
    signed types, and in binary form for unsigned types.
@@ -1957,7 +1897,11 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                      Expires 8 June 2027                 [Page 35]
+
+
+
+
+Royer                     Expires 10 June 2027                 [Page 34]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -1994,7 +1938,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
    |                           340282366920938463463374607431768211455|
    +------------------------------------------------------------------+
 
-                         Table 20: Integer Types
+                         Table 16: Integer Types
 
      +===================+===========================================+
      |   Attribute Name  |                Description                |
@@ -2013,15 +1957,15 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                      Expires 8 June 2027                 [Page 36]
+Royer                     Expires 10 June 2027                 [Page 35]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
 
      +-------------------+-------------------------------------------+
-     | Deprecated        | When true, it is strongly suggested that  |
-     |                   | this variable no be used any more.        |
-     |                   | Default is false.                         |
+     | Deprecated        | When true, this variable should not be    |
+     |                   | used in future versions.  Default is      |
+     |                   | false.                                    |
      +-------------------+-------------------------------------------+
      | Dictid            | The dictionary ID for this variable -     |
      |                   | READ ONLY.                                |
@@ -2032,9 +1976,9 @@ Internet-Draft                  CO-OP FDL                  December 2026
      |                   | variable is not a fixed size array.  MUST |
      |                   | BE 0 if MaxSize or MinSize is non-zero.   |
      +-------------------+-------------------------------------------+
-     | id                | The protocol unique identifier            |
-     |                   | (Section 7) for this variable.  No        |
-     |                   | default, MUST BE supplied.                |
+     | Name              | The name (Section 7) of this variable,    |
+     |                   | unique within its Record.  No default; it |
+     |                   | MUST be supplied.                         |
      +-------------------+-------------------------------------------+
      | NonNull           | When true the value must be supplied.     |
      |                   | When false the value does not have to be  |
@@ -2069,7 +2013,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                      Expires 8 June 2027                 [Page 37]
+Royer                     Expires 10 June 2027                 [Page 36]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -2097,9 +2041,166 @@ Internet-Draft                  CO-OP FDL                  December 2026
      |                   | arrays.                                   |
      +-------------------+-------------------------------------------+
 
-               Table 21: Integer Elements - Valid Attributes
+               Table 17: Integer Elements - Valid Attributes
 
-6.9.  String
+6.15.  Mime
+
+   Mime is a predefined record that holds one MIME body part: its MIME
+   headers and its content, as defined in [RFC2045].  It is used as the
+   type of a variable, for example <V Name="Attachment" Type="Mime"/>.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Royer                     Expires 10 June 2027                 [Page 37]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
+   <Enum Name="TransferEncoding" Type="UInt8">
+     <Member Name="SevenBit" Value="0"/> <!-- 7bit -->
+     <Member Name="EightBit" Value="1"/> <!-- 8bit -->
+     <Member Name="Binary" Value="2"/> <!-- binary -->
+     <!-- quoted-printable -->
+     <Member Name="QuotedPrintable" Value="3"/>
+     <Member Name="Base64" Value="4"/> <!-- base64 -->
+   </Enum>
+
+   <Record Name="Mime">
+     <V Name="Version" Type="Float16" Default="1.0"/>
+     <V Name="ContentType" Type="String" Optional="true"
+        NonNull="false"/>
+     <V Name="ContentTransferEncoding" Type="TransferEncoding"
+        Optional="true" NonNull="false"/>
+     <V Name="ContentDisposition" Type="String" Optional="true"
+        NonNull="false"/>
+     <V Name="ContentID" Type="String" Optional="true"
+        NonNull="false"/>
+     <V Name="ContentDescription" Type="String" Optional="true"
+        NonNull="false"/>
+     <V Name="Body" Type="Blob" Optional="true" NonNull="false"/>
+     <V Name="Parts" Type="Mime" MinSize="1" Optional="true"
+        NonNull="false"/>
+   </Record>
+
+   *  Version is the MIME-Version, 1.0.
+
+   *  ContentType is the Content-Type header value, including its
+      parameters, for example "text/plain; charset=utf-8".  When it has
+      no value, the content type is "text/plain; charset=us-ascii", as
+      defined in [RFC2045].
+
+   *  ContentTransferEncoding is the Content-Transfer-Encoding.  When it
+      has no value, it is SevenBit, as defined in [RFC2045].  Because
+      CO-OP carries the Body as binary data, Binary is the usual value.
+
+   *  ContentDisposition is the Content-Disposition header value, as
+      defined in [RFC2183], for example "attachment;
+      filename=report.pdf".
+
+   *  ContentID is the Content-ID header value.
+
+   *  ContentDescription is the Content-Description header value.
+
+   *  Body is the content of a single body part, as a Blob.
+
+
+
+
+
+Royer                     Expires 10 June 2027                 [Page 38]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
+   *  Parts is the list of body parts of a multipart body, each itself a
+      Mime record.
+
+   A body part is either single or multipart, as defined in [RFC2046].
+   A single part has a Body and no Parts.  A multipart body has a
+   ContentType of multipart/..., such as multipart/alternative,
+   multipart/mixed, or multipart/related, has Parts, one or more, in
+   order, and has no Body.  For multipart/alternative, the Parts are in
+   increasing order of preference, the last being the preferred form, as
+   defined in [RFC2046].  Because each part is a separate record, no
+   boundary is needed; a ContentType boundary parameter, if present, is
+   ignored, and an application that writes the parts out as MIME text
+   generates its own.
+
+   The optional headers are both Optional and NonNull="false": they may
+   be left out of a SYNC, and they may have no value at all, meaning the
+   header is absent.
+
+   A Mime variable is sent as a nested record, as defined in [CO-OP]; it
+   has no wire encoding of its own.
+
+6.16.  Quaternion
+
+   A Quaternion is a rotation with four components, in X, Y, Z, W order,
+   scalar last, with unit length: W squared plus X squared plus Y
+   squared plus Z squared equals 1.  X, Y, Z, W, scalar last, is the
+   order used by most common 3D libraries.
+
+   There is no degree or radian form of Quaternion, because its
+   components are not angles; they are dimensionless numbers from -1 to
+   1.  Precision is the only variation.
+
+   A Quaternion Q and its negation, minus Q, represent the same
+   rotation.  For comparison and change detection, Q and minus Q MUST be
+   treated as equal.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Royer                     Expires 10 June 2027                 [Page 39]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
+              +===============+=============================+
+              |   Data Type   |          Precision          |
+              +===============+=============================+
+              | Quaternion16  | 16-bit half precision       |
+              +---------------+-----------------------------+
+              | Quaternion32  | 32-bit single precision     |
+              +---------------+-----------------------------+
+              | Quaternion64  | 64-bit double precision     |
+              +---------------+-----------------------------+
+              | Quaternion128 | 128-bit quadruple precision |
+              +---------------+-----------------------------+
+
+                     Table 18: Quaternion - Variations
+
+6.17.  String
 
    String is a sequence of UTF-8 characters.  It is not signed or
    unsigned, and it is not a fixed number of bits.  [RFC3629]
@@ -2119,17 +2220,9 @@ Internet-Draft                  CO-OP FDL                  December 2026
      | Default           | When supplied, the default value for the  |
      |                   | variable.                                 |
      +-------------------+-------------------------------------------+
-     | Deprecated        | When true, it is strongly suggested that  |
-     |                   | this variable no be used any more.        |
-     |                   | Default is false.                         |
-
-
-
-Royer                      Expires 8 June 2027                 [Page 38]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
-
+     | Deprecated        | When true, this variable should not be    |
+     |                   | used in future versions.  Default is      |
+     |                   | false.                                    |
      +-------------------+-------------------------------------------+
      | Dictid            | The dictionary ID for this variable -     |
      |                   | READ ONLY.                                |
@@ -2140,9 +2233,17 @@ Internet-Draft                  CO-OP FDL                  December 2026
      |                   | variable is not a fixed size array.  MUST |
      |                   | BE 0 if MaxSize or MinSize is non-zero.   |
      +-------------------+-------------------------------------------+
-     | id                | The protocol unique identifier            |
-     |                   | (Section 7) for this variable.  No        |
-     |                   | default, MUST BE supplied.                |
+     | Name              | The name (Section 7) of this variable,    |
+
+
+
+Royer                     Expires 10 June 2027                 [Page 40]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
+     |                   | unique within its Record.  No default; it |
+     |                   | MUST be supplied.                         |
      +-------------------+-------------------------------------------+
      | NonNull           | When true the value must be supplied.     |
      |                   | When false the value does not have to be  |
@@ -2178,10 +2279,133 @@ Internet-Draft                  CO-OP FDL                  December 2026
      |                   | value across instances of the             |
      |                   | applications.  Default is false.  NOT     |
      |                   | VALID when Stream is true.                |
+     +-------------------+-------------------------------------------+
+     | Public            | When true, this variable is viewable      |
+     |                   | outside of its namespace.  When false, it |
+     |                   | can only be accessed withing its own      |
+     |                   | namespace.                                |
+     +-------------------+-------------------------------------------+
+     | Sync              | One of 'Record', 'Sync' or 'NoSync'       |
+     |                   | (Section 12) When Sync, it will be kept   |
+     |                   | in sync with other networked              |
+     |                   | participants.  When NoSync, it will not   |
+     |                   | be synchronized.  When Record, it will    |
 
 
 
-Royer                      Expires 8 June 2027                 [Page 39]
+Royer                     Expires 10 June 2027                 [Page 41]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
+     |                   | use the Records Sync attribute value.     |
+     +-------------------+-------------------------------------------+
+     | Width             | NOT VALID                                 |
+     +-------------------+-------------------------------------------+
+     | Value             | The value of the variable.  Not used with |
+     |                   | arrays.                                   |
+     +-------------------+-------------------------------------------+
+
+                Table 19: String Element - Valid Attributes
+
+6.18.  Time
+
+   The value for time is an hour, minute, second, and millisecond value,
+   or the word 'now'.  A Time, in UTC, has these fields, in this order:
+
+   *  Hour - 24 hour format.
+
+   *  Minute
+
+   *  Second
+
+   *  Millisecond
+
+   <Record Name="Time">
+    <V Name="Hour" Type="UInt8" MaxInclusive="23" Default="0"/>
+    <V Name="Minute" Type="UInt8" MaxInclusive="59" Default="0"/>
+    <V Name="Second" Type="UInt8" MaxInclusive="60" Default="0"/>
+    <V Name="Millisecond" Type="UInt16" MaxInclusive="999"
+        Default="0"/>
+   </Record>
+
+   <V Name="When" Type="Time" ...>
+   <!-- This is an example of Time -->
+   </V>
+
+     +===================+===========================================+
+     |   Attribute Name  |                Description                |
+     +===================+===========================================+
+     | BroadcastOnChange | When true, broadcast (Section 3) an Event |
+     |                   | (Section 8) to the Flow system, that this |
+     |                   | variable value has changed.  Default is   |
+     |                   | false.                                    |
+     +-------------------+-------------------------------------------+
+     | Care              | The care factor (Section 5).  A (-1)      |
+     |                   | Means use the default set on the Record,  |
+     |                   | when in a Record.  Default is (-1).       |
+     +-------------------+-------------------------------------------+
+     | Default           | When supplied, the default value for the  |
+
+
+
+Royer                     Expires 10 June 2027                 [Page 42]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
+     |                   | variable.                                 |
+     +-------------------+-------------------------------------------+
+     | Deprecated        | When true, this variable should not be    |
+     |                   | used in future versions.  Default is      |
+     |                   | false.                                    |
+     +-------------------+-------------------------------------------+
+     | Dictid            | The dictionary ID for this variable -     |
+     |                   | READ ONLY.                                |
+     +-------------------+-------------------------------------------+
+     | Size              | When an array, this value will be > 0,    |
+     |                   | and the fixed number of elements.         |
+     |                   | Default is not supplied.  When 0, the     |
+     |                   | variable is not a fixed size array.  MUST |
+     |                   | BE 0 if MaxSize or MinSize is non-zero.   |
+     +-------------------+-------------------------------------------+
+     | Name              | The name (Section 7) of this variable,    |
+     |                   | unique within its Record.  No default; it |
+     |                   | MUST be supplied.                         |
+     +-------------------+-------------------------------------------+
+     | NonNull           | NOT VALID - A Bool is a 1-bit 0 or 1, so  |
+     |                   | it is always set.                         |
+     +-------------------+-------------------------------------------+
+     | MaxSize           | To make a maximum Time array size, set    |
+     |                   | this to the maximum size.  When set to 0, |
+     |                   | there is no maximum size.  MUST BE zero   |
+     |                   | when Size is > 0.                         |
+     +-------------------+-------------------------------------------+
+     | MaxExclusive      | NOT VALID                                 |
+     +-------------------+-------------------------------------------+
+     | MaxInclusive      | NOT VALID                                 |
+     +-------------------+-------------------------------------------+
+     | MinExclusive      | NOT VALID                                 |
+     +-------------------+-------------------------------------------+
+     | MinInclusive      | NOT VALID                                 |
+     +-------------------+-------------------------------------------+
+     | MinSize           | To make a minimum sized Time array, set   |
+     |                   | this to the minimum size.  When set to 0, |
+     |                   | there is no minimum size.  MUST BE zero   |
+     |                   | when Size is > 0.                         |
+     +-------------------+-------------------------------------------+
+     | Optional          | When false (the default), this variable   |
+     |                   | MUST BE sent each time, even when its     |
+     |                   | values has not changed.                   |
+     +-------------------+-------------------------------------------+
+     | Persist           | When true, this variable remembers its    |
+     |                   | value across instances of the             |
+     |                   | applications.  Default is false.  NOT     |
+     |                   | VALID when Stream is true.                |
+
+
+
+Royer                     Expires 10 June 2027                 [Page 43]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -2205,71 +2429,81 @@ Internet-Draft                  CO-OP FDL                  December 2026
      |                   | arrays.                                   |
      +-------------------+-------------------------------------------+
 
-                Table 22: String Element - Valid Attributes
+                 Table 20: Time Element - Valid Attributes
 
-6.10.  Vectors, transforms, Euler, and Quaternion
+6.19.  Transform
 
-   A vector is a 1-dimensional array of its component type, with Size
-   equal to the number of components.  A Vector2 is a 2-element array,
-   with components 0 and 1, and a Vector3 is a 3-element array, with
-   components 0, 1, and 2.  A Vector2 is a 2-element array, not a
-   2-dimensional array, and a Vector3 is a 3-element array, not a
-   3-dimensional array.
+   A Transform is a position Vector3D, a rotation EulerD in degrees, and
+   a scale Vector3D.  It is a 2-dimensional array of 3 rows of 3
+   components: the first index selects the vector, position first,
+   rotation second, scale third, and the second index selects the
+   component.  The rotation of a Transform is always EulerD.
 
-   A transform of a position vector plus a rotation vector plus a scale
-   vector, where rotation is Euler, is a 2-dimensional array of 3 rows
-   of 3 components, first index selecting which vector, position first,
-   rotation second, scale third, second index selecting the component.
-   A transform where rotation is Quaternion cannot be a single
-   rectangular array, because position has 3 components and Quaternion
-   has 4, so it is a record with two variables, a position Vector3 and a
-   Quaternion, not a single rectangular array.
+   A position with a Quaternion rotation is not a Transform: it cannot
+   be a single rectangular array, because a position has 3 components
+   and a Quaternion has 4.  An application that needs one defines a
+   record with two variables, a position Vector3D and a Quaternion.
 
-   There are 3 rotation types in CO-OP:
+              +==============+=============================+
+              |  Data Type   |          Precision          |
+              +==============+=============================+
+              | Transform16  | 16-bit half precision       |
+              +--------------+-----------------------------+
+              | Transform32  | 32-bit single precision     |
+              +--------------+-----------------------------+
+              | Transform64  | 64-bit double precision     |
+              +--------------+-----------------------------+
+              | Transform128 | 128-bit quadruple precision |
+              +--------------+-----------------------------+
 
-   *  EulerR: Euler angles in radians, components X, Y, Z, as a Vector3,
-      wrap modulo 2 pi, applied Z, then Y, then X, intrinsic, as settled
-      below.
-
-   *  EulerD: Euler angles in degrees, components X, Y, Z, as a Vector3,
-      wrap modulo 360, applied Z, then Y, then X, intrinsic, as settled
-      below.  EulerD is the most compatible with common 3D engines and
-
+                     Table 21: Transform - Variations
 
 
-Royer                      Expires 8 June 2027                 [Page 40]
+
+
+Royer                     Expires 10 June 2027                 [Page 44]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
 
-      libraries, most of which use degrees for Euler angles, while
-      EulerR is for applications that work in radians, so a receiver
-      knows from the type name itself which unit it is getting.
+6.20.  Vectors
 
-   *  Quaternion: a rotation defined by four components, in X, Y, Z, W
-      order, scalar last, as a Vector4, with unit length, W squared plus
-      X squared plus Y squared plus Z squared equals 1.  X, Y, Z, W,
-      scalar last, is the order used by most common 3D engines and
-      libraries.  There is no QuaternionR and no QuaternionD, because
-      Quaternion components are not angles, they are dimensionless
-      numbers, -1 to 1, so a radians or degrees suffix would be
-      misleading.  Precision, for example Float32 versus Float64
-      components, is the useful distinction for Quaternion, not units.
+   A vector is a 1-dimensional array of its component type, with Size
+   equal to the number of components.  A Vector2D has 2 components, X
+   and Y, as elements 0 and 1.  A Vector3D has 3 components, X, Y, and
+   Z, as elements 0, 1, and 2.  A Vector2D is a 2-element array, not a
+   2-dimensional array, and a Vector3D is a 3-element array, not a
+   3-dimensional array.
 
-   Euler application order, settled in this draft: Euler angles are
-   applied Z, then Y, then X, intrinsic, that is, first rotate about Z,
-   then about Y in its new orientation, then about X in its new
-   orientation.  This is yaw, pitch, roll order.  It is stated here as
-   settled for this draft, not as TODO, and not as a proposal for
-   debate.  After submission, experts may debate it and consensus may
-   change it in a later revision, as with any part of this draft, but
-   for this draft, Z, then Y, then X, intrinsic, is the order.
+               +=============+=============================+
+               |  Data Type  |          Precision          |
+               +=============+=============================+
+               | Vector2D16  | 16-bit half precision       |
+               +-------------+-----------------------------+
+               | Vector2D32  | 32-bit single precision     |
+               +-------------+-----------------------------+
+               | Vector2D64  | 64-bit double precision     |
+               +-------------+-----------------------------+
+               | Vector2D128 | 128-bit quadruple precision |
+               +-------------+-----------------------------+
 
-   A Quaternion Q and its negation, minus Q, represent the same
-   rotation.  For comparison and change detection, Q and minus Q MUST be
-   treated as equal, because they represent the same rotation.
+                      Table 22: Vector2D - Variations
 
-6.11.  TODO: other types
+               +=============+=============================+
+               |  Data Type  |          Precision          |
+               +=============+=============================+
+               | Vector3D16  | 16-bit half precision       |
+               +-------------+-----------------------------+
+               | Vector3D32  | 32-bit single precision     |
+               +-------------+-----------------------------+
+               | Vector3D64  | 64-bit double precision     |
+               +-------------+-----------------------------+
+               | Vector3D128 | 128-bit quadruple precision |
+               +-------------+-----------------------------+
+
+                      Table 23: Vector3D - Variations
+
+6.21.  TODO: other types
 
    The following types are TODO, and MUST NOT be used until they are
    defined in a later revision of this draft:
@@ -2281,22 +2515,82 @@ Internet-Draft                  CO-OP FDL                  December 2026
          Coop commands, defined in the Coop namespace (see [CO-OP]).
          Applications define their own records and commands.
 
+
+
+Royer                     Expires 10 June 2027                 [Page 45]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
    *     Any other primitive types not listed in Section 6, if the
          community demonstrates a need for them.
 
-7.  Element identifiers (id)
+7.  Element names (Name)
+
+   Every named FDL element is named with the Name attribute.  A name is
+   not an XML ID: it does not have to be unique in the file, only within
+   its scope, and the compiler checks that.
+
+   *  Record, Enum, Typedef, Namespace, Callable, Thread, and Event
+      names MUST be unique within their namespace.
+
+   *  V names MUST be unique within their Record, Member names within
+      their Enum, and Param names within their Callable.
+
+   So two namespaces may each have a Record named Person, two Records
+   may each have a variable named Year, and two Callables may each have
+   a Param named Value.  A name that is not unique within its scope is a
+   compiler error.
+
+   A reference to a named element, in an attribute such as Type,
+   CallableRef, or EventRef, or inside ${...}, has one, two, or three
+   parts, separated by dots:
+
+     +=======+=============================+========================+
+     | Parts | Example                     | Refers to              |
+     +=======+=============================+========================+
+     | 1     | Year                        | A variable or Param in |
+     |       |                             | the current Record or  |
+     |       |                             | Callable; or a Record, |
+     |       |                             | Enum, or other type in |
+     |       |                             | the current namespace. |
+     +-------+-----------------------------+------------------------+
+     | 2     | DateTime.Year               | A variable of a Record |
+     |       |                             | in the current         |
+     |       |                             | namespace.             |
+     +-------+-----------------------------+------------------------+
+     | 2     | RiverStudio.World           | A Record, Enum, or     |
+     |       |                             | other type in another  |
+     |       |                             | namespace.             |
+     +-------+-----------------------------+------------------------+
+     | 3     | RiverStudio.World.DevicePos | A variable of a Record |
+     |       |                             | in another namespace.  |
+     |       |                             | Valid from anywhere.   |
+     +-------+-----------------------------+------------------------+
+
+                        Table 24: Name references
+
+
+
+
+Royer                     Expires 10 June 2027                 [Page 46]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
+   A two-part name is resolved by its first part.  If the first part
+   names a Record in the current namespace, the name is Record.Variable.
+   Otherwise, if it names a Namespace, the name is Namespace.Record.  If
+   the first part names both, or neither, it is a compiler error; the
+   three-part form removes the doubt.
+
+   A name from another namespace MUST be written with its Namespace, in
+   the two-part or three-part form, as defined in Section 10.1.2; a
+   Using element does not change that.
 
 8.  Event
 
 9.  Presence Mask
-
-
-
-
-Royer                      Expires 8 June 2027                 [Page 41]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
 
 10.  Records
 
@@ -2332,6 +2626,14 @@ Internet-Draft                  CO-OP FDL                  December 2026
    each record, the compiler MUST generate a constructor, a serializer,
    a deserializer, and a destructor (Section 10.1.9).
 
+
+
+
+Royer                     Expires 10 June 2027                 [Page 47]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
    A record declaration MAY mark a record, or a variable, as shared.
    The marking is part of the declaration, not part of every reference
    to the value.  A reference to a shared value in application code, as
@@ -2341,26 +2643,12 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 10.1.1.  Syntax
 
-
-
-
-
-
-
-
-
-Royer                      Expires 8 June 2027                 [Page 42]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
-
    <CODE BEGINS> file "Sample Record 1"
      <Record Name="Int32Sample"
-               xml:id="Int32Sample"
                Dictid="10"
                Authority="Host"
                Sealed="false">
-         <V id="File.Offset" Type="Int32" Dictid="11"/>
+         <V Name="File.Offset" Type="Int32" Dictid="11"/>
        </Record>
    <CODE ENDS>
 
@@ -2385,16 +2673,22 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 10.1.2.  Includes, namespaces, and using
 
-   An include is an <Include> element, not a C-style #include, because
-   developers might think the C preprocessor can be used, which would
-   introduce new symbols.  The File attribute value keeps the C meanings
-   of "" and <>: "" means the including file's directory first, then
-   include paths, and <> means include paths only, for example:
+   An include is an <Include> element.  The File attribute names the
+   file to include.  The compiler looks for it first in the including
+   file's directory, then in the include paths.  For example:
 
-   <Include File="Vector3.coop"/>
+   <Include File="Vector3D.coop"/>
 
    The file extension is .coop.  The compiler includes a file once, and
    ignores duplicate includes; no pragma once or ifdef is needed.
+
+
+
+
+Royer                     Expires 10 June 2027                 [Page 48]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
 
    Namespaces are developer-created, C++ and C# style, dotted:
 
@@ -2402,13 +2696,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
    Nested namespace blocks are also allowed, and are equivalent to the
    dotted form:
-
-
-
-Royer                      Expires 8 June 2027                 [Page 43]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
 
    <Namespace Name="ItsName">
     <Namespace Name="subname">...</Namespace></Namespace>
@@ -2424,7 +2711,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
    A Namespace element can contain a <V> directly, outside any Record,
    as a namespace-level global, for example:
 
-   <V id="SuperDuperValue" Type="Int8" Sync="true"/>
+   <V Name="SuperDuperValue" Type="Int8" Sync="Sync"/>
 
    A namespace-level V gets its own Dictid, and the Namespace, for
    example Foo, also has its own Dictid, recorded in the dictionary
@@ -2451,6 +2738,14 @@ Internet-Draft                  CO-OP FDL                  December 2026
    duplicate Using element generates a warning, and is otherwise
    ignored.
 
+
+
+
+Royer                     Expires 10 June 2027                 [Page 49]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
 10.1.3.  Identifiers and reserved words
 
    Identifiers are letters, digits, and underscores, starting with a
@@ -2459,20 +2754,135 @@ Internet-Draft                  CO-OP FDL                  December 2026
    Record names share the same naming rules, and Version identifiers
    follow those same rules, for example <Version Name="V1"/>.
 
+   Reserved words matter only as the value of a Name attribute: no
+   Record, variable, Enum, Member, or other element may be named with a
+   reserved word.  They are case-sensitive, like other identifiers.  The
+   reserved words are the FDL element names, the reserved attribute
+   values, and the CO-OP type names, listed in Table 25; they MUST NOT
+   be used as identifiers.
+
+       +========================================+=================+
+       | Reserved word                          | Defined in      |
+       +========================================+=================+
+       | Bits                                   | Section 6.4     |
+       +----------------------------------------+-----------------+
+       | Blob                                   | Section 6.5     |
+       +----------------------------------------+-----------------+
+       | Bool                                   | Section 6.6     |
+       +----------------------------------------+-----------------+
+       | Call                                   | Section 4       |
+       +----------------------------------------+-----------------+
+       | Callable                               | Section 4       |
+       +----------------------------------------+-----------------+
+       | Care                                   | Section 5       |
+       +----------------------------------------+-----------------+
+       | Case                                   | Section 10.1.6  |
+       +----------------------------------------+-----------------+
+       | Char                                   | Section 6.8     |
+       +----------------------------------------+-----------------+
+       | Client                                 | Section 10.1.7  |
+       +----------------------------------------+-----------------+
+       | Date                                   | Section 6.9     |
+       +----------------------------------------+-----------------+
+       | DateTime                               | Section 6.10    |
+       +----------------------------------------+-----------------+
+       | Default                                | Section 10.1.6  |
+       +----------------------------------------+-----------------+
+       | Deprecated                             | Section 10.1.8  |
+       +----------------------------------------+-----------------+
+       | Duration                               | Section 6.11    |
+       +----------------------------------------+-----------------+
+       | Else                                   | Section 4       |
+       +----------------------------------------+-----------------+
 
 
-Royer                      Expires 8 June 2027                 [Page 44]
+
+Royer                     Expires 10 June 2027                 [Page 50]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
 
-   The following are reserved words to the compiler, and MUST NOT be
-   used as identifiers: Record, Enum, Namespace, Version, Switch, Case,
-   Default, Optional, Care, Deprecated, Sync, Host, Client, and Object.
-   CO-OP type names are also reserved, and MUST NOT be used as
-   identifiers: Int8, UInt8, Float32, String, Char, Bool, Vector2,
-   Vector3, Transform, Date, DateTime, Time, Duration, and Blob, and the
-   other type names in Section 6.
+       | Enum                                   | Section 10.1.5  |
+       +----------------------------------------+-----------------+
+       | EulerD                                 | Section 6.12    |
+       +----------------------------------------+-----------------+
+       | EulerR                                 | Section 6.12    |
+       +----------------------------------------+-----------------+
+       | Event                                  | Section 8       |
+       +----------------------------------------+-----------------+
+       | Float16, Float32, Float64, Float128    | Section 6.13    |
+       +----------------------------------------+-----------------+
+       | Host                                   | Section 10.1.7  |
+       +----------------------------------------+-----------------+
+       | If                                     | Section 4       |
+       +----------------------------------------+-----------------+
+       | Include                                | Section 10.1.2  |
+       +----------------------------------------+-----------------+
+       | Int8, Int16, Int32, Int64, Int128      | Section 6.14    |
+       +----------------------------------------+-----------------+
+       | Member                                 | Section 10.1.5  |
+       +----------------------------------------+-----------------+
+       | Mime                                   | Section 6.15    |
+       +----------------------------------------+-----------------+
+       | Namespace                              | Section 10.1.2  |
+       +----------------------------------------+-----------------+
+       | NoSync                                 | Section 10.1.4  |
+       +----------------------------------------+-----------------+
+       | Object                                 | Section 10.1.7  |
+       +----------------------------------------+-----------------+
+       | Optional                               | Section 10.1.4  |
+       +----------------------------------------+-----------------+
+       | Param                                  | Section 4       |
+       +----------------------------------------+-----------------+
+       | Quaternion                             | Section 6.16    |
+       +----------------------------------------+-----------------+
+       | Record                                 | Section 10      |
+       +----------------------------------------+-----------------+
+       | Stream                                 | Section 11.1    |
+       +----------------------------------------+-----------------+
+       | String                                 | Section 6.17    |
+       +----------------------------------------+-----------------+
+       | Switch                                 | Section 10.1.6  |
+       +----------------------------------------+-----------------+
+       | Sync                                   | Section 10.1.4  |
+       +----------------------------------------+-----------------+
+       | Then                                   | Section 4       |
+       +----------------------------------------+-----------------+
+       | Thread                                 | Section 3       |
+       +----------------------------------------+-----------------+
+
+
+
+Royer                     Expires 10 June 2027                 [Page 51]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
+       | Time                                   | Section 6.18    |
+       +----------------------------------------+-----------------+
+       | TransferEncoding                       | Section 6.15    |
+       +----------------------------------------+-----------------+
+       | Transform                              | Section 6.19    |
+       +----------------------------------------+-----------------+
+       | Typedef                                | Section 6       |
+       +----------------------------------------+-----------------+
+       | UInt8, UInt16, UInt32, UInt64, UInt128 | Section 6.14    |
+       +----------------------------------------+-----------------+
+       | Using                                  | Section 10.1.2  |
+       +----------------------------------------+-----------------+
+       | V                                      | Section 10.1    |
+       +----------------------------------------+-----------------+
+       | Vector2D, Vector3D                     | Section 6.20    |
+       +----------------------------------------+-----------------+
+       | Version                                | Section 10.1.11 |
+       +----------------------------------------+-----------------+
+       | Wait                                   | Section 3       |
+       +----------------------------------------+-----------------+
+       | Precision variants of the types above, | Section 6       |
+       | such as Vector3D32 and EulerD64        |                 |
+       +----------------------------------------+-----------------+
+
+                         Table 25: Reserved words
 
    Duplicate-name errors, all compiler errors: a duplicate member name
    in the same Record; a duplicate Record name in the same Namespace
@@ -2495,44 +2905,45 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
    Care is an attribute on the <V> element, for example:
 
-   <V id="Health" Type="Float32" Care="50" Default="0" Dictid="2"/>
+   <V Name="Health" Type="Float32" Care="50" Default="0" Dictid="2"/>
+
+
+
+Royer                     Expires 10 June 2027                 [Page 52]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
 
    DefaultCare is an attribute on the Record, for example <Record
    Name="DevicePos" Authority="Client" DefaultCare="50">...</Record>.
    The compiler accepts the Optional, Care, and Deprecated attributes in
    any order on a <V>, and writes them in the canonical order
-   Deprecated, Optional, Care on write-back, for example <V id="Health"
-   Type="Float32" Deprecated="true" Optional="true" Care="50"
-   Default="0" Dictid="2"/>.  Deprecated goes first.
+   Deprecated, Optional, Care on write-back, for example <V
+   Name="Health" Type="Float32" Deprecated="true" Optional="true"
+   Care="50" Default="0" Dictid="2"/>.  Deprecated goes first.
 
-   Care="101" and Care="-1", out of 0 to 100, are a compiler error, not
-   clamped.
+   Care="-1" means use the Record's care value, its DefaultCare; the
+   compiler replaces it with that value, so only 0 to 100 is ever sent.
+   Any other value outside 0 to 100, such as Care="101" or Care="-2", is
+   a compiler error, not clamped.
 
    A variable default is the Default attribute on the <V>, for example
-   <V id="Count" Type="Int8" Default="0" Dictid="2"/>.  An enum variable
-   default is the enum member name, in the Default attribute.  A String
-   variable default is a quoted String, and an empty String default is
-   allowed, for example <V id="Name" Type="String" Default=""
-   Dictid="2"/>.  An array variable default is zero-fill, as memset(ptr,
-
-
-
-Royer                      Expires 8 June 2027                 [Page 45]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
-
-   0, sizeof(ptr)), with no explicit list default syntax.  Array-of-
-   records elements are filled with binary 0, as memset(ptr, 0,
+   <V Name="Count" Type="Int8" Default="0" Dictid="2"/>.  An enum
+   variable default is the enum member name, in the Default attribute.
+   A String variable default is a quoted String, and an empty String
+   default is allowed, for example <V Name="Name" Type="String"
+   Default="" Dictid="2"/>.  An array variable default is zero-fill, as
+   memset(ptr, 0, sizeof(ptr)), with no explicit list default syntax.
+   Array-of-records elements are filled with binary 0, as memset(ptr, 0,
    sizeof(*ptr)).
 
    In C, an embedded record is a pointer, not a wire-form duplicate.
    Record pointer variables are null allowed by default.  NonNull is an
-   attribute on the <V> instead of a Default, for example <V id="Post"
-   Type="Vector3" NonNull="true" Dictid="4"/>, meaning it MUST be filled
-   before serialization.  Care and null are independent.  Optional plus
-   NonNull on one variable is impossible; that combination is a compiler
-   error.
+   attribute on the <V> instead of a Default, for example <V Name="Post"
+   Type="Vector3D" NonNull="true" Dictid="4"/>, meaning it MUST be
+   filled before serialization.  Care and null are independent.
+   Optional plus NonNull on one variable is impossible; that combination
+   is a compiler error.
 
    Care resolution, child overrides parent, in order: (1) the V's own
    Care attribute; (2) its Record's DefaultCare; (3) the Record
@@ -2547,19 +2958,45 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
    An Enum is written:
 
+
+
+
+
+
+
+
+Royer                     Expires 10 June 2027                 [Page 53]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
    <Enum Name="EName" Type="UInt8">...</Enum>
+
+   <Enum Name="Global.Weapons" xml:id="CoOp_Weapons" Dictid="13"
+       Type="UInt8">
+     <Member Name="NoWeapon" Value="0" Dictid="14"/>
+     <Member Name="HandLaser" Value="1" Dictid="15"/>
+     <Member Name="LaserRifle" Value="2" Dictid="16"/>
+   </Enum>
 
    The underlying type is any CO-OP type, including Strings, for example
    <Enum Name="Status" Type="String">...</Enum>, and including Bool (for
    the wire treatment of Bool enums, see [CO-OP]).  The underlying type
    cannot be an array.  String is shorthand for Char<>.
 
-   Enum member values are assigned by the developer, NOT by the
-   compiler, because they may need to match external libraries, RGB, or
-   other outside meanings.  Enum members are scoped to their Enum, for
-   example EName.Red.
+   Enum Member attribute "Value" is assigned by the developer, NOT by
+   the compiler, because they may need to match external libraries, RGB,
+   or other outside meanings.  Enum members are scoped to their Enum,
+   for example EName.Red.
 
-   An Enum value has its own Dictid.
+   The Enum has a Dictid, which identifies the type, and each Member has
+   its own Dictid, which identifies that member.  The Value attribute is
+   the member's meaning to the application, for example a color or a
+   constant from an external library.  The compiler-assigned Dictid is
+   what is sent between participants as defined in [CO-OP].
+
+   NOTE: The Dictid attribute is normally not entered by the developer,
+   the Dictid attribute is added and its value assigned by the compiler.
 
 10.1.6.  Switch and Case
 
@@ -2571,13 +3008,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
      <Default>...</Default>
    </Switch>
 
-
-
-Royer                      Expires 8 June 2027                 [Page 46]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
-
    Kind, in the Kind attribute, MUST be a member name of that Record.  A
    Switch lives inside a Record.  Kind need not be defined before the
    Switch, as long as it is defined when compiled, in that Record.  Kind
@@ -2586,6 +3016,15 @@ Internet-Draft                  CO-OP FDL                  December 2026
    Only one Default is allowed per Switch.  A Switch with only Default,
    and no Cases, is a compiler error, because it would mean nothing; the
    record or item SHOULD be included directly instead.
+
+
+
+
+
+Royer                     Expires 10 June 2027                 [Page 54]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
 
    A Case block cannot contain a Record or Enum definition; define it
    outside, and use it by name inside.  Case values can be enum names,
@@ -2608,7 +3047,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
    An Authority implies Sync.  An untagged Record can only be used
    within a tagged Record; it takes ownership from the enclosing tagged
-   Record, for example Vector3 inside DevicePos.
+   Record, for example Vector3D inside DevicePos.
 
    Instances: all Host records are owned by the host.  Client records
    are per-client records; the Client Authority IS the per-participant
@@ -2623,23 +3062,25 @@ Internet-Draft                  CO-OP FDL                  December 2026
    The implied ID and owner-id member names are ID and OwnerID.
    Applications get them by member name ID, and OwnerID.
 
-
-
-
-
-
-
-Royer                      Expires 8 June 2027                 [Page 47]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
-
 10.1.8.  Deprecation
 
    Deprecation in ALL places, V, Version, Record, Enum, and single Enum
    member, is the Deprecated attribute on the item, with its original
    Dictid or value preserved, NOT set to 0. 0 MUST NOT be used for
    deprecation, because 0 may be a valid value.
+
+   Deprecated means the item should not be used in future versions.  It
+   does not change how the item is sent: a deprecated item may or may
+   not be sent, like any other item, and keeps its Dictid or value, as
+   defined in [CO-OP].
+
+
+
+
+Royer                     Expires 10 June 2027                 [Page 55]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
 
    A variable is deprecated in a version.  If the developer still
    supports an older version, using a Deprecated variable is not an
@@ -2679,17 +3120,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
    A duplicate Using element generates a warning, and is otherwise
    ignored (Section 10.1.2).
 
-
-
-
-
-
-
-Royer                      Expires 8 June 2027                 [Page 48]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
-
 10.1.11.  Versions directive
 
    The supported versions are declared with <Version> elements, at the
@@ -2699,6 +3129,14 @@ Internet-Draft                  CO-OP FDL                  December 2026
    <Version Name="V1"/>
    <Version Name="V3"/>
    <Version Name="V12"/>
+
+
+
+
+Royer                     Expires 10 June 2027                 [Page 56]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
 
    The list of supported versions is both in the file and on the command
    line, with the command line overriding it, with a warning.
@@ -2730,7 +3168,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
    The dictionary number goes into the definition file itself, to keep
    the definition file and the dictionary file together, as in <V
-   id="Health" Type="Float32" Care="50" Dictid="12"/>.  The first time
+   Name="Health" Type="Float32" Care="50" Dictid="12"/>.  The first time
    there are no numbers: the developer writes the definition without
    Dictid attributes, and the compiler adds the numbers, writing them
    into the file.  Later compiles preserve existing numbers, and assign
@@ -2738,14 +3176,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
    Version Dictids and to Record and Enum Dictids.  Uniqueness is global
    across the whole dictionary, not per record.  The same variable in
    two versions of the same record keeps the same number.  Preserving
-
-
-
-Royer                      Expires 8 June 2027                 [Page 49]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
-
    numbers is handled by a comment to the developer, not to delete or
    change enum values, in all definition files generated by the
    compiler.  An untagged Record gets its own Dictid, as it could be
@@ -2756,6 +3186,14 @@ Internet-Draft                  CO-OP FDL                  December 2026
    and first implemented.  Such a new application can import the
    annotated dictionary file, compile it to its own target language, and
    thereby comply with a protocol that was implemented before that new
+
+
+
+Royer                     Expires 10 June 2027                 [Page 57]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
    application was designed, with the same dictionary numbers.
    Interoperation with the original implementations is defined in
    [CO-OP].  A new application importing an annotated dictionary file
@@ -2794,19 +3232,23 @@ Internet-Draft                  CO-OP FDL                  December 2026
    video feed, and data that keeps getting updated, where missing one
    update is less significant than missing the next one.  Sequential
    encoded data, where every record must be consumed in order, is also
-
-
-
-Royer                      Expires 8 June 2027                 [Page 50]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
-
    carried by a Stream.  Which of these a Stream carries is decided by
    the application, not by Flow: this protocol is being designed to
    accommodate the needs of an unknown application, so a Stream must
    express, per Stream, at least its loss tolerance and whether every
    record must be consumed in order.
+
+
+
+
+
+
+
+
+Royer                     Expires 10 June 2027                 [Page 58]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
 
 11.1.  Declaring a Stream
 
@@ -2815,10 +3257,10 @@ Internet-Draft                  CO-OP FDL                  December 2026
    example, a microphone feed is a Blob, and sequential data is a
    Float32:
 
-   <V id="Mic" Type="Blob" Stream="true" Value="mic-channel"
+   <V Name="Mic" Type="Blob" Stream="true" Value="mic-channel"
         Care="0" Sync="Sync"/>
-   <V id="Encoded" Type="Float32" Stream="true" Value="encoded-channel"
-        Care="100" Sync="Sync"/>
+   <V Name="Encoded" Type="Float32" Stream="true"
+    Value="encoded-channel" Care="100" Sync="Sync"/>
 
    The payload type in Type MAY also be a record name, for a Stream that
    carries snapshots of that record (Section 11.2).
@@ -2832,12 +3274,13 @@ Internet-Draft                  CO-OP FDL                  December 2026
    needed for delivery.  Sync is whether the value is synchronized at
    all, and Care, 0 to 100, is how promptly, exactly, and reliably it is
    synchronized.  Care 0 is still synced, as an impulse, with no
-   correction, and a Care 0 Stream is sent unreliably, with no
-   retransmission.  A Care 100 Stream is consumed by the reader as an
-   ordered queue of every record, with no skipping, even if a newer
-   record has already arrived.  Care values between 1 and 99 have no
-   fixed bands in this document; their meaning for a Stream is decided
-   by the application, as it is for any other variable.
+   correction, and a Care 0 Stream may be sent unreliably, with no
+   retransmission, as defined in [CO-OP].  A Care 100 Stream is consumed
+   by the reader as an ordered queue of every record, with no skipping,
+   even if a newer record has already arrived.  Care values between 1
+   and 99 have no fixed bands in this document; their meaning for a
+   Stream is decided by the application, as it is for any other
+   variable.
 
    Persist on a Stream would not be valid: live data is not persisted.
    A Stream with Persist="true" is a compiler error, and the editor MUST
@@ -2853,36 +3296,25 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                      Expires 8 June 2027                 [Page 51]
+
+
+
+
+
+Royer                     Expires 10 June 2027                 [Page 59]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
 
-11.2.  What goes on the wire
+11.2.  On the wire
 
-   A Stream is a stream, like a TCP connection.  It is not a Sync
-   packet.  How the declared records and variables are encoded for
-   transmission is defined in the companion CO-OP document, [CO-OP], and
-   this section only states what a Stream is on that wire, so that a FDL
-   reader knows what the declaration means.
+   A Stream is not sent in SYNC packets.  How a Stream's data is
+   carried, including its framing and how its delivery follows its care
+   factor, is defined in [CO-OP], in the section "Stream data".
 
-   A Stream is a sequence of definite-length, shortest-form CBOR items,
-   one per Stream record, sent over TCP or QUIC.  The indefinite length
-   of a Stream lives at the transport level, in the sequence of items,
-   not inside one CBOR item: no CBOR indefinite-length exception to the
-   shortest-form rule is needed, and each item parses on its own, so a
-   lost Care 0 frame does not corrupt the framing of the next item.  The
-   transport's flow control is the transport's problem, not the
-   Stream's: backpressure and queue growth are handled by TCP and the
-   reliable side of QUIC, which already handle this.
-
-   What goes on the wire is what the application chose from the menu
-   (Section 11.6).  Live PCM data could be one kind of item, and
-   snapshots of a CO-OP record could be another, and the choice depends
-   on the application.  A Stream may also be a raw stream, like WAV
-   data, if that is what the application chose.  A snapshot of a CO-OP
-   record in a Stream carries the same thing it would on a normal
-   channel: presence bits, boolean bits, and the record.
+   What a Stream carries is what the application chose from the menu
+   (Section 11.6): for example live PCM audio, snapshots of a CO-OP
+   record, or raw data such as WAV.
 
 11.3.  Connect and Disconnect
 
@@ -2901,19 +3333,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
    data goes to the native reader/writer, and reading or setting the
    Stream variable is not the way to read or write a Stream.
 
-
-
-
-
-
-
-
-
-Royer                      Expires 8 June 2027                 [Page 52]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
-
    The endpoint is named by the application.  Endpoint names are
    operating-system specific: one operating system may want "/dev/mic",
    and another might want "Mic1".  The application picks one and sets a
@@ -2930,6 +3349,19 @@ Internet-Draft                  CO-OP FDL                  December 2026
    application, and the programmer does not have to Disconnect
    explicitly first (Section 11.4).
 
+
+
+
+
+
+
+
+
+Royer                     Expires 10 June 2027                 [Page 60]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
 11.4.  Stream events and cleanup
 
    When BroadcastOnChange is true on a Stream, Flow fires a connect
@@ -2941,13 +3373,15 @@ Internet-Draft                  CO-OP FDL                  December 2026
    name, for exactly that Stream, with no filtering needed.
 
    The StreamEnded event carries one parameter: Reason, why the Stream
-   ended.  Reason has three values: Normal, the writer finished with
-   STREAMEND; Requested, this reader requested an early end and the
-   writer confirmed it; and Unexpected, the writer left or crashed, the
-   transport failed, or a participant disconnected.  Unexpected lumps
-   all unexpected ends together: the handler knows the end was not
-   clean, but not the specific cause.  The StreamEnded event carries no
-   other parameter.
+   ended.  Reason is a value from the STREAMEND Reason Enum defined in
+   [CO-OP], and has four values: NORMAL, the writer finished with
+   STREAMEND; REQUESTED, this reader requested an early end and the
+   writer confirmed it; OVERRUN, this reader was paused and fell further
+   behind than the writer would hold, so the writer ended the Stream for
+   it; and UNEXPECTED, the writer left or crashed, the transport failed,
+   or a participant disconnected.  UNEXPECTED lumps all unexpected ends
+   together: the handler knows the end was not clean, but not the
+   specific cause.  The StreamEnded event carries no other parameter.
 
    When a Stream ends unexpectedly, there are two event catchers: a
    built-in one, and a user one, if the user wrote one.  The user
@@ -2963,19 +3397,26 @@ Internet-Draft                  CO-OP FDL                  December 2026
    at all, and it must be idempotent, doing only the cleanup the user
    handler did not already do.
 
-
-
-Royer                      Expires 8 June 2027                 [Page 53]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
-
    The built-in catcher runs even if the user handler fails.  If the
    user handler hangs, the built-in catcher runs after a timeout, and
    kills the user handler that hung: the hung handler thread is
    terminated, not left running alongside the built-in cleanup, and it
    does not resume afterwards.  The timeout is application-defined, per
    Stream, not a fixed time in this document.
+
+
+
+
+
+
+
+
+
+
+Royer                     Expires 10 June 2027                 [Page 61]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
 
    When the end command arrives for a normal end from the writer, the
    reader drains the queue first, and only then does the Stream end:
@@ -3012,23 +3453,26 @@ Internet-Draft                  CO-OP FDL                  December 2026
    not a STREAMCONTROL operation.  VCR control applies only if the
    application supports it: in some cases it makes no sense, for example
    rewinding a live microphone feed, while rewinding a recorded or
-   sequential stream does.  The step for REWIND and FASTFORWARD is
+   sequential stream does.  The writer lists the operations a Stream
+   supports in the Controls field of its StreamMenu choice
+   (Section 11.6).  A reader SHOULD NOT send an operation that is not
+   listed there, and a writer ignores one it does not support, as
+   defined in [CO-OP].  The step for REWIND and FASTFORWARD is
    application-defined: the payload type decides what the number means,
    for example milliseconds for microphone data, frames for video, and
    records for sequential data.  For microphone data the records are
    random length, so a step by record count is unpredictable in time;
    for video the frames are regular, so a record count maps to time, but
-
-
-
-Royer                      Expires 8 June 2027                 [Page 54]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
-
    decoding needs a keyframe, so a rewind must snap to a keyframe.  A
    generic reader cannot interpret the step number without knowing the
    payload type.
+
+
+
+Royer                     Expires 10 June 2027                 [Page 62]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
 
    GOTOLIVE is for a reader that has fallen behind a live Stream and
    wants to skip ahead and rejoin at the newest record.  It discards the
@@ -3046,8 +3490,13 @@ Internet-Draft                  CO-OP FDL                  December 2026
    The sender might have a menu of things, or just one.  The menu is a
    built-in record named StreamMenu, which contains an array of choices.
    Each choice carries a name, a description, the payload Type, the
-   channel, and Care.  Applications can use that built-in record as-is,
-   or include it in their own application-specific Record.  The built-in
+   channel, Care, and Controls.  Controls is the list of STREAMCONTROL
+   operations the writer supports for that choice, by their operation
+   values as defined in [CO-OP]; an empty list means the Stream supports
+   no STREAMCONTROL operations.  For example, a live microphone feed
+   might list PAUSE, PLAY, and GOTOLIVE, and a recorded file all six
+   operations.  Applications can use that built-in record as-is, or
+   include it in their own application-specific Record.  The built-in
    record is the common shape, not the whole menu: applications extend
    or embed it as they need, because not all future options can be pre-
    designed.
@@ -3076,8 +3525,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-
-Royer                      Expires 8 June 2027                 [Page 55]
+Royer                     Expires 10 June 2027                 [Page 63]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -3112,44 +3560,61 @@ Internet-Draft                  CO-OP FDL                  December 2026
               encoding for the records, variables, and types declared in
               this document.
 
-   [RFC2119]  Bradner, S., "Key words for use in RFCs to Indicate
-              Requirement Levels", BCP 14, RFC 2119,
-              DOI 10.17487/RFC2119, March 1997,
-              <https://www.rfc-editor.org/info/rfc2119>.
-
-   [RFC8174]  Leiba, B., "Ambiguity of Uppercase vs Lowercase in RFC
-              2119 Key Words", BCP 14, RFC 8174, DOI 10.17487/RFC8174,
-              May 2017, <https://www.rfc-editor.org/info/rfc8174>.
-
    [IEEE754]  IEEE, "IEEE, "IEEE Standard for Floating-Point
               Arithmetic", IEEE Std 754-2019, DOI 10.1109/
               IEEESTD.2019.8766229", July 2019,
               <https://ieeexplore.ieee.org/document/8766229>.
 
-16.2.  Informative References
+   [RFC2045]  Freed, N. and N. Borenstein, "Multipurpose Internet Mail
+              Extensions (MIME) Part One: Format of Internet Message
+              Bodies", RFC 2045, DOI 10.17487/RFC2045, November 1996,
+              <https://www.rfc-editor.org/info/rfc2045>.
+
+   [RFC2046]  Freed, N. and N. Borenstein, "Multipurpose Internet Mail
+              Extensions (MIME) Part Two: Media Types", RFC 2046,
+              DOI 10.17487/RFC2046, November 1996,
+              <https://www.rfc-editor.org/info/rfc2046>.
 
 
 
 
 
 
-Royer                      Expires 8 June 2027                 [Page 56]
+
+Royer                     Expires 10 June 2027                 [Page 64]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
+
+   [RFC2119]  Bradner, S., "Key words for use in RFCs to Indicate
+              Requirement Levels", BCP 14, RFC 2119,
+              DOI 10.17487/RFC2119, March 1997,
+              <https://www.rfc-editor.org/info/rfc2119>.
+
+   [RFC2183]  Troost, R., Dorner, S., and K. Moore, Ed., "Communicating
+              Presentation Information in Internet Messages: The
+              Content-Disposition Header Field", RFC 2183,
+              DOI 10.17487/RFC2183, August 1997,
+              <https://www.rfc-editor.org/info/rfc2183>.
+
+   [RFC8174]  Leiba, B., "Ambiguity of Uppercase vs Lowercase in RFC
+              2119 Key Words", BCP 14, RFC 8174, DOI 10.17487/RFC8174,
+              May 2017, <https://www.rfc-editor.org/info/rfc8174>.
+
+16.2.  Informative References
 
    [RFC3629]  Yergeau, F., "UTF-8, a transformation format of ISO
               10646", STD 63, RFC 3629, DOI 10.17487/RFC3629, November
               2003, <https://www.rfc-editor.org/info/rfc3629>.
 
+   [RFC4506]  Eisler, M., Ed., "XDR: External Data Representation
+              Standard", STD 67, RFC 4506, DOI 10.17487/RFC4506, May
+              2006, <https://www.rfc-editor.org/info/rfc4506>.
+
    [RFC5545]  Desruisseaux, B., Ed., "Internet Calendaring and
               Scheduling Core Object Specification (iCalendar)",
               RFC 5545, DOI 10.17487/RFC5545, September 2009,
               <https://www.rfc-editor.org/info/rfc5545>.
-
-   [RFC4506]  Eisler, M., Ed., "XDR: External Data Representation
-              Standard", STD 67, RFC 4506, DOI 10.17487/RFC4506, May
-              2006, <https://www.rfc-editor.org/info/rfc4506>.
 
 Index
 
@@ -3160,16 +3625,24 @@ Index
          Broadcast
             Broadcast  Section 3, Paragraph 1
          BroadcastOnChange
-            Bits  Table 8; Table 11
-            Blob  Table 9
-            Bool  Table 10
+            Bits  Table 3; Table 6
+            Blob  Table 4
+            Bool  Table 5
             Broadcast  Section 3, Paragraph 1
-            DateTime  Table 13
-            Duration  Table 14
-            Floating Point  Table 19
-            Integers  Table 21
-            String  Table 22
-            Time  Table 12
+            DateTime  Table 7
+            Duration  Table 8
+            Floating Point  Table 15
+            Integers  Table 17
+            String  Table 19
+
+
+
+Royer                     Expires 10 June 2027                 [Page 65]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
+            Time  Table 20
 
       C
 
@@ -3178,228 +3651,230 @@ Index
          Callable
             Callable  Section 4, Paragraph 1
          Care
-            Bits  Table 8
-            Blob  Table 9
-            Bool  Table 10
+            Bits  Table 3
+            Blob  Table 4
+            Bool  Table 5
             CareFactor  Section 5, Paragraph 1
-            Date  Table 11
-            DateTime  Table 13
-            Duration  Table 14
-            Floating Point  Table 19
-
-
-
-Royer                      Expires 8 June 2027                 [Page 57]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
-
-            Integers  Table 21
-            String  Table 22
-            Time  Table 12
+            Date  Table 6
+            DateTime  Table 7
+            Duration  Table 8
+            Floating Point  Table 15
+            Integers  Table 17
+            String  Table 19
+            Time  Table 20
 
       D
 
          Data Dictionary
             Definition  Section 2
          Default
-            Bits  Table 8
-            Blob  Table 9
-            Bool  Table 10
-            Date  Table 11
-            DateTime  Table 13
-            Duration  Table 14
-            Floating Point  Table 19
-            Integers  Table 21
-            String  Table 22
-            Time  Table 12
+            Bits  Table 3
+            Blob  Table 4
+            Bool  Table 5
+            Date  Table 6
+            DateTime  Table 7
+            Duration  Table 8
+            Floating Point  Table 15
+            Integers  Table 17
+            String  Table 19
+            Time  Table 20
          Deprecated
-            Bits  Table 8
-            Blob  Table 9
-            Bool  Table 10
-            Date  Table 11
-            DateTime  Table 13
-            Duration  Table 14
-            Floating Point  Table 19
-            Integers  Table 21
-            String  Table 22
-            Time  Table 12
+            Bits  Table 3
+            Blob  Table 4
+            Bool  Table 5
+            Date  Table 6
+            DateTime  Table 7
+            Duration  Table 8
+            Floating Point  Table 15
+            Integers  Table 17
+            String  Table 19
+            Time  Table 20
          Dictid
-            Bits  Table 8
-            Blob  Table 9
-            Bool  Table 10
-            Date  Table 11
-            DateTime  Table 13
+
+
+
+Royer                     Expires 10 June 2027                 [Page 66]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
+            Bits  Table 3
+            Blob  Table 4
+            Bool  Table 5
+            Date  Table 6
+            DateTime  Table 7
             Definition  Section 2
-            Duration  Table 14
-            Floating Point  Table 19
-            Time  Table 12
+            Duration  Table 8
+            Floating Point  Table 15
+            Time  Table 20
 
       E
 
          Event
             Broadcast  Section 3, Paragraph 1
 
-
-
-
-
-
-Royer                      Expires 8 June 2027                 [Page 58]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
-
       I
 
-         id
-            Bits  Table 8
-            Blob  Table 9
-            Bool  Table 10
-            Date  Table 11
-            DateTime  Table 13
-            Duration  Table 14
-            Floating Point  Table 19
-            Integers  Table 21
-            String  Table 22
-            Time  Table 12
          Integers
-            Floating Point  Table 21
+            Floating Point  Table 17
 
       M
 
          MaxExclusive
-            Blob  Table 9
-            Bool  Table 10
-            Date  Table 11
-            DateTime  Table 13
-            Duration  Table 14
-            Floating Point  Table 19
-            Integers  Table 21
-            String  Table 22
-            Time  Table 12
+            Blob  Table 4
+            Bool  Table 5
+            Date  Table 6
+            DateTime  Table 7
+            Duration  Table 8
+            Floating Point  Table 15
+            Integers  Table 17
+            String  Table 19
+            Time  Table 20
          MaxInclusive
-            Blob  Table 9
-            Bool  Table 10
-            Date  Table 11
-            DateTime  Table 13
-            Duration  Table 14
-            Floating Point  Table 19
-            Integers  Table 21
-            String  Table 22
-            Time  Table 12
+            Blob  Table 4
+            Bool  Table 5
+            Date  Table 6
+            DateTime  Table 7
+            Duration  Table 8
+            Floating Point  Table 15
+            Integers  Table 17
+            String  Table 19
+            Time  Table 20
          MaxSize
-            Bits  Table 8
-            Blob  Table 9
-            Bool  Table 10
-            Date  Table 11
-            DateTime  Table 13
-            Duration  Table 14
-            Floating Point  Table 19
-            Integers  Table 21
-            String  Table 22
+            Bits  Table 3
+            Blob  Table 4
+            Bool  Table 5
+            Date  Table 6
+            DateTime  Table 7
 
 
 
-Royer                      Expires 8 June 2027                 [Page 59]
+Royer                     Expires 10 June 2027                 [Page 67]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
 
-            Time  Table 12
+            Duration  Table 8
+            Floating Point  Table 15
+            Integers  Table 17
+            String  Table 19
+            Time  Table 20
+         Mime
+            Blob  Table 4
          MinExclusive
-            Blob  Table 9
-            Bool  Table 10
-            Date  Table 11
-            DateTime  Table 13
-            Duration  Table 14
-            Floating Point  Table 19
-            Integers  Table 21
-            String  Table 22
-            Time  Table 12
+            Blob  Table 4
+            Bool  Table 5
+            Date  Table 6
+            DateTime  Table 7
+            Duration  Table 8
+            Floating Point  Table 15
+            Integers  Table 17
+            String  Table 19
+            Time  Table 20
          MinInclusive
-            Blob  Table 9
-            Bool  Table 10
-            Date  Table 11
-            DateTime  Table 13
-            Duration  Table 14
-            Floating Point  Table 19; Table 21; Table 22
-            Time  Table 12
+            Blob  Table 4
+            Bool  Table 5
+            Date  Table 6
+            DateTime  Table 7
+            Duration  Table 8
+            Floating Point  Table 15; Table 17; Table 19
+            Time  Table 20
          MinSize
-            Bits  Table 8
-            Blob  Table 9
-            Bool  Table 10
-            Date  Table 11
-            DateTime  Table 13
-            Duration  Table 14
-            Floating Point  Table 19
-            Integers  Table 21
-            String  Table 22
-            Time  Table 12
+            Bits  Table 3
+            Blob  Table 4
+            Bool  Table 5
+            Date  Table 6
+            DateTime  Table 7
+            Duration  Table 8
+            Floating Point  Table 15
+            Integers  Table 17
+            String  Table 19
+            Time  Table 20
 
       N
 
+         Name
+            Bits  Table 3
+            Blob  Table 4
+            Bool  Table 5
+            Date  Table 6
+            DateTime  Table 7
+            Duration  Table 8
+            Floating Point  Table 15
+            Integers  Table 17
+
+
+
+Royer                     Expires 10 June 2027                 [Page 68]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
+            String  Table 19
+            Time  Table 20
          NonNull
-            Bits  Table 8
-            Blob  Table 9
-            Bool  Table 10
-            Date  Table 11
-            DateTime  Table 13
-            Duration  Table 14
-            Floating Point  Table 19
-            Integers  Table 21
-            String  Table 22
-            Time  Table 12
+            Bits  Table 3
+            Blob  Table 4
+            Bool  Table 5
+            Date  Table 6
+            DateTime  Table 7
+            Duration  Table 8
+            Floating Point  Table 15
+            Integers  Table 17
+            String  Table 19
+            Time  Table 20
 
       O
 
          Optional
-
-
-
-Royer                      Expires 8 June 2027                 [Page 60]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
-
-            Bits  Table 8
-            Blob  Table 9
-            Bool  Table 10
-            Date  Table 11
-            DateTime  Table 13
-            Duration  Table 14
-            Floating Point  Table 19
-            Integers  Table 21
-            String  Table 22
-            Time  Table 12
+            Bits  Table 3
+            Blob  Table 4
+            Bool  Table 5
+            Date  Table 6
+            DateTime  Table 7
+            Duration  Table 8
+            Floating Point  Table 15
+            Integers  Table 17
+            String  Table 19
+            Time  Table 20
 
       P
 
+         Param
+            Callable  Section 4.1, Paragraph 1
          Persist
-            Bits  Table 8
-            Blob  Table 9
-            Bool  Table 10
-            Date  Table 11
-            DateTime  Table 13
-            Duration  Table 14
-            Floating Point  Table 19
-            Integers  Table 21
-            String  Table 22
-            Time  Table 12
+            Bits  Table 3
+            Blob  Table 4
+            Bool  Table 5
+            Date  Table 6
+            DateTime  Table 7
+            Duration  Table 8
+            Floating Point  Table 15
+            Integers  Table 17
+            String  Table 19
+            Time  Table 20
          Presence Mask
             Care Factor  Section 5, Paragraph 3
             Definition  Section 2
          Public
-            Bits  Table 8
-            Blob  Table 9
-            Bool  Table 10
-            Date  Table 11
-            DateTime  Table 13
-            Duration  Table 14
-            Floating Point  Table 19
-            Integers  Table 21
-            String  Table 22
-            Time  Table 12
+            Bits  Table 3
+
+
+
+Royer                     Expires 10 June 2027                 [Page 69]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
+            Blob  Table 4
+            Bool  Table 5
+            Date  Table 6
+            DateTime  Table 7
+            Duration  Table 8
+            Floating Point  Table 15
+            Integers  Table 17
+            String  Table 19
+            Time  Table 20
 
       R
 
@@ -3409,37 +3884,29 @@ Internet-Draft                  CO-OP FDL                  December 2026
       S
 
          Size
-            Bits  Table 8
-
-
-
-Royer                      Expires 8 June 2027                 [Page 61]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
-
-            Blob  Table 9
-            Bool  Table 10
-            Date  Table 11
-            DateTime  Table 13
-            Duration  Table 14
-            Floating Point  Table 19
-            Integers  Table 21
-            String  Table 22
-            Time  Table 12
+            Bits  Table 3
+            Blob  Table 4
+            Bool  Table 5
+            Date  Table 6
+            DateTime  Table 7
+            Duration  Table 8
+            Floating Point  Table 15
+            Integers  Table 17
+            String  Table 19
+            Time  Table 20
          String
-            Floating Point  Table 22
-         Sync
-            Bits  Table 8
-            Blob  Table 9
-            Bool  Table 10
-            Date  Table 11
-            DateTime  Table 13
-            Duration  Table 14
             Floating Point  Table 19
-            Integers  Table 21
-            String  Table 22
-            Time  Table 12
+         Sync
+            Bits  Table 3
+            Blob  Table 4
+            Bool  Table 5
+            Date  Table 6
+            DateTime  Table 7
+            Duration  Table 8
+            Floating Point  Table 15
+            Integers  Table 17
+            String  Table 19
+            Time  Table 20
 
       T
 
@@ -3447,41 +3914,41 @@ Internet-Draft                  CO-OP FDL                  December 2026
             Broadcast  Section 3, Paragraph 8
             Definition  Section 2
 
-      V
-
-         Value
-            Bits  Table 8
-            Blob  Table 9
-            Bool  Table 10
-            Date  Table 11
-            DateTime  Table 13
-            Duration  Table 14
-            Floating Point  Table 19
-            Integers  Table 21
-            String  Table 22
-            Time  Table 12
-
-      W
-
-         Width
-            Bits  Table 8
-            Blob  Table 9
 
 
 
-Royer                      Expires 8 June 2027                 [Page 62]
+Royer                     Expires 10 June 2027                 [Page 70]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
 
-            Bool  Table 10
-            Date  Table 11
-            DateTime  Table 13
-            Duration  Table 14
-            Floating Point  Table 19
-            Integers  Table 21
-            String  Table 22
-            Time  Table 12
+      V
+
+         Value
+            Bits  Table 3
+            Blob  Table 4
+            Bool  Table 5
+            Date  Table 6
+            DateTime  Table 7
+            Duration  Table 8
+            Floating Point  Table 15
+            Integers  Table 17
+            String  Table 19
+            Time  Table 20
+
+      W
+
+         Width
+            Bits  Table 3
+            Blob  Table 4
+            Bool  Table 5
+            Date  Table 6
+            DateTime  Table 7
+            Duration  Table 8
+            Floating Point  Table 15
+            Integers  Table 17
+            String  Table 19
+            Time  Table 20
 
 Author's Address
 
@@ -3506,23 +3973,4 @@ Author's Address
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-Royer                      Expires 8 June 2027                 [Page 63]
+Royer                     Expires 10 June 2027                 [Page 71]
