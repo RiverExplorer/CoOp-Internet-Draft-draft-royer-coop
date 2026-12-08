@@ -74,7 +74,7 @@ Table of Contents
      3.1.  Ownership . . . . . . . . . . . . . . . . . . . . . . . .   8
    4.  HELLO . . . . . . . . . . . . . . . . . . . . . . . . . . . .   9
      4.1.  Byte order  . . . . . . . . . . . . . . . . . . . . . . .   9
-     4.2.  The HELLO message . . . . . . . . . . . . . . . . . . . .  10
+     4.2.  The HELLO message . . . . . . . . . . . . . . . . . . . .   9
      4.3.  Participant identifiers . . . . . . . . . . . . . . . . .  11
    5.  Synchronization . . . . . . . . . . . . . . . . . . . . . . .  11
      5.1.  Automatic synchronization . . . . . . . . . . . . . . . .  11
@@ -102,10 +102,10 @@ Table of Contents
      10.1.  Sessions . . . . . . . . . . . . . . . . . . . . . . . .  24
      10.2.  Common packet header . . . . . . . . . . . . . . . . . .  24
      10.3.  The Coop record  . . . . . . . . . . . . . . . . . . . .  25
-     10.4.  The command Enum . . . . . . . . . . . . . . . . . . . .  27
-     10.5.  Wire Encodings of Data Types . . . . . . . . . . . . . .  28
-       10.5.1.  Arrays . . . . . . . . . . . . . . . . . . . . . . .  28
-       10.5.2.  Bits . . . . . . . . . . . . . . . . . . . . . . . .  29
+     10.4.  The command Enum . . . . . . . . . . . . . . . . . . . .  28
+     10.5.  Wire Encodings of Data Types . . . . . . . . . . . . . .  29
+       10.5.1.  Arrays . . . . . . . . . . . . . . . . . . . . . . .  29
+       10.5.2.  Bits . . . . . . . . . . . . . . . . . . . . . . . .  30
 
 
 
@@ -114,49 +114,49 @@ Royer                     Expires 10 June 2027                  [Page 2]
 Internet-Draft                    CO-OP                    December 2026
 
 
-       10.5.3.  Blob . . . . . . . . . . . . . . . . . . . . . . . .  29
-       10.5.4.  Bool . . . . . . . . . . . . . . . . . . . . . . . .  30
-       10.5.5.  Char . . . . . . . . . . . . . . . . . . . . . . . .  30
-       10.5.6.  Date . . . . . . . . . . . . . . . . . . . . . . . .  31
-       10.5.7.  DateTime . . . . . . . . . . . . . . . . . . . . . .  32
-       10.5.8.  Duration . . . . . . . . . . . . . . . . . . . . . .  32
-       10.5.9.  EulerD (Degree)  . . . . . . . . . . . . . . . . . .  33
-       10.5.10. EulerR (Radian)  . . . . . . . . . . . . . . . . . .  34
-       10.5.11. Floating-point numbers . . . . . . . . . . . . . . .  35
-       10.5.12. Integers . . . . . . . . . . . . . . . . . . . . . .  38
-       10.5.13. Quaternion . . . . . . . . . . . . . . . . . . . . .  39
-       10.5.14. Mime . . . . . . . . . . . . . . . . . . . . . . . .  40
-       10.5.15. String . . . . . . . . . . . . . . . . . . . . . . .  40
-       10.5.16. Time . . . . . . . . . . . . . . . . . . . . . . . .  41
-       10.5.17. Transform  . . . . . . . . . . . . . . . . . . . . .  41
-       10.5.18. Vector2D . . . . . . . . . . . . . . . . . . . . . .  44
-       10.5.19. Vector3D . . . . . . . . . . . . . . . . . . . . . .  45
-     10.6.  HELLO  . . . . . . . . . . . . . . . . . . . . . . . . .  46
-     10.7.  GOODBYE  . . . . . . . . . . . . . . . . . . . . . . . .  47
-     10.8.  JOINED . . . . . . . . . . . . . . . . . . . . . . . . .  47
-     10.9.  Ownership  . . . . . . . . . . . . . . . . . . . . . . .  48
-       10.9.1.  GIVEOWNERSHIP  . . . . . . . . . . . . . . . . . . .  48
-       10.9.2.  OWNERSHIPDENIED  . . . . . . . . . . . . . . . . . .  49
-       10.9.3.  OWNERSHIPGRANTED . . . . . . . . . . . . . . . . . .  50
-       10.9.4.  REQUESTOWNERSHIP . . . . . . . . . . . . . . . . . .  50
-       10.9.5.  WHOISTHEOWNER  . . . . . . . . . . . . . . . . . . .  51
-     10.10. PING . . . . . . . . . . . . . . . . . . . . . . . . . .  52
-     10.11. Stream data  . . . . . . . . . . . . . . . . . . . . . .  53
-     10.12. STREAMCONTROL  . . . . . . . . . . . . . . . . . . . . .  53
-     10.13. STREAMEND  . . . . . . . . . . . . . . . . . . . . . . .  56
-     10.14. SYNC . . . . . . . . . . . . . . . . . . . . . . . . . .  59
-     10.15. TIEREPORT  . . . . . . . . . . . . . . . . . . . . . . .  59
-     10.16. TRANSFERHOST . . . . . . . . . . . . . . . . . . . . . .  61
-   11. Security Considerations . . . . . . . . . . . . . . . . . . .  62
-   12. IANA Considerations . . . . . . . . . . . . . . . . . . . . .  62
-   13. References  . . . . . . . . . . . . . . . . . . . . . . . . .  62
-     13.1.  Normative References . . . . . . . . . . . . . . . . . .  63
-     13.2.  Informative References . . . . . . . . . . . . . . . . .  63
-   Appendix A.  A Worked Example (Informative, Non-Normative)  . . .  64
-   Appendix B.  Open Questions . . . . . . . . . . . . . . . . . . .  65
-   Index . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .  65
-   Author's Address  . . . . . . . . . . . . . . . . . . . . . . . .  66
-
+       10.5.3.  Blob . . . . . . . . . . . . . . . . . . . . . . . .  30
+       10.5.4.  Bool . . . . . . . . . . . . . . . . . . . . . . . .  31
+       10.5.5.  Char . . . . . . . . . . . . . . . . . . . . . . . .  31
+       10.5.6.  Color  . . . . . . . . . . . . . . . . . . . . . . .  32
+       10.5.7.  Date . . . . . . . . . . . . . . . . . . . . . . . .  33
+       10.5.8.  DateTime . . . . . . . . . . . . . . . . . . . . . .  33
+       10.5.9.  Duration . . . . . . . . . . . . . . . . . . . . . .  34
+       10.5.10. EulerD (Degree)  . . . . . . . . . . . . . . . . . .  34
+       10.5.11. EulerR (Radian)  . . . . . . . . . . . . . . . . . .  35
+       10.5.12. Floating-point numbers . . . . . . . . . . . . . . .  36
+       10.5.13. Integers . . . . . . . . . . . . . . . . . . . . . .  39
+       10.5.14. Quaternion . . . . . . . . . . . . . . . . . . . . .  40
+       10.5.15. Mime . . . . . . . . . . . . . . . . . . . . . . . .  41
+       10.5.16. String . . . . . . . . . . . . . . . . . . . . . . .  42
+       10.5.17. Time . . . . . . . . . . . . . . . . . . . . . . . .  42
+       10.5.18. Transform  . . . . . . . . . . . . . . . . . . . . .  42
+       10.5.19. Vector2D . . . . . . . . . . . . . . . . . . . . . .  45
+       10.5.20. Vector3D . . . . . . . . . . . . . . . . . . . . . .  46
+     10.6.  HELLO  . . . . . . . . . . . . . . . . . . . . . . . . .  47
+     10.7.  GOODBYE  . . . . . . . . . . . . . . . . . . . . . . . .  48
+     10.8.  JOINED . . . . . . . . . . . . . . . . . . . . . . . . .  48
+     10.9.  Ownership  . . . . . . . . . . . . . . . . . . . . . . .  49
+       10.9.1.  GIVEOWNERSHIP  . . . . . . . . . . . . . . . . . . .  49
+       10.9.2.  OWNERSHIPDENIED  . . . . . . . . . . . . . . . . . .  50
+       10.9.3.  OWNERSHIPGRANTED . . . . . . . . . . . . . . . . . .  51
+       10.9.4.  REQUESTOWNERSHIP . . . . . . . . . . . . . . . . . .  51
+       10.9.5.  WHOISTHEOWNER  . . . . . . . . . . . . . . . . . . .  52
+     10.10. PING . . . . . . . . . . . . . . . . . . . . . . . . . .  53
+     10.11. Stream data  . . . . . . . . . . . . . . . . . . . . . .  54
+     10.12. STREAMCONTROL  . . . . . . . . . . . . . . . . . . . . .  54
+     10.13. STREAMEND  . . . . . . . . . . . . . . . . . . . . . . .  57
+     10.14. SYNC . . . . . . . . . . . . . . . . . . . . . . . . . .  60
+     10.15. TIEREPORT  . . . . . . . . . . . . . . . . . . . . . . .  60
+     10.16. TRANSFERHOST . . . . . . . . . . . . . . . . . . . . . .  62
+   11. Security Considerations . . . . . . . . . . . . . . . . . . .  63
+   12. IANA Considerations . . . . . . . . . . . . . . . . . . . . .  63
+   13. References  . . . . . . . . . . . . . . . . . . . . . . . . .  64
+     13.1.  Normative References . . . . . . . . . . . . . . . . . .  64
+     13.2.  Informative References . . . . . . . . . . . . . . . . .  64
+   Appendix A.  A Worked Example (Informative, Non-Normative)  . . .  65
+   Appendix B.  Open Questions . . . . . . . . . . . . . . . . . . .  66
+   Index . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .  66
+   Author's Address  . . . . . . . . . . . . . . . . . . . . . . . .  67
 
 
 
@@ -250,7 +250,17 @@ Internet-Draft                    CO-OP                    December 2026
    input, audio, or any domain-specific behavior.  Those belong to the
    application that uses CO-OP.
 
-   A companion drafts [CoOpQUIC] and transport[CoOpTransport], discusses
+   CO-OP is the name of a set of specifications, current and future.
+   This specification is the CO-OP core: it defines the coordination
+   layer.  Companion specifications define the rest, for example the
+   Flow Definition Language [FDL] and the use of QUIC as a transport
+   [CoOpQUIC], and later specifications may add more.  Where this
+   specification says CO-OP without saying which specification, it means
+   the coordination layer defined here.  An application conforms to CO-
+   OP when it conforms to this specification and to each companion
+   specification it uses.
+
+   The companion specifications [CoOpQUIC] and [CoOpTransport] discuss
    transport options.
 
 2.  Terminology and Conventions
@@ -264,16 +274,6 @@ Internet-Draft                    CO-OP                    December 2026
    Additional Information
       CBOR additional information as described in [RFC8949].
 
-   Application identity
-      A name and version identifying a particular application and a
-      particular version of its shared state.  Two participants MUST NOT
-      coordinate unless their application identities are compatible
-      (Versioning (Section 9))
-
-
-
-
-
 
 
 
@@ -281,6 +281,12 @@ Royer                     Expires 10 June 2027                  [Page 5]
 
 Internet-Draft                    CO-OP                    December 2026
 
+
+   Application identity
+      A name and version identifying a particular application and a
+      particular version of its shared state.  Two participants MUST NOT
+      coordinate unless their application identities are compatible
+      (Versioning (Section 9))
 
    Care factor
       An integer from 0 to 100, declared once in the definition of a
@@ -312,32 +318,6 @@ Internet-Draft                    CO-OP                    December 2026
       A record with Host authority: The Host has the final say when the
       value of a Variable in a record has a conflict with any Client.
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-Royer                     Expires 10 June 2027                  [Page 6]
-
-Internet-Draft                    CO-OP                    December 2026
-
-
    Light-host
       In a peer-to-peer session with no full host, a participant whose
       sole function is to decide tie-breakers.  A light-host does not
@@ -350,6 +330,14 @@ Internet-Draft                    CO-OP                    December 2026
       fails, a new light-host is elected, by the same rule that elected
       the first one, and the session continues, with no full host ever
       taking over.  How a light-host is elected, for example by lowest
+
+
+
+Royer                     Expires 10 June 2027                  [Page 6]
+
+Internet-Draft                    CO-OP                    December 2026
+
+
       round-trip time (RTT), in milliseconds, measured by a ping
       exchange, by lowest participant identifier, or by some other
       deterministic rule, is defined in the application specification,
@@ -385,15 +373,6 @@ Internet-Draft                    CO-OP                    December 2026
       An unsigned 32-bit integer value that uniquely identifies a
       specific participant.  Assigned by the host or light host.
 
-
-
-
-
-Royer                     Expires 10 June 2027                  [Page 7]
-
-Internet-Draft                    CO-OP                    December 2026
-
-
    Protocol-ID (PID)
       An unsigned 32-bit integer value that uniquely identifies any
       single element of data exchanged.
@@ -407,6 +386,14 @@ Internet-Draft                    CO-OP                    December 2026
    Transport Session
       A group of participants formed and managed outside CO-OP, by a
       session provider such as a transport that uses QUIC.  The provider
+
+
+
+Royer                     Expires 10 June 2027                  [Page 7]
+
+Internet-Draft                    CO-OP                    December 2026
+
+
       admits and authenticates members and tells the host or light-host
       when one joins or leaves.  A CO-OP session runs inside a transport
       session.
@@ -443,13 +430,6 @@ Internet-Draft                    CO-OP                    December 2026
    Records can designated to be Client owned, Host owned, or Object
    owned.  Assignment is done at the protocol design phase.
 
-
-
-Royer                     Expires 10 June 2027                  [Page 8]
-
-Internet-Draft                    CO-OP                    December 2026
-
-
    1.  Client Ownership - Clients are the authority for their own client
        records.  A Client is where the application runs, with or without
        human interaction.  Only the client that created the client owned
@@ -457,6 +437,18 @@ Internet-Draft                    CO-OP                    December 2026
        authority .
 
    2.  Host Ownership - Host is the authority for host records.
+
+
+
+
+
+
+
+
+Royer                     Expires 10 June 2027                  [Page 8]
+
+Internet-Draft                    CO-OP                    December 2026
+
 
    3.  Object Ownership - The authority for Object owned records are the
        current owner.  The owner of an object owned record may be
@@ -497,6 +489,14 @@ Internet-Draft                    CO-OP                    December 2026
    encodes all multi-byte values in network byte order, most significant
    byte first.
 
+4.2.  The HELLO message
+
+   HELLO is a CO-OP command.  The host or light-host sends the first
+   HELLO message to a participant when it sees that participant join the
+   transport session, and the participant replies with its HELLO
+   message.  The HELLO message MUST contain:
+
+
 
 
 
@@ -505,13 +505,6 @@ Royer                     Expires 10 June 2027                  [Page 9]
 
 Internet-Draft                    CO-OP                    December 2026
 
-
-4.2.  The HELLO message
-
-   HELLO is a CO-OP command.  The host or light-host sends the first
-   HELLO message to a participant when it sees that participant join the
-   transport session, and the participant replies with its HELLO
-   message.  The HELLO message MUST contain:
 
    *  The CO-OP version, that is, the version of this protocol
       specification, for wire compatibility of HELLO, records, and
@@ -554,6 +547,13 @@ Internet-Draft                    CO-OP                    December 2026
    longer values.  The timeout also covers a participant that does not
    reply because it is the wrong application or an incompatible version.
 
+   The over the wire data is defined in[wire-protocol-hello]
+   (Section 10.6).
+
+
+
+
+
 
 
 
@@ -561,9 +561,6 @@ Royer                     Expires 10 June 2027                 [Page 10]
 
 Internet-Draft                    CO-OP                    December 2026
 
-
-   The over the wire data is defined in[wire-protocol-hello]
-   (Section 10.6).
 
 4.3.  Participant identifiers
 
@@ -613,6 +610,9 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
+
+
+
 Royer                     Expires 10 June 2027                 [Page 11]
 
 Internet-Draft                    CO-OP                    December 2026
@@ -634,13 +634,13 @@ Internet-Draft                    CO-OP                    December 2026
    the light-host and version tie detection method defined below in this
    section.  That method, version, light-host, and deterministic local
    tie-break, is IN scope for CO-OP, and is defined here, not outside
-   the scope of this draft.  What is NOT in CO-OP is the specific tie-
-   break rule and light-host election metric, for example lowest
-   identifier wins, or lowest round-trip time wins.  The light-host must
-   decide, and how it decides is left up to the implementation, provided
-   it broadcasts a single decision to all participants, and all
-   participants follow that decision, regardless of how the light-host
-   arrived at it internally.
+   the scope of this specification.  What is NOT in CO-OP is the
+   specific tie-break rule and light-host election metric, for example
+   lowest identifier wins, or lowest round-trip time wins.  The light-
+   host must decide, and how it decides is left up to the
+   implementation, provided it broadcasts a single decision to all
+   participants, and all participants follow that decision, regardless
+   of how the light-host arrived at it internally.
 
    For a global shared value, where several participants may write,
    ordering is a host function.  The host orders competing writes and
@@ -744,9 +744,9 @@ Internet-Draft                    CO-OP                    December 2026
    A receiver that receives a SYNC it cannot yet apply — because the
    sender is not yet the current owner, or because the SYNC's base
    version is ahead of the version the receiver holds — MUST hold the
-   SYNC instead of discarding it,for a hold timeout of 2 times the PING
+   SYNC instead of discarding it, for a hold timeout of 2 times the PING
    timeout.  With the suggested PING values (a 2-second interval and 3
-   retries, about 6 seconds), the hold timeout is about 12 seconds.. If
+   retries, about 6 seconds), the hold timeout is about 12 seconds.  If
    the grant or the missing versions arrive within the hold, the
    receiver applies the handoff-version rule.  If the hold expires and
    the grant still has not arrived, the receiver sends WHOISTHEOWNER to
@@ -1077,9 +1077,9 @@ Internet-Draft                    CO-OP                    December 2026
    does send.
 
    Dynamic care, in which the care factor of a value changes during a
-   session, is NOT part of this draft.  If dynamic care is ever added,
-   it MUST be a separate feature, with its own negotiation, and MUST NOT
-   change the meaning of a care factor declared in a published
+   session, is NOT part of this specification.  If dynamic care is ever
+   added, it MUST be a separate feature, with its own negotiation, and
+   MUST NOT change the meaning of a care factor declared in a published
    definition.
 
 6.5.  Unpredictable versus predictable values
@@ -1247,6 +1247,15 @@ Internet-Draft                    CO-OP                    December 2026
    application protocol version, because every version of an application
    is backward compatible, as defined in Section 9.2.
 
+   An application identity is either a reverse domain name or a
+   registered name.  A reverse domain name is a domain name that the
+   application's owner controls, with its labels in reverse order,
+   followed by a period and a name the owner chooses, for example
+   "com.example.robotcell"; it needs no registration, because the domain
+   makes it unique.  An application identity that does not contain a
+   period is a registered name, and SHOULD be registered in the "CO-OP
+   Application Identities" registry (Section 12).
+
    A participant that receives data it cannot process, because an
    application broke the rules of this section, MUST leave the session
    with a GOODBYE rather than continue with inconsistent state.
@@ -1273,15 +1282,6 @@ Internet-Draft                    CO-OP                    December 2026
    An incompatible change MUST NOT be shipped as a new version of the
    same application.  At compile time, the tooling SHOULD warn the
    developer, in words to the effect that a value used in previous
-   versions has been deleted or changed, and ask whether that
-   incompatibility is intended.  At run time, a HELLO from a participant
-   with an incompatible version MUST be refused cleanly, with a message
-   to the effect that an update is required, not with a silent failure
-   or a corrupt session.
-
-
-
-
 
 
 
@@ -1290,11 +1290,18 @@ Royer                     Expires 10 June 2027                 [Page 23]
 Internet-Draft                    CO-OP                    December 2026
 
 
+   versions has been deleted or changed, and ask whether that
+   incompatibility is intended.  At run time, a HELLO from a participant
+   with an incompatible version MUST be refused cleanly, with a message
+   to the effect that an update is required, not with a silent failure
+   or a corrupt session.
+
    A breaking change to shared state, in other words, creates a new
    application, with a new application identity, not a new version of
-   the old application.  Whether this rule applies only to a published
-   application, or also to a draft that has never been published, is
-   left open in this draft.
+   the old application.  This rule applies to every application that
+   conforms to this specification and its companion specifications,
+   whether or not a version of it has been published.  An application
+   that does not conform is outside the scope of this specification.
 
 10.  Wire Protocol
 
@@ -1327,15 +1334,8 @@ Internet-Draft                    CO-OP                    December 2026
    Every CO-OP packet begins with the same two fields, followed by the
    fields its own definition requires:
 
-   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | Command (Major type 0)                                        |
-   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | Term (Major type 0)                                           |
-   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | Packet-specific fields ...
-   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-                       Figure 1: Common packet header
+
 
 
 
@@ -1345,6 +1345,16 @@ Royer                     Expires 10 June 2027                 [Page 24]
 
 Internet-Draft                    CO-OP                    December 2026
 
+
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Command (Major type 0)                                        |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Term (Major type 0)                                           |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Packet-specific fields ...
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+                       Figure 1: Common packet header
 
    The Command is a value from the command Enum (Section 10.4).  The
    Term is the host term, as defined in Section 5.3.4.  In the packet
@@ -1378,6 +1388,20 @@ Internet-Draft                    CO-OP                    December 2026
 
                   Figure 2: The Coop packet: Object record
 
+
+
+
+
+
+
+
+
+
+Royer                     Expires 10 June 2027                 [Page 25]
+
+Internet-Draft                    CO-OP                    December 2026
+
+
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
    | Length (Major type 0, of what follows)                        |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -1393,14 +1417,6 @@ Internet-Draft                    CO-OP                    December 2026
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
               Figure 3: The Coop packet: Client or Host record
-
-
-
-
-Royer                     Expires 10 June 2027                 [Page 25]
-
-Internet-Draft                    CO-OP                    December 2026
-
 
    For an Object packet, the header is the Creator ID, then the Instance
    ID, then the Owner ID.  The Creator ID is the participant id of the
@@ -1426,12 +1442,21 @@ Internet-Draft                    CO-OP                    December 2026
    variables.  When the packet has no bool values then the bool group is
    sent as a 0 size variable array.  Where there are unused bits, they
    are padded with zeros.  Boolean variables marked 'NoSync' are not
-   included.  The variable values follow, present variables only, in
-   dictionary order, with no per-variable dictionary IDs sent.
+   included.  Only present Bools are in the bool group: each present
+   Bool has one bit, in dictionary order, and an absent Bool has no bit.
+   The variable values follow, present variables only, in dictionary
+   order, with no per-variable dictionary IDs sent.
 
    A nested record is inlined, with its own presence mask then its
    variables, and no separate dictionary ID or length.  Records marked
    'NoSync' are not included.
+
+
+
+Royer                     Expires 10 June 2027                 [Page 26]
+
+Internet-Draft                    CO-OP                    December 2026
+
 
    On the wire, a record is identified by its dictionary number, and
    each variable by its dictionary number, not by a name, a path, or a
@@ -1443,20 +1468,22 @@ Internet-Draft                    CO-OP                    December 2026
    Both sides of a session MUST hold the same, or a compatible, data
    dictionary (Compatibility (Section 9)).  A participant that receives
    a dictionary number it does not recognize MUST NOT guess at its
-   meaning; it MUST treat the message as incompatible.
+   meaning.  It ignores that value, using the record length to skip it,
+   and MUST NOT fail the session on that account alone, as defined in
+   Section 9.2.
 
-   Variable wire order is definition order, as the variables appear in
-   the Struct, direct and version-specific.  No per-record Version ID is
-   sent.
+   Variable wire order is dictionary number order, lowest first, not the
+   order in which the variables are written in the definition.  A
+   variable added in a later version gets a higher dictionary number
+   than every existing one, so it is always sent after them, and an
+   older participant reads the variables it knows and skips the rest.
+   No per-record Version ID is sent.
 
-
-
-
-
-Royer                     Expires 10 June 2027                 [Page 26]
-
-Internet-Draft                    CO-OP                    December 2026
-
+   Dictionary numbers 1,000,000 through 1,999,999 are reserved for the
+   built-in definitions of [FDL].  They are fixed, so every application
+   uses the same numbers for them.  Development tooling MUST NOT assign
+   a number in that range to an application's own records, variables,
+   Enums, or Enum Members.
 
    A record is built from blocks.  Each block that has members has its
    own presence mask and bool group, covering only its own members,
@@ -1479,6 +1506,14 @@ Internet-Draft                    CO-OP                    December 2026
    its own.  A Switch has a presence bit in its enclosing block.  Its
    discriminator, Kind, is an ordinary variable of the enclosing block,
    sent in its normal place.  At the Switch's position, the sender sends
+
+
+
+Royer                     Expires 10 June 2027                 [Page 27]
+
+Internet-Draft                    CO-OP                    December 2026
+
+
    the block of the Case that matches Kind, or the Default block if no
    Case matches.  No marker says which Case was chosen, because the
    receiver learns that from Kind.
@@ -1505,11 +1540,32 @@ Internet-Draft                    CO-OP                    December 2026
    COOP-Commands (Table 1) defines the CO-OP commands and their wire
    value.
 
+   The CO-OP commands are in the Coop namespace.  They carry no Host,
+   Client, or Object Authority, as defined in [FDL]: which participant
+   sends each command, and which participants receive it, is defined by
+   this specification, command by command, and an application cannot
+   write them.  A record that a later specification adds to the Coop
+   namespace declares an Authority, like any other record.
 
 
 
 
-Royer                     Expires 10 June 2027                 [Page 27]
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Royer                     Expires 10 June 2027                 [Page 28]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -1565,7 +1621,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 10 June 2027                 [Page 28]
+Royer                     Expires 10 June 2027                 [Page 29]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -1573,6 +1629,11 @@ Internet-Draft                    CO-OP                    December 2026
    *  Fixed size - Major type 4
 
    *  Variable size - Major type 4
+
+   The fixed size types Vector2D, Vector3D, EulerD, EulerR, Quaternion,
+   Color, and Transform are the exception: although [FDL] defines each
+   of them as an array, their components are sent in order with no array
+   header, as defined in each type's section.
 
 10.5.1.1.  Array - Fixed Size
 
@@ -1603,7 +1664,7 @@ Internet-Draft                    CO-OP                    December 2026
    A Bits variable, of any Width from 1 to 128 [FDL], is sent as one
    unsigned integer, whose low Width bits hold the value, with the first
    bit of the declaration as the most significant.  It uses the shortest
-   form, as for any integer (Section 10.5.12): Major type 0, or a tag 2
+   form, as for any integer (Section 10.5.13): Major type 0, or a tag 2
    bignum when the value is above 2^64-1.  Unlike a Bool, a Bits
    variable is not packed into the bool group, even when its Width is 1.
 
@@ -1612,19 +1673,20 @@ Internet-Draft                    CO-OP                    December 2026
    Blob is a variable list of unspecified octets and is transmitted as a
    Major type 2 byte string.
 
+
+
+
+
+Royer                     Expires 10 June 2027                 [Page 30]
+
+Internet-Draft                    CO-OP                    December 2026
+
+
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
    | Major Type 2 + Element Count                                  |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
    | data ...                                                    ...
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-
-
-
-
-Royer                     Expires 10 June 2027                 [Page 29]
-
-Internet-Draft                    CO-OP                    December 2026
-
 
                        Figure 6: Blob - Over the Wire
 
@@ -1664,23 +1726,19 @@ Internet-Draft                    CO-OP                    December 2026
    A CO-OP Char is encoded in UTF-8.  Its encoding is variable, 8, 16,
    24, or 32 bits, that is, 1, 2, 3, or 4 octets.
 
-   A CO-OP Char is sent as a Major Type 3 Section 10.5.15.  A Char is
+   A CO-OP Char is sent as a Major Type 3 Section 10.5.16.  A Char is
    therefore not sent as raw self-delimiting UTF-8 bytes alone.  A CO-OP
    Char is 2-5 octets in length.
 
-   For references, here is the UTF-8 Leading octet patterns:
 
 
 
-
-
-
-
-
-Royer                     Expires 10 June 2027                 [Page 30]
+Royer                     Expires 10 June 2027                 [Page 31]
 
 Internet-Draft                    CO-OP                    December 2026
 
+
+   For references, here is the UTF-8 Leading octet patterns:
 
    +----------+------+--------+---------------------------------------+
    | 0xxxxxxx | 0x00 | 1      |                                       |
@@ -1707,7 +1765,36 @@ Internet-Draft                    CO-OP                    December 2026
    above U+10FFFF, otherwise the length of a char is ambiguous.  Char is
    not one byte, and it is not one UTF-16 code unit.
 
-10.5.6.  Date
+10.5.6.  Color
+
+   The presence bit for a Color is for all four of its components, or
+   none of them.  If any part of a Color is sent, then all four MUST be
+   sent.  Like a vector, a Color is not sent as an array
+   (Section 10.5.1): its components are sent in order, R, G, B, A, with
+   no array header.  Each component is sent as its component type: a CO-
+   OP UInt8 for Color8, and a CO-OP Float16, Float32, or Float64 for
+   Color16, Color32, and Color64.
+
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | r (component type)                                            |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | g (component type)                                            |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | b (component type)                                            |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | a (component type)                                            |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+                      Figure 8: Color - Over the Wire
+
+
+
+Royer                     Expires 10 June 2027                 [Page 32]
+
+Internet-Draft                    CO-OP                    December 2026
+
+
+10.5.7.  Date
 
    A CO-OP Date issent in this order:
 
@@ -1719,7 +1806,7 @@ Internet-Draft                    CO-OP                    December 2026
    | Day (Major Type 0)                                            |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-                       Figure 8: Date - Over the Wire
+                       Figure 9: Date - Over the Wire
 
    *  Year can be a negative or positive integer.
 
@@ -1727,18 +1814,7 @@ Internet-Draft                    CO-OP                    December 2026
 
    *  Day has a range of 1-31 inclusive.
 
-
-
-
-
-
-
-Royer                     Expires 10 June 2027                 [Page 31]
-
-Internet-Draft                    CO-OP                    December 2026
-
-
-10.5.7.  DateTime
+10.5.8.  DateTime
 
    A CO-OP DateTime is sent in this order:
 
@@ -1758,13 +1834,21 @@ Internet-Draft                    CO-OP                    December 2026
    | Milliseconds (Major Type 0)                                   |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-                     Figure 9: DateTime - Over the Wire
+                    Figure 10: DateTime - Over the Wire
 
    *  Year can be a negative or positive integer.
 
    *  Month has a range of 1 - 12 inclusive.
 
    *  Day has a range of 1-31 inclusive.
+
+
+
+
+Royer                     Expires 10 June 2027                 [Page 33]
+
+Internet-Draft                    CO-OP                    December 2026
+
 
    *  Hour has a range 0-23 inclusive.
 
@@ -1774,25 +1858,9 @@ Internet-Draft                    CO-OP                    December 2026
 
    *  Milliseconds has a range 0-999 inclusive.
 
-10.5.8.  Duration
+10.5.9.  Duration
 
    A CO-OP Duration is sent in this order:
-
-
-
-
-
-
-
-
-
-
-
-
-Royer                     Expires 10 June 2027                 [Page 32]
-
-Internet-Draft                    CO-OP                    December 2026
-
 
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
    | Weeks (Major Type 0)                                          |
@@ -1808,7 +1876,7 @@ Internet-Draft                    CO-OP                    December 2026
    | Milliseconds (Major Type 0)                                   |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-                    Figure 10: Duration - Over the Wire
+                    Figure 11: Duration - Over the Wire
 
    *  Weeks - The duration in weeks.
 
@@ -1822,82 +1890,14 @@ Internet-Draft                    CO-OP                    December 2026
 
    *  Milliseconds - The duration in milliseconds.
 
-10.5.9.  EulerD (Degree)
+10.5.10.  EulerD (Degree)
 
    A Euler angle, in degrees.  The presence bit for a EulerD is for all
    values, or none of them.  If any part of a EulerD is sent, then all
-   of the parts of a EulerD MUST be sent.  The wire format for each of
-   the EulerD sizes is:
-
-   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | X (CO-OP Float16)                                             |
-   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | Y (CO-OP Float16)                                             |
-   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | Z (CO-OP Float16)                                             |
-   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-
-                    Figure 11: EulerD16 - Over the Wire
-
-
-
-
-
-
-
-Royer                     Expires 10 June 2027                 [Page 33]
-
-Internet-Draft                    CO-OP                    December 2026
-
-
-   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | X (CO-OP Float32)                                             |
-   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | Y (CO-OP Float32)                                             |
-   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | Z (CO-OP Float32)                                             |
-   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-
-                    Figure 12: EulerD32 - Over the Wire
-
-   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | X (CO-OP Float64)                                             |
-   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | Y (CO-OP Float64)                                             |
-   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | Z (CO-OP Float64)                                             |
-   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-
-                    Figure 13: EulerD64 - Over the Wire
-
-   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | X (CO-OP Float128)                                            |
-   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | Y (CO-OP Float128)                                            |
-   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | Z (CO-OP Float128)                                            |
-   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-
-                    Figure 14: EulerD128 - Over the Wire
-
-10.5.10.  EulerR (Radian)
-
-   A Euler angle, in radians.  The presence bit for a EulerR is for all
-   values, or none of them.  If any part of a EulerR is sent, then all
-   of the parts of a EulerR MUST be sent.  The wire format for each of
-   the EulerR sizes is:
-
-   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | X (CO-OP Float16)                                             |
-   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | Y (CO-OP Float16)                                             |
-   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | Z (CO-OP Float16)                                             |
-   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-
-                    Figure 15: EulerR16 - Over the Wire
-
-
+   of the parts of a EulerD MUST be sent.  Although [FDL] defines a
+   EulerD as a 3-element array, it is not sent as an array
+   (Section 10.5.1): its components, X, Y, and Z, are sent in order with
+   no array header.  The wire format for each of the EulerD sizes is:
 
 
 
@@ -1907,6 +1907,16 @@ Internet-Draft                    CO-OP                    December 2026
 
 
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | X (CO-OP Float16)                                             |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Y (CO-OP Float16)                                             |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Z (CO-OP Float16)                                             |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+                    Figure 12: EulerD16 - Over the Wire
+
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
    | X (CO-OP Float32)                                             |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
    | Y (CO-OP Float32)                                             |
@@ -1914,7 +1924,7 @@ Internet-Draft                    CO-OP                    December 2026
    | Z (CO-OP Float32)                                             |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-                    Figure 16: EulerR32 - Over the Wire
+                    Figure 13: EulerD32 - Over the Wire
 
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
    | X (CO-OP Float64)                                             |
@@ -1924,7 +1934,7 @@ Internet-Draft                    CO-OP                    December 2026
    | Z (CO-OP Float64)                                             |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-                    Figure 17: EulerR64 - Over the Wire
+                    Figure 14: EulerD64 - Over the Wire
 
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
    | X (CO-OP Float128)                                            |
@@ -1934,9 +1944,65 @@ Internet-Draft                    CO-OP                    December 2026
    | Z (CO-OP Float128)                                            |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-                    Figure 18: EulerR128 - Over the Wire
+                    Figure 15: EulerD128 - Over the Wire
 
-10.5.11.  Floating-point numbers
+10.5.11.  EulerR (Radian)
+
+   A Euler angle, in radians.  The presence bit for a EulerR is for all
+   values, or none of them.  If any part of a EulerR is sent, then all
+   of the parts of a EulerR MUST be sent.  Although [FDL] defines a
+   EulerR as a 3-element array, it is not sent as an array
+   (Section 10.5.1): its components, X, Y, and Z, are sent in order with
+   no array header.  The wire format for each of the EulerR sizes is:
+
+
+
+Royer                     Expires 10 June 2027                 [Page 35]
+
+Internet-Draft                    CO-OP                    December 2026
+
+
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | X (CO-OP Float16)                                             |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Y (CO-OP Float16)                                             |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Z (CO-OP Float16)                                             |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+                    Figure 16: EulerR16 - Over the Wire
+
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | X (CO-OP Float32)                                             |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Y (CO-OP Float32)                                             |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Z (CO-OP Float32)                                             |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+                    Figure 17: EulerR32 - Over the Wire
+
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | X (CO-OP Float64)                                             |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Y (CO-OP Float64)                                             |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Z (CO-OP Float64)                                             |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+                    Figure 18: EulerR64 - Over the Wire
+
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | X (CO-OP Float128)                                            |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Y (CO-OP Float128)                                            |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | Z (CO-OP Float128)                                            |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+                    Figure 19: EulerR128 - Over the Wire
+
+10.5.12.  Floating-point numbers
 
    A Float16, Float32, and Float64 variable is sent as Major type 7,
    using the shortest form that preserves the value, as defined in
@@ -1944,6 +2010,14 @@ Internet-Draft                    CO-OP                    December 2026
    (additional information 25), single precision (additional information
    26), and double precision (additional information 27).  A Float128
    variable is sent as an [RFC8746] typed array of one element: CBOR tag
+
+
+
+Royer                     Expires 10 June 2027                 [Page 36]
+
+Internet-Draft                    CO-OP                    December 2026
+
+
    83 (IEEE 754 binary128, big endian, Typed Array), enclosing a Major
    type 2 string of exactly 16 octets.  The 16 octets are the IEEE 754
    binary128 value, as defined in [IEEE754 [IEEE754]]: 1 sign bit, 15
@@ -1954,13 +2028,6 @@ Internet-Draft                    CO-OP                    December 2026
    Float128 variable is always sent in this form.  A receiver MUST treat
    a tag 83 byte string whose length is not 16 octets as an error for a
    Float128 variable.
-
-
-
-Royer                     Expires 10 June 2027                 [Page 35]
-
-Internet-Draft                    CO-OP                    December 2026
-
 
    NaN handling: both kinds of NaN MAY be sent on the wire, and a
    receiver MUST NOT reject a record because a floating-point variable
@@ -1996,6 +2063,17 @@ Internet-Draft                    CO-OP                    December 2026
 
                            Table 4: Float - sNaN
 
+
+
+
+
+
+
+Royer                     Expires 10 June 2027                 [Page 37]
+
+Internet-Draft                    CO-OP                    December 2026
+
+
    The canonical qNaN has all exponent bits set, the most significant
    fraction bit set, and all other bits clear.  The canonical sNaN has
    all exponent bits set, the most significant fraction bit clear, and
@@ -2010,13 +2088,6 @@ Internet-Draft                    CO-OP                    December 2026
    representable in a narrower form, because narrowing would discard its
    only payload bit and turn it into an infinity, so an sNaN is sent in
    the variable's declared form.
-
-
-
-Royer                     Expires 10 June 2027                 [Page 36]
-
-Internet-Draft                    CO-OP                    December 2026
-
 
    A receiver that cares about the difference between qNaN and sNaN MUST
    examine the raw bits before loading the value into a floating-point
@@ -2043,7 +2114,7 @@ Internet-Draft                    CO-OP                    December 2026
    | 16 bits follow ...
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-                     Figure 19: Float16 - Over the Wire
+                     Figure 20: Float16 - Over the Wire
 
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
    | Type 7, 26 (IEEE 754 Single-Precision Float)                    |
@@ -2051,7 +2122,15 @@ Internet-Draft                    CO-OP                    December 2026
    | 32 bits follow ...
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-                     Figure 20: Float32 - Over the Wire
+
+
+
+Royer                     Expires 10 June 2027                 [Page 38]
+
+Internet-Draft                    CO-OP                    December 2026
+
+
+                     Figure 21: Float32 - Over the Wire
 
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
    | Type 7, 27 (IEEE 754 Double-Precision Float)                   |
@@ -2059,7 +2138,7 @@ Internet-Draft                    CO-OP                    December 2026
    | 64 bits follow ...
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-                     Figure 21: Float64 - Over the Wire
+                     Figure 22: Float64 - Over the Wire
 
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
    | Tag 83 + Major type 2, length 16 (D8 53 50)                   |
@@ -2067,16 +2146,9 @@ Internet-Draft                    CO-OP                    December 2026
    | 16 octets follow ...
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
+                    Figure 23: Float128 - Over the Wire
 
-
-Royer                     Expires 10 June 2027                 [Page 37]
-
-Internet-Draft                    CO-OP                    December 2026
-
-
-                    Figure 22: Float128 - Over the Wire
-
-10.5.12.  Integers
+10.5.13.  Integers
 
    Over the wire, an integer is sent as Major type 0 or Major type 1, as
    defined in [RFC8949], in the shortest form that preserves the value,
@@ -2106,11 +2178,19 @@ Internet-Draft                    CO-OP                    December 2026
    that fits in Major type 0 or Major type 1.  A receiver MUST treat a
    value that does not fit the variable's declared type as an error.
 
+
+
+
+Royer                     Expires 10 June 2027                 [Page 39]
+
+Internet-Draft                    CO-OP                    December 2026
+
+
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
    | Major type 0 or 1 + value                                     |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-              Figure 23: Integer up to 64 bits - Over the Wire
+              Figure 24: Integer up to 64 bits - Over the Wire
 
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
    | Tag 2 (positive) or Tag 3 (negative)                          |
@@ -2120,26 +2200,21 @@ Internet-Draft                    CO-OP                    December 2026
    | Value octets, most significant first ...
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-              Figure 24: Integer over 64 bits - Over the Wire
-
-
-
-
-Royer                     Expires 10 June 2027                 [Page 38]
-
-Internet-Draft                    CO-OP                    December 2026
-
+              Figure 25: Integer over 64 bits - Over the Wire
 
    For example, 2^64 is sent as C2 49 01 00 00 00 00 00 00 00 00, and
    -2^64-1 is sent as C3 49 01 00 00 00 00 00 00 00 00.  The largest
    Int128, 2^127-1, is sent as C2 50 7F followed by fifteen FF octets.
 
-10.5.13.  Quaternion
+10.5.14.  Quaternion
 
    The presence bit for each Quaternion is for all of these values, or
    none of them.  If any part of a Quaternion is sent, then all of the
-   parts of a Quaternion MUST be sent.  The wire format for each of the
-   Quaternion sizes is:
+   parts of a Quaternion MUST be sent.  Although [FDL] defines a
+   Quaternion as a 4-element array, it is not sent as an array
+   (Section 10.5.1): its components, X, Y, Z, and W, are sent in order
+   with no array header.  The wire format for each of the Quaternion
+   sizes is:
 
    A 16 bit Quaternion:
 
@@ -2153,9 +2228,19 @@ Internet-Draft                    CO-OP                    December 2026
    | W (CO-OP Float16)                                             |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-                  Figure 25: Quaternion16 - Over the Wire
+                  Figure 26: Quaternion16 - Over the Wire
 
    A 32 bit Quaternion:
+
+
+
+
+
+
+Royer                     Expires 10 June 2027                 [Page 40]
+
+Internet-Draft                    CO-OP                    December 2026
+
 
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
    | X (CO-OP Float32)                                             |
@@ -2167,24 +2252,9 @@ Internet-Draft                    CO-OP                    December 2026
    | W (CO-OP Float32)                                             |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-                  Figure 26: Quaternion32 - Over the Wire
+                  Figure 27: Quaternion32 - Over the Wire
 
    A 64 bit Quaternion:
-
-
-
-
-
-
-
-
-
-
-
-Royer                     Expires 10 June 2027                 [Page 39]
-
-Internet-Draft                    CO-OP                    December 2026
-
 
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
    | X (CO-OP Float64)                                             |
@@ -2196,7 +2266,7 @@ Internet-Draft                    CO-OP                    December 2026
    | W (CO-OP Float64)                                             |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-                  Figure 27: Quaternion64 - Over the Wire
+                  Figure 28: Quaternion64 - Over the Wire
 
    A 128 bit Quaternion:
 
@@ -2210,15 +2280,25 @@ Internet-Draft                    CO-OP                    December 2026
    | W (CO-OP Float128)                                            |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-                  Figure 28: Quaternion128 - Over the Wire
+                  Figure 29: Quaternion128 - Over the Wire
 
-10.5.14.  Mime
+10.5.15.  Mime
 
    A Mime variable holds the predefined Mime record [FDL].  It is sent
    as a nested record, as defined in Section 10.3, and has no wire
    encoding of its own.
 
-10.5.15.  String
+
+
+
+
+
+Royer                     Expires 10 June 2027                 [Page 41]
+
+Internet-Draft                    CO-OP                    December 2026
+
+
+10.5.16.  String
 
    All String values are encoded in UTF-8, in order and sent as a Major
    Type 3 string.
@@ -2229,20 +2309,9 @@ Internet-Draft                    CO-OP                    December 2026
    | UTF-8 string octets ...
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-                     Figure 29: String - Over the Wire
+                     Figure 30: String - Over the Wire
 
-
-
-
-
-
-
-Royer                     Expires 10 June 2027                 [Page 40]
-
-Internet-Draft                    CO-OP                    December 2026
-
-
-10.5.16.  Time
+10.5.17.  Time
 
    A CO-OP Time is sent in this order:
 
@@ -2256,7 +2325,7 @@ Internet-Draft                    CO-OP                    December 2026
    | Milliseconds (Major Type 0)                                   |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-                      Figure 30: Time - Over the Wire
+                      Figure 31: Time - Over the Wire
 
    *  Hour has a range 0-23 inclusive.
 
@@ -2266,37 +2335,28 @@ Internet-Draft                    CO-OP                    December 2026
 
    *  Milliseconds has a range 0-999 inclusive.
 
-10.5.17.  Transform
+10.5.18.  Transform
 
    A Transform is a position, a rotation, and a scale.  The position is
    a Vector3, the rotation is an EulerD, Euler angles in degrees, as
-   defined in Section 10.5.9, and the scale is a Vector3.  All nine
+   defined in Section 10.5.10, and the scale is a Vector3.  All nine
    values use the precision of the Transform variant: Transform16 sends
-   nine Float16 values, and so on.
+   nine Float16 values, and so on.  Although [FDL] defines a Transform
+   as a 2-dimensional array, it is not sent as an array
+   (Section 10.5.1): its nine values are sent flat, in order, the
+   position X, Y, and Z, then the rotation X, Y, and Z, then the scale
+   X, Y, and Z, with no array header, outer or inner.
+
+
+
+Royer                     Expires 10 June 2027                 [Page 42]
+
+Internet-Draft                    CO-OP                    December 2026
+
 
    The presence bit for each Transform is for all of these values, or
    none of them.  If any part of a Transform is sent, then all of the
    parts of a Transform MUST be sent.  Over the wire, a Transform is:
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-Royer                     Expires 10 June 2027                 [Page 41]
-
-Internet-Draft                    CO-OP                    December 2026
-
 
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
    | Position_x (CO-OP Float16)                                    |
@@ -2318,7 +2378,7 @@ Internet-Draft                    CO-OP                    December 2026
    | Scale_z (CO-OP Float16)                                       |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-                   Figure 31: Transform16 - Over the Wire
+                   Figure 32: Transform16 - Over the Wire
 
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
    | Position_x (CO-OP Float32)                                    |
@@ -2340,16 +2400,12 @@ Internet-Draft                    CO-OP                    December 2026
    | Scale_z (CO-OP Float32)                                       |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-                   Figure 32: Transform32 - Over the Wire
+                   Figure 33: Transform32 - Over the Wire
 
 
 
 
-
-
-
-
-Royer                     Expires 10 June 2027                 [Page 42]
+Royer                     Expires 10 June 2027                 [Page 43]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -2374,7 +2430,7 @@ Internet-Draft                    CO-OP                    December 2026
    | Scale_z (CO-OP Float64)                                       |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-                   Figure 33: Transform64 - Over the Wire
+                   Figure 34: Transform64 - Over the Wire
 
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
    | Position_x (CO-OP Float128)                                   |
@@ -2396,63 +2452,7 @@ Internet-Draft                    CO-OP                    December 2026
    | Scale_z (CO-OP Float128)                                      |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-                  Figure 34: Transform128 - Over the Wire
-
-
-
-
-
-
-
-
-Royer                     Expires 10 June 2027                 [Page 43]
-
-Internet-Draft                    CO-OP                    December 2026
-
-
-10.5.18.  Vector2D
-
-   The presence bit for each Vector2 is for all of these values, or none
-   of them.  If any part of a Vector2 is sent, then all of the parts of
-   a Vector2 MUST be sent.  Although [FDL] [FDL] defines a Vector2D as a
-   2-element array, it is not sent as a Array (Section 10.5.1)
-   (Section 10.5.1): its components are sent in order with no array
-   header.  Over the wire, a Vector2 is:
-
-   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | x (CO-OP Float16)                                             |
-   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | y (CO-OP Float16)                                             |
-   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-
-                   Figure 35: Vector2D16 - Over the Wire
-
-   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | x (CO-OP Float32)                                             |
-   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | y (CO-OP Float32)                                             |
-   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-
-                   Figure 36: Vector2D32 - Over the Wire
-
-   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | x (CO-OP Float64)                                             |
-   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | y (CO-OP Float64)                                             |
-   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-
-                   Figure 37: Vector2D64 - Over the Wire
-
-   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | x (CO-OP Float128)                                            |
-   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | y (CO-OP Float128)                                            |
-   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-
-                   Figure 38: Vector2D128 - Over the Wire
-
-
-
+                  Figure 35: Transform128 - Over the Wire
 
 
 
@@ -2466,14 +2466,70 @@ Royer                     Expires 10 June 2027                 [Page 44]
 Internet-Draft                    CO-OP                    December 2026
 
 
-10.5.19.  Vector3D
+10.5.19.  Vector2D
+
+   The presence bit for each Vector2 is for all of these values, or none
+   of them.  If any part of a Vector2 is sent, then all of the parts of
+   a Vector2 MUST be sent.  Although [FDL] defines a Vector2D as a
+   2-element array, it is not sent as an array (Section 10.5.1): its
+   components are sent in order with no array header.  Over the wire, a
+   Vector2 is:
+
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | x (CO-OP Float16)                                             |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | y (CO-OP Float16)                                             |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+                   Figure 36: Vector2D16 - Over the Wire
+
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | x (CO-OP Float32)                                             |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | y (CO-OP Float32)                                             |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+                   Figure 37: Vector2D32 - Over the Wire
+
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | x (CO-OP Float64)                                             |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | y (CO-OP Float64)                                             |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+                   Figure 38: Vector2D64 - Over the Wire
+
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | x (CO-OP Float128)                                            |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+   | y (CO-OP Float128)                                            |
+   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+                   Figure 39: Vector2D128 - Over the Wire
+
+
+
+
+
+
+
+
+
+
+
+Royer                     Expires 10 June 2027                 [Page 45]
+
+Internet-Draft                    CO-OP                    December 2026
+
+
+10.5.20.  Vector3D
 
    The presence bit for each Vector3 is for all of these values, or none
    of them.  If any part of a Vector3 is sent, then all of the parts of
    a Vector3 MUST be sent.  Although [FDL] defines a Vector3D as a
-   3-element array, it is not sent as a Array (Section 10.5.1)
-   (Section 10.5.1): its components are sent in order with no array
-   header.  Over the wire, a Vector3 is:
+   3-element array, it is not sent as an array (Section 10.5.1): its
+   components are sent in order with no array header.  Over the wire, a
+   Vector3 is:
 
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
    | x (CO-OP Float16)                                             |
@@ -2483,7 +2539,7 @@ Internet-Draft                    CO-OP                    December 2026
    | z (CO-OP Float16)                                             |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-                   Figure 39: Vector3D16 - Over the Wire
+                   Figure 40: Vector3D16 - Over the Wire
 
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
    | x (CO-OP Float32)                                             |
@@ -2493,7 +2549,7 @@ Internet-Draft                    CO-OP                    December 2026
    | z (CO-OP Float32)                                             |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-                   Figure 40: Vector3D32 - Over the Wire
+                   Figure 41: Vector3D32 - Over the Wire
 
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
    | x (CO-OP Float64)                                             |
@@ -2503,7 +2559,7 @@ Internet-Draft                    CO-OP                    December 2026
    | z (CO-OP Float64)                                             |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-                   Figure 41: Vector3D64 - Over the Wire
+                   Figure 42: Vector3D64 - Over the Wire
 
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
    | x (CO-OP Float128)                                            |
@@ -2513,11 +2569,11 @@ Internet-Draft                    CO-OP                    December 2026
    | z (CO-OP Float128)                                            |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-                   Figure 42: Vector3D128 - Over the Wire
+                   Figure 43: Vector3D128 - Over the Wire
 
 
 
-Royer                     Expires 10 June 2027                 [Page 45]
+Royer                     Expires 10 June 2027                 [Page 46]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -2538,12 +2594,12 @@ Internet-Draft                    CO-OP                    December 2026
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
    | Application identity (Major Type 3)                           |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-   | Application protocol versions (Major Type 0)                  |
+   | Application protocol version (Major Type 0)                   |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
    | Client-id (Major type 0)                                      |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-                              Figure 43: HELLO
+                              Figure 44: HELLO
 
    *  The HELLO command value is 0x434F4F50, the ASCII characters "COOP"
       as a single value, as defined in Section 10.4.  It is sent as a
@@ -2573,7 +2629,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 10 June 2027                 [Page 46]
+Royer                     Expires 10 June 2027                 [Page 47]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -2589,7 +2645,7 @@ Internet-Draft                    CO-OP                    December 2026
    | Client ID (unsigned int)                                      |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-                             Figure 44: GOODBYE
+                             Figure 45: GOODBYE
 
    The command is the GOODBYE command from the command Enum, value 1,
    sent as an unsigned integer, as defined in Section 10.4.
@@ -2629,7 +2685,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 10 June 2027                 [Page 47]
+Royer                     Expires 10 June 2027                 [Page 48]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -2647,7 +2703,7 @@ Internet-Draft                    CO-OP                    December 2026
    | Locator (Major type 2)                                        |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-                             Figure 45: JOINED
+                             Figure 46: JOINED
 
    *  The command is the JOINED command from the command Enum, value 8,
       sent as an unsigned integer, as defined in Section 10.4.
@@ -2685,7 +2741,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 10 June 2027                 [Page 48]
+Royer                     Expires 10 June 2027                 [Page 49]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -2700,7 +2756,7 @@ Internet-Draft                    CO-OP                    December 2026
    | New Owner ID (unsigned int)                                   |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-                          Figure 46: GIVEOWNERSHIP
+                          Figure 47: GIVEOWNERSHIP
 
    The command is the GIVEOWNERSHIP command from the command Enum, value
    2, sent as an unsigned integer, as defined in Section 10.4.
@@ -2733,7 +2789,7 @@ Internet-Draft                    CO-OP                    December 2026
    | Owner ID (unsigned int)                                       |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-                         Figure 47: OWNERSHIPDENIED
+                         Figure 48: OWNERSHIPDENIED
 
    The command is the OWNERSHIPDENIED command from the command Enum,
    value 5, sent as an unsigned integer, as defined in Section 10.4.
@@ -2741,7 +2797,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 10 June 2027                 [Page 49]
+Royer                     Expires 10 June 2027                 [Page 50]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -2770,7 +2826,7 @@ Internet-Draft                    CO-OP                    December 2026
    | Handoff version (unsigned int)                                |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-                        Figure 48: OWNERSHIPGRANTED
+                        Figure 49: OWNERSHIPGRANTED
 
    OWNERSHIPGRANTED grants ownership of an object to a new owner, as
    defined in Section 5.3.1.  The command is the OWNERSHIPGRANTED
@@ -2797,7 +2853,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 10 June 2027                 [Page 50]
+Royer                     Expires 10 June 2027                 [Page 51]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -2810,7 +2866,7 @@ Internet-Draft                    CO-OP                    December 2026
    | Instance ID (unsigned int)                                    |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-                        Figure 49: REQUESTOWNERSHIP
+                        Figure 50: REQUESTOWNERSHIP
 
    The command is the REQUESTOWNERSHIP command from the command Enum,
    value 3, sent as an unsigned integer, as defined in Section 10.4.
@@ -2836,7 +2892,7 @@ Internet-Draft                    CO-OP                    December 2026
    | Instance ID (unsigned int)                                    |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-                          Figure 50: WHOISTHEOWNER
+                          Figure 51: WHOISTHEOWNER
 
 
 
@@ -2853,7 +2909,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 10 June 2027                 [Page 51]
+Royer                     Expires 10 June 2027                 [Page 52]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -2883,7 +2939,7 @@ Internet-Draft                    CO-OP                    December 2026
    | Common header (PING, Term)                                    |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-                              Figure 51: PING
+                              Figure 52: PING
 
    Two seconds intervals and three retries are a suggested minimum
    values for PING.  Only the next host or light-host in line sends
@@ -2909,7 +2965,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 10 June 2027                 [Page 52]
+Royer                     Expires 10 June 2027                 [Page 53]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -2965,7 +3021,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 10 June 2027                 [Page 53]
+Royer                     Expires 10 June 2027                 [Page 54]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -2988,7 +3044,7 @@ Internet-Draft                    CO-OP                    December 2026
    | Step (unsigned int)                                           |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-                  Figure 52: STREAMCONTROL: Object record
+                  Figure 53: STREAMCONTROL: Object record
 
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
    | Common header (STREAMCONTROL, Term)                           |
@@ -3002,7 +3058,7 @@ Internet-Draft                    CO-OP                    December 2026
    | Step (unsigned int)                                           |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-              Figure 53: STREAMCONTROL: Client or Host record
+              Figure 54: STREAMCONTROL: Client or Host record
 
    The command is the STREAMCONTROL command, sent as an unsigned
    integer, as defined in Section 10.4.
@@ -3021,7 +3077,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 10 June 2027                 [Page 54]
+Royer                     Expires 10 June 2027                 [Page 55]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -3077,7 +3133,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 10 June 2027                 [Page 55]
+Royer                     Expires 10 June 2027                 [Page 56]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -3133,7 +3189,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 10 June 2027                 [Page 56]
+Royer                     Expires 10 June 2027                 [Page 57]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -3150,7 +3206,7 @@ Internet-Draft                    CO-OP                    December 2026
    | Reason (unsigned int, from the Reason Enum)                   |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-                    Figure 54: STREAMEND: Object record
+                    Figure 55: STREAMEND: Object record
 
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
    | Common header (STREAMEND, Term)                               |
@@ -3162,7 +3218,7 @@ Internet-Draft                    CO-OP                    December 2026
    | Reason (unsigned int, from the Reason Enum)                   |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-                Figure 55: STREAMEND: Client or Host record
+                Figure 56: STREAMEND: Client or Host record
 
    The command is the STREAMEND command, sent as an unsigned integer, as
    defined in Section 10.4.
@@ -3189,7 +3245,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 10 June 2027                 [Page 57]
+Royer                     Expires 10 June 2027                 [Page 58]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -3245,7 +3301,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 10 June 2027                 [Page 58]
+Royer                     Expires 10 June 2027                 [Page 59]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -3268,7 +3324,7 @@ Internet-Draft                    CO-OP                    December 2026
    | Record envelope (Coop record)                                 |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-                              Figure 56: SYNC
+                              Figure 57: SYNC
 
    The command is the SYNC command from the command Enum, value 7, sent
    as an unsigned integer, as defined in Section 10.4.
@@ -3301,7 +3357,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 10 June 2027                 [Page 59]
+Royer                     Expires 10 June 2027                 [Page 60]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -3324,7 +3380,7 @@ Internet-Draft                    CO-OP                    December 2026
    | Conflicting sets (Major type 4, 2 or more sets)               |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-                            Figure 57: TIEREPORT
+                            Figure 58: TIEREPORT
 
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
    | Major type 4 + element count                                  |
@@ -3338,7 +3394,7 @@ Internet-Draft                    CO-OP                    December 2026
    | Changed variable values (present only, dictionary order)      |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-                       Figure 58: One conflicting set
+                       Figure 59: One conflicting set
 
    The dictionary ID is an unsigned integer, identifying the record the
    tie is on.  The Creator ID and the Instance ID are unsigned integers,
@@ -3357,13 +3413,13 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 10 June 2027                 [Page 60]
+Royer                     Expires 10 June 2027                 [Page 61]
 
 Internet-Draft                    CO-OP                    December 2026
 
 
    Each element of that array is one conflicting set, itself an array
-   (Major type 4), as shown in Figure 58.  It holds, in order: the
+   (Major type 4), as shown in Figure 59.  It holds, in order: the
    writer's client-id, an unsigned integer; the presence mask; the bool
    group; and the changed variable values.  The presence mask and the
    bool group are encoded as in a Coop record, as defined in
@@ -3397,7 +3453,7 @@ Internet-Draft                    CO-OP                    December 2026
    | New holder client-id (unsigned int)                           |
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
-                          Figure 59: TRANSFERHOST
+                          Figure 60: TRANSFERHOST
 
    The flag is a boolean (Major type 7): true if the transfer is of the
    host role, false if it is of the light-host role.  The new holder
@@ -3413,7 +3469,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 10 June 2027                 [Page 61]
+Royer                     Expires 10 June 2027                 [Page 62]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -3449,7 +3505,7 @@ Internet-Draft                    CO-OP                    December 2026
    care traffic, even though the traffic itself is low value.
 
    This section is not a complete security analysis.  A future revision
-   of this draft SHOULD include a fuller analysis, covering
+   of this specification SHOULD include a fuller analysis, covering
    authentication of participants, confidentiality of shared state, and
    denial-of-service resistance of the HELLO and snapshot mechanisms.
 
@@ -3460,19 +3516,35 @@ Internet-Draft                    CO-OP                    December 2026
 
 12.  IANA Considerations
 
-   This draft makes no request for IANA action.  A future revision that
-   defines a well-known port, a protocol identifier, or a registry for
-   predefined record types SHOULD include an IANA Considerations section
-   at that time.
+   IANA is requested to create a new registry, "CO-OP Application
+   Identities", for the registered names of Section 9.1.  The
+   registration procedure is Expert Review [RFC8126].  The designated
+   expert checks that the name does not contain a period, that it is not
+   already registered and is not confusingly similar to a registered
+   name, and that the request gives a contact for the application.  Each
 
-13.  References
 
 
-
-Royer                     Expires 10 June 2027                 [Page 62]
+Royer                     Expires 10 June 2027                 [Page 63]
 
 Internet-Draft                    CO-OP                    December 2026
 
+
+   entry has:
+
+   Application Identity:  The name, a string that does not contain a
+      period.
+
+   Description:  A short description of the application.
+
+   Contact:  The person or organization responsible for the application.
+
+   Reference:  Optional.  A document describing the application.
+
+   Application identities that are reverse domain names are not
+   registered.  The registry is initially empty.
+
+13.  References
 
 13.1.  Normative References
 
@@ -3507,6 +3579,13 @@ Internet-Draft                    CO-OP                    December 2026
 
 13.2.  Informative References
 
+
+
+Royer                     Expires 10 June 2027                 [Page 64]
+
+Internet-Draft                    CO-OP                    December 2026
+
+
    [CoOpQUIC] Royer, D., "Internet Coordination Protocol (CO-OP) over
               QUIC", Work in Progress, Internet-Draft, draft-royer-coop-
               quic-00, December 2026,
@@ -3514,21 +3593,6 @@ Internet-Draft                    CO-OP                    December 2026
               quic-00>.  Work in progress.  Defines the QUIC transport
               mapping for CO-OP: connection establishment, the stream
               mapping, the HELLO handshake over QUIC, and datagrams.
-
-
-
-
-
-
-
-
-
-
-
-Royer                     Expires 10 June 2027                 [Page 63]
-
-Internet-Draft                    CO-OP                    December 2026
-
 
    [CoOpTransport]
               Royer, D., "Internet Coordination Protocol (CO-OP)
@@ -3538,6 +3602,11 @@ Internet-Draft                    CO-OP                    December 2026
               transport-00>.  Work in progress.  Will define how CO-OP
               runs over a transport: transport sessions, addressing and
               locators, and NAT traversal.
+
+   [RFC8126]  Cotton, M., Leiba, B., and T. Narten, "Guidelines for
+              Writing an IANA Considerations Section in RFCs", BCP 26,
+              RFC 8126, DOI 10.17487/RFC8126, June 2017,
+              <https://www.rfc-editor.org/info/rfc8126>.
 
 Appendix A.  A Worked Example (Informative, Non-Normative)
 
@@ -3563,6 +3632,16 @@ Appendix A.  A Worked Example (Informative, Non-Normative)
       time, is sent once, and every participant computes its position
       locally.
 
+
+
+
+
+
+Royer                     Expires 10 June 2027                 [Page 65]
+
+Internet-Draft                    CO-OP                    December 2026
+
+
    *  The production schedule is a global shared value, ordered by the
       host, so that two operators editing the same schedule do not
       diverge.
@@ -3577,43 +3656,14 @@ Appendix A.  A Worked Example (Informative, Non-Normative)
    reliability - apply, with different values, to any application in
    which participants share evolving state.
 
-
-
-
-
-Royer                     Expires 10 June 2027                 [Page 64]
-
-Internet-Draft                    CO-OP                    December 2026
-
-
 Appendix B.  Open Questions
 
-   The following questions are explicitly left open in this draft, for
-   discussion, and MUST NOT be treated as settled by an implementer
-   reading this draft alone:
+   The following questions are explicitly left open in this
+   specification, for discussion, and MUST NOT be treated as settled by
+   an implementer reading this specification alone:
 
    1.  The Security section (Section 11).  A fuller security analysis is
        still needed.
-
-   2.  Whether Coop namespace records need a Host, Client, or Object tag
-       (the Flow Definition Language [FDL] and Section 5.3.1).  The
-       current answer is yes; this may change if the tags prove
-       unnecessary.
-
-   3.  Whether the breaking-change rule applies to unpublished drafts as
-       well as published applications (Section 9.2).
-
-   4.  Whether CO-OP names the whole protocol, or only the coordination
-       layer described here, with transport and application layers named
-       separately.
-
-   5.  The exact tolerance, if any, for approximate comparison of shared
-       values, and whether such comparison belongs in CO-OP at all, or
-       in the application language that uses CO-OP.
-
-   6.  The full content of the HELLO command.  The HELLO payload
-       contains the HELLO constant and the items in Section 4.2, and MAY
-       contain more; that "more" is not yet fully defined.
 
 Index
 
@@ -3635,15 +3685,18 @@ Index
 
       H
 
+         Host  Section 2
+         Host Authority  Section 2
 
 
-Royer                     Expires 10 June 2027                 [Page 65]
+
+
+
+
+Royer                     Expires 10 June 2027                 [Page 66]
 
 Internet-Draft                    CO-OP                    December 2026
 
-
-         Host  Section 2
-         Host Authority  Section 2
 
       L
 
@@ -3693,4 +3746,7 @@ Author's Address
 
 
 
-Royer                     Expires 10 June 2027                 [Page 66]
+
+
+
+Royer                     Expires 10 June 2027                 [Page 67]
