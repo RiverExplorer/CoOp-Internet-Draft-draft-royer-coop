@@ -100,7 +100,7 @@ Table of Contents
      9.2.  Compatible and incompatible changes . . . . . . . . . . .  23
    10. Wire Protocol . . . . . . . . . . . . . . . . . . . . . . . .  24
      10.1.  Sessions . . . . . . . . . . . . . . . . . . . . . . . .  24
-     10.2.  Common packet header . . . . . . . . . . . . . . . . . .  24
+     10.2.  Common packet header . . . . . . . . . . . . . . . . . .  25
      10.3.  The Coop record  . . . . . . . . . . . . . . . . . . . .  25
      10.4.  The command Enum . . . . . . . . . . . . . . . . . . . .  28
      10.5.  Wire Encodings of Data Types . . . . . . . . . . . . . .  29
@@ -1247,6 +1247,13 @@ Internet-Draft                    CO-OP                    December 2026
    application protocol version, because every version of an application
    is backward compatible, as defined in Section 9.2.
 
+   A host or light-host that receives a HELLO whose application identity
+   differs from its own, or whose CO-OP version is incompatible with its
+   own, sends that participant a GOODBYE carrying the participant's
+   client-id (Section 10.7), and ends its transport connection to it.  A
+   participant that receives such a HELLO from the host or light-host
+   sends a GOODBYE carrying its own client-id, and leaves the session.
+
    An application identity is either a reverse domain name or a
    registered name.  A reverse domain name is a domain name that the
    application's owner controls, with its labels in reverse order,
@@ -1276,13 +1283,6 @@ Internet-Draft                    CO-OP                    December 2026
       changing a variables dictionary ID number's meaning, is an
       incompatible change.
 
-   *  Not agreeing on the Care (Section 6) values or what they mean to
-      the applications, is an incompatible change.
-
-   An incompatible change MUST NOT be shipped as a new version of the
-   same application.  At compile time, the tooling SHOULD warn the
-   developer, in words to the effect that a value used in previous
-
 
 
 Royer                     Expires 10 June 2027                 [Page 23]
@@ -1290,6 +1290,12 @@ Royer                     Expires 10 June 2027                 [Page 23]
 Internet-Draft                    CO-OP                    December 2026
 
 
+   *  Not agreeing on the Care (Section 6) values or what they mean to
+      the applications, is an incompatible change.
+
+   An incompatible change MUST NOT be shipped as a new version of the
+   same application.  At compile time, the tooling SHOULD warn the
+   developer, in words to the effect that a value used in previous
    versions has been deleted or changed, and ask whether that
    incompatibility is intended.  At run time, a HELLO from a participant
    with an incompatible version MUST be refused cleanly, with a message
@@ -1329,12 +1335,6 @@ Internet-Draft                    CO-OP                    December 2026
    When eavesdropping is a concern, the session SHOULD be over a secure
    connection.
 
-10.2.  Common packet header
-
-   Every CO-OP packet begins with the same two fields, followed by the
-   fields its own definition requires:
-
-
 
 
 
@@ -1345,6 +1345,11 @@ Royer                     Expires 10 June 2027                 [Page 24]
 
 Internet-Draft                    CO-OP                    December 2026
 
+
+10.2.  Common packet header
+
+   Every CO-OP packet begins with the same two fields, followed by the
+   fields its own definition requires:
 
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
    | Command (Major type 0)                                        |
@@ -1387,11 +1392,6 @@ Internet-Draft                    CO-OP                    December 2026
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
                   Figure 2: The Coop packet: Object record
-
-
-
-
-
 
 
 
