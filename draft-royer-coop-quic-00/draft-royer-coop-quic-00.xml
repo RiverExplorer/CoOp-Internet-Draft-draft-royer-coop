@@ -63,21 +63,21 @@
             <section anchor="s4-1">
                 <name>Transport parameters</name>
                 <t>CO-OP over QUIC <bcp14>MUST</bcp14> use QUIC version 1, as defined in RFC 9000 <xref target="RFC9000"/>. QUIC version 2 <xref target="RFC9369"/> is a separate version, and is not required by this document; an implementation <bcp14>MAY</bcp14> support it through QUIC's own version negotiation, but <bcp14>MUST NOT</bcp14> assume the peer does.</t>
-                <t>The ALPN identifier for CO-OP over QUIC is "coop". An endpoint offering or accepting CO-OP over QUIC <bcp14>MUST</bcp14> offer "coop" in its ALPN list, and <bcp14>MUST NOT</bcp14> treat a connection as a CO-OP connection unless "coop" was negotiated. The identifier is provisional; it is not registered with IANA in this version (see Section 11).</t>
-                <t>CO-OP over QUIC runs over UDP. The default port for a CO-OP host listening for QUIC connections is 6112. That port is a convention of the sample implementation, not an IANA assignment, and an implementation <bcp14>MUST NOT</bcp14> assume it is free or reserved. A deployment <bcp14>MAY</bcp14> use any port, and the port in use <bcp14>MUST</bcp14> be the one discovery hands the joining participant.</t>
+                <t>The ALPN identifier for CO-OP over QUIC is "coop". An endpoint offering or accepting CO-OP over QUIC <bcp14>MUST</bcp14> offer "coop" in its ALPN list, and <bcp14>MUST NOT</bcp14> treat a connection as a CO-OP connection unless "coop" was negotiated. The identifier is registered with IANA, as described in <xref target="s11"/>.</t>
+                <t>CO-OP over QUIC runs over UDP. There is no default port: a host listens on any UDP port it chooses, and a joining participant learns the host's address and port from discovery (<xref target="s4-4"/>). Where a platform service that connects the participants sets up the session, that service delivers the address and port, and nothing more is needed. A dedicated host that participants find by name <bcp14>SHOULD</bcp14> publish a DNS SRV record <xref target="RFC2782"/> for the service name "coop" over UDP, that is, at _coop._udp under the host's domain, giving the host name and port; a joining participant that finds a host by name looks up that record.</t>
                 <t>QUIC's own transport parameters, flow control limits, and congestion control are used as QUIC defines them. This document sets no CO-OP-specific QUIC transport parameters in this version.</t>
             </section>
             <section anchor="s4-2">
                 <name>The handshake</name>
                 <t>The connecting participant opens a QUIC connection to the host's address and port, and the two sides complete the QUIC handshake, including the TLS 1.3 handshake that QUIC carries inside it. No CO-OP data is sent before the handshake completes, except as Section 4.3 allows.</t>
-                <t>The host authenticates itself with a TLS certificate, as QUIC requires. How a joining participant validates that certificate, what certificate authority it trusts, and whether self-signed certificates are accepted, is a deployment question, and this document does not define a public-key infrastructure for CO-OP. A deployment <bcp14>MUST</bcp14> define its certificate policy, and <bcp14>MUST NOT</bcp14> silently accept any certificate in a production deployment. Test deployments that skip certificate verification <bcp14>MUST</bcp14> be clearly marked as test-only, and <bcp14>MUST NOT</bcp14> be shipped as production behavior.</t>
+                <t>The host authenticates itself with a TLS certificate, as QUIC requires. By default, a joining participant validates that certificate against the operating system's certificate store. An application <bcp14>MAY</bcp14> add its own trust anchors, so that certificates issued under its own certificate authority are also trusted, and <bcp14>MAY</bcp14> choose to accept self-signed certificates. Which certificates are accepted is configured by the application; an endpoint that accepts self-signed certificates does so only because its application is configured to, and other endpoints <bcp14>MAY</bcp14> refuse them, so an application that relies on self-signed certificates cannot expect every peer to accept them. A certificate that does not validate against the trust configuration in use <bcp14>MUST</bcp14> be rejected. Skipping certificate verification entirely <bcp14>MUST</bcp14> be limited to testing, and <bcp14>MUST NOT</bcp14> be shipped as production behavior.</t>
                 <t>Client authentication at the TLS layer is not required by this document.  CO-OP does not authenticate participants; see <relref target="I-D.royer-coop" section="10.1"/>. When QUIC is used without a session provider, the participant's identity is whatever the deployment's TLS configuration establishes, which may include client certificates.
 
 A deployment that wants TLS client authentication <bcp14>MAY</bcp14> use it, but <bcp14>MUST NOT</bcp14> assume the peer supports it.</t>
             </section>
             <section anchor="s4-3">
                 <name>0-RTT and early data</name>
-                <t>An implementation <bcp14>MUST NOT</bcp14> send a Hello in QUIC 0-RTT early data in this version. Hello negotiates byte order and identity, and the host assigns a client-id in its reply; a replayed Hello could cause a duplicate assignment or a confused session. A future revision that permits 0-RTT <bcp14>MUST</bcp14> define replay protection for Hello first.</t>
+                <t>An implementation <bcp14>MUST NOT</bcp14> send a Hello in QUIC 0-RTT early data. Hello negotiates byte order and identity, and the host assigns a client-id in its reply; a replayed Hello could cause a duplicate assignment or a confused session.</t>
             </section>
             <section anchor="s4-4">
                 <name>Discovery is out of scope</name>
@@ -124,7 +124,7 @@ A deployment that wants TLS client authentication <bcp14>MAY</bcp14> use it, but
             <t>In this version, CO-OP over QUIC does not use QUIC datagrams. All traffic, at every care factor, rides reliable streams. An implementation of this version <bcp14>MUST NOT</bcp14> negotiate the QUIC DATAGRAM extension <xref target="RFC9221"/>, and <bcp14>MUST NOT</bcp14> send DATAGRAM frames.</t>
             <t>Datagrams are the intended future home of low-care traffic. The CO-OP document defines care 0 as "do not care": a change that is sent as an impulse only and is never corrected. That is exactly the traffic a datagram fits, and the CO-OP document names care 0 as the first candidate for unreliable delivery. A future revision of this document is expected to define the mapping: low-care changes, starting with care 0, sent as DATAGRAM frames negotiated through the max_datagram_frame_size transport parameter, with high-care changes staying on reliable streams.</t>
             <t>Two constraints apply to that future mapping, and are recorded here so they are not forgotten. First, a datagram has a practical size limit: a payload of about 1,200 bytes keeps the datagram under the IPv6 minimum MTU of 1,280 bytes after IP, UDP, and QUIC headers, and avoids IP fragmentation. A low-care change that does not fit in one datagram <bcp14>MUST NOT</bcp14> be split across datagrams; it <bcp14>SHOULD</bcp14> ride a reliable stream instead. Second, datagram loss is invisible to the sender, so a datagram <bcp14>MUST NOT</bcp14> carry a change whose loss the application would notice. That is what the care factor is for, and only the care factor decides.</t>
-            <t>Stream prioritization <xref target="RFC9218"/> is a related future step: it would let a sender tell QUIC which streams matter most, so that a high-care Sync is not queued behind a low-care one. This version does not require it, and an implementation <bcp14>MAY</bcp14> use it where the QUIC stack supports it.</t>
+            <t>An implementation <bcp14>SHOULD</bcp14> use stream prioritization <xref target="RFC9218"/>, where its QUIC stack supports it, so that a high-care Sync is not queued behind a low-care one.</t>
         </section>
         <section anchor="s9">
             <name>Connection Teardown</name>
@@ -137,14 +137,28 @@ A deployment that wants TLS client authentication <bcp14>MAY</bcp14> use it, but
             <name>Security Considerations</name>
             <t>CO-OP over QUIC inherits QUIC's security properties, and its limits. QUIC provides TLS 1.3 encryption, authentication of the host through its certificate, integrity of every byte, and protection against spoofing and amplification that plain UDP does not have. A CO-OP session over QUIC is therefore encrypted on the wire, where a CO-OP session over plain UDP would not be. That is a property of the transport, not of CO-OP, and this document claims nothing beyond what QUIC provides.</t>
             <t>Encryption does not mean trust. CO-OP does not authenticate participants: authentication is performed by the transport session provider, and the host or light-host binds each participant identifier to the provider's identity for that member, as defined in <relref target="I-D.royer-coop" section="10.1"/>. Over QUIC, the host also binds the client-id it assigns in HELLO to the QUIC connection that HELLO arrived on, and <bcp14>MUST NOT</bcp14> accept a different client-id on that connection. When QUIC is used without a session provider, the identity that is bound is whatever the deployment's TLS configuration establishes, as described in <xref target="s4-2"/>. The CO-OP document's ownership rule, that a participant synchronizes only its own per-participant records, and that a host enforces that rule, applies over QUIC exactly as it applies over any other transport.</t>
-            <t>The certificate question in Section 4.2 is the main open security item in this document. Until a deployment defines its certificate policy, a joining participant cannot know whether the host it connected to is the host it intended. That is a deployment gap, not a protocol gap, but it is a real one, and a deployment <bcp14>MUST NOT</bcp14> ship with certificate verification silently disabled.</t>
+            <t>A joining participant can be sure it reached the intended host only as far as its trust configuration (<xref target="s4-2"/>) allows. Adding trust anchors, or accepting self-signed certificates, widens what a participant trusts; an application that does either <bcp14>SHOULD</bcp14> limit it to the hosts it expects, for example by checking for the expected certificate.</t>
             <t>Datagrams, when they arrive in a future revision, bring their own risks: unauthenticated, unreliable, frequent low-care traffic is a natural target for spoofing and amplification. A future revision that enables datagrams <bcp14>MUST</bcp14> address authentication, rate limiting, and amplification protection for that traffic before it enables it.</t>
-            <t>This section is not a complete security analysis. A future revision of this draft <bcp14>SHOULD</bcp14> include a fuller analysis, covering authentication of participants, confidentiality of shared state, and denial-of-service resistance of the Hello and snapshot mechanisms over QUIC.</t>
+            <t>This section is not a complete security analysis. A future revision of this specification <bcp14>SHOULD</bcp14> include a fuller analysis, covering authentication of participants, confidentiality of shared state, and denial-of-service resistance of the Hello and snapshot mechanisms over QUIC.</t>
         </section>
         <section anchor="s11">
             <name>IANA Considerations</name>
-            <t>This document makes no request for IANA action.</t>
-            <t>Two identifiers used here are not registered, and a future revision that wants them registered <bcp14>SHOULD</bcp14> make the request at that time: the ALPN identifier "coop", which is provisionally used in this document, and the default UDP port 6112, which is a convention of the sample implementation. Neither is claimed as assigned, and an implementation <bcp14>MUST NOT</bcp14> treat either as reserved.</t>
+            <t>IANA is requested to register the following entry in the "TLS Application-Layer Protocol Negotiation (ALPN) Protocol IDs" registry <xref target="RFC7301"/>:</t>
+            <dl>
+                <dt>Protocol:</dt><dd>CO-OP over QUIC</dd>
+                <dt>Identification Sequence:</dt><dd>0x63 0x6F 0x6F 0x70 ("coop")</dd>
+                <dt>Reference:</dt><dd>This document</dd>
+            </dl>
+            <t>IANA is requested to register the following service name, with no port number, in the "Service Name and Transport Protocol Port Number Registry" <xref target="RFC6335"/>, for use in DNS SRV records (<xref target="s4-1"/>):</t>
+            <dl>
+                <dt>Service Name:</dt><dd>coop</dd>
+                <dt>Transport Protocol:</dt><dd>udp</dd>
+                <dt>Assignee:</dt><dd>IESG</dd>
+                <dt>Contact:</dt><dd>IETF Chair</dd>
+                <dt>Description:</dt><dd>Internet Coordination Protocol (CO-OP) over QUIC</dd>
+                <dt>Reference:</dt><dd>This document</dd>
+                <dt>Port Number:</dt><dd>none</dd>
+            </dl>
         </section>
     </middle>
     <back>
@@ -163,36 +177,27 @@ A deployment that wants TLS client authentication <bcp14>MAY</bcp14> use it, but
             </reference>
             <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.9000.xml"/>
             <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.2119.xml"/>
+            <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.2782.xml"/>
+            <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.7301.xml"/>
         </references>
         <references>
             <name>Informative References</name>
             <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.9221.xml"/>
             <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.9369.xml"/>
             <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.9218.xml"/>
+            <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.6335.xml"/>
         </references>
         <section anchor="appendix-a">
             <name>A Worked Exchange over QUIC (Informative)</name>
             <t>This appendix walks through one short session, to show how the pieces fit. It follows the exchange the sample implementation performs, and nothing in it constrains an implementation of the normative sections.</t>
             <ol>
-                <li>The host starts listening for QUIC connections on UDP port 6112, with ALPN "coop" and a TLS certificate.</li>
+                <li>The host starts listening for QUIC connections on a UDP port of its choosing, with ALPN "coop" and a TLS certificate.</li>
                 <li>A client opens a QUIC connection to the host's address and port. The handshake completes, "coop" is negotiated, and the client has a connection.</li>
                 <li>The client opens a stream, writes its first Hello, and closes with FIN. The Hello carries 'COOP', the constant 0x0102030405060708, IsHost clear, the CO-OP version, the application identity, and the application protocol version. It carries no client-id.</li>
                 <li>The host reads the Hello to FIN, and replies on a new stream with its own Hello, IsHost set, client-id 0, and the client's assigned client-id, 1.</li>
                 <li>The host sends Joined for client 1 to the existing participants, and the client receives the current shared state. Each of those messages travels on its own stream.</li>
                 <li>Steady state: Sync messages travel on streams, one per message, in both directions, until the client leaves.</li>
                 <li>The client sends Good-by on a new stream, then closes the QUIC connection. The host deletes the client's per-participant records, and the session ends cleanly.</li>
-            </ol>
-        </section>
-        <section anchor="appendix-b">
-            <name>Open Questions</name>
-            <t>The following questions are explicitly left open in this draft, for discussion, and <bcp14>MUST NOT</bcp14> be treated as settled by an implementer reading this draft alone:</t>
-            <ol>
-                <li>Stream allocation. This draft specifies one bidirectional stream per CO-OP message, which is what the sample implementation does. Alternatives are a single long-lived stream per peer, with CO-OP framing the messages inside it, or one stream per record type. The trade is between stream churn and head-of-line blocking. The choice is recorded here, not settled by argument alone.</li>
-                <li>The certificate story. Section 4.2 leaves the public-key infrastructure to the deployment. What a production deployment trusts, whether self-signed certificates are ever acceptable, and how a client learns what to trust, are all undecided.</li>
-                <li>0-RTT. Section 4.3 forbids Hello in 0-RTT in this version. Whether a later version permits it, and what replay protection Hello would need, is undecided.</li>
-                <li>Datagram size. Section 8 suggests about 1,200 bytes as the practical datagram payload limit. Whether that becomes a normative limit, and what happens to a low-care change that does not fit, is undecided.</li>
-                <li>Stream prioritization. Whether this mapping should require RFC 9218 prioritization, so high-care streams are not queued behind low-care ones, is undecided.</li>
-                <li>ALPN and port registration. Whether to register the "coop" ALPN identifier and a default UDP port with IANA, and when, is undecided.</li>
             </ol>
         </section>
     </back>

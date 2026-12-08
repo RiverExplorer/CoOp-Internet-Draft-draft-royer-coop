@@ -45,7 +45,8 @@
                 </ul>
                 <t>CO-OP is layered on existing transports. It does not define its own packet format for the underlying network, its own congestion control, or its own encryption. It is designed to run over an existing reliable transport, an existing unreliable transport with selective reliability, or both at once, with the care factor choosing between them.</t>
                 <t>  CO-OP is not an application framework. It does not define rendering, input, audio, or any domain-specific behavior. Those belong to the application that uses CO-OP.</t>
-                <t>A companion drafts <xref target="I-D.royer-coop-quic"/> and transport<xref target="draft-royer-coop-transport"/>, discusses transport options.
+                <t>CO-OP is the name of a set of specifications, current and future. This specification is the CO-OP core: it defines the coordination layer. Companion specifications define the rest, for example the Flow Definition Language <xref target="FDL"/> and the use of QUIC as a transport <xref target="I-D.royer-coop-quic"/>, and later specifications may add more. Where this specification says CO-OP without saying which specification, it means the coordination layer defined here. An application conforms to CO-OP when it conforms to this specification and to each companion specification it uses.</t>
+                <t>The companion specifications <xref target="I-D.royer-coop-quic"/> and <xref target="draft-royer-coop-transport"/> discuss transport options.
 </t>
             </section>
         </section>
@@ -162,7 +163,7 @@ A Host is responsible for  host owned records. A host may be a function on one o
             </section>
             <section anchor="OwnershipAndOrdering">
                 <name>Ownership and ordering</name>
-                <t>A participant <bcp14>MUST NOT</bcp14> synchronize a per-participant record belonging to another participant. Where a session has a host, the host <bcp14>SHOULD</bcp14> enforce this rule, discarding or rejecting a synchronization that claims to come from a participant other than its owner. Where a session has no host, enforcement is by agreement among peers, using the light-host and version tie detection method defined below in this section. That method, version, light-host, and deterministic local tie-break, is IN scope for CO-OP, and is defined here, not outside the scope of this draft. What is NOT in CO-OP is the specific tie-break rule and light-host election metric, for example lowest identifier wins, or lowest round-trip time wins. The light-host must decide, and how it decides is left up to the implementation, provided it broadcasts a single decision to all participants, and all participants follow that decision, regardless of how the light-host arrived at it internally.</t>
+                <t>A participant <bcp14>MUST NOT</bcp14> synchronize a per-participant record belonging to another participant. Where a session has a host, the host <bcp14>SHOULD</bcp14> enforce this rule, discarding or rejecting a synchronization that claims to come from a participant other than its owner. Where a session has no host, enforcement is by agreement among peers, using the light-host and version tie detection method defined below in this section. That method, version, light-host, and deterministic local tie-break, is IN scope for CO-OP, and is defined here, not outside the scope of this specification. What is NOT in CO-OP is the specific tie-break rule and light-host election metric, for example lowest identifier wins, or lowest round-trip time wins. The light-host must decide, and how it decides is left up to the implementation, provided it broadcasts a single decision to all participants, and all participants follow that decision, regardless of how the light-host arrived at it internally.</t>
                 <t>For a global shared value, where several participants may write, ordering is a host function. The host orders competing writes and distributes the ordered result. The exact ordering rule (for example, first-writer-wins, last-writer-wins, or application-specific merging) is application policy, not protocol policy, and <bcp14>MUST</bcp14> be documented by the application profile.</t>
                 <t>In a true peer-to-peer session, with no full host, a light-host, as defined in Terminology, decides tie-breakers, and a deterministic local tie-breaker, for example lowest participant identifier wins, is the default, with a light-host only for residual ties that local rules cannot break, because light-host detection is extra code and protocol, and most writes are sequential, not concurrent, so a true concurrent tie is rare in real life.</t>
                 <t>How a participant, or a light-host, knows a value is disputed, rather than just a later sequential update, is by version, not by arrival time, because each client will not get writes at the same time, due to network latency. Each shared record has a version counter, starting at 0, incrementing by 1 on each accepted write, and a sender includes, in its sync message, both the base version it was based on, and the new version it is claiming. For example, Client A writes X = 3, base version 0, new version 1, and Client B writes X = 4, base version 0, new version 1, and a receiver sees two writes both claiming version 1, both based on version 0, and that is a tie, a dispute, even if the writes arrive at different times. If B writes X = 4, base version 1, new version 2, because B saw A's X = 3, version 1, then it is sequential, not a tie, and X = 4 supersedes X = 3. Previous-value-in-message and Lamport or vector clock methods are NOT used for this purpose in CO-OP, because version solves it with less code and protocol. A light-host that decides such a tie broadcasts its decision, for example X = 4 wins, as a single agreed value, to all participants.</t>
@@ -175,7 +176,7 @@ An ownership transfer command is sent in a CO-OP record, the transfer command, C
                     <t>Any client can request ownership. The implementation <bcp14>MAY</bcp14> place restrictions on that, but CO-OP allows them to ask. GIVEOWNERSHIP follows the same answer: CO-OP allows it, and the implementation <bcp14>MAY</bcp14> place restrictions on who can send it. The owner, host, or light-host that gives an object away sends GIVEOWNERSHIP to the new owner, then OWNERSHIPGRANTED to all participants. The owner or host, or light host, can send a deny, as needed by the implementation. The owner or host, or light host, can send a grant, by the same rule, as needed by the implementation.</t>
                     <t>The grant would be sent to all clients. OWNERSHIPGRANTED <bcp14>MUST</bcp14> be sent over a reliable transport only, as defined in <xref target="TransportConsiderations"/>, so that the host and every participant receive it. Subsequent Object records use the new Owner ID in the Coop header, with the same Creator ID and Instance ID.</t>
                     <t>The grant carries a Handoff version, the last version the old owner may send for the instance, as defined in <xref target="ownershipgranted"/>. The new owner's first change is Handoff version plus 1. Every receiver follows the same rule, whatever order the messages arrive in: from the old owner, accept versions up to and including the Handoff version; from the new owner, accept versions Handoff version plus 1 and later. The old owner MUST NOT send anything past the Handoff version. Because the version ranges do not overlap, every receiver converges to the same state regardless of the order in which the SYNCs and the grant arrive.</t>
-                    <t>A receiver that receives a SYNC it cannot yet apply — because the sender is not yet the current owner, or because the SYNC's base version is ahead of the version the receiver holds — MUST hold the SYNC instead of discarding it,for a hold timeout of 2 times the PING timeout. With the suggested PING values (a 2-second interval and 3 retries, about 6 seconds), the hold timeout is about 12 seconds.. If the grant or the missing versions arrive within the hold, the receiver applies the handoff-version rule. If the hold expires and the grant still has not arrived, the receiver sends WHOISTHEOWNER to the host, as defined in <xref target="whoistheowner"/>, and the host replies by re-sending the OWNERSHIPGRANTED for that instance.</t>
+                    <t>A receiver that receives a SYNC it cannot yet apply — because the sender is not yet the current owner, or because the SYNC's base version is ahead of the version the receiver holds — MUST hold the SYNC instead of discarding it, for a hold timeout of 2 times the PING timeout. With the suggested PING values (a 2-second interval and 3 retries, about 6 seconds), the hold timeout is about 12 seconds. If the grant or the missing versions arrive within the hold, the receiver applies the handoff-version rule. If the hold expires and the grant still has not arrived, the receiver sends WHOISTHEOWNER to the host, as defined in <xref target="whoistheowner"/>, and the host replies by re-sending the OWNERSHIPGRANTED for that instance.</t>
                     <t>A participant that is not the owner, or is no longer the owner, <bcp14>MUST NOT</bcp14> apply changes it makes to that object; it discards them. A participant with a pending change whose owner changes before acknowledgment re-sends it to the new owner.</t>
                     <t>When OWNERSHIPDENIED is received, the owner stays unchanged, the requester knows the request was denied, and no other record is needed.</t>
                 </section>
@@ -258,7 +259,7 @@ Care 0 and care 100 are defined by CO-OP, in <xref target="CareValueExtremes"/>.
             <section anchor="CareAndCongestion">
                 <name>Care as a congestion policy</name>
                 <t>Care <bcp14>MAY</bcp14> also be used as a congestion policy. When the network is congested, or a transport queue is full, low-care changes <bcp14>SHOULD</bcp14> be dropped before high-care changes. This follows naturally from the definition: dropping a low-care change harms the application less than dropping a high-care change. A transport that drops by care <bcp14>MUST</bcp14> still honor the ordering guarantees, if any, of the values it does send.</t>
-                <t>Dynamic care, in which the care factor of a value changes during a session, is NOT part of this draft. If dynamic care is ever added, it <bcp14>MUST</bcp14> be a separate feature, with its own negotiation, and <bcp14>MUST NOT</bcp14> change the meaning of a care factor declared in a published definition.</t>
+                <t>Dynamic care, in which the care factor of a value changes during a session, is NOT part of this specification. If dynamic care is ever added, it <bcp14>MUST</bcp14> be a separate feature, with its own negotiation, and <bcp14>MUST NOT</bcp14> change the meaning of a care factor declared in a published definition.</t>
             </section>
             <section anchor="UnpredictableAndPredictable">
                 <name>Unpredictable versus predictable values</name>
@@ -300,6 +301,7 @@ Care 0 and care 100 are defined by CO-OP, in <xref target="CareValueExtremes"/>.
                 <t>A shared-state definition carries an application identity and an application protocol version. The HELLO message carries those, plus the CO-OP version (<xref target="HELLO"/>). "Application protocol version" in this document means the version of that application's shared-state protocol, not the CO-OP version.
 
 A participant MUST NOT coordinate with another participant whose application identity differs from its own, or whose CO-OP version is incompatible with its own. Two participants with the same application identity are compatible at any application protocol version, because every version of an application is backward compatible, as defined in <xref target="WhatIsIncompatible"/>.</t>
+                <t>An application identity is either a reverse domain name or a registered name. A reverse domain name is a domain name that the application's owner controls, with its labels in reverse order, followed by a period and a name the owner chooses, for example "com.example.robotcell"; it needs no registration, because the domain makes it unique. An application identity that does not contain a period is a registered name, and <bcp14>SHOULD</bcp14> be registered in the "CO-OP Application Identities" registry (<xref target="IANAConsiderations"/>).</t>
                 <t>A participant that receives data it cannot process, because an application broke the rules of this section, MUST leave the session with a GOODBYE rather than continue with inconsistent state.</t>
             </section>
             <section anchor="WhatIsIncompatible">
@@ -311,7 +313,7 @@ A participant MUST NOT coordinate with another participant whose application ide
                     <li>Not agreeing on the <xref target="TheCareFactor">Care</xref> values or what they mean to the applications, is an incompatible change.</li>
                 </ul>
                 <t>An incompatible change <bcp14>MUST NOT</bcp14> be shipped as a new version of the same application. At compile time, the tooling <bcp14>SHOULD</bcp14> warn the developer, in words to the effect that a value used in previous versions has been deleted or changed, and ask whether that incompatibility is intended. At run time, a HELLO from a participant with an incompatible version <bcp14>MUST</bcp14> be refused cleanly, with a message to the effect that an update is required, not with a silent failure or a corrupt session.</t>
-                <t>A breaking change to shared state, in other words, creates a new application, with a new application identity, not a new version of the old application. Whether this rule applies only to a published application, or also to a draft that has never been published, is left open in this draft.</t>
+                <t>A breaking change to shared state, in other words, creates a new application, with a new application identity, not a new version of the old application. This rule applies to every application that conforms to this specification and its companion specifications, whether or not a version of it has been published. An application that does not conform is outside the scope of this specification.</t>
             </section>
         </section>
         <!-- Draft-ready section for draft-royer-coop-00.
@@ -449,13 +451,14 @@ While in a session, if the host or light-host does not respond, and no TRANSFERH
 For an Object packet, the header is the Creator ID, then the Instance ID, then the Owner ID. The Creator ID is the participant id of the participant that created the instance. The Instance ID is a per-creator sequence number assigned by the creator at creation, unique within that creator's namespace. The (Creator ID, Instance ID) pair uniquely identifies the instance and never changes, even when ownership transfers. The Owner ID is the participant id of the current owner, it is a client participant id, or the host participant id 0 if the host owns the instance, and it changes on ownership transfer. For a Client record, the header is only the Client ID, with no separate Owner ID. A Host record uses the Client record header, with Client ID 0, the host participant id (<xref target="PID"/>); there is one instance of each Host record type. Host records stay under Client ID 0 when the host role moves with TRANSFERHOST.  
 
 The presence mask has one bit per variable, in dictionary order, 1 meaning present, 0 meaning absent. It is sent as an array of unsigned integers (Major type 4 of Major type 0), packed as defined in <xref target="BoolBitPacked"/>. Variables marked as 'NoSync' are not included.</t>
-                <t>The bool group packs all bool values in the packet together, in dictionary order, after the presence mask and before the non-bool variables.  When the packet has no bool values then the bool group is sent as a 0 size variable array.  Where there are unused bits, they are padded with zeros.  Boolean variables marked 'NoSync' are not included.
+                <t>The bool group packs all bool values in the packet together, in dictionary order, after the presence mask and before the non-bool variables.  When the packet has no bool values then the bool group is sent as a 0 size variable array.  Where there are unused bits, they are padded with zeros.  Boolean variables marked 'NoSync' are not included. Only present Bools are in the bool group: each present Bool has one bit, in dictionary order, and an absent Bool has no bit.
 
 The variable values follow, present variables only, in dictionary order, with no per-variable dictionary IDs sent.</t>
                 <t>A nested record is inlined, with its own presence mask then its variables, and no separate dictionary ID or length. Records marked 'NoSync' are not included.</t>
                 <t>On the wire, a record is identified by its dictionary number, and each variable by its dictionary number, not by a name, a path, or a platform-specific address. This keeps the wire small, and keeps it independent of the application platform: the same dictionary numbers are used whether the application runs on one engine, one operating system, or another.</t>
-                <t>Both sides of a session <bcp14>MUST</bcp14> hold the same, or a compatible, data dictionary (<xref target="VersioningAndCompatability">Compatibility</xref>). A participant that receives a dictionary number it does not recognize <bcp14>MUST NOT</bcp14> guess at its meaning; it <bcp14>MUST</bcp14> treat the message as incompatible.</t>
-                <t>Variable wire order is definition order, as the variables appear in the Struct, direct and version-specific. No per-record Version ID is sent. </t>
+                <t>Both sides of a session <bcp14>MUST</bcp14> hold the same, or a compatible, data dictionary (<xref target="VersioningAndCompatability">Compatibility</xref>). A participant that receives a dictionary number it does not recognize <bcp14>MUST NOT</bcp14> guess at its meaning. It ignores that value, using the record length to skip it, and <bcp14>MUST NOT</bcp14> fail the session on that account alone, as defined in <xref target="WhatIsIncompatible"/>.</t>
+                <t>Variable wire order is dictionary number order, lowest first, not the order in which the variables are written in the definition. A variable added in a later version gets a higher dictionary number than every existing one, so it is always sent after them, and an older participant reads the variables it knows and skips the rest. No per-record Version ID is sent.</t>
+                <t>Dictionary numbers 1,000,000 through 1,999,999 are reserved for the built-in definitions of <xref target="FDL"/>. They are fixed, so every application uses the same numbers for them. Development tooling <bcp14>MUST NOT</bcp14> assign a number in that range to an application's own records, variables, Enums, or Enum Members.</t>
                 <t>A record is built from blocks. Each block that has members has its own presence mask and bool group, covering only its own members, followed by its own variable values. The blocks are:</t>
                 <ul>
                     <li>a Struct, and a nested record;</li>
@@ -473,6 +476,7 @@ A removed variable is sent as null (Major type 7), as defined in <xref target="D
             <section anchor="wire-protocol-command-enum">
                 <name>The command Enum</name>
                 <t><xref target="Coop-Commands">COOP-Commands</xref> defines the CO-OP commands and their wire value.</t>
+                <t>The CO-OP commands are in the Coop namespace. They carry no Host, Client, or Object Authority, as defined in <xref target="FDL"/>: which participant sends each command, and which participants receive it, is defined by this specification, command by command, and an application cannot write them. A record that a later specification adds to the Coop namespace declares an Authority, like any other record.</t>
                 <table anchor="Coop-Commands">
                     <name>CO-OP Commands</name>
                     <thead>
@@ -567,6 +571,7 @@ A removed variable is sent as null (Major type 7), as defined in <xref target="D
                         <li>Fixed size - Major type 4</li>
                         <li>Variable size - Major type 4</li>
                     </ul>
+                    <t>The fixed size types Vector2D, Vector3D, EulerD, EulerR, Quaternion, Color, and Transform are the exception: although <xref target="FDL"/> defines each of them as an array, their components are sent in order with no array header, as defined in each type's section.</t>
                     <section>
                         <name>Array - Fixed Size</name>
                         <t>A fixed size array is sent as a Major type 4 array:
@@ -755,6 +760,23 @@ A removed variable is sent as null (Major type 7), as defined in <xref target="D
                     </table>
                     <t>Continuation octets are always 10xxxxxx, and a receiver <bcp14>MUST</bcp14> validate them, and <bcp14>MUST</bcp14> reject overlong forms, UTF-16 surrogates, and values above U+10FFFF, otherwise the length of a char is ambiguous. Char is not one byte, and it is not one UTF-16 code unit.</t>
                 </section>
+                <section>
+                    <name>Color</name>
+                    <t>The presence bit for a Color is for all four of its components, or none of them. If any part of a Color is sent, then all four <bcp14>MUST</bcp14> be sent. Like a vector, a Color is not sent as an array (<xref target="Arrays"/>): its components are sent in order, R, G, B, A, with no array header. Each component is sent as its component type: a CO-OP UInt8 for Color8, and a CO-OP Float16, Float32, or Float64 for Color16, Color32, and Color64.</t>
+                    <figure anchor="Color-Wire">
+                        <name>Color - Over the Wire</name>
+                        <artwork type="ascii-art">+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| r (component type)                                            |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| g (component type)                                            |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| b (component type)                                            |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+| a (component type)                                            |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+</artwork>
+                    </figure>
+                </section>
                 <section anchor="DataTimeDuration">
                     <name>Date</name>
                     <t> A CO-OP  Date issent in this order:</t>
@@ -898,7 +920,7 @@ A removed variable is sent as null (Major type 7), as defined in <xref target="D
                 </section>
                 <section anchor="EulerD">
                     <name>EulerD (Degree)</name>
-                    <t>A Euler angle, in degrees.   The presence bit for a EulerD is for all values, or none of them. If any part of a EulerD is sent, then all of the parts of a EulerD <bcp14>MUST</bcp14> be sent.
+                    <t>A Euler angle, in degrees.   The presence bit for a EulerD is for all values, or none of them. If any part of a EulerD is sent, then all of the parts of a EulerD <bcp14>MUST</bcp14> be sent. Although <xref target="FDL"/> defines a EulerD as a 3-element array, it is not sent as an array (<xref target="Arrays"/>): its components, X, Y, and Z, are sent in order with no array header.
 The wire format for each of the EulerD  sizes is:</t>
                     <figure anchor="EulerD16-Wire">
                         <name>EulerD16 - Over the Wire</name>
@@ -1010,7 +1032,7 @@ The wire format for each of the EulerD  sizes is:</t>
                 </section>
                 <section>
                     <name>EulerR (Radian)</name>
-                    <t>A Euler angle, in radians.   The presence bit for a EulerR is for all values, or none of them. If any part of a EulerR is sent, then all of the parts of a EulerR <bcp14>MUST</bcp14> be sent. The wire format for each of the EulerR  sizes is:</t>
+                    <t>A Euler angle, in radians.   The presence bit for a EulerR is for all values, or none of them. If any part of a EulerR is sent, then all of the parts of a EulerR <bcp14>MUST</bcp14> be sent. Although <xref target="FDL"/> defines a EulerR as a 3-element array, it is not sent as an array (<xref target="Arrays"/>): its components, X, Y, and Z, are sent in order with no array header. The wire format for each of the EulerR  sizes is:</t>
                     <figure anchor="EulerR16-Wire">
                         <name>EulerR16 - Over the Wire</name>
                         <artset>
@@ -1339,7 +1361,7 @@ A Float128 variable is sent as an <xref target="RFC8746"/> typed array of one el
                 <section>
                     <name>Quaternion</name>
                     <t>The presence bit for each Quaternion is for all of these values, or none of them.
-If any part of a Quaternion is sent, then all of the parts of a Quaternion <bcp14>MUST</bcp14> be sent. The wire format for each of the Quaternion sizes is:</t>
+If any part of a Quaternion is sent, then all of the parts of a Quaternion <bcp14>MUST</bcp14> be sent. Although <xref target="FDL"/> defines a Quaternion as a 4-element array, it is not sent as an array (<xref target="Arrays"/>): its components, X, Y, Z, and W, are sent in order with no array header. The wire format for each of the Quaternion sizes is:</t>
                     <t>A 16  bit Quaternion:</t>
                     <figure anchor="QuaternionR16-Wire">
                         <name>Quaternion16 - Over the Wire</name>
@@ -1542,7 +1564,7 @@ If any part of a Quaternion is sent, then all of the parts of a Quaternion <bcp1
                 </section>
                 <section>
                     <name>Transform</name>
-                    <t>A Transform is a position, a rotation, and a scale. The position is a Vector3, the rotation is an EulerD, Euler angles in degrees, as defined in <xref target="EulerD"/>, and the scale is a Vector3. All nine values use the precision of the Transform variant: Transform16 sends nine Float16 values, and so on.</t>
+                    <t>A Transform is a position, a rotation, and a scale. The position is a Vector3, the rotation is an EulerD, Euler angles in degrees, as defined in <xref target="EulerD"/>, and the scale is a Vector3. All nine values use the precision of the Transform variant: Transform16 sends nine Float16 values, and so on. Although <xref target="FDL"/> defines a Transform as a 2-dimensional array, it is not sent as an array (<xref target="Arrays"/>): its nine values are sent flat, in order, the position X, Y, and Z, then the rotation X, Y, and Z, then the scale X, Y, and Z, with no array header, outer or inner.</t>
                     <t>The presence bit for each Transform is for all of these values, or none of them. If any part of a Transform is sent, then all of the parts of a Transform <bcp14>MUST</bcp14> be sent. Over the wire, a Transform is:</t>
                     <figure anchor="Transform16-Wire">
                         <name>Transform16 - Over the Wire</name>
@@ -1750,7 +1772,7 @@ If any part of a Quaternion is sent, then all of the parts of a Quaternion <bcp1
                 </section>
                 <section>
                     <name>Vector2D</name>
-                    <t>The presence bit for each Vector2 is for all of these values, or none of them. If any part of a Vector2 is sent, then all of the parts of a Vector2 <bcp14>MUST</bcp14> be sent. Although <xref target="FDL">[FDL]</xref> defines a Vector2D as a 2-element array, it is not sent as a <xref target="Arrays">Array (Section 10.5.1)</xref>: its components are sent in order with no array header.  Over the wire, a Vector2 is:</t>
+                    <t>The presence bit for each Vector2 is for all of these values, or none of them. If any part of a Vector2 is sent, then all of the parts of a Vector2 <bcp14>MUST</bcp14> be sent. Although <xref target="FDL"/> defines a Vector2D as a 2-element array, it is not sent as an array (<xref target="Arrays"/>): its components are sent in order with no array header.  Over the wire, a Vector2 is:</t>
                     <figure anchor="Vector2D16-Wire">
                         <name>Vector2D16 - Over the Wire</name>
                         <artset>
@@ -1845,7 +1867,7 @@ If any part of a Quaternion is sent, then all of the parts of a Quaternion <bcp1
                 </section>
                 <section>
                     <name>Vector3D</name>
-                    <t>The presence bit for each Vector3 is for all of these values, or none of them. If any part of a Vector3 is sent, then all of the parts of a Vector3 <bcp14>MUST</bcp14> be sent.   Although [FDL] defines a Vector3D as a 3-element array, it is not sent as a <xref target="Arrays">Array (Section 10.5.1)</xref>: its components are sent in order with no array header.
+                    <t>The presence bit for each Vector3 is for all of these values, or none of them. If any part of a Vector3 is sent, then all of the parts of a Vector3 <bcp14>MUST</bcp14> be sent.   Although <xref target="FDL"/> defines a Vector3D as a 3-element array, it is not sent as an array (<xref target="Arrays"/>): its components are sent in order with no array header.
 
 Over the wire, a Vector3 is:</t>
                     <figure anchor="Vector3D16-Wire">
@@ -1971,7 +1993,7 @@ Over the wire, a Vector3 is:</t>
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Application identity (Major Type 3)                           |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Application protocol versions (Major Type 0)                  |
+| Application protocol version (Major Type 0)                   |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Client-id (Major type 0)                                      |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
@@ -1990,7 +2012,7 @@ Over the wire, a Vector3 is:</t>
 <text x="128" y="52" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Common header (HELLO, Term)</text>
 <text x="152" y="84" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">CO-OP version (Major type 0) == 1</text>
 <text x="160" y="116" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Application identity (Major Type 3)</text>
-<text x="260" y="148" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Application protocol versions (Major type 4 of Major Type 0)</text>
+<text x="260" y="148" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Application protocol version (Major type 0)</text>
 <text x="116" y="180" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Client-id (Major type 0)</text>
 </g>
 </svg></artwork>
@@ -2736,12 +2758,19 @@ Only the next host or light-host in line sends PING, and only to the host or lig
             <t>Ties occur only between two clients that do not own the record, and the owner reports them, as defined in <xref target="TieReportsAndDecisions"/>. A record that needs protection against cheating <bcp14>SHOULD</bcp14> be Host owned, so that the trusted host is the owner and reports any tie.</t>
             <t>A participant that receives a dictionary number it does not recognize <bcp14>MUST NOT</bcp14> act on the associated value. Unknown numbers are a compatibility signal, not data to be guessed at.</t>
             <t>Care 0 traffic, because it is unreliable and frequent, is a natural target for spoofing and amplification attacks if it is sent peer-to-peer without authentication. A peer-to-peer deployment <bcp14>MUST</bcp14> consider authentication, rate limiting, and amplification protection for low-care traffic, even though the traffic itself is low value.</t>
-            <t>This section is not a complete security analysis. A future revision of this draft <bcp14>SHOULD</bcp14> include a fuller analysis, covering authentication of participants, confidentiality of shared state, and denial-of-service resistance of the HELLO and snapshot mechanisms.</t>
+            <t>This section is not a complete security analysis. A future revision of this specification <bcp14>SHOULD</bcp14> include a fuller analysis, covering authentication of participants, confidentiality of shared state, and denial-of-service resistance of the HELLO and snapshot mechanisms.</t>
             <t>CO-OP is a protocol, not a transport. It does not define TLS, DTLS, or any other confidentiality or integrity mechanism; it runs over a transport, and that transport <bcp14>SHOULD</bcp14> provide confidentiality and integrity, such as QUIC, as described in <xref target="I-D.royer-coop-quic"/>, or TLS.</t>
         </section>
         <section anchor="IANAConsiderations">
             <name>IANA Considerations</name>
-            <t>This draft makes no request for IANA action. A future revision that defines a well-known port, a protocol identifier, or a registry for predefined record types <bcp14>SHOULD</bcp14> include an IANA Considerations section at that time.</t>
+            <t>IANA is requested to create a new registry, "CO-OP Application Identities", for the registered names of <xref target="ApplicationIdentityAndVersion"/>. The registration procedure is Expert Review <xref target="RFC8126"/>. The designated expert checks that the name does not contain a period, that it is not already registered and is not confusingly similar to a registered name, and that the request gives a contact for the application. Each entry has:</t>
+            <dl>
+                <dt>Application Identity:</dt><dd>The name, a string that does not contain a period.</dd>
+                <dt>Description:</dt><dd>A short description of the application.</dd>
+                <dt>Contact:</dt><dd>The person or organization responsible for the application.</dd>
+                <dt>Reference:</dt><dd>Optional. A document describing the application.</dd>
+            </dl>
+            <t>Application identities that are reverse domain names are not registered. The registry is initially empty.</t>
         </section>
     </middle>
     <back>
@@ -2779,6 +2808,7 @@ Only the next host or light-host in line sends PING, and only to the host or lig
             </references>
             <references>
                 <name>Informative References</name>
+                <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.8126.xml"/>
                 <reference anchor="I-D.royer-coop-quic">
                     <front>
                         <title>Internet Coordination Protocol (CO-OP) over QUIC</title>
@@ -2817,14 +2847,9 @@ Only the next host or light-host in line sends PING, and only to the host or lig
         </section>
         <section anchor="appendix-b">
             <name>Open Questions</name>
-            <t>The following questions are explicitly left open in this draft, for discussion, and <bcp14>MUST NOT</bcp14> be treated as settled by an implementer reading this draft alone:</t>
+            <t>The following questions are explicitly left open in this specification, for discussion, and <bcp14>MUST NOT</bcp14> be treated as settled by an implementer reading this specification alone:</t>
             <ol>
                 <li>The Security section (<xref target="SecurityConsiderations"/>). A fuller security analysis is still needed.</li>
-                <li>Whether Coop namespace records need a Host, Client, or Object tag (the Flow Definition Language <xref target="FDL"/> and <xref target="OwnershipTransfer"/>). The current answer is yes; this may change if the tags prove unnecessary.</li>
-                <li>Whether the breaking-change rule applies to unpublished drafts as well as published applications (<xref target="WhatIsIncompatible"/>).</li>
-                <li>Whether CO-OP names the whole protocol, or only the coordination layer described here, with transport and application layers named separately.</li>
-                <li>The exact tolerance, if any, for approximate comparison of shared values, and whether such comparison belongs in CO-OP at all, or in the application language that uses CO-OP.</li>
-                <li>The full content of the HELLO command. The HELLO payload contains the HELLO constant and the items in <xref target="HELLO"/>, and <bcp14>MAY</bcp14> contain more; that "more" is not yet fully defined.</li>
             </ol>
         </section>
     </back>
