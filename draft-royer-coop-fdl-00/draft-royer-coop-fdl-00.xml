@@ -7,7 +7,7 @@
         <author fullname="Doug Royer" initials="D." surname="Royer">
             <organization>RiverExplorer LLC</organization>
         </author>
-        <date day="7" month="December" year="2026"/>
+        <date day="8" month="December" year="2026"/>
         <area>General</area>
         <keyword>CO-OP</keyword>
         <keyword>Flow Definition Language</keyword>
@@ -284,7 +284,8 @@ Variables can be grouped together into Records:</t>
 &lt;/Record&gt;
 </sourcecode>
             <t>Records may contain records:</t>
-            <sourcecode>&lt;Typedef Name="PersonAge" MinInclusive="0" MaxInclusive="130"/&gt;
+            <sourcecode>&lt;Typedef Name="PersonAge" Type="UInt8" MinInclusive="0"
+  MaxInclusive="130"/&gt;
 
 &lt;Record Name="Person"&gt;
   &lt;V Name="Name" Type="String"/&gt;
@@ -307,6 +308,7 @@ Variables can be grouped together into Records:</t>
                 <t>For example, a fixed size <strong>Char</strong> array of 10 elements means 10 UTF-8 characters, not 10 octets. It holds 10 characters, and each UTF-8 character can be be from 1 to 4 octets in size, each. So the fixed array size is 10, and it can be from 10 to 40 octets in size.</t>
                 <t>A fixed size UInt8 array of 10 elements means 10 UInt8 octets, and is always 10 octets in size.
 </t>
+                <t>An array has no Default attribute. Each element starts with the default value of its type: for example, each element of a Float32 array starts at 0.0, and each element of an array of Records starts with that Record's defaults.</t>
             </section>
             <section anchor="Arrays-Fixed">
                 <name>Arrays, fixed size</name>
@@ -346,7 +348,7 @@ The data type for the Size attribute is UInt32, where the value MUST BE greater 
             <section anchor="Bits">
                 <name>Bits</name>
                 <t>Bits is a group of 1 to 128 bits, held as one unsigned value. Width gives the number of bits, and <bcp14>MUST</bcp14> be supplied.</t>
-                <t>Value and Default are written as a number in hexadecimal, octal, decimal, or binary; a binary value is written with a trailing b, for example 1000b, with the most significant bit first. A value that does not fit in Width bits is a compiler error.</t>
+                <t>Value and Default are written as a number in hexadecimal, octal, decimal, or binary; a binary value is written with a trailing b, for example 1000b, with the most significant bit first. A value that does not fit in Width bits is a compiler error. A Set that gives a Bits variable a value that does not fit in its Width fires Error with Kind OutOfRange (<xref target="Statements-Errors"/>), and the variable is not changed.</t>
                 <t>Bool is a 1-bit Bits that is packed with the other Bools of its record. A Bits variable, of any Width, is not packed that way: it is sent as one unsigned integer, as defined in <xref target="CO-OP"/>.</t>
                 <t>Example usage:</t>
                 <sourcecode>
@@ -354,7 +356,7 @@ The data type for the Size attribute is UInt32, where the value MUST BE greater 
     Default="1000b" Sync="Sync"/&gt;
  </sourcecode>
                 <table>
-                    <name>Bits Element - Valid Attributes</name>
+                    <name>Type="Bits" - Valid Attributes</name>
                     <thead>
                         <tr>
                             <th align="center">Attribute Name</th>
@@ -372,7 +374,7 @@ The data type for the Size attribute is UInt32, where the value MUST BE greater 
                         </tr>
                         <tr>
                             <td><iref item="Default" subitem="Bits"/>Default</td>
-                            <td>When supplied, the default value for the variable. Can be entered in HEX, Octal, Decimal, or Binary. Default value is 0. Not uses with arrays.</td>
+                            <td>When supplied, the default value for the variable. Can be entered in HEX, Octal, Decimal, or Binary. When not supplied, the default is 0. Not used with arrays.</td>
                         </tr>
                         <tr>
                             <td><iref item="Deprecated" subitem="Bits"/>Deprecated</td>
@@ -392,7 +394,7 @@ The data type for the Size attribute is UInt32, where the value MUST BE greater 
                         </tr>
                         <tr>
                             <td><iref item="NonNull" subitem="Bits"/>NonNull</td>
-                            <td>When true, this variable must be set. When false the variable might not have a value. Default is true.</td>
+                            <td>When true, this variable must be set. When false the variable might not have a value. Default is false.</td>
                         </tr>
                         <tr>
                             <td><iref item="MaxSize" subitem="Bits"/>MaxSize</td>
@@ -454,11 +456,11 @@ The data type for the Size attribute is UInt32, where the value MUST BE greater 
                 <t>A Blob holds opaque data. Its wire encoding is defined in <xref target="CO-OP"/>.
 
 Example of Blob, and example of overriding the minimum size:</t>
-                <sourcecode>&lt;Blob Name="Data"/&gt;
-&lt;Blob Name="WAVPCMFile" MinSize="44" Mime="audio/x-wav"/&gt;
+                <sourcecode>&lt;V Type="Blob" Name="Data"/&gt;
+&lt;V Type="Blob" Name="WAVPCMFile" MinSize="44" Mime="audio/x-wav"/&gt;
 </sourcecode>
                 <table>
-                    <name>Blob Element - Valid Attributes</name>
+                    <name>Type="Blob" - Valid Attributes</name>
                     <thead>
                         <tr>
                             <th align="center">Attribute Name</th>
@@ -476,7 +478,7 @@ Example of Blob, and example of overriding the minimum size:</t>
                         </tr>
                         <tr>
                             <td><iref item="Default" subitem="Blob"/>Default</td>
-                            <td>NOT VALID</td>
+                            <td>NOT VALID. A Blob starts empty, with no octets.</td>
                         </tr>
                         <tr>
                             <td><iref item="Deprecated" subitem="Blob"/>Deprecated</td>
@@ -496,7 +498,7 @@ Example of Blob, and example of overriding the minimum size:</t>
                         </tr>
                         <tr>
                             <td><iref item="NonNull" subitem="Blob"/>NonNull</td>
-                            <td>When true, this variable must be set. When false the variable might not have a value. Default is true.</td>
+                            <td>When true, this variable must be set. When false the variable might not have a value. Default is false.</td>
                         </tr>
                         <tr>
                             <td><iref item="MaxSize" subitem="Blob"/>MaxSize</td>
@@ -557,12 +559,12 @@ Example of Blob, and example of overriding the minimum size:</t>
                 <name>Bool</name>
                 <t>A Bool has only two states (0) false, and (1) true. Its wire encoding, packed one bit per Bool, is defined in <xref target="CO-OP"/>.
 
-Example of Bool, and example of overriding the minimum size:</t>
-                <sourcecode>&lt;Bool Name="IsActive" Default="false" Value="true"/&gt;
+Example of Bool:</t>
+                <sourcecode>&lt;V Type="Bool" Name="IsActive" Default="false" Value="true"/&gt;
 
 </sourcecode>
                 <table>
-                    <name>Bool Element - Valid Attributes</name>
+                    <name>Type="Bool" - Valid Attributes</name>
                     <thead>
                         <tr>
                             <th align="center">Attribute Name</th>
@@ -663,6 +665,7 @@ Example of Bool, and example of overriding the minimum size:</t>
                 <name>Char</name>
                 <t>Char is a single UTF-8 <xref target="RFC3629"/> character. It is not signed or unsigned, it can be from 1 to 4 octets in size. A Char is a one UTF-8 character <xref target="Strings">String</xref>. Char takes the same attributes as String.
 </t>
+                <t>When no Default is given, a Char is NUL (U+0000).</t>
             </section>
             <section anchor="Colors">
                 <name>Color</name>
@@ -696,6 +699,7 @@ Example of Bool, and example of overriding the minimum size:</t>
                     </tbody>
                 </table>
                 <sourcecode>&lt;V Name="Lamp" Type="Color32" Default="1.0, 0.0, 0.0, 1.0"/&gt;</sourcecode>
+                <t>When no Default is given, a Color is opaque black: 0, 0, 0, 255 in Color8, and 0.0, 0.0, 0.0, 1.0 in the Float variations.</t>
             </section>
             <section anchor="Date">
                 <name>Date</name>
@@ -712,9 +716,12 @@ Example of Bool, and example of overriding the minimum size:</t>
 MaxInclusive="12" Default="1"/&gt;
  &lt;V Name="Day" Type="UInt8" MinInclusive="1" 
 MaxInclusive="31" Default="1"/&gt;
-&lt;/Record&gt;</sourcecode>
+&lt;/Record&gt;
+
+&lt;V Name="Today" Type="Date"/&gt;
+</sourcecode>
                 <table>
-                    <name>Date Element - Valid Attributes</name>
+                    <name>Type="Date" - Valid Attributes</name>
                     <thead>
                         <tr>
                             <th align="center">Attribute Name</th>
@@ -732,7 +739,7 @@ MaxInclusive="31" Default="1"/&gt;
                         </tr>
                         <tr>
                             <td><iref item="Default" subitem="Date"/>Default</td>
-                            <td>When supplied, the default value for the variable. </td>
+                            <td>When supplied, the default value for the variable. When not supplied, the default is Year 1, Month 1, Day 1.</td>
                         </tr>
                         <tr>
                             <td><iref item="Deprecated" subitem="Date"/>Deprecated</td>
@@ -752,7 +759,7 @@ MaxInclusive="31" Default="1"/&gt;
                         </tr>
                         <tr>
                             <td><iref item="NonNull" subitem="Date"/>NonNull</td>
-                            <td>When true, this variable must be set. When false the variable might not have a value. Default is true.</td>
+                            <td>When true, this variable must be set. When false the variable might not have a value. Default is false.</td>
                         </tr>
                         <tr>
                             <td><iref item="MaxSize" subitem="Date"/>MaxSize</td>
@@ -831,9 +838,11 @@ MaxInclusive="31" Default="1"/&gt;
   &lt;V Name="Millisecond" Type="UInt16" MaxInclusive="999" 
     Default="0"/&gt;
 &lt;/Record&gt;
+
+&lt;V Name="Now" Type="DateTime"/&gt;
 </sourcecode>
                 <table>
-                    <name>DateTime Element - Valid Attributes</name>
+                    <name>Type="DateTime" - Valid Attributes</name>
                     <thead>
                         <tr>
                             <th align="center">Attribute Name</th>
@@ -851,7 +860,7 @@ MaxInclusive="31" Default="1"/&gt;
                         </tr>
                         <tr>
                             <td><iref item="Default" subitem="DateTime"/>Default</td>
-                            <td>When supplied, the default value for the variable.</td>
+                            <td>When supplied, the default value for the variable. When not supplied, the default is Year 1, Month 1, Day 1, 00:00:00.000.</td>
                         </tr>
                         <tr>
                             <td><iref item="Deprecated" subitem="DateTime"/>Deprecated</td>
@@ -871,7 +880,7 @@ MaxInclusive="31" Default="1"/&gt;
                         </tr>
                         <tr>
                             <td><iref item="NonNull" subitem="DateTime"/>NonNull</td>
-                            <td>When true the value must be supplied. When false the value does not have to be supplied.</td>
+                            <td>When true the value must be supplied. When false the value does not have to be supplied. Default is false.</td>
                         </tr>
                         <tr>
                             <td><iref item="MaxSize" subitem="DateTime"/>MaxSize</td>
@@ -934,9 +943,12 @@ MaxInclusive="31" Default="1"/&gt;
   &lt;V Name="Minutes" Type="UInt16" Default="0"/&gt;
   &lt;V Name="Seconds" Type="UInt16" Default="0"/&gt;
   &lt;V Name="Milliseconds" Type="UInt64" Default="0"/&gt;
-&lt;/Record&gt;</sourcecode>
+&lt;/Record&gt;
+
+&lt;V Name="EventLength" Type="Duration"/&gt;
+</sourcecode>
                 <table>
-                    <name>Duration Element - Valid Attributes</name>
+                    <name>Type="Duration" - Valid Attributes</name>
                     <thead>
                         <tr>
                             <th align="center">Attribute Name</th>
@@ -954,7 +966,7 @@ MaxInclusive="31" Default="1"/&gt;
                         </tr>
                         <tr>
                             <td><iref item="Default" subitem="Duration"/>Default</td>
-                            <td>When supplied, the default value for the variable.</td>
+                            <td>When supplied, the default value for the variable. When not supplied, every field is 0.</td>
                         </tr>
                         <tr>
                             <td><iref item="Deprecated" subitem="Duration"/>Deprecated</td>
@@ -974,7 +986,7 @@ MaxInclusive="31" Default="1"/&gt;
                         </tr>
                         <tr>
                             <td><iref item="NonNull" subitem="Duration"/>NonNull</td>
-                            <td>When true the value must be supplied. When false the value does not have to be supplied.</td>
+                            <td>When true the value must be supplied. When false the value does not have to be supplied. Default is false.</td>
                         </tr>
                         <tr>
                             <td><iref item="MaxSize" subitem="Duration"/>MaxSize</td>
@@ -1089,6 +1101,7 @@ MaxInclusive="31" Default="1"/&gt;
                         </tr>
                     </tbody>
                 </table>
+                <t>When no Default is given, all three angles are 0.</t>
             </section>
             <section anchor="FloatingPoint">
                 <name>Floating-point numbers</name>
@@ -1170,7 +1183,7 @@ MaxInclusive="31" Default="1"/&gt;
                 <t>
 Float Attributes:</t>
                 <table>
-                    <name>Float Element - Valid Attributes</name>
+                    <name>Type="Float" - Valid Attributes</name>
                     <thead>
                         <tr>
                             <th align="center">Attribute Name</th>
@@ -1188,7 +1201,7 @@ Float Attributes:</t>
                         </tr>
                         <tr>
                             <td><iref item="Default" subitem="Floating Point"/>Default</td>
-                            <td>When supplied, the default value for the variable.</td>
+                            <td>When supplied, the default value for the variable. When not supplied, the default is 0.0.</td>
                         </tr>
                         <tr>
                             <td><iref item="Deprecated" subitem="Floating Point"/>Deprecated</td>
@@ -1208,7 +1221,7 @@ Float Attributes:</t>
                         </tr>
                         <tr>
                             <td><iref item="NonNull" subitem="Floating Point"/>NonNull</td>
-                            <td>When true the value must be supplied. When false the value does not have to be supplied.</td>
+                            <td>When true the value must be supplied. When false the value does not have to be supplied. Default is false.</td>
                         </tr>
                         <tr>
                             <td><iref item="MaxSize" subitem="Floating Point"/>MaxSize</td>
@@ -1347,7 +1360,7 @@ Float Attributes:</t>
                     </tbody>
                 </table>
                 <table>
-                    <name>Integer Elements - Valid Attributes</name>
+                    <name>Type="Integer" - Valid Attributes</name>
                     <thead>
                         <tr>
                             <th align="center">Attribute Name</th>
@@ -1365,7 +1378,7 @@ Float Attributes:</t>
                         </tr>
                         <tr>
                             <td><iref item="Default" subitem="Integers"/>Default</td>
-                            <td>When supplied, the default value for the variable.</td>
+                            <td>When supplied, the default value for the variable. When not supplied, the default is 0.</td>
                         </tr>
                         <tr>
                             <td><iref item="Deprecated" subitem="Integers"/>Deprecated</td>
@@ -1385,7 +1398,7 @@ Float Attributes:</t>
                         </tr>
                         <tr>
                             <td><iref item="NonNull" subitem="Integers"/>NonNull</td>
-                            <td>When true the value must be supplied. When false the value does not have to be supplied.</td>
+                            <td>When true the value must be supplied. When false the value does not have to be supplied. Default is false.</td>
                         </tr>
                         <tr>
                             <td><iref item="MaxSize" subitem="Integers"/>MaxSize</td>
@@ -1512,12 +1525,13 @@ Float Attributes:</t>
                         </tr>
                     </tbody>
                 </table>
+                <t>When no Default is given, a Quaternion is the identity, 0, 0, 0, 1 in X, Y, Z, W order, which is no rotation.</t>
             </section>
             <section anchor="Strings">
                 <name>String</name>
                 <t>String is a sequence of UTF-8 characters. It is not signed or unsigned, and it is not a fixed number of bits. <xref target="RFC3629"/></t>
                 <table>
-                    <name>String Element - Valid Attributes</name>
+                    <name>Type="String" - Valid Attributes</name>
                     <thead>
                         <tr>
                             <th align="center">Attribute Name</th>
@@ -1535,7 +1549,7 @@ Float Attributes:</t>
                         </tr>
                         <tr>
                             <td><iref item="Default" subitem="String"/>Default</td>
-                            <td>When supplied, the default value for the variable.</td>
+                            <td>When supplied, the default value for the variable. An empty String, Default="", is allowed. When not supplied, the default is the empty String.</td>
                         </tr>
                         <tr>
                             <td><iref item="Deprecated" subitem="String"/>Deprecated</td>
@@ -1555,7 +1569,7 @@ Float Attributes:</t>
                         </tr>
                         <tr>
                             <td><iref item="NonNull" subitem="String"/>NonNull</td>
-                            <td>When true the value must be supplied. When false the value does not have to be supplied.</td>
+                            <td>When true the value must be supplied. When false the value does not have to be supplied. Default is false.</td>
                         </tr>
                         <tr>
                             <td><iref item="MaxSize" subitem="String"/>MaxSize</td>
@@ -1628,12 +1642,10 @@ A Time, in UTC, has these fields, in this order:</t>
      Default="0"/&gt;
 &lt;/Record&gt;
 
-&lt;V Name="When" Type="Time" ...&gt;
-&lt;!-- This is an example of Time --&gt;
-&lt;/V&gt;
+&lt;V Name="When" Type="Time" .../&gt;
 </sourcecode>
                 <table>
-                    <name>Time Element - Valid Attributes</name>
+                    <name>Type="Time" - Valid Attributes</name>
                     <thead>
                         <tr>
                             <th align="center">Attribute Name</th>
@@ -1651,7 +1663,7 @@ A Time, in UTC, has these fields, in this order:</t>
                         </tr>
                         <tr>
                             <td><iref item="Default" subitem="Time"/>Default</td>
-                            <td>When supplied, the default value for the variable.</td>
+                            <td>When supplied, the default value for the variable. When not supplied, the default is 00:00:00.000.</td>
                         </tr>
                         <tr>
                             <td><iref item="Deprecated" subitem="Time"/>Deprecated</td>
@@ -1671,7 +1683,7 @@ A Time, in UTC, has these fields, in this order:</t>
                         </tr>
                         <tr>
                             <td><iref item="NonNull" subitem="Time"/>NonNull</td>
-                            <td>NOT VALID - A Bool is a 1-bit 0 or 1, so it is always set.</td>
+                            <td>When true, this variable must be set. When false the variable might not have a value. Default is false.</td>
                         </tr>
                         <tr>
                             <td><iref item="MaxSize" subitem="Time"/>MaxSize</td>
@@ -1755,6 +1767,151 @@ A Time, in UTC, has these fields, in this order:</t>
                         </tr>
                     </tbody>
                 </table>
+                <t>When no Default is given, the position is 0, 0, 0, the rotation is 0, 0, 0, and the scale is 1, 1, 1.</t>
+            </section>
+            <section anchor="Typedef">
+                <name>Typedef</name>
+                <t>A Typedef gives a name to an existing type, together with attributes that variables of that name start with. The Type attribute names the underlying type, and the other attributes narrow or preset it: a range, sizes, a Default, or Stream. A variable then uses the Typedef name as its Type, and does not have to repeat those attributes.</t>
+                <sourcecode type="xml">&lt;Typedef Name="PersonAge" Type="UInt8" MinInclusive="0"
+  MaxInclusive="130"/&gt;
+&lt;Typedef Name="WavData" Type="Blob" MinSize="44" Mime="audio/x-wav"/&gt;
+&lt;Typedef Name="WavStream" Type="Blob" Stream="true"
+  Mime="audio/x-wav"/&gt;
+
+&lt;Record Name="Person"&gt;
+  &lt;V Name="Name" Type="String"/&gt;
+  &lt;V Name="Age" Type="PersonAge"/&gt;
+  &lt;V Name="Voice" Type="WavStream" Value="mic-channel" Care="0"
+     Sync="Sync"/&gt;
+&lt;/Record&gt;</sourcecode>
+                <t>Age is a UInt8 that must be from 0 to 130. Voice is a Stream, because its type is a Stream, even though the &lt;V&gt; does not say Stream="true" itself.</t>
+                <t>A Typedef name MUST be unique within its namespace, as defined in Section 7, and a Typedef is referred to by name in the same way as a Record or an Enum, including from another namespace in the two-part form. The Name and the Type MUST be supplied; a Typedef with no Type is a compiler error.</t>
+                <t>The underlying Type may be a predefined data type, a Record, an Enum, or another Typedef. A Typedef MUST NOT name itself, directly or through a chain of Typedefs; a cycle is a compiler error. An unknown Type name is a compiler error.</t>
+                <section anchor="Typedef-Inheritance">
+                    <name>Inherited attributes, and overriding them</name>
+                    <t>A variable inherits the attributes of its Typedef, and the variable can override the inherited attributes. The Typedef provides the defaults. An attribute the &lt;V&gt; sets explicitly wins over the same attribute on the Typedef, attribute by attribute: setting one attribute on the &lt;V&gt; does not drop the others it inherited.</t>
+                    <sourcecode type="xml">&lt;!-- MinSize is 44, inherited from WavData. --&gt;
+&lt;V Name="Greeting" Type="WavData"/&gt;
+
+&lt;!-- MinSize is 100. The V wins over the Typedef. --&gt;
+&lt;V Name="LongGreeting" Type="WavData" MinSize="100"/&gt;
+
+&lt;!-- Not a Stream, even though WavStream is one. --&gt;
+&lt;V Name="SavedVoice" Type="WavStream" Stream="false"/&gt;</sourcecode>
+                    <t>When a Typedef's Type is another Typedef, the same rule applies at each step: the nearer definition wins. A variable wins over its Typedef, and that Typedef wins over the Typedef under it.</t>
+                    <t>The attributes a Typedef can preset, and a variable can inherit or override, are the attributes of the value itself: MinInclusive, MaxInclusive, MinExclusive, MaxExclusive, Size, MinSize, MaxSize, Width, Mime, Default, and Stream. Each means what it means for the underlying type, as defined in that type's section in this section: for example a String Typedef's MinInclusive and MaxInclusive bound the length of the string in UTF-8 characters, and a Blob Typedef's MinSize and MaxSize bound the Blob in octets. An attribute that is NOT VALID for the underlying type is not valid on a Typedef of that type either, and is a compiler error.</t>
+                    <t>The attributes of a variable's place in a Record and in a session are not Typedef attributes, and are never inherited: Name, Value, Sync, Care, Optional, NonNull, Persist, Public, BroadcastOnChange, and Dictid are written on the &lt;V&gt; itself, or come from its Record, as for any other variable. In particular a Stream Typedef does not carry Care, Sync, or a channel name: two variables of the same Stream Typedef may be two channels, at two care factors.</t>
+                    <t>Deprecated on a Typedef is about the Typedef itself, and is not inherited by its variables. A deprecated Typedef should not be used in future versions, as defined in <xref target="Deprecation"/>: using it for a new variable is treated the same way as using a Deprecated variable, and variables already declared with it keep their Dictids and are sent as they always were. A variable that is itself deprecated says so on the &lt;V&gt;.</t>
+                    <t>Inheritance is resolved by the compiler and the Flow runtime, which work with a variable's effective attributes: the Typedef's attributes, with the variable's own written over them. The definition file stores each element as it was written. Compiling does not copy inherited attributes into the &lt;V&gt;, so changing a Typedef changes every variable that did not override that attribute, and changes no variable that did.</t>
+                </section>
+                <section anchor="Typedef-Arrays">
+                    <name>Arrays and sizes</name>
+                    <t>A variable of a Typedef type may be an array, fixed size or variable size, as defined in Section 6.1. The Typedef constrains each element, and the array attributes on the &lt;V&gt; say how many elements there are:</t>
+                    <sourcecode type="xml">&lt;Typedef Name="LimitedString" Type="String" MinInclusive="3"
+  MaxInclusive="10"/&gt;
+
+&lt;V Name="LimitedWaypoints" Type="LimitedString" MinSize="3"
+  MaxSize="10"/&gt;</sourcecode>
+                    <t>LimitedWaypoints holds from 3 to 10 strings, and each string is from 3 to 10 UTF-8 characters long. The Typedef may also preset the sizes itself, so that every variable of that name is an array of that shape unless the variable overrides the sizes. The array rules of Section 6.2 and Section 6.3 apply to the effective attributes: for example a variable whose effective attributes carry both Size and MinSize is a compiler error, whichever of the two was inherited and whichever was written on the &lt;V&gt;.</t>
+                    <t>An array has no Default attribute, as defined in Section 6.1. A Default inherited from a Typedef is the default of each element.</t>
+                </section>
+                <section anchor="Typedef-Streams">
+                    <name>Stream Typedefs</name>
+                    <t>A Typedef with Stream="true" names a kind of Stream: its Type is the payload data type, as defined in <xref target="Streams"/>, and a variable of that Typedef is a Stream of that payload unless it overrides Stream to false. The channel name, the Care, and the Sync are on the &lt;V&gt;, per Stream.</t>
+                    <t>The Stream rules apply to the effective attributes of the variable, however it came to be a Stream. A Stream MUST NOT carry a Default, so a Typedef with both Stream="true" and a Default is a compiler error, and so is a Default written on a variable that inherited Stream="true". Persist="true" on a variable that is effectively a Stream is a compiler error, and the editor MUST refuse it, exactly as when Stream="true" is written on the &lt;V&gt; itself.</t>
+                </section>
+                <section anchor="Typedef-Wire">
+                    <name>Dictionary numbers and the wire</name>
+                    <t>A Typedef has no Dictid, and nothing about a Typedef is sent. Dictionary numbers belong to Records, variables, Enums, Enum members, and Versions, as defined in Section 10.2. A variable of a Typedef type has its own Dictid, like any other variable, and is encoded as its underlying type, as defined in <xref target="CO-OP"/>: a PersonAge is sent as a UInt8, and a WavData is sent as a Blob. The range, the sizes, and the other Typedef attributes are checked by the compiler and the runtime; they do not change the encoding.</t>
+                    <t>Because a Typedef is not on the wire, changing a Typedef's attributes is a change to every variable that inherits them, and the compatible and incompatible change rules of <xref target="CO-OP"/> apply to those variables. Changing a Typedef's underlying Type changes the encoding of its variables, and is an incompatible change to them.</t>
+                </section>
+                <section anchor="Typedef-Errors">
+                    <name>Compiler errors</name>
+                    <t>Each of these is a compiler error:</t>
+                    <ul>
+                        <li>A Typedef with no Name, or no Type.</li>
+                        <li>A Type that names nothing visible from the Typedef, or a Typedef cycle.</li>
+                        <li>An attribute on a Typedef that is NOT VALID for its underlying type, or that is a variable attribute, such as Sync, Care, Persist, or Value.</li>
+                        <li>Effective attributes that contradict each other, such as a MinInclusive greater than the MaxInclusive, a Default outside the effective range, or Size together with MinSize or MaxSize.</li>
+                        <li>A Default, or Persist="true", on a variable that is effectively a Stream.</li>
+                        <li>A Typedef name that is not unique within its namespace, or that collides with a Record or Enum name there.</li>
+                    </ul>
+                    <t>A value that does not fit a variable's effective range or sizes is treated the same way as for a variable that wrote the range or sizes itself: a literal that does not fit is a compiler error, and a Set that does not fit fires Error and does not change the variable, as defined in Section 15.6.</t>
+                </section>
+                <section anchor="Typedef-Attributes">
+                    <name>Valid attributes</name>
+                    <table>
+                        <name>Typedef Element - Valid Attributes</name>
+                        <thead>
+                            <tr>
+                                <th align="center">Attribute Name</th>
+                                <th align="center">Description</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><iref item="Name" subitem="Typedef"/>Name</td>
+                                <td>The name (Section 7) of this Typedef, unique within its namespace. No default; it MUST be supplied.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="Type" subitem="Typedef"/>Type</td>
+                                <td>The underlying type: a predefined data type, a Record, an Enum, or another Typedef. No default; it MUST be supplied.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="Default" subitem="Typedef"/>Default</td>
+                                <td>The default value variables of this Typedef start with, when the underlying type has one. NOT VALID when Stream is true, and not valid for a type with no Default, such as Blob.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="Deprecated" subitem="Typedef"/>Deprecated</td>
+                                <td>When true, this Typedef should not be used in future versions. It is about the Typedef itself, and is not inherited by its variables. Default is false.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="MaxExclusive" subitem="Typedef"/>MaxExclusive</td>
+                                <td>As defined for the underlying type. Inherited by variables of this Typedef, and a variable may override it.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="MaxInclusive" subitem="Typedef"/>MaxInclusive</td>
+                                <td>As defined for the underlying type. Inherited, and may be overridden.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="MaxSize" subitem="Typedef"/>MaxSize</td>
+                                <td>As defined for the underlying type. Inherited, and may be overridden.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="Mime" subitem="Typedef"/>Mime</td>
+                                <td>The MIME media type of the data, when the underlying type carries one, for example a Blob. Inherited, and may be overridden.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="MinExclusive" subitem="Typedef"/>MinExclusive</td>
+                                <td>As defined for the underlying type. Inherited, and may be overridden.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="MinInclusive" subitem="Typedef"/>MinInclusive</td>
+                                <td>As defined for the underlying type. Inherited, and may be overridden.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="MinSize" subitem="Typedef"/>MinSize</td>
+                                <td>As defined for the underlying type. Inherited, and may be overridden.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="Size" subitem="Typedef"/>Size</td>
+                                <td>A fixed number of elements, when variables of this Typedef are fixed size arrays. Inherited, and may be overridden.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="Stream" subitem="Typedef"/>Stream</td>
+                                <td>When true, variables of this Typedef are Streams of the underlying type, as defined in <xref target="Streams"/>, unless the variable overrides it to false. Default is false.</td>
+                            </tr>
+                            <tr>
+                                <td><iref item="Width" subitem="Typedef"/>Width</td>
+                                <td>As defined for the underlying type, for example Bits. Inherited, and may be overridden.</td>
+                            </tr>
+                            <tr>
+                                <td>BroadcastOnChange, Care, Dictid, NonNull, Optional, Persist, Public, Sync, Value</td>
+                                <td>NOT VALID. These are variable attributes, written on the &lt;V&gt; itself.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </section>
             </section>
             <section anchor="Vectors">
                 <name>Vectors</name>
@@ -1813,6 +1970,7 @@ A Time, in UTC, has these fields, in this order:</t>
                         </tr>
                     </tbody>
                 </table>
+                <t>When no Default is given, every component is 0.</t>
             </section>
         </section>
         <section anchor="element-identifiers-id">
@@ -2005,7 +2163,7 @@ A Time, in UTC, has these fields, in this order:</t>
             <section anchor="PresenceMask-Items">
                 <name>What has a presence</name>
                 <t>Each synchronized variable of a Record has its own presence, including a Bool, an array, and a variable whose type is a nested Record. A Switch also has its own presence.</t>
-                <t>A variable with Sync="NoSync" has no presence, because it is never sent (<xref target="RecordSyncCare"/>). A Deprecated variable keeps its presence, like any other variable (<xref target="Deprecation"/>).</t>
+                <t>A variable with Sync="NoSync" has no presence, because it is never sent (<xref target="RecordSync"/>). A Deprecated variable keeps its presence, like any other variable (<xref target="Deprecation"/>).</t>
                 <t>A variable whose type has several components, such as a Vector2D, Vector3D, Transform, EulerD, EulerR, or Quaternion, has one presence for the whole value: all of its components are present, or none of them are.</t>
                 <t>An array has one presence for the whole array. When the array is present, all of its elements are present. This includes an array of Bools: its elements do not have presences of their own.</t>
                 <t>A variable whose type is a nested Record has one presence for the nested Record. When it is present, the nested Record's own variables each have their own presence, so a nested Record can carry only some of its variables, by the same rules.</t>
@@ -2059,7 +2217,7 @@ A Time, in UTC, has these fields, in this order:</t>
                         </tr>
                         <tr>
                             <td>false (default)</td>
-                            <td>false</td>
+                            <td>false (default)</td>
                             <td>Present, with a value or removed</td>
                         </tr>
                         <tr>
@@ -2070,7 +2228,7 @@ A Time, in UTC, has these fields, in this order:</t>
                         <tr>
                             <td>true</td>
                             <td>true</td>
-                            <td>Compiler error (<xref target="RecordSyncCare"/>)</td>
+                            <td>Absent, or present with a value</td>
                         </tr>
                     </tbody>
                 </table>
@@ -2279,7 +2437,7 @@ An empty Enum, with no members, is a compiler error.</t>
                             </tr>
                             <tr>
                                 <td>NoSync</td>
-                                <td><xref target="RecordSyncCare"/></td>
+                                <td><xref target="RecordSync"/></td>
                             </tr>
                             <tr>
                                 <td>Object</td>
@@ -2287,7 +2445,7 @@ An empty Enum, with no members, is a compiler error.</t>
                             </tr>
                             <tr>
                                 <td>Optional</td>
-                                <td><xref target="RecordSyncCare"/></td>
+                                <td><xref target="PresenceMask-Optional"/></td>
                             </tr>
                             <tr>
                                 <td>Param</td>
@@ -2319,7 +2477,7 @@ An empty Enum, with no members, is a compiler error.</t>
                             </tr>
                             <tr>
                                 <td>Sync</td>
-                                <td><xref target="RecordSyncCare"/></td>
+                                <td><xref target="RecordSync"/></td>
                             </tr>
                             <tr>
                                 <td>Task</td>
@@ -2377,18 +2535,58 @@ An empty Enum, with no members, is a compiler error.</t>
                     </table>
                     <t>Duplicate-name errors, all compiler errors: a duplicate member name in the same Record; a duplicate Record name in the same Namespace (the same name in different Namespaces is allowed, and the fully qualified name differs); a Record and Enum name collision in the same Namespace; a duplicate Enum member name in the same Enum; a member named the same as its own Record; and a member named the same as its variable type.</t>
                 </section>
-                <section anchor="RecordSyncCare">
-                    <name>Sync, Care, defaults, and null</name>
-                    <t>Sync and Care are NOT the same thing. Sync, or shared, is yes or no, whether a value is synchronized at all. Care, 0 to 100, is how promptly, exactly, and reliably a synced value is synchronized. Care 0 is still synced, as an impulse, with no correction.</t>
-                    <t>Sync goes on the Record, with a Record DefaultCare. A Host, Client, or Object Authority implies Sync; Sync is never needed without an Authority (<xref target="Ownership"/>).</t>
-                    <t>Care is an attribute on the &lt;V&gt; element, for example:</t>
-                    <sourcecode>&lt;V Name="Battery" Type="Float32" Care="50" Default="0" Dictid="2"/&gt;</sourcecode>
-                    <t>DefaultCare is an attribute on the Record, for example &lt;Record Name="DevicePos" Authority="Client" DefaultCare="50"&gt;...&lt;/Record&gt;. The compiler accepts the Optional, Care, and Deprecated attributes in any order on a &lt;V&gt;, and writes them in the canonical order Deprecated, Optional, Care on write-back, for example &lt;V Name="Battery" Type="Float32" Deprecated="true" Optional="true" Care="50" Default="0" Dictid="2"/&gt;. Deprecated goes first.</t>
-                    <t>Care="-1" means use the Record's care value, its DefaultCare; the compiler replaces it with that value, so only 0 to 100 is ever sent. Any other value outside 0 to 100, such as Care="101" or Care="-2", is a compiler error, not clamped.</t>
-                    <t>A variable default is the Default attribute on the &lt;V&gt;, for example &lt;V Name="Count" Type="Int8" Default="0" Dictid="2"/&gt;. An enum variable default is the enum member name, in the Default attribute. A String variable default is a quoted String, and an empty String default is allowed, for example &lt;V Name="Name" Type="String" Default="" Dictid="2"/&gt;. An array variable default is zero-fill, as memset(ptr, 0, sizeof(ptr)), with no explicit list default syntax. Array-of-records elements are filled with binary 0, as memset(ptr, 0, sizeof(*ptr)).</t>
-                    <t>In C, an embedded record is a pointer, not a wire-form duplicate. Record pointer variables are null allowed by default. NonNull is an attribute on the &lt;V&gt; instead of a Default, for example &lt;V Name="Post" Type="Vector3D" NonNull="true" Dictid="4"/&gt;, meaning it <bcp14>MUST</bcp14> be filled before serialization. Care and null are independent. Optional plus NonNull on one variable is impossible; that combination is a compiler error.</t>
-                    <t>Care resolution, child overrides parent, in order: (1) the V's own Care attribute; (2) its Record's DefaultCare; (3) the Record containing the record's Care; (4) 100. A tagged Record with no DefaultCare gives Vs without their own Care a care of 100.</t>
-                    <t>Array bounds are declared as in <xref target="Arrays"/>: a fixed array carries a Size attribute, and a variable array carries MinSize and/or MaxSize attributes.</t>
+                <section anchor="RecordSync">
+                    <name>Sync</name>
+                    <t><iref item="DefaultSync"/>DefaultSync is a Record attribute. It sets the default Sync value for all member variables.</t>
+                    <sourcecode>&lt;Record Name="DevicePos" DefaultSync="Sync" ...&gt;
+  ...
+&lt;/Record&gt;</sourcecode>
+                    <t>Authority is an attribute on a Record. It specifies which participant is the final authority for its variable values. It is one of:</t>
+                    <ul>
+                        <li>Embedded - This is a local Record and the Sync attribute will be ignored. This is the Default.</li>
+                        <li>Client - The participant that created the Record is the authority.</li>
+                        <li>Host - The host (or light-host) is the authority.</li>
+                        <li>Object - The current participant owner is the authority for this Record.</li>
+                    </ul>
+                    <sourcecode>&lt;Record Name="DevicePos" Authority="Client" ...&gt;
+  ...
+&lt;/Record&gt;
+</sourcecode>
+                    <t><iref item="Sync"/>Sync is a variable attribute, its values are:</t>
+                    <ul>
+                        <li>NoSync variable is not synchronized across participants.</li>
+                        <li>Sync variable is synchronized across participants.</li>
+                        <li>Record indicates to use the Record's DefaultSync value.</li>
+                    </ul>
+                    <sourcecode>
+&lt;Record Name="DevicePos" Authority="Client" ...&gt;
+  ...
+  &lt;V Name="Location" Sync="Sync" ...&gt;
+  ...
+&lt;/Record&gt;
+</sourcecode>
+                    <t>
+The Sync attribute on a Record's variable is ignored when the Record Authority is Embedded.</t>
+                    <t>Sync is inherited. A variable with Sync="Record", or with no Sync attribute, takes its Record's DefaultSync. A Record with no DefaultSync takes its Sync from the variable that holds it. A Record that is not embedded, with no DefaultSync, has a Sync of Sync.</t>
+                </section>
+                <section anchor="RecordCare">
+                    <name>Care</name>
+                    <t>A <iref item="Care"/>Care value is from 0 to 100, and indicates how reliably a synced value is synchronized. Care 0 is still synced, at the lowest priority. Care 100 is the highest priority. Care is an attribute on the &lt;V&gt; element, for example:</t>
+                    <sourcecode>&lt;V Name="Battery" Type="Float32" Care="50" 
+    Default="0" Dictid="2"/&gt;
+</sourcecode>
+                    <t><iref item="DefaultCare"/>DefaultCare is a Record attribute. It sets the default care value for all member variables. Example:</t>
+                    <sourcecode>&lt;Record Name="DevicePos" DefaultCare="50" ...&gt;
+  ...</sourcecode>
+                    <t>Care is inherited. A variable with no Care attribute, or with Care set to "-1", takes its Record's DefaultCare. A Record with no DefaultCare takes its care from its parent: for an embedded Record, that is the variable that holds it. A Record that is not embedded, with no DefaultCare, has a care of 100.</t>
+                    <t>A Care value outside 0 to 100, other than "-1", such as Care="101" or Care="-2", is a compiler error. It is not clamped.</t>
+                </section>
+                <section anchor="RecordNull">
+                    <name>Null</name>
+                    <t><iref item="NonNull"/>NonNull is a variable attribute. When NonNull="true", the variable always has a value: it <bcp14>MUST</bcp14> be set before its Record is sent, and it cannot be removed. When NonNull="false", the variable may have no value, and it can be removed, as defined in <xref target="PresenceMask-States"/>. The default is false.</t>
+                    <sourcecode>&lt;V Name="Post" Type="Vector3D" NonNull="true"/&gt;</sourcecode>
+                    <t>A variable whose Type is a Record has no value until it is set, unless it is NonNull="true". NonNull is not valid on a Bool (<xref target="BoolBitPacked"/>).</t>
+                    <t>How Optional and NonNull combine is defined in <xref target="PresenceMask-Optional"/>.</t>
                 </section>
                 <section anchor="SecretVariables">
                     <name>Secret variables and build values</name>
@@ -2425,6 +2623,7 @@ An empty Enum, with no members, is a compiler error.</t>
                     <t>The Enum has a Dictid, which identifies the type, and each Member has its own Dictid, which identifies that member. The Value attribute is the member's meaning to the application, for example a color or a constant from an external library. The compiler-assigned Dictid is what is sent between participants as defined in <xref target="CO-OP"/>.</t>
                     <t>NOTE: The Dictid attribute is normally not entered by the developer, the Dictid attribute is added and its value assigned by the compiler.
 </t>
+                    <t>An Enum variable's default is a member name, in the Default attribute, for example Default="Online". When no Default is given, the default is the Enum's first member, and the compiler gives a warning.</t>
                 </section>
                 <section anchor="SwitchAndCase">
                     <name>Switch and Case</name>
@@ -2473,13 +2672,21 @@ Housekeeping needs no special Authority: Coop itself does what it needs, and cod
                 </section>
                 <section anchor="VersionDirective">
                     <name>Versions directive</name>
-                    <t>The supported versions are declared with &lt;Version&gt; elements, at the top of the file, before any Record, Namespace, or Include:</t>
+                    <t>The supported versions of an application are declared once, for the whole application, with &lt;Version&gt; elements:</t>
                     <sourcecode>&lt;!-- The supported versions. --&gt;
 &lt;Version Name="V1"/&gt;
 &lt;Version Name="V3"/&gt;
 &lt;Version Name="V12"/&gt;</sourcecode>
-                    <t>The list of supported versions is both in the file and on the command line, with the command line overriding it, with a warning.</t>
-                    <t>Each included file needs one, for the versions it supported. A conflict is an error.</t>
+                    <t>The version list can be in the file that is compiled, or in a file that it includes. After the included files are merged (<xref target="Files-Include"/>), nothing comes before the version list: no Record, Namespace, or Enum. An Include that brings in the version list therefore comes before any of those, and so does anything that the included file itself includes:</t>
+                    <sourcecode>&lt;Flow&gt;
+    &lt;Include File="Versions.coop"/&gt;
+    &lt;Include File="Doors.coop"/&gt;
+    &lt;Namespace Name="Robot"&gt; ... &lt;/Namespace&gt;
+&lt;/Flow&gt;</sourcecode>
+                    <t>Here Versions.coop holds the version list. If the two Includes were swapped, the Records in Doors.coop would come before the version list, which is a compiler error.</t>
+                    <t>A second version list anywhere in the application is a compiler error.</t>
+                    <t>The list of supported versions can also be given on the command line. It then overrides the list in the files, with a warning.</t>
+                    <t>A definition that changes between two supported versions in a way that is incompatible, as defined in the section "Compatible and incompatible changes" of <xref target="CO-OP"/>, is a compiler error.</t>
                 </section>
                 <section anchor="DictionaryInFile">
                     <name>Dictionary numbers in the file</name>
@@ -2514,7 +2721,7 @@ Housekeeping needs no special Authority: Coop itself does what it needs, and cod
 </sourcecode>
                 <t>The payload type in Type <bcp14>MAY</bcp14> also be a record name, for a Stream that carries snapshots of that record (<xref target="Streams-Wire"/>).</t>
                 <t>The Value attribute is the channel name to listen on. A Stream has no Default: a Stream <bcp14>MUST NOT</bcp14> carry a Default attribute, because there is no stored value to default to, only a live channel.</t>
-                <t>A Stream reuses the existing Care and Sync attributes on the &lt;V&gt; (<xref target="RecordSyncCare"/> and <xref target="CareFactor"/>). No Stream-specific attribute is needed for delivery. Sync is whether the value is synchronized at all, and Care, 0 to 100, is how promptly, exactly, and reliably it is synchronized. Care 0 is still synced, as an impulse, with no correction, and a Care 0 Stream may be sent unreliably, with no retransmission, as defined in <xref target="CO-OP"/>. A Care 100 Stream is consumed by the reader as an ordered queue of every record, with no skipping, even if a newer record has already arrived. Care values between 1 and 99 have no fixed bands in this document; their meaning for a Stream is decided by the application, as it is for any other variable.</t>
+                <t>A Stream reuses the existing Care and Sync attributes on the &lt;V&gt; (<xref target="RecordSync"/>, <xref target="RecordCare"/>, and <xref target="CareFactor"/>). No Stream-specific attribute is needed for delivery. Sync is whether the value is synchronized at all, and Care, 0 to 100, is how promptly, exactly, and reliably it is synchronized. Care 0 is still synced, as an impulse, with no correction, and a Care 0 Stream may be sent unreliably, with no retransmission, as defined in <xref target="CO-OP"/>. A Care 100 Stream is consumed by the reader as an ordered queue of every record, with no skipping, even if a newer record has already arrived. Care values between 1 and 99 have no fixed bands in this document; their meaning for a Stream is decided by the application, as it is for any other variable.</t>
                 <t>Persist on a Stream would not be valid: live data is not persisted. A Stream with Persist="true" is a compiler error, and the editor <bcp14>MUST</bcp14> refuse it. Public on a Stream means the same as for any &lt;V&gt;: the Stream is visible in other namespaces (Scopes). A Stream that is not Public is local to its own Scope.</t>
                 <t>BroadcastOnChange on a Stream does not fire an event for each record that arrives: the records do not go through Flow, so Flow has no per-record change to broadcast. Instead, BroadcastOnChange on a Stream sends a connect event and a disconnect (ended) event, defined in <xref target="Streams-Events"/>.</t>
             </section>
@@ -2583,7 +2790,7 @@ Housekeeping needs no special Authority: Coop itself does what it needs, and cod
                         </tr>
                     </tbody>
                 </table>
-                <t>A &lt;Record&gt; has a <iref item="DefaultSync" subitem="Sync"/>DefaultSync attribute, Sync or NoSync, which applies to each of its variables that has Sync="Record". Its default is Sync. A variable's own Sync="Sync" or Sync="NoSync" overrides it, in the same way that a variable's Care overrides the Record's DefaultCare (<xref target="RecordSyncCare"/>).</t>
+                <t>A &lt;Record&gt; has a <iref item="DefaultSync" subitem="Sync"/>DefaultSync attribute, Sync or NoSync, which applies to each of its variables that has Sync="Record". Its default is Sync. A variable's own Sync="Sync" or Sync="NoSync" overrides it, in the same way that a variable's Care overrides the Record's DefaultCare (<xref target="RecordCare"/>).</t>
                 <sourcecode>&lt;Record Name="DevicePos" Authority="Client" DefaultSync="Sync"&gt;
     &lt;!-- synchronized --&gt;
     &lt;V Name="Position" Type="Vector3D32"/&gt;
@@ -2592,7 +2799,7 @@ Housekeeping needs no special Authority: Coop itself does what it needs, and cod
     &lt;V Name="LocalCursor" Type="Vector3D32"
        Sync="NoSync"/&gt;
 &lt;/Record&gt;</sourcecode>
-                <t>A Record with no Authority can only be used inside a Record that has one (<xref target="Ownership"/>). When it has no DefaultSync of its own, it uses the DefaultSync of the enclosing Record.</t>
+                <t>A Record with no Authority can only be used inside a Record that has one (<xref target="Ownership"/>). When it has no DefaultSync of its own, it takes its Sync from the variable that holds it, as defined in <xref target="RecordSync"/>.</t>
                 <t>A variable with Sync="NoSync" inside a synchronized Record is an unsynchronized part of that Record. Each participant holds its own value for it, and the Record's other variables are still synchronized. A NoSync variable has no Care; a Care attribute on it is ignored, and the compiler <bcp14>SHOULD</bcp14> warn.</t>
                 <t>A shared variable <bcp14>MUST</bcp14> be in a Record. A variable declared directly in a Namespace, outside any Record, as described in <xref target="RecordIncludesNamespaces"/>, is always unsynchronized: its Sync is NoSync, and Sync="Sync" or Sync="Record" on it is a compiler error. A value that several participants share and write, a global shared value, is declared in a Record with Host or Object Authority.</t>
             </section>
@@ -3266,7 +3473,7 @@ Housekeeping needs no special Authority: Coop itself does what it needs, and cod
             <t>This section defines how a Flow file is laid out, and when the things it declares exist. That second part is the scope of a declaration: a Task is stopped, and a sticky Event is reset, when they go out of scope (<xref target="Tasks-Running"/>, <xref target="Event-Waiting"/>).</t>
             <section anchor="Files-Root">
                 <name>The Flow element</name>
-                <t>The root element of a Flow file is &lt;<iref item="Flow" subitem="Files"/>Flow&gt;. It holds, in any order, Include, Require, and Using elements (<xref target="RecordIncludesNamespaces"/>, <xref target="Files-Require"/>), Namespace elements and the declarations a Namespace holds, such as Records and Enums, and at most one &lt;Global&gt; element and at most one &lt;Local&gt; element:</t>
+                <t>The root element of a Flow file is &lt;<iref item="Flow" subitem="Files"/>Flow&gt;. When this file declares the application's &lt;Version&gt; elements, they come before any Record, Namespace, or Enum (<xref target="VersionDirective"/>). It holds, in any order, Include, Require, and Using elements (<xref target="RecordIncludesNamespaces"/>, <xref target="Files-Require"/>), Namespace elements and the declarations a Namespace holds, such as Records and Enums, and at most one &lt;Global&gt; element and at most one &lt;Local&gt; element:</t>
                 <sourcecode>&lt;Flow&gt;
     &lt;Include File="Thermostat.coop"/&gt;
     &lt;Global&gt;
