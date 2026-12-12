@@ -7,7 +7,7 @@
         <author fullname="Doug Royer" initials="D." surname="Royer">
             <organization>RiverExplorer LLC</organization>
         </author>
-        <date day="8" month="December" year="2026"/>
+        <date day="12" month="December" year="2026"/>
         <area>General</area>
         <keyword>CO-OP</keyword>
         <keyword>Flow Definition Language</keyword>
@@ -935,14 +935,16 @@ MaxInclusive="31" Default="1"/&gt;
             </section>
             <section anchor="Duration">
                 <name>Duration</name>
-                <t>A Duration is a period of time, with these fields, in this order: Weeks, Days, Hours, Minutes, Seconds, Milliseconds.</t>
+                <t>A Duration is a period of time, with these fields, in this order: Years, Months, Weeks, Days, Hours, Minutes, Seconds, Milliseconds. Value can be negative indicating a period of time before specific time or date time.</t>
                 <sourcecode>&lt;Record Name="Duration"&gt;
-  &lt;V Name="Weeks" Type="UInt16" Default="0"/&gt;
-  &lt;V Name="Days" Type="UInt16" Default="0"/&gt;
-  &lt;V Name="Hours" Type="UInt16" Default="0"/&gt;
-  &lt;V Name="Minutes" Type="UInt16" Default="0"/&gt;
-  &lt;V Name="Seconds" Type="UInt16" Default="0"/&gt;
-  &lt;V Name="Milliseconds" Type="UInt64" Default="0"/&gt;
+  &lt;V Name="Years" Type="Int16" Default="0"/&gt;
+  &lt;V Name="Months" Type="Int16" Default="0"/&gt;
+  &lt;V Name="Weeks" Type="Int16" Default="0"/&gt;
+  &lt;V Name="Days" Type="Int16" Default="0"/&gt;
+  &lt;V Name="Hours" Type="Int16" Default="0"/&gt;
+  &lt;V Name="Minutes" Type="Int16" Default="0"/&gt;
+  &lt;V Name="Seconds" Type="Int16" Default="0"/&gt;
+  &lt;V Name="Milliseconds" Type="Int64" Default="0"/&gt;
 &lt;/Record&gt;
 
 &lt;V Name="EventLength" Type="Duration"/&gt;
@@ -2150,6 +2152,19 @@ A Time, in UTC, has these fields, in this order:</t>
                 <t>After the Wait, ${EventArg:ParamName} refers to the named parameter of the Event that ended the Wait, here the DoorID that was given when DoorOpened fired. Its type is the Type the Event declares for that Param. ${EventArg:ParamName} for a Param the Event does not declare is a compiler error.</t>
                 <t>A Wait <bcp14>MUST</bcp14> be set up before the Event is broadcast; a Task that starts waiting after the Event fired does not get that firing. When an Event fires, every Task that is waiting for it at that moment continues, not only the first. The Event is then reset, and the next Wait waits for the next firing.</t>
                 <t>An Event declared with Reset="false" is sticky: it is not reset after the waiting Tasks continue, so a Wait that begins later continues at once. A sticky Event is reset when it goes out of scope.</t>
+                <t>Every firing is kept. When an Event fires more than once
+before a waiting Task runs, the firings are not combined into
+one, and none of them is dropped: the Task continues once for
+each firing, in the order the Event fired, and each time it
+gets the parameters of that firing. A Task in a Loop that waits
+for DoorOpened therefore runs its Loop body twice when the door
+opened twice, even when both firings arrived in the same step,
+and each time ${EventArg:DoorID} is the door of that firing.
+This is the same rule as a Care 100 Stream: every record, in
+order, none skipped. A queue that grows because Events arrive
+faster than a Task drains them is the application's problem to
+see and fix, not a reason for the Flow implementation to drop
+firings silently.</t>
             </section>
             <section anchor="Event-Ordering">
                 <name>Delivery and ordering</name>
@@ -3318,6 +3333,18 @@ Housekeeping needs no special Authority: Coop itself does what it needs, and cod
 &lt;/Enum&gt;</sourcecode>
                 <t>Later versions of this document, and optional libraries, can add members to ErrorKind. A handler <bcp14>MUST</bcp14> accept a Kind it does not know.</t>
                 <t>The Task that failed continues with its next statement; the statement that failed has changed nothing. Error is delivered to the application like any other Event (<xref target="Event-Firing"/>), so an application can handle errors in native code, with no Flow handler. When no Task is waiting for Error, the error is not kept, as for any Event.</t>
+                <t>A value that does not fit its target is caught as early as
+it can be. When the value is a literal, written in the file,
+and it does not fit the type, the declared range, or the sizes
+of its target, that is a compiler error: a Default outside its
+range, and a Set whose Value is a literal outside the range of
+the variable it sets, do not compile. When the value is
+computed while Flow is running, so that only running can know
+it, a value that does not fit fires Error with Kind
+OutOfRange, the statement does not change the variable, and
+the variable keeps the value it had. A value is never clamped
+to fit, and never wrapped around: 500 into a variable declared
+-50 to 150 is an error, not 150.</t>
             </section>
             <section anchor="Statements-Description">
                 <name>Description</name>

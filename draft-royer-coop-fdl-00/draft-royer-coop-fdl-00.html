@@ -1228,7 +1228,7 @@ li > p:last-of-type:only-child {
 </tr></thead>
 <tfoot><tr>
 <td class="left">Royer</td>
-<td class="center">Expires 11 June 2027</td>
+<td class="center">Expires 15 June 2027</td>
 <td class="right">[Page]</td>
 </tr></tfoot>
 </table>
@@ -1241,12 +1241,12 @@ li > p:last-of-type:only-child {
 <dd class="internet-draft">draft-royer-coop-fdl-00</dd>
 <dt class="label-published">Published:</dt>
 <dd class="published">
-<time datetime="2026-12-08" class="published">8 December 2026</time>
+<time datetime="2026-12-12" class="published">12 December 2026</time>
     </dd>
 <dt class="label-intended-status">Intended Status:</dt>
 <dd class="intended-status">Standards Track</dd>
 <dt class="label-expires">Expires:</dt>
-<dd class="expires"><time datetime="2027-06-11">11 June 2027</time></dd>
+<dd class="expires"><time datetime="2027-06-15">15 June 2027</time></dd>
 <dt class="label-authors">Author:</dt>
 <dd class="authors">
 <div class="author">
@@ -1280,7 +1280,7 @@ li > p:last-of-type:only-child {
         time. It is inappropriate to use Internet-Drafts as reference
         material or to cite them other than as "work in progress."<a href="#section-boilerplate.1-3" class="pilcrow">¶</a></p>
 <p id="section-boilerplate.1-4">
-        This Internet-Draft will expire on 11 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
+        This Internet-Draft will expire on 15 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="copyright">
@@ -3157,15 +3157,17 @@ MaxInclusive="31" Default="1"/&gt;
         <h3 id="name-duration">
 <a href="#section-6.12" class="section-number selfRef">6.12. </a><a href="#name-duration" class="section-name selfRef">Duration</a>
         </h3>
-<p id="section-6.12-1">A Duration is a period of time, with these fields, in this order: Weeks, Days, Hours, Minutes, Seconds, Milliseconds.<a href="#section-6.12-1" class="pilcrow">¶</a></p>
+<p id="section-6.12-1">A Duration is a period of time, with these fields, in this order: Years, Months, Weeks, Days, Hours, Minutes, Seconds, Milliseconds. Value can be negative indicating a period of time before specific time or date time.<a href="#section-6.12-1" class="pilcrow">¶</a></p>
 <div class="sourcecode" id="section-6.12-2">
 <pre>&lt;Record Name="Duration"&gt;
-  &lt;V Name="Weeks" Type="UInt16" Default="0"/&gt;
-  &lt;V Name="Days" Type="UInt16" Default="0"/&gt;
-  &lt;V Name="Hours" Type="UInt16" Default="0"/&gt;
-  &lt;V Name="Minutes" Type="UInt16" Default="0"/&gt;
-  &lt;V Name="Seconds" Type="UInt16" Default="0"/&gt;
-  &lt;V Name="Milliseconds" Type="UInt64" Default="0"/&gt;
+  &lt;V Name="Years" Type="Int16" Default="0"/&gt;
+  &lt;V Name="Months" Type="Int16" Default="0"/&gt;
+  &lt;V Name="Weeks" Type="Int16" Default="0"/&gt;
+  &lt;V Name="Days" Type="Int16" Default="0"/&gt;
+  &lt;V Name="Hours" Type="Int16" Default="0"/&gt;
+  &lt;V Name="Minutes" Type="Int16" Default="0"/&gt;
+  &lt;V Name="Seconds" Type="Int16" Default="0"/&gt;
+  &lt;V Name="Milliseconds" Type="Int64" Default="0"/&gt;
 &lt;/Record&gt;
 
 &lt;V Name="EventLength" Type="Duration"/&gt;
@@ -4712,6 +4714,19 @@ A Time, in UTC, has these fields, in this order:<a href="#section-6.19-1" class=
 <p id="section-8.4-3">After the Wait, ${EventArg:ParamName} refers to the named parameter of the Event that ended the Wait, here the DoorID that was given when DoorOpened fired. Its type is the Type the Event declares for that Param. ${EventArg:ParamName} for a Param the Event does not declare is a compiler error.<a href="#section-8.4-3" class="pilcrow">¶</a></p>
 <p id="section-8.4-4">A Wait <span class="bcp14">MUST</span> be set up before the Event is broadcast; a Task that starts waiting after the Event fired does not get that firing. When an Event fires, every Task that is waiting for it at that moment continues, not only the first. The Event is then reset, and the next Wait waits for the next firing.<a href="#section-8.4-4" class="pilcrow">¶</a></p>
 <p id="section-8.4-5">An Event declared with Reset="false" is sticky: it is not reset after the waiting Tasks continue, so a Wait that begins later continues at once. A sticky Event is reset when it goes out of scope.<a href="#section-8.4-5" class="pilcrow">¶</a></p>
+<p id="section-8.4-6">Every firing is kept. When an Event fires more than once
+before a waiting Task runs, the firings are not combined into
+one, and none of them is dropped: the Task continues once for
+each firing, in the order the Event fired, and each time it
+gets the parameters of that firing. A Task in a Loop that waits
+for DoorOpened therefore runs its Loop body twice when the door
+opened twice, even when both firings arrived in the same step,
+and each time ${EventArg:DoorID} is the door of that firing.
+This is the same rule as a Care 100 Stream: every record, in
+order, none skipped. A queue that grows because Events arrive
+faster than a Task drains them is the application's problem to
+see and fix, not a reason for the Flow implementation to drop
+firings silently.<a href="#section-8.4-6" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="Event-Ordering">
@@ -6394,6 +6409,18 @@ Housekeeping needs no special Authority: Coop itself does what it needs, and cod
 </div>
 <p id="section-15.6-6">Later versions of this document, and optional libraries, can add members to ErrorKind. A handler <span class="bcp14">MUST</span> accept a Kind it does not know.<a href="#section-15.6-6" class="pilcrow">¶</a></p>
 <p id="section-15.6-7">The Task that failed continues with its next statement; the statement that failed has changed nothing. Error is delivered to the application like any other Event (<a href="#Event-Firing" class="auto internal xref">Section 8.3</a>), so an application can handle errors in native code, with no Flow handler. When no Task is waiting for Error, the error is not kept, as for any Event.<a href="#section-15.6-7" class="pilcrow">¶</a></p>
+<p id="section-15.6-8">A value that does not fit its target is caught as early as
+it can be. When the value is a literal, written in the file,
+and it does not fit the type, the declared range, or the sizes
+of its target, that is a compiler error: a Default outside its
+range, and a Set whose Value is a literal outside the range of
+the variable it sets, do not compile. When the value is
+computed while Flow is running, so that only running can know
+it, a value that does not fit fires Error with Kind
+OutOfRange, the statement does not change the variable, and
+the variable keeps the value it had. A value is never clamped
+to fit, and never wrapped around: 500 into a variable declared
+-50 to 150 is an error, not 150.<a href="#section-15.6-8" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="Statements-Description">
