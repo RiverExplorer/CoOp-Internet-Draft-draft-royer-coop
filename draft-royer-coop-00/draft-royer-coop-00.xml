@@ -220,10 +220,10 @@ When the host leaves, it issues <xref target="wire-protocol-transfer-host">TRANS
             </section>
             <section anchor="TheSyncPacket">
                 <name>The SYNC packet</name>
-                <t>A SYNC packet carries one record update. It is the packet the runtime sends when a shared value changes, and the packet a participant applies when it receives one.</t>
+                <t>A SYNC packet carries one or more record updates. One update is the common case: the packet the runtime sends when a shared value changes, and the packet a participant applies when it receives one. A packet carrying several updates is a set, as defined in <xref target="SetAtomicity"/>, and a receiver applies the whole set together or not at all.</t>
                 <section anchor="PacketPayload">
                     <name>Packet layout</name>
-                    <t>A SYNC packet contains, in order: the SYNC command from the command Enum in <xref target="wire-protocol-command-enum"/>; the sender client-id; the base version the update was based on; the new version the update claims; and the record envelope. The base version and the new version are unsigned integers. The record envelope is the length of the record, the dictionary ID of the record type, and the record body as defined in <xref target="wire-protocol-record"/>: presence mask, then only the present variables, in dictionary order.</t>
+                    <t>A SYNC packet contains, in order: the SYNC command from the command Enum in <xref target="wire-protocol-command-enum"/>; the sender client-id; and an array (Major type 4) of one or more record updates. Each record update contains, in order: the base version the update was based on; the new version the update claims; and the record envelope. The base version and the new version are unsigned integers. The record envelope is the length of the record, the dictionary ID of the record type, and the record body as defined in <xref target="wire-protocol-record"/>: presence mask, then only the present variables, in dictionary order.</t>
                     <t>The version counter is per instance, starting at 0, incrementing by 1 on each accepted write, as defined in <xref target="OwnershipAndOrdering"/>. A receiver applies a SYNC whose base version matches the version it holds; a SYNC whose base version is older is stale; a SYNC whose base version is ahead of the version the receiver holds <bcp14>MAY</bcp14> be applied anyway, skipping the missed versions, if it carries the full record — the receiver sets its version to the new version; if the SYNC is carrying only the changed variables, the receiver cannot skip ahead, and holds it for the hold timeout defined in <xref target="OwnershipTransfer"/> instead of discarding it, so that the missing versions can arrive; and a SYNC whose base version equals another write's base version with the same new version is a tie, as defined in <xref target="OwnershipAndOrdering"/>.</t>
                     <t>In cases where part of the record must be kept in sync, the protocol designer <bcp14>MUST</bcp14> mark all variables in a record that must be kept in sync as not optional; the record instance itself <bcp14>MAY</bcp14> be optional.  For example, a vector <bcp14>MUST</bcp14> send x, y, and z, or not send the vector at all. This is what makes skipping ahead safe: a SYNC that carries a record always carries the whole record, so a receiver that skips ahead has the complete state.</t>
                 </section>
@@ -236,6 +236,16 @@ When the host leaves, it issues <xref target="wire-protocol-transfer-host">TRANS
                         <li>Presence bit 1, followed by null (Major type 7, 0xF6): the variable has been removed, and the receiver clears it. Only a variable with NonNull="false" may be removed; a receiver MUST treat null for any other variable as an error.</li>
                     </ul>
                 </section>
+            </section>
+            <section anchor="SetAtomicity">
+                <name>Set atomicity</name>
+                <t>Automatic synchronization (<xref target="AutoSynchronization"/>) sends a change when it is made. Sometimes several values, in one record or in several records, form a set that other participants <bcp14>MUST NOT</bcp14> observe half updated. A participant can hold such a set and send it as one SYNC packet.</t>
+                <t>While a set is being built, the participant holds every synchronized record it is the authority for that the set touches. A held record is not synchronized on its own, however many times it changes while held. Records the set does not touch synchronize as usual. Only records the participant is the authority for can be held: a set spanning records owned by two participants cannot be made atomic by this mechanism, because each owner sends its own records in its own packet, and receivers can see one part before the other.</t>
+                <t>When the set is complete, the participant sends one SYNC packet carrying every touched record, as defined in <xref target="wire-protocol-sync"/>. Each record update in the packet carries its own base version and new version, because version counters are per instance (<xref target="OwnershipAndOrdering"/>). The version of each touched instance steps once for the whole set, however many times it changed while held. A record whose values end where they started, so that nothing about it has changed, is left out of the packet. A set in which nothing changed sends no packet.</t>
+                <t>The delivery treatment of the packet is governed by the highest <xref target="TheCareFactor">care</xref> factor among the values in the set. A care 0 value in a set with a care 100 value is sent with the care 100 treatment, this once. A set in which every value is care 0 is sent as an impulse, as a unit: if it is lost, the whole set is lost together.</t>
+                <t>A receiver <bcp14>MUST NOT</bcp14> apply part of a set. The packet is length-framed, so nothing applies until the whole packet is in hand; then every record in the set applies together. If the packet is lost, no part of the set applies, and the sender's next synchronization of those records still carries the cumulative change, so receivers catch up then.</t>
+                <t>A set can be abandoned instead of sent. Abandoning releases the hold and sends nothing as a set. The values themselves stand: abandoning does not undo them. The records then synchronize as usual, carrying the cumulative change, and only the atomicity of the set is given up.</t>
+                <t>Ownership transfer of a held record waits until the set is sent or abandoned. The set packet, or the ordinary synchronization after an abandon, goes out first; then OWNERSHIPGRANTED, with the Handoff version equal to the last version sent, as defined in <xref target="OwnershipTransfer"/>. A set is never split by an ownership transfer.</t>
             </section>
         </section>
         <section anchor="TheCareFactor">
@@ -316,6 +326,30 @@ A participant MUST NOT coordinate with another participant whose application ide
                 <t>An incompatible change <bcp14>MUST NOT</bcp14> be shipped as a new version of the same application. At compile time, the tooling <bcp14>SHOULD</bcp14> warn the developer, in words to the effect that a value used in previous versions has been deleted or changed, and ask whether that incompatibility is intended. At run time, a HELLO from a participant with an incompatible version <bcp14>MUST</bcp14> be refused cleanly, with a message to the effect that an update is required, not with a silent failure or a corrupt session.</t>
                 <t>A breaking change to shared state, in other words, creates a new application, with a new application identity, not a new version of the old application. This rule applies to every application that conforms to this specification and its companion specifications, whether or not a version of it has been published. An application that does not conform is outside the scope of this specification.</t>
             </section>
+        </section>
+        <section anchor="TimeCoordination">
+            <name>Time Coordination</name>
+            <t>Participants <bcp14>SHOULD</bcp14> keep their system clocks synchronized using NTP or an equivalent mechanism. When two participants need to coordinate timed events, either participant <bcp14>MAY</bcp14> send a TimeSync Flow event containing its current UTC time.</t>
+            <t>The receiver compares the received UTC time with its own UTC time and computes an offset. The offset is used locally when interpreting future timed events from that peer. The offset is not written back to the sender and does not alter either participant's system clock.</t>
+            <t>A TimeSync event contains a single parameter:</t>
+            <table anchor="TimeSync-Parameters">
+                <name>TimeSync Parameters</name>
+                <thead>
+                    <tr>
+                        <th align="center">Parameter</th>
+                        <th align="center">CBOR type</th>
+                        <th align="left">Description</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>utc</td>
+                        <td>CO-OP DateTime</td>
+                        <td>Sender's current UTC time.</td>
+                    </tr>
+                </tbody>
+            </table>
+            <t>Implementations <bcp14>SHOULD</bcp14> refresh the offset periodically or when a timed event appears inconsistent. An offset larger than an application-defined threshold <bcp14>SHOULD</bcp14> be logged and <bcp14>MAY</bcp14> cause the application to warn the user.</t>
         </section>
         <!-- Draft-ready section for draft-royer-coop-00.
      Placement: after Versioning and Compatibility, as the new
@@ -2678,7 +2712,7 @@ Only the next host or light-host in line sends PING, and only to the host or lig
             </section>
             <section anchor="wire-protocol-sync">
                 <name>SYNC</name>
-                <t>A SYNC packet carries one record update, as defined in <xref target="TheSyncPacket"/>. The header is the common header, the sender client-id, and the two versions; the payload is the record envelope.</t>
+                <t>A SYNC packet carries one or more record updates, as defined in <xref target="TheSyncPacket"/>. The header is the common header and the sender client-id; the payload is an array of record updates, each with its own two versions and record envelope. A packet with several updates is a set, as defined in <xref target="SetAtomicity"/>.</t>
                 <figure anchor="fig-sync">
                     <name>SYNC</name>
                     <artset>
@@ -2688,37 +2722,41 @@ Only the next host or light-host in line sends PING, and only to the host or lig
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 | Sender client-id (unsigned int)                               |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Base version (unsigned int)                                   |
+| Record updates (Major type 4, 1 or more updates)              |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| New version (unsigned int)                                    |
+|   Each update: Base version (unsigned int)                    |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Record envelope (Coop record)                                 |
+|   Each update: New version (unsigned int)                     |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+|   Each update: Record envelope (Coop record)                  |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 </artwork>
-                        <artwork type="svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="208" width="528" viewBox="0 0 528 208">
+                        <artwork type="svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="224" width="528" viewBox="0 0 528 224">
 
-<path d="M 8,32L 8,192" fill="none" stroke="black" stroke-linecap="round"/>
-<path d="M 520,32L 520,192" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,32L 8,208" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 520,32L 520,208" fill="none" stroke="black" stroke-linecap="round"/>
 <path d="M 8,32L 520,32" fill="none" stroke="black" stroke-linecap="round"/>
 <path d="M 8,64L 520,64" fill="none" stroke="black" stroke-linecap="round"/>
 <path d="M 8,96L 520,96" fill="none" stroke="black" stroke-linecap="round"/>
 <path d="M 8,128L 520,128" fill="none" stroke="black" stroke-linecap="round"/>
 <path d="M 8,160L 520,160" fill="none" stroke="black" stroke-linecap="round"/>
 <path d="M 8,192L 520,192" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,224L 520,224" fill="none" stroke="black" stroke-linecap="round"/>
 <g fill="none" stroke-linecap="round">
-<text x="124" y="52" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Common header (SYNC, Term)</text>
-<text x="144" y="84" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Sender client-id (unsigned int)</text>
-<text x="128" y="116" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Base version (unsigned int)</text>
-<text x="124" y="148" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">New version (unsigned int)</text>
-<text x="136" y="180" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Record envelope (Coop record)</text>
+<text x="264" y="52" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Common header (SYNC, Term)</text>
+<text x="264" y="84" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Sender client-id (unsigned int)</text>
+<text x="264" y="116" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Record updates (Major type 4, 1 or more)</text>
+<text x="264" y="148" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Each update: Base version (unsigned int)</text>
+<text x="264" y="180" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Each update: New version (unsigned int)</text>
+<text x="264" y="212" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Each update: Record envelope (Coop record)</text>
 </g>
 </svg></artwork>
                     </artset>
                 </figure>
                 <t>The command is the SYNC command from the command Enum, value 7, sent as an unsigned integer, as defined in <xref target="wire-protocol-command-enum"/>.</t>
                 <t>The sender client-id is an unsigned integer.</t>
-                <t>The base version and the new version are unsigned integers. The version counter is per instance, starting at 0, incrementing by 1 on each accepted write, as defined in <xref target="OwnershipAndOrdering"/>.</t>
-                <t>The record envelope is the Coop record shown in <xref target="wire-protocol-record"/>.</t>
+                <t>The record updates are an array (Major type 4) of one or more updates. In each update, the base version and the new version are unsigned integers. The version counter is per instance, starting at 0, incrementing by 1 on each accepted write, as defined in <xref target="OwnershipAndOrdering"/>; in a set, each touched instance steps once for the whole set.</t>
+                <t>In each update, the record envelope is the Coop record shown in <xref target="wire-protocol-record"/>.</t>
             </section>
             <section anchor="wire-protocol-tie-report">
                 <name>TIEREPORT</name>
