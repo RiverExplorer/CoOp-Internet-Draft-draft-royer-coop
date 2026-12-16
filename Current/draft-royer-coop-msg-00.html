@@ -2462,8 +2462,9 @@ li > p:last-of-type:only-child {
 <a href="#section-34.2" class="section-number selfRef">34.2. </a><a href="#name-example-watch-a-store" class="section-name selfRef">Example: watch a store</a>
         </h3>
 <p id="section-34.2-1">This example shows a client that wants to be told whenever something changes in the store named "inbox".<a href="#section-34.2-1" class="pilcrow">¶</a></p>
-<p id="section-34.2-2">Step 1. The client registers interest. The Target "store:inbox" names the store. The Mode Push means the server sends notifications without being asked:<a href="#section-34.2-2" class="pilcrow">¶</a></p>
-<div class="lang-xml sourcecode" id="section-34.2-3">
+<p id="section-34.2-2">Step 1. The client registers interest. The Target "store:inbox" names the store. The Mode Push means the server sends notifications without being asked.<a href="#section-34.2-2" class="pilcrow">¶</a></p>
+<p id="section-34.2-3">This example uses the Notify declarations in <span>[<a href="#I-D.royer-coop-notify" class="cite xref">I-D.royer-coop-notify</a>]</span>, which the Flow file has to include:<a href="#section-34.2-3" class="pilcrow">¶</a></p>
+<div class="lang-xml sourcecode" id="section-34.2-4">
 <pre>
 &lt;Task Name="RegisterInbox" AutoStart="true"&gt;
   &lt;Begin/&gt;
@@ -2473,19 +2474,19 @@ li > p:last-of-type:only-child {
   &lt;Set VarRef="Notify.Request.RequestID" Value="++"/&gt;
   &lt;Commit/&gt;
 &lt;/Task&gt;
-</pre><a href="#section-34.2-3" class="pilcrow">¶</a>
+</pre><a href="#section-34.2-4" class="pilcrow">¶</a>
 </div>
-<p id="section-34.2-4">Step 2. The server sets Notify.Reply. If Accepted is true, the registration is active. If it is false, Reason explains why it was refused.<a href="#section-34.2-4" class="pilcrow">¶</a></p>
-<p id="section-34.2-5">Step 3. Later, a new message arrives in the inbox. The server sets Notify.Notice:<a href="#section-34.2-5" class="pilcrow">¶</a></p>
+<p id="section-34.2-5">Step 2. The server sets Notify.Reply. If Accepted is true, the registration is active. If it is false, Reason explains why it was refused.<a href="#section-34.2-5" class="pilcrow">¶</a></p>
+<p id="section-34.2-6">Step 3. Later, a new message arrives in the inbox. The server sets Notify.Notice:<a href="#section-34.2-6" class="pilcrow">¶</a></p>
 <ul class="normal">
-<li class="normal" id="section-34.2-6.1">Target is "store:inbox".<a href="#section-34.2-6.1" class="pilcrow">¶</a>
+<li class="normal" id="section-34.2-7.1">Target is "store:inbox".<a href="#section-34.2-7.1" class="pilcrow">¶</a>
 </li>
-          <li class="normal" id="section-34.2-6.2">Change is "created".<a href="#section-34.2-6.2" class="pilcrow">¶</a>
+          <li class="normal" id="section-34.2-7.2">Change is "created".<a href="#section-34.2-7.2" class="pilcrow">¶</a>
 </li>
-          <li class="normal" id="section-34.2-6.3">Body is the identifier of the new message.<a href="#section-34.2-6.3" class="pilcrow">¶</a>
+          <li class="normal" id="section-34.2-7.3">Body is the identifier of the new message.<a href="#section-34.2-7.3" class="pilcrow">¶</a>
 </li>
         </ul>
-<p id="section-34.2-7">Step 4. The client reads the message identifier from Body, sets Notify.Received to say it has handled the notification, and gets the message with Msg.FetchRequest.<a href="#section-34.2-7" class="pilcrow">¶</a></p>
+<p id="section-34.2-8">Step 4. The client reads the message identifier from Body, sets Notify.Received to say it has handled the notification, and gets the message with Msg.FetchRequest.<a href="#section-34.2-8" class="pilcrow">¶</a></p>
 </section>
 <section id="section-34.3">
         <h3 id="name-example-watch-one-message">

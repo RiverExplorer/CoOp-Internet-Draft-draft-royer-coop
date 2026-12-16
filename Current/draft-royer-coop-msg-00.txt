@@ -105,7 +105,7 @@ Table of Contents
      34.1.  Targets for messaging  . . . . . . . . . . . . . . . . .  24
      34.2.  Example: watch a store . . . . . . . . . . . . . . . . .  24
      34.3.  Example: watch one message . . . . . . . . . . . . . . .  25
-   35. Security Considerations . . . . . . . . . . . . . . . . . . .  25
+   35. Security Considerations . . . . . . . . . . . . . . . . . . .  26
 
 
 
@@ -1327,7 +1327,24 @@ Internet-Draft               CO-OP Messaging               December 2026
 
    Step 1.  The client registers interest.  The Target "store:inbox"
    names the store.  The Mode Push means the server sends notifications
-   without being asked:
+   without being asked.
+
+   This example uses the Notify declarations in [I-D.royer-coop-notify],
+   which the Flow file has to include:
+
+
+
+
+
+
+
+
+
+
+Royer                     Expires 19 June 2027                 [Page 24]
+
+Internet-Draft               CO-OP Messaging               December 2026
+
 
    <Task Name="RegisterInbox" AutoStart="true">
      <Begin/>
@@ -1337,14 +1354,6 @@ Internet-Draft               CO-OP Messaging               December 2026
      <Set VarRef="Notify.Request.RequestID" Value="++"/>
      <Commit/>
    </Task>
-
-
-
-
-Royer                     Expires 19 June 2027                 [Page 24]
-
-Internet-Draft               CO-OP Messaging               December 2026
-
 
    Step 2.  The server sets Notify.Reply.  If Accepted is true, the
    registration is active.  If it is false, Reason explains why it was
@@ -1383,6 +1392,16 @@ Internet-Draft               CO-OP Messaging               December 2026
    "msg:abc123", and Since set to the Timestamp of the last notification
    it saw.
 
+
+
+
+
+
+Royer                     Expires 19 June 2027                 [Page 25]
+
+Internet-Draft               CO-OP Messaging               December 2026
+
+
 35.  Security Considerations
 
    Authentication and authorization are required for both submit and
@@ -1394,13 +1413,6 @@ Internet-Draft               CO-OP Messaging               December 2026
    Every participant in a session receives its shared Records.  The rule
    in Section 9 that a session has only one client and one server is
    what keeps one client's messages from being seen by another.
-
-
-
-Royer                     Expires 19 June 2027                 [Page 25]
-
-Internet-Draft               CO-OP Messaging               December 2026
-
 
    The transport MUST provide confidentiality and integrity.
    Applications MUST NOT send message content over an unprotected
@@ -1439,6 +1451,13 @@ Internet-Draft               CO-OP Messaging               December 2026
               <https://datatracker.ietf.org/doc/html/draft-royer-coop-
               notify-00>.
 
+
+
+Royer                     Expires 19 June 2027                 [Page 26]
+
+Internet-Draft               CO-OP Messaging               December 2026
+
+
    [RFC2119]  Bradner, S., "Key words for use in RFCs to Indicate
               Requirement Levels", BCP 14, RFC 2119, March 1997,
               <https://www.rfc-editor.org/rfc/rfc2119>.
@@ -1449,14 +1468,6 @@ Internet-Draft               CO-OP Messaging               December 2026
 
    [RFC5321]  Klensin, J., "Simple Mail Transfer Protocol", RFC 5321,
               October 2008, <https://www.rfc-editor.org/rfc/rfc5321>.
-
-
-
-
-Royer                     Expires 19 June 2027                 [Page 26]
-
-Internet-Draft               CO-OP Messaging               December 2026
-
 
    [RFC6409]  Gellens, R. and J. Klensin, "Message Submission for Mail",
               RFC 6409, November 2011,
@@ -1479,17 +1490,6 @@ Author's Address
    Doug Royer
    RiverExplorer LLC
    Email: DouglasRoyer@gmail.com
-
-
-
-
-
-
-
-
-
-
-
 
 
 

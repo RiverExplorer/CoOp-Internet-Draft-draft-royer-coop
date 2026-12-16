@@ -1667,7 +1667,7 @@ li > p:last-of-type:only-child {
       </h2>
 <p id="section-9-1">Mutual TLS takes place while the transport connection is being set up, whether the transport is QUIC or TLS over TCP:<a href="#section-9-1" class="pilcrow">¶</a></p>
 <ol start="1" type="1" class="normal type-1" id="section-9-2">
-        <li id="section-9-2.1">The client opens a connection to the server.<a href="#section-9-2.1" class="pilcrow">¶</a>
+                <li id="section-9-2.1">The client opens a connection to the server.<a href="#section-9-2.1" class="pilcrow">¶</a>
 </li>
         <li id="section-9-2.2">During the TLS handshake, the server sends its own certificate and asks for the client's with a CertificateRequest.<a href="#section-9-2.2" class="pilcrow">¶</a>
 </li>
@@ -1685,6 +1685,79 @@ li > p:last-of-type:only-child {
 <p id="section-9-3">If the client sent an empty certificate, the server MAY let the CO-OP session start so that the client can use another method, or can request a certificate as defined in <a href="#Issuing" class="auto internal xref">Section 14</a>. Otherwise it closes the connection.<a href="#section-9-3" class="pilcrow">¶</a></p>
 <p id="section-9-4">The server MUST take the identity only from the certificate that TLS verified. It MUST NOT rely on a certificate name or fingerprint that the client states in any other way.<a href="#section-9-4" class="pilcrow">¶</a></p>
 <p id="section-9-5">QUIC does not allow a server to ask for a client certificate after the handshake <span>[<a href="#RFC9001" class="cite xref">RFC9001</a>]</span>. A client that wants to authenticate with a certificate, or with a different one, therefore opens a new connection.<a href="#section-9-5" class="pilcrow">¶</a></p>
+<span id="name-mtls-success"></span><div id="mTlsSuccess">
+<figure id="figure-1">
+        <div id="section-9-6.1">
+          <div class="alignLeft art-svg artwork" id="section-9-6.1.2">
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="272" width="448" viewBox="0 0 448 272">
+              <path d="M 24,32L 24,240" fill="none" stroke="black" stroke-linecap="round"></path>
+              <path d="M 416,32L 416,240" fill="none" stroke="black" stroke-linecap="round"></path>
+              <path d="M 32,64L 414.81765,64" fill="none" stroke="black" stroke-linecap="round"></path>
+              <path d="M 25.18235,128L 408,128" fill="none" stroke="black" stroke-linecap="round"></path>
+              <path d="M 32,192L 414.81765,192" fill="none" stroke="black" stroke-linecap="round"></path>
+              <path d="M 25.18235,224L 408,224" fill="none" stroke="black" stroke-linecap="round"></path>
+              <path d="M 48,238L 104,238" fill="none" stroke="black" stroke-linecap="round"></path>
+              <path d="M 48,242L 104,242" fill="none" stroke="black" stroke-linecap="round"></path>
+              <path d="M 376,238L 400,238" fill="none" stroke="black" stroke-linecap="round"></path>
+              <path d="M 376,242L 400,242" fill="none" stroke="black" stroke-linecap="round"></path>
+              <polygon points="416,192 404,186.4 404,197.6" fill="black" stroke-linecap="round"></polygon>
+              <polygon points="416,64 404,58.4 404,69.6" fill="black" stroke-linecap="round"></polygon>
+              <polygon points="24,224 36,229.6 36,218.4" fill="black" stroke-linecap="round"></polygon>
+              <polygon points="24,128 36,133.6 36,122.4" fill="black" stroke-linecap="round"></polygon>
+              <g fill="none" stroke-linecap="round">
+                <text x="28" y="20" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Client</text>
+                <text x="420" y="20" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Server</text>
+                <text x="88" y="52" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">ClientHello</text>
+                <text x="280" y="84" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">ServerHello</text>
+                <text x="276" y="100" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Certificate (server)</text>
+                <text x="268" y="116" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">CertificateRequest</text>
+                <text x="124" y="148" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Certificate (client)</text>
+                <text x="112" y="164" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">CertificateVerify</text>
+                <text x="76" y="180" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Finished</text>
+                <text x="268" y="212" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Finished</text>
+                <text x="240" y="244" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">TLS established, identity known</text>
+              </g>
+            </svg><a href="#section-9-6.1.2" class="pilcrow">¶</a>
+</div>
+</div>
+<figcaption><a href="#figure-1" class="selfRef">Figure 1</a>:
+<a href="#name-mtls-success" class="selfRef">mTLS Success</a>
+        </figcaption></figure>
+</div>
+<span id="name-mtls-fail"></span><div id="mTlsFail">
+<figure id="figure-2">
+        <div id="section-9-7.1">
+          <div class="alignLeft art-svg artwork" id="section-9-7.1.2">
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="240" width="448" viewBox="0 0 448 240">
+              <path d="M 24,32L 24,224" fill="none" stroke="black" stroke-linecap="round"></path>
+              <path d="M 416,32L 416,224" fill="none" stroke="black" stroke-linecap="round"></path>
+              <path d="M 32,64L 414.81765,64" fill="none" stroke="black" stroke-linecap="round"></path>
+              <path d="M 25.18235,128L 408,128" fill="none" stroke="black" stroke-linecap="round"></path>
+              <path d="M 32,160L 414.81765,160" fill="none" stroke="black" stroke-linecap="round"></path>
+              <path d="M 25.18235,208L 408,208" fill="none" stroke="black" stroke-linecap="round"></path>
+              <polygon points="416,160 404,154.4 404,165.6" fill="black" stroke-linecap="round"></polygon>
+              <polygon points="416,64 404,58.4 404,69.6" fill="black" stroke-linecap="round"></polygon>
+              <polygon points="24,208 36,213.6 36,202.4" fill="black" stroke-linecap="round"></polygon>
+              <polygon points="24,128 36,133.6 36,122.4" fill="black" stroke-linecap="round"></polygon>
+              <g fill="none" stroke-linecap="round">
+                <text x="28" y="20" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Client</text>
+                <text x="420" y="20" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Server</text>
+                <text x="88" y="52" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">ClientHello</text>
+                <text x="280" y="84" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">ServerHello</text>
+                <text x="276" y="100" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Certificate (server)</text>
+                <text x="268" y="116" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">CertificateRequest</text>
+                <text x="124" y="148" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Certificate (client)</text>
+                <text x="276" y="180" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Certificate rejected</text>
+                <text x="284" y="196" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Alert: bad_certificate</text>
+                <text x="220" y="228" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">X Connection closed, no identity established</text>
+              </g>
+            </svg><a href="#section-9-7.1.2" class="pilcrow">¶</a>
+</div>
+</div>
+<figcaption><a href="#figure-2" class="selfRef">Figure 2</a>:
+<a href="#name-mtls-fail" class="selfRef">mTLS Fail</a>
+        </figcaption></figure>
+</div>
 </section>
 <section id="section-10">
       <h2 id="name-oauth-20-openid-connect-pro">
@@ -1692,7 +1765,7 @@ li > p:last-of-type:only-child {
       </h2>
 <p id="section-10-1">OAuth 2.0 or OpenID Connect authentication proceeds as follows:<a href="#section-10-1" class="pilcrow">¶</a></p>
 <ol start="1" type="1" class="normal type-1" id="section-10-2">
-        <li id="section-10-2.1">The client discovers the authorization server endpoints (via a well-known configuration or prior configuration).<a href="#section-10-2.1" class="pilcrow">¶</a>
+                <li id="section-10-2.1">The client discovers the authorization server endpoints (via a well-known configuration or prior configuration).<a href="#section-10-2.1" class="pilcrow">¶</a>
 </li>
         <li id="section-10-2.2">The client generates a PKCE code verifier and its corresponding code challenge.<a href="#section-10-2.2" class="pilcrow">¶</a>
 </li>
@@ -1716,6 +1789,53 @@ li > p:last-of-type:only-child {
 </li>
       </ol>
 <p id="section-10-3">When the access token nears expiry, the client uses the refresh token (if issued) to obtain a new access token from the authorization server. The CO-OP server does not issue or refresh tokens; it only validates them.<a href="#section-10-3" class="pilcrow">¶</a></p>
+<span id="name-oauth-process"></span><div id="OAuthProcess">
+<figure id="figure-3">
+        <div id="section-10-4.1">
+          <div class="alignLeft art-svg artwork" id="section-10-4.1.2">
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="464" width="464" viewBox="0 0 464 464">
+              <path d="M 24,32L 24,448" fill="none" stroke="black" stroke-linecap="round"></path>
+              <path d="M 208,32L 208,96" fill="none" stroke="black" stroke-linecap="round"></path>
+              <path d="M 208,128L 208,320" fill="none" stroke="black" stroke-linecap="round"></path>
+              <path d="M 208,360L 208,416" fill="none" stroke="black" stroke-linecap="round"></path>
+              <path d="M 408,32L 408,448" fill="none" stroke="black" stroke-linecap="round"></path>
+              <path d="M 32,80L 206.81765,80" fill="none" stroke="black" stroke-linecap="round"></path>
+              <path d="M 25.18235,192L 200,192" fill="none" stroke="black" stroke-linecap="round"></path>
+              <path d="M 32,256L 206.81765,256" fill="none" stroke="black" stroke-linecap="round"></path>
+              <path d="M 25.18235,304L 200,304" fill="none" stroke="black" stroke-linecap="round"></path>
+              <path d="M 32,352L 406.81765,352" fill="none" stroke="black" stroke-linecap="round"></path>
+              <path d="M 25.18235,448L 400,448" fill="none" stroke="black" stroke-linecap="round"></path>
+              <polygon points="408,352 396,346.4 396,357.6" fill="black" stroke-linecap="round"></polygon>
+              <polygon points="208,256 196,250.4 196,261.6" fill="black" stroke-linecap="round"></polygon>
+              <polygon points="208,80 196,74.4 196,85.6" fill="black" stroke-linecap="round"></polygon>
+              <polygon points="24,448 36,453.6 36,442.4" fill="black" stroke-linecap="round"></polygon>
+              <polygon points="24,304 36,309.6 36,298.4" fill="black" stroke-linecap="round"></polygon>
+              <polygon points="24,192 36,197.6 36,186.4" fill="black" stroke-linecap="round"></polygon>
+              <g fill="none" stroke-linecap="round">
+                <text x="28" y="20" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Client</text>
+                <text x="208" y="20" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Auth Server</text>
+                <text x="412" y="20" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">CO-OP Server</text>
+                <text x="108" y="52" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">1. Redirect user</text>
+                <text x="108" y="68" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">(code_challenge)</text>
+                <text x="128" y="116" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">2. User authenticates</text>
+                <text x="108" y="148" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">3. Redirect with</text>
+                <text x="120" y="164" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">authorization</text>
+                <text x="84" y="180" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">code</text>
+                <text x="108" y="228" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">4. Token request</text>
+                <text x="112" y="244" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">(code + verifier)</text>
+                <text x="104" y="292" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">5. Access token</text>
+                <text x="164" y="340" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">6. Auth.Request (access token)</text>
+                <text x="296" y="388" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">7. Validate token</text>
+                <text x="316" y="404" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">(keys, iss, aud)</text>
+                <text x="184" y="436" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">8. Auth.Reply (Accepted or Refused)</text>
+              </g>
+            </svg><a href="#section-10-4.1.2" class="pilcrow">¶</a>
+</div>
+</div>
+<figcaption><a href="#figure-3" class="selfRef">Figure 3</a>:
+<a href="#name-oauth-process" class="selfRef">OAuth Process</a>
+        </figcaption></figure>
+</div>
 </section>
 <section id="section-11">
       <h2 id="name-scram-process">
@@ -1723,7 +1843,7 @@ li > p:last-of-type:only-child {
       </h2>
 <p id="section-11-1">SCRAM messages are carried in the Data variable of Auth.Request and Auth.Reply. Each is sent whole, as the exact text defined in <span>[<a href="#RFC5802" class="cite xref">RFC5802</a>]</span>, because the proofs are computed over that text. The exchange takes two requests and two replies:<a href="#section-11-1" class="pilcrow">¶</a></p>
 <ol start="1" type="1" class="normal type-1" id="section-11-2">
-        <li id="section-11-2.1">The client sets Auth.Request with the client-first message, which contains the username and a randomly generated client nonce.<a href="#section-11-2.1" class="pilcrow">¶</a>
+                <li id="section-11-2.1">The client sets Auth.Request with the client-first message, which contains the username and a randomly generated client nonce.<a href="#section-11-2.1" class="pilcrow">¶</a>
 </li>
         <li id="section-11-2.2">The server looks up the stored credentials for the username. If the username is unknown, the server SHOULD still continue, with a fake salt that is the same each time for that username, to avoid disclosing which usernames exist.<a href="#section-11-2.2" class="pilcrow">¶</a>
 </li>
@@ -1738,6 +1858,45 @@ li > p:last-of-type:only-child {
       </ol>
 <p id="section-11-3">The password is never transmitted. The methods are scram-sha-256 and scram-sha-256-plus <span>[<a href="#RFC7677" class="cite xref">RFC7677</a>]</span>. With scram-sha-256-plus, the exchange is tied to the TLS connection by channel binding, and cannot be relayed over a different one. The channel binding type is tls-exporter <span>[<a href="#RFC9266" class="cite xref">RFC9266</a>]</span>. A server that offers scram-sha-256 SHOULD also offer scram-sha-256-plus, and a client that supports both MUST use scram-sha-256-plus when it is offered.<a href="#section-11-3" class="pilcrow">¶</a></p>
 <p id="section-11-4">After a failure, the client MUST NOT retry with the same nonce.<a href="#section-11-4" class="pilcrow">¶</a></p>
+<span id="name-scram-process-2"></span><div id="ScramProcess">
+<figure id="figure-4">
+        <div id="section-11-5.1">
+          <div class="alignLeft art-svg artwork" id="section-11-5.1.2">
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="400" width="448" viewBox="0 0 448 400">
+              <path d="M 24,32L 24,384" fill="none" stroke="black" stroke-linecap="round"></path>
+              <path d="M 416,32L 416,384" fill="none" stroke="black" stroke-linecap="round"></path>
+              <path d="M 32,80L 414.81765,80" fill="none" stroke="black" stroke-linecap="round"></path>
+              <path d="M 25.18235,176L 408,176" fill="none" stroke="black" stroke-linecap="round"></path>
+              <path d="M 32,240L 414.81765,240" fill="none" stroke="black" stroke-linecap="round"></path>
+              <path d="M 25.18235,336L 408,336" fill="none" stroke="black" stroke-linecap="round"></path>
+              <polygon points="416,240 404,234.4 404,245.6" fill="black" stroke-linecap="round"></polygon>
+              <polygon points="416,80 404,74.4 404,85.6" fill="black" stroke-linecap="round"></polygon>
+              <polygon points="24,336 36,341.6 36,330.4" fill="black" stroke-linecap="round"></polygon>
+              <polygon points="24,176 36,181.6 36,170.4" fill="black" stroke-linecap="round"></polygon>
+              <g fill="none" stroke-linecap="round">
+                <text x="28" y="20" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Client</text>
+                <text x="420" y="20" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Server</text>
+                <text x="92" y="52" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Auth.Request</text>
+                <text x="168" y="68" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">(client-first: username, nonce)</text>
+                <text x="276" y="116" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Auth.Reply</text>
+                <text x="296" y="132" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">State: Continue</text>
+                <text x="292" y="148" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">(server-first:</text>
+                <text x="316" y="164" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">nonce, salt, iter)</text>
+                <text x="92" y="212" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Auth.Request</text>
+                <text x="128" y="228" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">(client-final: proof)</text>
+                <text x="276" y="276" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Auth.Reply</text>
+                <text x="296" y="292" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">State: Accepted</text>
+                <text x="292" y="308" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">(server-final:</text>
+                <text x="312" y="324" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">server signature)</text>
+                <text x="172" y="372" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Client verifies server signature</text>
+              </g>
+            </svg><a href="#section-11-5.1.2" class="pilcrow">¶</a>
+</div>
+</div>
+<figcaption><a href="#figure-4" class="selfRef">Figure 4</a>:
+<a href="#name-scram-process-2" class="selfRef">SCRAM Process</a>
+        </figcaption></figure>
+</div>
 </section>
 <section id="section-12">
       <h2 id="name-peer-to-peer-certificate-va">
@@ -1758,7 +1917,7 @@ li > p:last-of-type:only-child {
         </h3>
 <p id="section-12.1-1">Clients MAY update their certificate trust chains. A generally accepted procedure is:<a href="#section-12.1-1" class="pilcrow">¶</a></p>
 <ol start="1" type="1" class="normal type-1" id="section-12.1-2">
-          <li id="section-12.1-2.1">The client obtains a new trust chain (root or intermediate certificates) from a source the application designates as authoritative. The source MAY be the application server, a well-known configuration endpoint, or a signed update package.<a href="#section-12.1-2.1" class="pilcrow">¶</a>
+                    <li id="section-12.1-2.1">The client obtains a new trust chain (root or intermediate certificates) from a source the application designates as authoritative. The source MAY be the application server, a well-known configuration endpoint, or a signed update package.<a href="#section-12.1-2.1" class="pilcrow">¶</a>
 </li>
           <li id="section-12.1-2.2">The client verifies the authenticity of the new chain. Verification MAY use a signature from an already-trusted key, a certificate pinning check, or an out-of-band confirmation.<a href="#section-12.1-2.2" class="pilcrow">¶</a>
 </li>
@@ -1793,7 +1952,7 @@ li > p:last-of-type:only-child {
       </h2>
 <p id="section-14-1">A server that acts as a CA issues certificates to its clients. This is how, for example, a game server gives each player a certificate without the player having to obtain one.<a href="#section-14-1" class="pilcrow">¶</a></p>
 <ol start="1" type="1" class="normal type-1" id="section-14-2">
-        <li id="section-14-2.1">The client generates a key pair. The private key MUST NOT leave the client: it is never sent to the server, and the server MUST NOT ask for it.<a href="#section-14-2.1" class="pilcrow">¶</a>
+                <li id="section-14-2.1">The client generates a key pair. The private key MUST NOT leave the client: it is never sent to the server, and the server MUST NOT ask for it.<a href="#section-14-2.1" class="pilcrow">¶</a>
 </li>
         <li id="section-14-2.2">The client makes a certificate signing request <span>[<a href="#RFC2986" class="cite xref">RFC2986</a>]</span> with its public key, signs it with its private key, and sets Auth.CertificateRequest (<a href="#CertificateRequest" class="auto internal xref">Section 38.5</a>).<a href="#section-14-2.2" class="pilcrow">¶</a>
 </li>
