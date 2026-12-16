@@ -1677,6 +1677,29 @@ li > p:last-of-type:only-child {
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.17.2.6">
                 <p id="section-toc.1-1.17.2.6.1"><a href="#section-17.6" class="auto internal xref">17.6</a>.  <a href="#name-loading-application-resourc" class="internal xref">Loading application resources</a></p>
 </li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.17.2.7">
+                <p id="section-toc.1-1.17.2.7.1"><a href="#section-17.7" class="auto internal xref">17.7</a>.  <a href="#name-loading-resources-over-the-" class="internal xref">Loading resources over the Internet</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.17.2.7.2.1">
+                    <p id="section-toc.1-1.17.2.7.2.1.1"><a href="#section-17.7.1" class="auto internal xref">17.7.1</a>.  <a href="#name-base" class="internal xref">Base</a></p>
+</li>
+                  <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.17.2.7.2.2">
+                    <p id="section-toc.1-1.17.2.7.2.2.1"><a href="#section-17.7.2" class="auto internal xref">17.7.2</a>.  <a href="#name-naming-a-resource-to-downlo" class="internal xref">Naming a resource to download</a></p>
+</li>
+                  <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.17.2.7.2.3">
+                    <p id="section-toc.1-1.17.2.7.2.3.1"><a href="#section-17.7.3" class="auto internal xref">17.7.3</a>.  <a href="#name-the-catalog" class="internal xref">The catalog</a></p>
+</li>
+                  <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.17.2.7.2.4">
+                    <p id="section-toc.1-1.17.2.7.2.4.1"><a href="#section-17.7.4" class="auto internal xref">17.7.4</a>.  <a href="#name-loadgroup-and-prefetching" class="internal xref">LoadGroup and prefetching</a></p>
+</li>
+                  <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.17.2.7.2.5">
+                    <p id="section-toc.1-1.17.2.7.2.5.1"><a href="#section-17.7.5" class="auto internal xref">17.7.5</a>.  <a href="#name-when-the-resource-is-needed" class="internal xref">When the resource is needed</a></p>
+</li>
+                  <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.17.2.7.2.6">
+                    <p id="section-toc.1-1.17.2.7.2.6.1"><a href="#section-17.7.6" class="auto internal xref">17.7.6</a>.  <a href="#name-downloading-stopping-and-re" class="internal xref">Downloading, stopping, and resuming</a></p>
+</li>
+                </ul>
+</li>
             </ul>
 </li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.18">
@@ -4698,6 +4721,20 @@ A Time, in UTC, has these fields, in this order:<a href="#section-6.19-1" class=
                 <a href="#Files-Load" class="auto internal xref">Section 17.6</a>
 </td>
             </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Downloaded:{LoadableName}</td>
+              <td class="text-left" rowspan="1" colspan="1">none</td>
+              <td class="text-left" rowspan="1" colspan="1">
+                <a href="#Files-Remote-Request" class="auto internal xref">Section 17.7.5</a>
+</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">DownloadProgress:{LoadableName}</td>
+              <td class="text-left" rowspan="1" colspan="1">Received, Total</td>
+              <td class="text-left" rowspan="1" colspan="1">
+                <a href="#Files-Remote-Request" class="auto internal xref">Section 17.7.5</a>
+</td>
+            </tr>
           </tbody>
         </table>
 </div>
@@ -6489,6 +6526,10 @@ Housekeeping needs no special Authority: Coop itself does what it needs, and cod
     &lt;Member Name="NoImplementation" Value="5"/&gt;
     &lt;!-- The application fired an undeclared or wrong Event --&gt;
     &lt;Member Name="BadEvent" Value="6"/&gt;
+    &lt;!-- A resource could not be downloaded --&gt;
+    &lt;Member Name="DownloadFailed" Value="7"/&gt;
+    &lt;!-- A download did not match its catalog --&gt;
+    &lt;Member Name="IntegrityFailed" Value="8"/&gt;
 &lt;/Enum&gt;</pre><a href="#section-15.7-5" class="pilcrow">¶</a>
 </div>
 <p id="section-15.7-6">Later versions of this document, and optional libraries, can add members to ErrorKind. A handler <span class="bcp14">MUST</span> accept a Kind it does not know.<a href="#section-15.7-6" class="pilcrow">¶</a></p>
@@ -6930,14 +6971,15 @@ to fit, and never wrapped around: 500 into a variable declared
         <h3 id="name-loading-application-resourc">
 <a href="#section-17.6" class="section-number selfRef">17.6. </a><a href="#name-loading-application-resourc" class="section-name selfRef">Loading application resources</a>
         </h3>
-<p id="section-17.6-1">An application has resources that Flow code may need to ask for, such as a map, a set of images, or a large data file. A &lt;<span id="iref-loadable-files-270" class="iref"></span>Loadable&gt; element, in a Global or Local part, declares one by Name. Its Path attribute is passed to the application as written; what it means is up to the application:<a href="#section-17.6-1" class="pilcrow">¶</a></p>
+<p id="section-17.6-1">An application has resources that Flow code may need to ask for, such as a map, a set of images, or a large data file. A &lt;<span id="iref-loadable-files-270" class="iref"></span>Loadable&gt; element, in a Global or Local part or in a LoadGroup (<a href="#Files-Remote-Group" class="auto internal xref">Section 17.7.4</a>), declares one by Name. Its Path attribute is passed to the application as written; what it means is up to the application:<a href="#section-17.6-1" class="pilcrow">¶</a></p>
 <div class="sourcecode" id="section-17.6-2">
 <pre>&lt;Loadable Name="Warehouse" Path="Maps/Warehouse"/&gt;</pre><a href="#section-17.6-2" class="pilcrow">¶</a>
 </div>
-<p id="section-17.6-3">A &lt;<span id="iref-load-files-271" class="iref"></span>Load&gt; statement asks the application to load a Loadable, and an &lt;<span id="iref-unload-files-272" class="iref"></span>Unload&gt; statement asks it to release one. LoadRef names the Loadable:<a href="#section-17.6-3" class="pilcrow">¶</a></p>
-<div class="sourcecode" id="section-17.6-4">
+<p id="section-17.6-3">A Loadable can instead name a resource to download over the Internet, by starting its Path with a Base, as defined in <a href="#Files-Remote" class="auto internal xref">Section 17.7</a>.<a href="#section-17.6-3" class="pilcrow">¶</a></p>
+<p id="section-17.6-4">A &lt;<span id="iref-load-files-271" class="iref"></span>Load&gt; statement asks the application to load a Loadable, and an &lt;<span id="iref-unload-files-272" class="iref"></span>Unload&gt; statement asks it to release one. LoadRef names the Loadable:<a href="#section-17.6-4" class="pilcrow">¶</a></p>
+<div class="sourcecode" id="section-17.6-5">
 <pre>&lt;Load LoadRef="Warehouse" Wait="true"/&gt;
-&lt;Unload LoadRef="Warehouse"/&gt;</pre><a href="#section-17.6-4" class="pilcrow">¶</a>
+&lt;Unload LoadRef="Warehouse"/&gt;</pre><a href="#section-17.6-5" class="pilcrow">¶</a>
 </div>
 <span id="name-load-and-unload-attributes"></span><div id="Files-LoadAttributes">
 <table class="center" id="table-44">
@@ -6967,8 +7009,159 @@ to fit, and never wrapped around: 500 into a variable declared
           </tbody>
         </table>
 </div>
-<p id="section-17.6-6">When a load is done, the Flow implementation fires the Event Loaded:{Name}, and when an unload is done, Unloaded:{Name}, for example Loaded:Warehouse. A Task that used Wait="false" can wait for these instead. Loading a Loadable that is already loaded, or unloading one that is not loaded, does nothing and still fires the Event. If the application cannot load or unload it, the Flow implementation fires an Error Event with Kind LoadFailed.<a href="#section-17.6-6" class="pilcrow">¶</a></p>
-<p id="section-17.6-7">Loading a resource does not load a Flow file. Flow files are loaded by the application, as described in <a href="#Files-Scope" class="auto internal xref">Section 17.2</a>; a resource such as a map can come with its own Flow file, which the application then loads.<a href="#section-17.6-7" class="pilcrow">¶</a></p>
+<p id="section-17.6-7">When a load is done, the Flow implementation fires the Event Loaded:{Name}, and when an unload is done, Unloaded:{Name}, for example Loaded:Warehouse. A Task that used Wait="false" can wait for these instead. Loading a Loadable that is already loaded, or unloading one that is not loaded, does nothing and still fires the Event. If the application cannot load or unload it, the Flow implementation fires an Error Event with Kind LoadFailed.<a href="#section-17.6-7" class="pilcrow">¶</a></p>
+<p id="section-17.6-8">Loading a resource does not load a Flow file. Flow files are loaded by the application, as described in <a href="#Files-Scope" class="auto internal xref">Section 17.2</a>; a resource such as a map can come with its own Flow file, which the application then loads.<a href="#section-17.6-8" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="Files-Remote">
+<section id="section-17.7">
+        <h3 id="name-loading-resources-over-the-">
+<a href="#section-17.7" class="section-number selfRef">17.7. </a><a href="#name-loading-resources-over-the-" class="section-name selfRef">Loading resources over the Internet</a>
+        </h3>
+<p id="section-17.7-1">A resource does not have to ship with the application. Levels, models, sounds, and other content can be published on a web server or a content delivery network and downloaded while the application runs, so that the application ships small and new content can be published without a new build of the application.<a href="#section-17.7-1" class="pilcrow">¶</a></p>
+<p id="section-17.7-2">Game engines do not download single asset files. An engine's build packs its cooked assets into downloadable containers, such as asset bundles or IoStore containers, and writes a catalog that says which container holds each asset, and what each container depends on. The Flow implementation uses that catalog: a Flow file names the assets it needs by the paths the engine knows them by, and the Flow implementation works out which containers to download.<a href="#section-17.7-2" class="pilcrow">¶</a></p>
+<p id="section-17.7-3">Three things work together:<a href="#section-17.7-3" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-17.7-4.1">A &lt;Base&gt; gives, for each engine, the URL that the containers and the catalog are under (<a href="#Files-Remote-Base" class="auto internal xref">Section 17.7.1</a>).<a href="#section-17.7-4.1" class="pilcrow">¶</a>
+</li>
+          <li class="normal" id="section-17.7-4.2">A Loadable whose Path starts with a Base names an asset to download (<a href="#Files-Remote-Path" class="auto internal xref">Section 17.7.2</a>).<a href="#section-17.7-4.2" class="pilcrow">¶</a>
+</li>
+          <li class="normal" id="section-17.7-4.3">A &lt;LoadGroup&gt; holds the Loadables that belong together, such as one level or scene, and starts downloading them as soon as its part of the Flow file is loaded (<a href="#Files-Remote-Group" class="auto internal xref">Section 17.7.4</a>).<a href="#section-17.7-4.3" class="pilcrow">¶</a>
+</li>
+        </ul>
+<div class="sourcecode" id="section-17.7-5">
+<pre>&lt;Base Name="BaseURL00" Engine="Unreal"
+    Url="https://AdventureHUB.RiverExplorerCDN.com/unreal"
+    Catalog="Manifest.txt"/&gt;
+&lt;Base Name="BaseURL00" Engine="Unity"
+    Url="https://AdventureHUB.RiverExplorerCDN.com/unity"
+    Catalog="catalog.json"/&gt;
+
+&lt;LoadGroup Name="CaveLevel"&gt;
+    &lt;Loadable Name="CaveMap" Path="${BaseURL00}/Maps/Cave"/&gt;
+    &lt;Loadable Name="DoorSound" Path="${BaseURL00}/Audio/DoorCreak"/&gt;
+&lt;/LoadGroup&gt;</pre><a href="#section-17.7-5" class="pilcrow">¶</a>
+</div>
+<div id="Files-Remote-Base">
+<section id="section-17.7.1">
+          <h4 id="name-base">
+<a href="#section-17.7.1" class="section-number selfRef">17.7.1. </a><a href="#name-base" class="section-name selfRef">Base</a>
+          </h4>
+<p id="section-17.7.1-1">A &lt;<span id="iref-base-files-273" class="iref"></span>Base&gt; element, in a Global or Local part, declares a read-only String variable that holds the URL a set of downloadable resources is under. Its value depends on the engine the application is running in, so that one Flow file can name the same resources for every engine it supports.<a href="#section-17.7.1-1" class="pilcrow">¶</a></p>
+<span id="name-base-attributes"></span><div id="Files-BaseAttributes">
+<table class="center" id="table-45">
+            <caption>
+<a href="#table-45" class="selfRef">Table 45</a>:
+<a href="#name-base-attributes" class="selfRef">Base attributes</a>
+            </caption>
+<thead>
+              <tr>
+                <th class="text-left" rowspan="1" colspan="1">Attribute</th>
+                <th class="text-left" rowspan="1" colspan="1">Description</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="text-left" rowspan="1" colspan="1">Name</td>
+                <td class="text-left" rowspan="1" colspan="1">The name of the variable. Required.</td>
+              </tr>
+              <tr>
+                <td class="text-left" rowspan="1" colspan="1">Engine</td>
+                <td class="text-left" rowspan="1" colspan="1">A member of EngineKind (<a href="#System-Platform" class="auto internal xref">Section 29.2</a>), such as Unreal or Unity. This entry applies when Flow.System.Engine has that value. Optional: an entry with no Engine applies when no entry of the same Name names the running engine.</td>
+              </tr>
+              <tr>
+                <td class="text-left" rowspan="1" colspan="1">Url</td>
+                <td class="text-left" rowspan="1" colspan="1">The value of the variable: an absolute URI <span>[<a href="#RFC3986" class="cite xref">RFC3986</a>]</span> with the https scheme <span>[<a href="#RFC9110" class="cite xref">RFC9110</a>]</span>. Required.</td>
+              </tr>
+              <tr>
+                <td class="text-left" rowspan="1" colspan="1">Catalog</td>
+                <td class="text-left" rowspan="1" colspan="1">The location of the engine's catalog, as a URI reference resolved against Url, as defined in <span>[<a href="#RFC3986" class="cite xref">RFC3986</a>]</span>. Required.</td>
+              </tr>
+            </tbody>
+          </table>
+</div>
+<p id="section-17.7.1-3">The name of a Base is chosen by the author of the Flow file, as for any variable, and a Flow file can declare as many as it needs, for example BaseURL00 and BaseURL01 for resources on two servers. Several Base elements can share a Name, one for each engine; two with the same Name and the same Engine, or two with the same Name and no Engine, are a compiler error. A Base name <span class="bcp14">MUST NOT</span> be the same as any other name visible in the file, as for any variable. A Set of a Base, or a Base written in a Record, is a compiler error.<a href="#section-17.7.1-3" class="pilcrow">¶</a></p>
+<p id="section-17.7.1-4">When no entry of a Base applies to the running engine, the Base has no value. Loading a Loadable that uses it fires an Error Event (<a href="#Statements-Errors" class="auto internal xref">Section 15.7</a>) with Kind NoValue.<a href="#section-17.7.1-4" class="pilcrow">¶</a></p>
+<p id="section-17.7.1-5">A Url that is not an absolute https URI, or that carries user information (a user name or password before the host), is a compiler error. Credentials do not belong in a Flow file; an application that needs to authenticate to the server does so through the application interface (<a href="#AppInterface" class="auto internal xref">Section 18</a>).<a href="#section-17.7.1-5" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="Files-Remote-Path">
+<section id="section-17.7.2">
+          <h4 id="name-naming-a-resource-to-downlo">
+<a href="#section-17.7.2" class="section-number selfRef">17.7.2. </a><a href="#name-naming-a-resource-to-downlo" class="section-name selfRef">Naming a resource to download</a>
+          </h4>
+<p id="section-17.7.2-1">A Loadable names a resource to download when its Path starts with a reference to a Base, written as ${Name}. The rest of the Path, after the reference, is the asset's path as the engine and its catalog know it. The reference saves writing the server's URL again in every Loadable, and lets the same Loadable work in every engine that has an entry for the Base:<a href="#section-17.7.2-1" class="pilcrow">¶</a></p>
+<div class="sourcecode" id="section-17.7.2-2">
+<pre>&lt;Loadable Name="CaveMap" Path="${BaseURL00}/Maps/Cave"/&gt;</pre><a href="#section-17.7.2-2" class="pilcrow">¶</a>
+</div>
+<p id="section-17.7.2-3">A Base is the only variable a Path can refer to, and only at its start; any other ${} in a Path is a compiler error. A Path that does not start with a Base reference names a resource the application already has, as in <a href="#Files-Load" class="auto internal xref">Section 17.6</a>.<a href="#section-17.7.2-3" class="pilcrow">¶</a></p>
+<p id="section-17.7.2-4">Load, Unload, and the Loaded and Unloaded Events work for a downloaded resource as for any other (<a href="#Files-Load" class="auto internal xref">Section 17.6</a>), with one step first: the Flow implementation makes sure the containers that hold the asset are downloaded, and then asks the application to load the asset, giving it the asset's path and the location of the downloaded containers. The application does not need network code of its own.<a href="#section-17.7.2-4" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="Files-Remote-Catalog">
+<section id="section-17.7.3">
+          <h4 id="name-the-catalog">
+<a href="#section-17.7.3" class="section-number selfRef">17.7.3. </a><a href="#name-the-catalog" class="section-name selfRef">The catalog</a>
+          </h4>
+<p id="section-17.7.3-1">The catalog is written by the engine's build, in the engine's own format, for example the content catalog of Unity Addressables, or the manifest or container table of contents of Unreal. This document does not define its format. The Flow implementation uses it to find, for an asset path:<a href="#section-17.7.3-1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-17.7.3-2.1">the container or containers that hold the asset, and the containers they depend on;<a href="#section-17.7.3-2.1" class="pilcrow">¶</a>
+</li>
+            <li class="normal" id="section-17.7.3-2.2">where each container is, relative to the Base's Url; and<a href="#section-17.7.3-2.2" class="pilcrow">¶</a>
+</li>
+            <li class="normal" id="section-17.7.3-2.3">the size, and the digest or checksum, of each container, when the catalog gives them.<a href="#section-17.7.3-2.3" class="pilcrow">¶</a>
+</li>
+          </ul>
+<p id="section-17.7.3-3">The Flow implementation downloads a Base's catalog before the first container under that Base, and keeps it under HTTP caching <span>[<a href="#RFC9111" class="cite xref">RFC9111</a>]</span>, checking it with the server at least once in each session so that newly published content is found. An asset path the catalog does not list fires an Error Event with Kind LoadFailed when it is loaded.<a href="#section-17.7.3-3" class="pilcrow">¶</a></p>
+<p id="section-17.7.3-4">When the catalog gives a size or a digest for a container, the Flow implementation <span class="bcp14">MUST</span> check the downloaded container against it. A container that does not match is discarded, is never given to the application, and fires an Error Event with Kind IntegrityFailed. The author of the Flow file never writes these values: the engine's build computes them when it writes the catalog.<a href="#section-17.7.3-4" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="Files-Remote-Group">
+<section id="section-17.7.4">
+          <h4 id="name-loadgroup-and-prefetching">
+<a href="#section-17.7.4" class="section-number selfRef">17.7.4. </a><a href="#name-loadgroup-and-prefetching" class="section-name selfRef">LoadGroup and prefetching</a>
+          </h4>
+<p id="section-17.7.4-1">A &lt;<span id="iref-loadgroup-files-274" class="iref"></span>LoadGroup&gt; element, in a Global or Local part, holds Loadables that belong together, such as the resources for one level or scene. The Loadables in it are ordinary Loadables, named by LoadRef as any other. A LoadGroup has two attributes: Name, which is required, and Prefetch, a boolean whose default is true.<a href="#section-17.7.4-1" class="pilcrow">¶</a></p>
+<p id="section-17.7.4-2">When the part that declares a LoadGroup comes into scope (<a href="#Files-Scope" class="auto internal xref">Section 17.2</a>), and Prefetch is true, the Flow implementation starts downloading the containers for the Loadables in it, in the background, without loading them into the application. Most of the time the resources of a level are needed, and downloading them early means they are ready when they are. A LoadGroup with Prefetch="false" is not prefetched; its Loadables are downloaded when they are loaded.<a href="#section-17.7.4-2" class="pilcrow">¶</a></p>
+<p id="section-17.7.4-3">Prefetching <span class="bcp14">MUST NOT</span> disturb the running application. A Flow implementation runs only a small number of downloads at once, at a priority below the application's own work, and <span class="bcp14">SHOULD</span> let the application set that number through the application interface (<a href="#AppInterface" class="auto internal xref">Section 18</a>). The order is the order of the LoadGroups in the file, and of the Loadables in each LoadGroup.<a href="#section-17.7.4-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="Files-Remote-Request">
+<section id="section-17.7.5">
+          <h4 id="name-when-the-resource-is-needed">
+<a href="#section-17.7.5" class="section-number selfRef">17.7.5. </a><a href="#name-when-the-resource-is-needed" class="section-name selfRef">When the resource is needed</a>
+          </h4>
+<p id="section-17.7.5-1">A resource is needed when a Load names it, or when the engine asks the Flow implementation for it through the application interface (<a href="#AppInterface" class="auto internal xref">Section 18</a>), for example from the engine's own asset loading. Then:<a href="#section-17.7.5-1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-17.7.5-2.1">If its containers are already downloaded, the Flow implementation returns them at once.<a href="#section-17.7.5-2.1" class="pilcrow">¶</a>
+</li>
+            <li class="normal" id="section-17.7.5-2.2">If they are being downloaded, the Flow implementation moves them ahead of any prefetching, finishes them, and then returns them.<a href="#section-17.7.5-2.2" class="pilcrow">¶</a>
+</li>
+            <li class="normal" id="section-17.7.5-2.3">If they are not being downloaded, the Flow implementation starts them at once, ahead of any prefetching.<a href="#section-17.7.5-2.3" class="pilcrow">¶</a>
+</li>
+          </ul>
+<p id="section-17.7.5-3">A resource that is needed is downloaded even when its LoadGroup has Prefetch="false", and even when it is in no LoadGroup. The same container is never downloaded twice at once: a second request for it waits for the first.<a href="#section-17.7.5-3" class="pilcrow">¶</a></p>
+<p id="section-17.7.5-4">When all the containers for a Loadable are downloaded, the Flow implementation fires Downloaded:{Name}. While they download, it fires DownloadProgress:{Name}, with two UInt64 parameters: Received, the number of octets received so far for that Loadable, and Total, the number expected, or 0 when neither the catalog nor the server gives it. DownloadProgress is fired at least once when the download starts and once when it ends; how often in between is up to the Flow implementation.<a href="#section-17.7.5-4" class="pilcrow">¶</a></p>
+<p id="section-17.7.5-5">A download that fails, for example because the server cannot be reached or does not return the container, fires an Error Event with Kind DownloadFailed, and no Downloaded or Loaded Event is fired for that Loadable. A later request tries again.<a href="#section-17.7.5-5" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="Files-Remote-Fetch">
+<section id="section-17.7.6">
+          <h4 id="name-downloading-stopping-and-re">
+<a href="#section-17.7.6" class="section-number selfRef">17.7.6. </a><a href="#name-downloading-stopping-and-re" class="section-name selfRef">Downloading, stopping, and resuming</a>
+          </h4>
+<p id="section-17.7.6-1">Containers are downloaded with HTTP GET <span>[<a href="#RFC9110" class="cite xref">RFC9110</a>]</span>. A redirect is followed only to another https URI. Downloaded containers are kept in a cache, so that they are not downloaded again in a later session; the application interface says where the cache is and how large it can be (<a href="#AppInterface" class="auto internal xref">Section 18</a>).<a href="#section-17.7.6-1" class="pilcrow">¶</a></p>
+<p id="section-17.7.6-2">When a Local part goes out of scope, because the application loads another one or unloads it, downloads still running only for Loadables of that part stop. A download that a Loadable of the new part, or of a Global part, also needs keeps running.<a href="#section-17.7.6-2" class="pilcrow">¶</a></p>
+<p id="section-17.7.6-3">The octets of a stopped download are not discarded. The Flow implementation keeps them as a partial download, apart from complete containers, so that a partial download is never given to the application as if it were complete. With it, the Flow implementation keeps the validator the server gave for the container: its entity tag, or, when it has none, its last modification time. When the container is requested again, the Flow implementation resumes the download with a Range request for the octets it does not have, carrying that validator in If-Range, as defined in <span>[<a href="#RFC9110" class="cite xref">RFC9110</a>]</span>:<a href="#section-17.7.6-3" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-17.7.6-4.1">If the server answers with the missing range, the Flow implementation adds it to the partial download, and the container is complete.<a href="#section-17.7.6-4.1" class="pilcrow">¶</a>
+</li>
+            <li class="normal" id="section-17.7.6-4.2">If the server answers with the whole container, because the container has changed since the partial download was made, the Flow implementation replaces the partial download with it.<a href="#section-17.7.6-4.2" class="pilcrow">¶</a>
+</li>
+          </ul>
+<p id="section-17.7.6-5">A partial download with no validator cannot be resumed safely, and is discarded. A Flow implementation <span class="bcp14">MAY</span> also discard partial downloads that are old, or that do not fit in the space the cache is allowed.<a href="#section-17.7.6-5" class="pilcrow">¶</a></p>
+</section>
+</div>
 </section>
 </div>
 </section>
@@ -6986,9 +7179,9 @@ to fit, and never wrapped around: 500 into a variable declared
         </h3>
 <p id="section-18.1-1">The application interface <span class="bcp14">MUST</span> provide these operations:<a href="#section-18.1-1" class="pilcrow">¶</a></p>
 <span id="name-application-interface-opera"></span><div id="AppInterface-Table">
-<table class="center" id="table-45">
+<table class="center" id="table-46">
           <caption>
-<a href="#table-45" class="selfRef">Table 45</a>:
+<a href="#table-46" class="selfRef">Table 46</a>:
 <a href="#name-application-interface-opera" class="selfRef">Application interface operations</a>
           </caption>
 <thead>
@@ -7037,6 +7230,22 @@ to fit, and never wrapped around: 500 into a variable declared
             <tr>
               <td class="text-left" rowspan="1" colspan="1">Provide Load and Unload</td>
               <td class="text-left" rowspan="1" colspan="1">Supply the functions that load and release the application's resources for Load and Unload statements, and report when each is done or has failed (<a href="#Files-Load" class="auto internal xref">Section 17.6</a>).</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Provide a download cache</td>
+              <td class="text-left" rowspan="1" colspan="1">Tell the Flow implementation where to keep downloaded containers and partial downloads (<a href="#Files-Remote-Fetch" class="auto internal xref">Section 17.7.6</a>), and optionally how much space they may use. A Flow implementation <span class="bcp14">MAY</span> remove cached containers that are not loaded to stay within that space.</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Provide request headers</td>
+              <td class="text-left" rowspan="1" colspan="1">Optional. Supply HTTP header fields, such as Authorization, to add to the download requests for a given host (<a href="#Files-Remote-Fetch" class="auto internal xref">Section 17.7.6</a>), so that credentials stay out of Flow files.</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Set download limits</td>
+              <td class="text-left" rowspan="1" colspan="1">Set how many downloads the Flow implementation runs at once while prefetching (<a href="#Files-Remote-Group" class="auto internal xref">Section 17.7.4</a>).</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Request a resource</td>
+              <td class="text-left" rowspan="1" colspan="1">Ask for the downloaded containers of a resource, by Loadable Name or by asset path, and be told when they are ready, as defined in <a href="#Files-Remote-Request" class="auto internal xref">Section 17.7.5</a>. This is how an engine's own asset loading, for example a resource provider for Unity Addressables or an on-demand content installer for Unreal, gets its containers from the Flow implementation.</td>
             </tr>
             <tr>
               <td class="text-left" rowspan="1" colspan="1">Provide storage</td>
@@ -7091,7 +7300,7 @@ to fit, and never wrapped around: 500 into a variable declared
         <h3 id="name-library-functions">
 <a href="#section-19.1" class="section-number selfRef">19.1. </a><a href="#name-library-functions" class="section-name selfRef">Library functions</a>
         </h3>
-<p id="section-19.1-1">A library declares a function that can be used in an expression with a &lt;<span id="iref-function-math-273" class="iref"></span>Function&gt; element. It has a Name, a Type, which is the type of its result, and Param elements for its arguments, in order. It has no body: its native code implements it, as for a Callable with no body (<a href="#AppInterface-Native" class="auto internal xref">Section 18.2</a>).<a href="#section-19.1-1" class="pilcrow">¶</a></p>
+<p id="section-19.1-1">A library declares a function that can be used in an expression with a &lt;<span id="iref-function-math-275" class="iref"></span>Function&gt; element. It has a Name, a Type, which is the type of its result, and Param elements for its arguments, in order. It has no body: its native code implements it, as for a Callable with no body (<a href="#AppInterface-Native" class="auto internal xref">Section 18.2</a>).<a href="#section-19.1-1" class="pilcrow">¶</a></p>
 <div class="sourcecode" id="section-19.1-2">
 <pre>&lt;Function Name="sqrt" Type="Float64"&gt;
     &lt;Param Name="X" Type="Float64"/&gt;
@@ -7108,9 +7317,9 @@ to fit, and never wrapped around: 500 into a variable declared
         </h3>
 <p id="section-19.2-1">Every Flow.Math function takes and returns Float64 values. Angles are in radians.<a href="#section-19.2-1" class="pilcrow">¶</a></p>
 <span id="name-flowmath-functions"></span><div id="MathLibrary-Table">
-<table class="center" id="table-46">
+<table class="center" id="table-47">
           <caption>
-<a href="#table-46" class="selfRef">Table 46</a>:
+<a href="#table-47" class="selfRef">Table 47</a>:
 <a href="#name-flowmath-functions" class="selfRef">Flow.Math functions</a>
           </caption>
 <thead>
@@ -7246,9 +7455,9 @@ to fit, and never wrapped around: 500 into a variable declared
         </h3>
 <p id="section-20.2-1">Parameters with a default value can be left out of a Call (<a href="#Callable-Params" class="auto internal xref">Section 4.1</a>). Volume and Alpha are from 0.0, silent or invisible, to 1.0, full.<a href="#section-20.2-1" class="pilcrow">¶</a></p>
 <span id="name-flowmedia-callables"></span><div id="MediaLibrary-Table">
-<table class="center" id="table-47">
+<table class="center" id="table-48">
           <caption>
-<a href="#table-47" class="selfRef">Table 47</a>:
+<a href="#table-48" class="selfRef">Table 48</a>:
 <a href="#name-flowmedia-callables" class="selfRef">Flow.Media Callables</a>
           </caption>
 <thead>
@@ -7349,9 +7558,9 @@ to fit, and never wrapped around: 500 into a variable declared
         </h3>
 <p id="section-21.1-1">An object is named by a String, the name the application gives it, as for the Source of the Media library (<a href="#MediaLibrary" class="auto internal xref">Section 20</a>). The application reports an interaction between two objects only when both of them are registered. This keeps the application from sending Flow reports that no Flow code wants: a busy device can have thousands of contacts a second.<a href="#section-21.1-1" class="pilcrow">¶</a></p>
 <span id="name-flowinteraction-callables"></span><div id="InteractionLibrary-Callables">
-<table class="center" id="table-48">
+<table class="center" id="table-49">
           <caption>
-<a href="#table-48" class="selfRef">Table 48</a>:
+<a href="#table-49" class="selfRef">Table 49</a>:
 <a href="#name-flowinteraction-callables" class="selfRef">Flow.Interaction Callables</a>
           </caption>
 <thead>
@@ -7384,9 +7593,9 @@ to fit, and never wrapped around: 500 into a variable declared
 <a href="#section-21.2" class="section-number selfRef">21.2. </a><a href="#name-the-events" class="section-name selfRef">The Events</a>
         </h3>
 <span id="name-flowinteraction-events"></span><div id="InteractionLibrary-EventTable">
-<table class="center" id="table-49">
+<table class="center" id="table-50">
           <caption>
-<a href="#table-49" class="selfRef">Table 49</a>:
+<a href="#table-50" class="selfRef">Table 50</a>:
 <a href="#name-flowinteraction-events" class="selfRef">Flow.Interaction Events</a>
           </caption>
 <thead>
@@ -7475,9 +7684,9 @@ to fit, and never wrapped around: 500 into a variable declared
 <p id="section-22.1-1">The work of speaking and recognizing is done by a provider: a speech service or engine, such as a cloud service or a free engine that runs on the local computer. Each provider is native code behind the library. Adding a provider changes no Flow code, and this document names none. Flow code chooses a provider by name, and can use one provider for speaking and another for recognizing.<a href="#section-22.1-1" class="pilcrow">¶</a></p>
 <p id="section-22.1-2">The library declares these read-only Global variables. A &lt;Set&gt; of one is a compiler error.<a href="#section-22.1-2" class="pilcrow">¶</a></p>
 <span id="name-flowspeech-variables"></span><div id="SpeechLibrary-Variables">
-<table class="center" id="table-50">
+<table class="center" id="table-51">
           <caption>
-<a href="#table-50" class="selfRef">Table 50</a>:
+<a href="#table-51" class="selfRef">Table 51</a>:
 <a href="#name-flowspeech-variables" class="selfRef">Flow.Speech variables</a>
           </caption>
 <thead>
@@ -7530,9 +7739,9 @@ to fit, and never wrapped around: 500 into a variable declared
         </ol>
 <p id="section-22.2-3">Whichever way it arrives, the library keeps the token in the operating system's credential store, not in a Flow variable or a plain file, and uses it again on later runs. A later Setup or SetToken for the same provider replaces it. Flow code never reads a stored token back.<a href="#section-22.2-3" class="pilcrow">¶</a></p>
 <span id="name-flowspeech-setup-callables"></span><div id="SpeechLibrary-SetupTable">
-<table class="center" id="table-51">
+<table class="center" id="table-52">
           <caption>
-<a href="#table-51" class="selfRef">Table 51</a>:
+<a href="#table-52" class="selfRef">Table 52</a>:
 <a href="#name-flowspeech-setup-callables" class="selfRef">Flow.Speech setup Callables</a>
           </caption>
 <thead>
@@ -7585,9 +7794,9 @@ to fit, and never wrapped around: 500 into a variable declared
 <a href="#section-22.3" class="section-number selfRef">22.3. </a><a href="#name-speaking" class="section-name selfRef">Speaking</a>
         </h3>
 <span id="name-flowspeech-speaking-callabl"></span><div id="SpeechLibrary-SayTable">
-<table class="center" id="table-52">
+<table class="center" id="table-53">
           <caption>
-<a href="#table-52" class="selfRef">Table 52</a>:
+<a href="#table-53" class="selfRef">Table 53</a>:
 <a href="#name-flowspeech-speaking-callabl" class="selfRef">Flow.Speech speaking Callables</a>
           </caption>
 <thead>
@@ -7620,9 +7829,9 @@ to fit, and never wrapped around: 500 into a variable declared
 <a href="#section-22.4" class="section-number selfRef">22.4. </a><a href="#name-listening" class="section-name selfRef">Listening</a>
         </h3>
 <span id="name-flowspeech-listening-callab"></span><div id="SpeechLibrary-ListenTable">
-<table class="center" id="table-53">
+<table class="center" id="table-54">
           <caption>
-<a href="#table-53" class="selfRef">Table 53</a>:
+<a href="#table-54" class="selfRef">Table 54</a>:
 <a href="#name-flowspeech-listening-callab" class="selfRef">Flow.Speech listening Callables</a>
           </caption>
 <thead>
@@ -7667,9 +7876,9 @@ to fit, and never wrapped around: 500 into a variable declared
 <a href="#section-22.5" class="section-number selfRef">22.5. </a><a href="#name-events-and-errors" class="section-name selfRef">Events and errors</a>
         </h3>
 <span id="name-flowspeech-events"></span><div id="SpeechLibrary-EventTable">
-<table class="center" id="table-54">
+<table class="center" id="table-55">
           <caption>
-<a href="#table-54" class="selfRef">Table 54</a>:
+<a href="#table-55" class="selfRef">Table 55</a>:
 <a href="#name-flowspeech-events" class="selfRef">Flow.Speech Events</a>
           </caption>
 <thead>
@@ -7722,9 +7931,9 @@ to fit, and never wrapped around: 500 into a variable declared
 <a href="#section-23.1" class="section-number selfRef">23.1. </a><a href="#name-message-boxes" class="section-name selfRef">Message boxes</a>
         </h3>
 <span id="name-flowui-message-box-callable"></span><div id="UILibrary-AskTable">
-<table class="center" id="table-55">
+<table class="center" id="table-56">
           <caption>
-<a href="#table-55" class="selfRef">Table 55</a>:
+<a href="#table-56" class="selfRef">Table 56</a>:
 <a href="#name-flowui-message-box-callable" class="selfRef">Flow.UI message box Callables</a>
           </caption>
 <thead>
@@ -7772,9 +7981,9 @@ to fit, and never wrapped around: 500 into a variable declared
         </h3>
 <p id="section-23.2-1">A panel is a place for text that the application has put on a screen, such as a status line, and given a name. The application decides which panels exist and what they look like.<a href="#section-23.2-1" class="pilcrow">¶</a></p>
 <span id="name-flowui-panel-callables"></span><div id="UILibrary-PanelTable">
-<table class="center" id="table-56">
+<table class="center" id="table-57">
           <caption>
-<a href="#table-56" class="selfRef">Table 56</a>:
+<a href="#table-57" class="selfRef">Table 57</a>:
 <a href="#name-flowui-panel-callables" class="selfRef">Flow.UI panel Callables</a>
           </caption>
 <thead>
@@ -7818,9 +8027,9 @@ to fit, and never wrapped around: 500 into a variable declared
 <a href="#section-23.3" class="section-number selfRef">23.3. </a><a href="#name-asking-for-typed-text" class="section-name selfRef">Asking for typed text</a>
         </h3>
 <span id="name-flowui-text-entry-callable"></span><div id="UILibrary-AskTextTable">
-<table class="center" id="table-57">
+<table class="center" id="table-58">
           <caption>
-<a href="#table-57" class="selfRef">Table 57</a>:
+<a href="#table-58" class="selfRef">Table 58</a>:
 <a href="#name-flowui-text-entry-callable" class="selfRef">Flow.UI text entry Callable</a>
           </caption>
 <thead>
@@ -7866,9 +8075,9 @@ to fit, and never wrapped around: 500 into a variable declared
 <a href="#section-23.4" class="section-number selfRef">23.4. </a><a href="#name-events" class="section-name selfRef">Events</a>
         </h3>
 <span id="name-flowui-events"></span><div id="UILibrary-EventTable">
-<table class="center" id="table-58">
+<table class="center" id="table-59">
           <caption>
-<a href="#table-58" class="selfRef">Table 58</a>:
+<a href="#table-59" class="selfRef">Table 59</a>:
 <a href="#name-flowui-events" class="selfRef">Flow.UI Events</a>
           </caption>
 <thead>
@@ -7935,9 +8144,9 @@ to fit, and never wrapped around: 500 into a variable declared
         </h3>
 <p id="section-24.2-1">Parameters with a default value can be left out of a Call (<a href="#Callable-Params" class="auto internal xref">Section 4.1</a>). With Wait true, a Fade Callable returns when the fade ends; otherwise it returns at once. A Fade changes the value smoothly from its value when the Fade starts to the value given, over Seconds. A new Set or Fade of the same thing stops a Fade already running on it.<a href="#section-24.2-1" class="pilcrow">¶</a></p>
 <span id="name-flowlook-callables"></span><div id="LookLibrary-Table">
-<table class="center" id="table-59">
+<table class="center" id="table-60">
           <caption>
-<a href="#table-59" class="selfRef">Table 59</a>:
+<a href="#table-60" class="selfRef">Table 60</a>:
 <a href="#name-flowlook-callables" class="selfRef">Flow.Look Callables</a>
           </caption>
 <thead>
@@ -8091,9 +8300,9 @@ to fit, and never wrapped around: 500 into a variable declared
         </h3>
 <p id="section-25.2-1">The Functions (<a href="#MathLibrary-Function" class="auto internal xref">Section 19.1</a>) answer once, from the values they are given, and return a Float64. Each position or velocity argument is any Vector3D, for example ${Arm.Tip}; each radius is a number. A Function remembers nothing between calls: to get a rate or a prediction, the velocities are given as arguments.<a href="#section-25.2-1" class="pilcrow">¶</a></p>
 <span id="name-flowproximity-functions"></span><div id="ProximityLibrary-FunctionTable">
-<table class="center" id="table-60">
+<table class="center" id="table-61">
           <caption>
-<a href="#table-60" class="selfRef">Table 60</a>:
+<a href="#table-61" class="selfRef">Table 61</a>:
 <a href="#name-flowproximity-functions" class="selfRef">Flow.Proximity Functions</a>
           </caption>
 <thead>
@@ -8139,9 +8348,9 @@ to fit, and never wrapped around: 500 into a variable declared
         </h3>
 <p id="section-25.3-1">A watch keeps measuring two objects, and fires Events (<a href="#ProximityLibrary-Events" class="auto internal xref">Section 25.6</a>) when something about them changes. Parameters with a default value can be left out of a Call (<a href="#Callable-Params" class="auto internal xref">Section 4.1</a>).<a href="#section-25.3-1" class="pilcrow">¶</a></p>
 <span id="name-flowproximity-callables"></span><div id="ProximityLibrary-WatchTable">
-<table class="center" id="table-61">
+<table class="center" id="table-62">
           <caption>
-<a href="#table-61" class="selfRef">Table 61</a>:
+<a href="#table-62" class="selfRef">Table 62</a>:
 <a href="#name-flowproximity-callables" class="selfRef">Flow.Proximity Callables</a>
           </caption>
 <thead>
@@ -8193,9 +8402,9 @@ to fit, and never wrapped around: 500 into a variable declared
 <a href="#section-25.6" class="section-number selfRef">25.6. </a><a href="#name-events-2" class="section-name selfRef">Events</a>
         </h3>
 <span id="name-flowproximity-events"></span><div id="ProximityLibrary-EventTable">
-<table class="center" id="table-62">
+<table class="center" id="table-63">
           <caption>
-<a href="#table-62" class="selfRef">Table 62</a>:
+<a href="#table-63" class="selfRef">Table 63</a>:
 <a href="#name-flowproximity-events" class="selfRef">Flow.Proximity Events</a>
           </caption>
 <thead>
@@ -8280,9 +8489,9 @@ to fit, and never wrapped around: 500 into a variable declared
         </h3>
 <p id="section-26.1-1">Parameters with a default value can be left out of a Call (<a href="#Callable-Params" class="auto internal xref">Section 4.1</a>).<a href="#section-26.1-1" class="pilcrow">¶</a></p>
 <span id="name-flowplace-setting-callables"></span><div id="PlaceLibrary-SetTable">
-<table class="center" id="table-63">
+<table class="center" id="table-64">
           <caption>
-<a href="#table-63" class="selfRef">Table 63</a>:
+<a href="#table-64" class="selfRef">Table 64</a>:
 <a href="#name-flowplace-setting-callables" class="selfRef">Flow.Place setting Callables</a>
           </caption>
 <thead>
@@ -8355,9 +8564,9 @@ to fit, and never wrapped around: 500 into a variable declared
         </h3>
 <p id="section-26.2-1">A Callable cannot return a value, so Flow code learns where an object is by binding a variable to it.<a href="#section-26.2-1" class="pilcrow">¶</a></p>
 <span id="name-flowplace-binding-callables"></span><div id="PlaceLibrary-BindTable">
-<table class="center" id="table-64">
+<table class="center" id="table-65">
           <caption>
-<a href="#table-64" class="selfRef">Table 64</a>:
+<a href="#table-65" class="selfRef">Table 65</a>:
 <a href="#name-flowplace-binding-callables" class="selfRef">Flow.Place binding Callables</a>
           </caption>
 <thead>
@@ -8453,9 +8662,9 @@ to fit, and never wrapped around: 500 into a variable declared
         </h3>
 <p id="section-27.2-1">Parameters with a default value can be left out of a Call (<a href="#Callable-Params" class="auto internal xref">Section 4.1</a>).<a href="#section-27.2-1" class="pilcrow">¶</a></p>
 <span id="name-flowphysics-pushing-callabl"></span><div id="PhysicsLibrary-PushTable">
-<table class="center" id="table-65">
+<table class="center" id="table-66">
           <caption>
-<a href="#table-65" class="selfRef">Table 65</a>:
+<a href="#table-66" class="selfRef">Table 66</a>:
 <a href="#name-flowphysics-pushing-callabl" class="selfRef">Flow.Physics pushing Callables</a>
           </caption>
 <thead>
@@ -8507,9 +8716,9 @@ to fit, and never wrapped around: 500 into a variable declared
 <a href="#section-27.3" class="section-number selfRef">27.3. </a><a href="#name-controlling-an-object" class="section-name selfRef">Controlling an object</a>
         </h3>
 <span id="name-flowphysics-control-callabl"></span><div id="PhysicsLibrary-ControlTable">
-<table class="center" id="table-66">
+<table class="center" id="table-67">
           <caption>
-<a href="#table-66" class="selfRef">Table 66</a>:
+<a href="#table-67" class="selfRef">Table 67</a>:
 <a href="#name-flowphysics-control-callabl" class="selfRef">Flow.Physics control Callables</a>
           </caption>
 <thead>
@@ -8551,9 +8760,9 @@ to fit, and never wrapped around: 500 into a variable declared
 <a href="#section-27.4" class="section-number selfRef">27.4. </a><a href="#name-reading-velocity" class="section-name selfRef">Reading velocity</a>
         </h3>
 <span id="name-flowphysics-velocity-callab"></span><div id="PhysicsLibrary-VelocityTable">
-<table class="center" id="table-67">
+<table class="center" id="table-68">
           <caption>
-<a href="#table-67" class="selfRef">Table 67</a>:
+<a href="#table-68" class="selfRef">Table 68</a>:
 <a href="#name-flowphysics-velocity-callab" class="selfRef">Flow.Physics velocity Callables</a>
           </caption>
 <thead>
@@ -8639,9 +8848,9 @@ to fit, and never wrapped around: 500 into a variable declared
         </h3>
 <p id="section-28.1-1">A channel is a named group of participants. Every participant in a channel hears every other participant in it. A participant can be in more than one channel at once, and hears the participants of all of them. A participant is named by its client-id (<a href="#Indexing-Session" class="auto internal xref">Section 16.4</a>).<a href="#section-28.1-1" class="pilcrow">¶</a></p>
 <span id="name-flowvoice-channel-callables"></span><div id="VoiceLibrary-ChannelTable">
-<table class="center" id="table-68">
+<table class="center" id="table-69">
           <caption>
-<a href="#table-68" class="selfRef">Table 68</a>:
+<a href="#table-69" class="selfRef">Table 69</a>:
 <a href="#name-flowvoice-channel-callables" class="selfRef">Flow.Voice channel Callables</a>
           </caption>
 <thead>
@@ -8674,9 +8883,9 @@ to fit, and never wrapped around: 500 into a variable declared
 <a href="#section-28.2" class="section-number selfRef">28.2. </a><a href="#name-talking-and-listening" class="section-name selfRef">Talking and listening</a>
         </h3>
 <span id="name-flowvoice-talking-and-liste"></span><div id="VoiceLibrary-TalkTable">
-<table class="center" id="table-69">
+<table class="center" id="table-70">
           <caption>
-<a href="#table-69" class="selfRef">Table 69</a>:
+<a href="#table-70" class="selfRef">Table 70</a>:
 <a href="#name-flowvoice-talking-and-liste" class="selfRef">Flow.Voice talking and listening Callables</a>
           </caption>
 <thead>
@@ -8728,9 +8937,9 @@ to fit, and never wrapped around: 500 into a variable declared
 <a href="#section-28.3" class="section-number selfRef">28.3. </a><a href="#name-events-3" class="section-name selfRef">Events</a>
         </h3>
 <span id="name-flowvoice-events"></span><div id="VoiceLibrary-EventTable">
-<table class="center" id="table-70">
+<table class="center" id="table-71">
           <caption>
-<a href="#table-70" class="selfRef">Table 70</a>:
+<a href="#table-71" class="selfRef">Table 71</a>:
 <a href="#name-flowvoice-events" class="selfRef">Flow.Voice Events</a>
           </caption>
 <thead>
@@ -8930,10 +9139,14 @@ to fit, and never wrapped around: 500 into a variable declared
 <a href="#section-30" class="section-number selfRef">30. </a><a href="#name-security-considerations" class="section-name selfRef">Security Considerations</a>
       </h2>
 <p id="section-30-1">A FDL definition file is input to a compiler that generates application code from it, so a definition file from an untrusted source should be treated with the same care as any other untrusted code input: review it before compiling it, and compile it only in an environment where generated code cannot harm the host.<a href="#section-30-1" class="pilcrow">¶</a></p>
-<p id="section-30-2">The FDL itself defines no network behavior, so it introduces no network security considerations of its own. The security properties of synchronization, ownership, and participant identity for the records a FDL file declares are defined in <span>[<a href="#CO-OP" class="cite xref">CO-OP</a>]</span>.<a href="#section-30-2" class="pilcrow">¶</a></p>
+<p id="section-30-2">Apart from downloading resources (<a href="#Files-Remote" class="auto internal xref">Section 17.7</a>), the FDL defines no network behavior. The security properties of synchronization, ownership, and participant identity for the records a FDL file declares are defined in <span>[<a href="#CO-OP" class="cite xref">CO-OP</a>]</span>.<a href="#section-30-2" class="pilcrow">¶</a></p>
 <p id="section-30-3">Secrets, such as the access tokens that commercial providers of optional libraries require, need care. A Secret variable (<a href="#SecretVariables" class="auto internal xref">Section 10.1.7</a>) is never synchronized, never sent in an Event, and never logged, and a stored secret is kept in the operating system's credential store. Flow files <span class="bcp14">SHOULD NOT</span> hold real secrets as literal values; FromBuild keeps a developer's secret out of the Flow file and out of source control.<a href="#section-30-3" class="pilcrow">¶</a></p>
 <p id="section-30-4">A secret compiled into a program is stored in a protected form, but protection only slows an attacker down: anything shipped inside a program can be recovered by a determined user of that program. A developer who compiles a token into a program <span class="bcp14">SHOULD</span> use a token whose use can be limited and that can be revoked.<a href="#section-30-4" class="pilcrow">¶</a></p>
-<p id="section-30-5">Live voice (<a href="#VoiceLibrary" class="auto internal xref">Section 28</a>) carries what people say. The Voice library sends a microphone only after a Join, and sends nothing while muted, so that a person is not heard without choosing to be. The voice is protected on the wire only as far as the transport protects it, as defined in <span>[<a href="#CO-OP" class="cite xref">CO-OP</a>]</span>.<a href="#section-30-5" class="pilcrow">¶</a></p>
+<p id="section-30-5">Downloading resources (<a href="#Files-Remote" class="auto internal xref">Section 17.7</a>) makes the application fetch catalogs and containers from a server over the Internet. Only https is allowed, including after redirects, so that the server is authenticated and the octets are protected in transit. This protects them only as far as the server is trusted: anyone who can change the files on the server, or on a content delivery network in front of it, can change what every user downloads. The sizes and digests in the engine's catalog let the Flow implementation refuse a container that does not match the catalog it came with, and refuse a cached container that has been changed on the device, but they come from the same server as the containers, so they protect against damage and mistakes rather than against someone who controls that server.<a href="#section-30-5" class="pilcrow">¶</a></p>
+<p id="section-30-6">A downloaded container is data for the engine, and is parsed by the engine's own loaders. Those loaders <span class="bcp14">SHOULD</span> treat downloaded data as untrusted input. A downloaded resource is never loaded as a Flow file by the Flow implementation; an application that loads a Flow file that came with a downloaded resource (<a href="#Files-Load" class="auto internal xref">Section 17.6</a>) is loading code from the network.<a href="#section-30-6" class="pilcrow">¶</a></p>
+<p id="section-30-7">A resumed download carries the validator of the partial download in If-Range (<a href="#Files-Remote-Fetch" class="auto internal xref">Section 17.7.6</a>), so that octets of two different versions of a container are never joined into one. A partial download is kept apart from complete containers and is never given to the engine.<a href="#section-30-7" class="pilcrow">¶</a></p>
+<p id="section-30-8">Downloading a resource tells the server, and any network observer that can see the host name, that this device is using that resource, and when. Prefetching downloads the resources of a part when the part is loaded, whether or not they are then used. Credentials for a server are given through the application interface (<a href="#AppInterface" class="auto internal xref">Section 18</a>), never in a Base, so that they are not in the Flow file, in source control, or in logs.<a href="#section-30-8" class="pilcrow">¶</a></p>
+<p id="section-30-9">Live voice (<a href="#VoiceLibrary" class="auto internal xref">Section 28</a>) carries what people say. The Voice library sends a microphone only after a Join, and sends nothing while muted, so that a person is not heard without choosing to be. The voice is protected on the wire only as far as the transport protects it, as defined in <span>[<a href="#CO-OP" class="cite xref">CO-OP</a>]</span>.<a href="#section-30-9" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="IANAConsiderations">
@@ -8978,13 +9191,25 @@ to fit, and never wrapped around: 500 into a variable declared
         <dd>
 <span class="refAuthor">Troost, R.</span>, <span class="refAuthor">Dorner, S.</span>, and <span class="refAuthor">K. Moore, Ed.</span>, <span class="refTitle">"Communicating Presentation Information in Internet Messages: The Content-Disposition Header Field"</span>, <span class="seriesInfo">RFC 2183</span>, <span class="seriesInfo">DOI 10.17487/RFC2183</span>, <time datetime="1997-08" class="refDate">August 1997</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc2183">https://www.rfc-editor.org/info/rfc2183</a>&gt;</span>. </dd>
 <dd class="break"></dd>
+<dt id="RFC3986">[RFC3986]</dt>
+        <dd>
+<span class="refAuthor">Berners-Lee, T.</span>, <span class="refAuthor">Fielding, R.</span>, and <span class="refAuthor">L. Masinter</span>, <span class="refTitle">"Uniform Resource Identifier (URI): Generic Syntax"</span>, <span class="seriesInfo">STD 66</span>, <span class="seriesInfo">RFC 3986</span>, <span class="seriesInfo">DOI 10.17487/RFC3986</span>, <time datetime="2005-01" class="refDate">January 2005</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc3986">https://www.rfc-editor.org/info/rfc3986</a>&gt;</span>. </dd>
+<dd class="break"></dd>
 <dt id="RFC6716">[RFC6716]</dt>
         <dd>
 <span class="refAuthor">Valin, JM.</span>, <span class="refAuthor">Vos, K.</span>, and <span class="refAuthor">T. Terriberry</span>, <span class="refTitle">"Definition of the Opus Audio Codec"</span>, <span class="seriesInfo">RFC 6716</span>, <span class="seriesInfo">DOI 10.17487/RFC6716</span>, <time datetime="2012-09" class="refDate">September 2012</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc6716">https://www.rfc-editor.org/info/rfc6716</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="RFC8174">[RFC8174]</dt>
-      <dd>
+        <dd>
 <span class="refAuthor">Leiba, B.</span>, <span class="refTitle">"Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</span>, <span class="seriesInfo">BCP 14</span>, <span class="seriesInfo">RFC 8174</span>, <span class="seriesInfo">DOI 10.17487/RFC8174</span>, <time datetime="2017-05" class="refDate">May 2017</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc8174">https://www.rfc-editor.org/info/rfc8174</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC9110">[RFC9110]</dt>
+        <dd>
+<span class="refAuthor">Fielding, R., Ed.</span>, <span class="refAuthor">Nottingham, M., Ed.</span>, and <span class="refAuthor">J. Reschke, Ed.</span>, <span class="refTitle">"HTTP Semantics"</span>, <span class="seriesInfo">STD 97</span>, <span class="seriesInfo">RFC 9110</span>, <span class="seriesInfo">DOI 10.17487/RFC9110</span>, <time datetime="2022-06" class="refDate">June 2022</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc9110">https://www.rfc-editor.org/info/rfc9110</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC9111">[RFC9111]</dt>
+      <dd>
+<span class="refAuthor">Fielding, R., Ed.</span>, <span class="refAuthor">Nottingham, M., Ed.</span>, and <span class="refAuthor">J. Reschke, Ed.</span>, <span class="refTitle">"HTTP Caching"</span>, <span class="seriesInfo">STD 98</span>, <span class="seriesInfo">RFC 9111</span>, <span class="seriesInfo">DOI 10.17487/RFC9111</span>, <time datetime="2022-06" class="refDate">June 2022</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc9111">https://www.rfc-editor.org/info/rfc9111</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 </dl>
 </section>
@@ -10946,22 +11171,22 @@ int32_t FDL_SessionSetProposalPolicy( FDL_Session *Session,
 <ul class="compact normal ulEmpty">
 <li class="compact normal ulEmpty" id="appendix-B-2.2.2.1">
               <span class="break"></span><dl class="dlCompact dlParallel" id="appendix-B-2.2.2.1.1">
-                <dt id="appendix-B-2.2.2.1.1.1">Begin</dt>
+                <dt id="appendix-B-2.2.2.1.1.1">Base</dt>
                 <dd style="margin-left: 1.5em" id="appendix-B-2.2.2.1.1.2"></dd>
                 <dd class="break"></dd>
 <dt id="appendix-B-2.2.2.1.1.3"></dt>
                 <dd style="margin-left: 1.5em" id="appendix-B-2.2.2.1.1.4">
                   <span class="break"></span><dl class="dlCompact dlParallel" id="appendix-B-2.2.2.1.1.4.1">
-                    <dt id="appendix-B-2.2.2.1.1.4.1.1">Statements</dt>
+                    <dt id="appendix-B-2.2.2.1.1.4.1.1">Files</dt>
                     <dd style="margin-left: 1.5em" id="appendix-B-2.2.2.1.1.4.1.2">
                       <p id="appendix-B-2.2.2.1.1.4.1.2.1">
-                        <a href="#section-15.2-1" class="auto internal xref">Section 15.2, Paragraph 1</a><a href="#appendix-B-2.2.2.1.1.4.1.2.1" class="pilcrow">¶</a></p>
+                        <a href="#section-17.7.1-1" class="auto internal xref">Section 17.7.1, Paragraph 1</a><a href="#appendix-B-2.2.2.1.1.4.1.2.1" class="pilcrow">¶</a></p>
 </dd>
                   <dd class="break"></dd>
 </dl>
 </dd>
                 <dd class="break"></dd>
-<dt id="appendix-B-2.2.2.1.1.5">Break</dt>
+<dt id="appendix-B-2.2.2.1.1.5">Begin</dt>
                 <dd style="margin-left: 1.5em" id="appendix-B-2.2.2.1.1.6"></dd>
                 <dd class="break"></dd>
 <dt id="appendix-B-2.2.2.1.1.7"></dt>
@@ -10970,98 +11195,113 @@ int32_t FDL_SessionSetProposalPolicy( FDL_Session *Session,
                     <dt id="appendix-B-2.2.2.1.1.8.1.1">Statements</dt>
                     <dd style="margin-left: 1.5em" id="appendix-B-2.2.2.1.1.8.1.2">
                       <p id="appendix-B-2.2.2.1.1.8.1.2.1">
-                        <a href="#section-15.6-2" class="auto internal xref">Section 15.6, Paragraph 2</a><a href="#appendix-B-2.2.2.1.1.8.1.2.1" class="pilcrow">¶</a></p>
+                        <a href="#section-15.2-1" class="auto internal xref">Section 15.2, Paragraph 1</a><a href="#appendix-B-2.2.2.1.1.8.1.2.1" class="pilcrow">¶</a></p>
 </dd>
                   <dd class="break"></dd>
 </dl>
 </dd>
                 <dd class="break"></dd>
-<dt id="appendix-B-2.2.2.1.1.9">Broadcast</dt>
+<dt id="appendix-B-2.2.2.1.1.9">Break</dt>
                 <dd style="margin-left: 1.5em" id="appendix-B-2.2.2.1.1.10"></dd>
                 <dd class="break"></dd>
 <dt id="appendix-B-2.2.2.1.1.11"></dt>
                 <dd style="margin-left: 1.5em" id="appendix-B-2.2.2.1.1.12">
                   <span class="break"></span><dl class="dlCompact dlParallel" id="appendix-B-2.2.2.1.1.12.1">
-                    <dt id="appendix-B-2.2.2.1.1.12.1.1">Broadcast</dt>
+                    <dt id="appendix-B-2.2.2.1.1.12.1.1">Statements</dt>
                     <dd style="margin-left: 1.5em" id="appendix-B-2.2.2.1.1.12.1.2">
                       <p id="appendix-B-2.2.2.1.1.12.1.2.1">
-                        <a href="#section-3-1" class="auto internal xref">Section 3, Paragraph 1</a><a href="#appendix-B-2.2.2.1.1.12.1.2.1" class="pilcrow">¶</a></p>
-</dd>
-                    <dd class="break"></dd>
-<dt id="appendix-B-2.2.2.1.1.12.1.3">Event</dt>
-                    <dd style="margin-left: 1.5em" id="appendix-B-2.2.2.1.1.12.1.4">
-                      <p id="appendix-B-2.2.2.1.1.12.1.4.1">
-                        <a href="#section-8.3-2.3" class="auto internal xref">Section 8.3, Paragraph 2, Item 3</a><a href="#appendix-B-2.2.2.1.1.12.1.4.1" class="pilcrow">¶</a></p>
+                        <a href="#section-15.6-2" class="auto internal xref">Section 15.6, Paragraph 2</a><a href="#appendix-B-2.2.2.1.1.12.1.2.1" class="pilcrow">¶</a></p>
 </dd>
                   <dd class="break"></dd>
 </dl>
 </dd>
                 <dd class="break"></dd>
-<dt id="appendix-B-2.2.2.1.1.13">BroadcastOnChange</dt>
+<dt id="appendix-B-2.2.2.1.1.13">Broadcast</dt>
                 <dd style="margin-left: 1.5em" id="appendix-B-2.2.2.1.1.14"></dd>
                 <dd class="break"></dd>
 <dt id="appendix-B-2.2.2.1.1.15"></dt>
                 <dd style="margin-left: 1.5em" id="appendix-B-2.2.2.1.1.16">
                   <span class="break"></span><dl class="dlCompact dlParallel" id="appendix-B-2.2.2.1.1.16.1">
-                    <dt id="appendix-B-2.2.2.1.1.16.1.1">Bits</dt>
+                    <dt id="appendix-B-2.2.2.1.1.16.1.1">Broadcast</dt>
                     <dd style="margin-left: 1.5em" id="appendix-B-2.2.2.1.1.16.1.2">
                       <p id="appendix-B-2.2.2.1.1.16.1.2.1">
-                        <a href="#table-3" class="auto internal xref">Table 3</a>; 
-<a href="#table-7" class="auto internal xref">Table 7</a><a href="#appendix-B-2.2.2.1.1.16.1.2.1" class="pilcrow">¶</a></p>
+                        <a href="#section-3-1" class="auto internal xref">Section 3, Paragraph 1</a><a href="#appendix-B-2.2.2.1.1.16.1.2.1" class="pilcrow">¶</a></p>
 </dd>
                     <dd class="break"></dd>
-<dt id="appendix-B-2.2.2.1.1.16.1.3">Blob</dt>
+<dt id="appendix-B-2.2.2.1.1.16.1.3">Event</dt>
                     <dd style="margin-left: 1.5em" id="appendix-B-2.2.2.1.1.16.1.4">
                       <p id="appendix-B-2.2.2.1.1.16.1.4.1">
-                        <a href="#table-4" class="auto internal xref">Table 4</a><a href="#appendix-B-2.2.2.1.1.16.1.4.1" class="pilcrow">¶</a></p>
+                        <a href="#section-8.3-2.3" class="auto internal xref">Section 8.3, Paragraph 2, Item 3</a><a href="#appendix-B-2.2.2.1.1.16.1.4.1" class="pilcrow">¶</a></p>
+</dd>
+                  <dd class="break"></dd>
+</dl>
+</dd>
+                <dd class="break"></dd>
+<dt id="appendix-B-2.2.2.1.1.17">BroadcastOnChange</dt>
+                <dd style="margin-left: 1.5em" id="appendix-B-2.2.2.1.1.18"></dd>
+                <dd class="break"></dd>
+<dt id="appendix-B-2.2.2.1.1.19"></dt>
+                <dd style="margin-left: 1.5em" id="appendix-B-2.2.2.1.1.20">
+                  <span class="break"></span><dl class="dlCompact dlParallel" id="appendix-B-2.2.2.1.1.20.1">
+                    <dt id="appendix-B-2.2.2.1.1.20.1.1">Bits</dt>
+                    <dd style="margin-left: 1.5em" id="appendix-B-2.2.2.1.1.20.1.2">
+                      <p id="appendix-B-2.2.2.1.1.20.1.2.1">
+                        <a href="#table-3" class="auto internal xref">Table 3</a>; 
+<a href="#table-7" class="auto internal xref">Table 7</a><a href="#appendix-B-2.2.2.1.1.20.1.2.1" class="pilcrow">¶</a></p>
 </dd>
                     <dd class="break"></dd>
-<dt id="appendix-B-2.2.2.1.1.16.1.5">Bool</dt>
-                    <dd style="margin-left: 1.5em" id="appendix-B-2.2.2.1.1.16.1.6">
-                      <p id="appendix-B-2.2.2.1.1.16.1.6.1">
-                        <a href="#table-5" class="auto internal xref">Table 5</a><a href="#appendix-B-2.2.2.1.1.16.1.6.1" class="pilcrow">¶</a></p>
+<dt id="appendix-B-2.2.2.1.1.20.1.3">Blob</dt>
+                    <dd style="margin-left: 1.5em" id="appendix-B-2.2.2.1.1.20.1.4">
+                      <p id="appendix-B-2.2.2.1.1.20.1.4.1">
+                        <a href="#table-4" class="auto internal xref">Table 4</a><a href="#appendix-B-2.2.2.1.1.20.1.4.1" class="pilcrow">¶</a></p>
 </dd>
                     <dd class="break"></dd>
-<dt id="appendix-B-2.2.2.1.1.16.1.7">Broadcast</dt>
-                    <dd style="margin-left: 1.5em" id="appendix-B-2.2.2.1.1.16.1.8">
-                      <p id="appendix-B-2.2.2.1.1.16.1.8.1">
-                        <a href="#section-3-1" class="auto internal xref">Section 3, Paragraph 1</a><a href="#appendix-B-2.2.2.1.1.16.1.8.1" class="pilcrow">¶</a></p>
+<dt id="appendix-B-2.2.2.1.1.20.1.5">Bool</dt>
+                    <dd style="margin-left: 1.5em" id="appendix-B-2.2.2.1.1.20.1.6">
+                      <p id="appendix-B-2.2.2.1.1.20.1.6.1">
+                        <a href="#table-5" class="auto internal xref">Table 5</a><a href="#appendix-B-2.2.2.1.1.20.1.6.1" class="pilcrow">¶</a></p>
 </dd>
                     <dd class="break"></dd>
-<dt id="appendix-B-2.2.2.1.1.16.1.9">DateTime</dt>
-                    <dd style="margin-left: 1.5em" id="appendix-B-2.2.2.1.1.16.1.10">
-                      <p id="appendix-B-2.2.2.1.1.16.1.10.1">
-                        <a href="#table-8" class="auto internal xref">Table 8</a><a href="#appendix-B-2.2.2.1.1.16.1.10.1" class="pilcrow">¶</a></p>
+<dt id="appendix-B-2.2.2.1.1.20.1.7">Broadcast</dt>
+                    <dd style="margin-left: 1.5em" id="appendix-B-2.2.2.1.1.20.1.8">
+                      <p id="appendix-B-2.2.2.1.1.20.1.8.1">
+                        <a href="#section-3-1" class="auto internal xref">Section 3, Paragraph 1</a><a href="#appendix-B-2.2.2.1.1.20.1.8.1" class="pilcrow">¶</a></p>
 </dd>
                     <dd class="break"></dd>
-<dt id="appendix-B-2.2.2.1.1.16.1.11">Duration</dt>
-                    <dd style="margin-left: 1.5em" id="appendix-B-2.2.2.1.1.16.1.12">
-                      <p id="appendix-B-2.2.2.1.1.16.1.12.1">
-                        <a href="#table-9" class="auto internal xref">Table 9</a><a href="#appendix-B-2.2.2.1.1.16.1.12.1" class="pilcrow">¶</a></p>
+<dt id="appendix-B-2.2.2.1.1.20.1.9">DateTime</dt>
+                    <dd style="margin-left: 1.5em" id="appendix-B-2.2.2.1.1.20.1.10">
+                      <p id="appendix-B-2.2.2.1.1.20.1.10.1">
+                        <a href="#table-8" class="auto internal xref">Table 8</a><a href="#appendix-B-2.2.2.1.1.20.1.10.1" class="pilcrow">¶</a></p>
 </dd>
                     <dd class="break"></dd>
-<dt id="appendix-B-2.2.2.1.1.16.1.13">Floating Point</dt>
-                    <dd style="margin-left: 1.5em" id="appendix-B-2.2.2.1.1.16.1.14">
-                      <p id="appendix-B-2.2.2.1.1.16.1.14.1">
-                        <a href="#table-16" class="auto internal xref">Table 16</a><a href="#appendix-B-2.2.2.1.1.16.1.14.1" class="pilcrow">¶</a></p>
+<dt id="appendix-B-2.2.2.1.1.20.1.11">Duration</dt>
+                    <dd style="margin-left: 1.5em" id="appendix-B-2.2.2.1.1.20.1.12">
+                      <p id="appendix-B-2.2.2.1.1.20.1.12.1">
+                        <a href="#table-9" class="auto internal xref">Table 9</a><a href="#appendix-B-2.2.2.1.1.20.1.12.1" class="pilcrow">¶</a></p>
 </dd>
                     <dd class="break"></dd>
-<dt id="appendix-B-2.2.2.1.1.16.1.15">Integers</dt>
-                    <dd style="margin-left: 1.5em" id="appendix-B-2.2.2.1.1.16.1.16">
-                      <p id="appendix-B-2.2.2.1.1.16.1.16.1">
-                        <a href="#table-18" class="auto internal xref">Table 18</a><a href="#appendix-B-2.2.2.1.1.16.1.16.1" class="pilcrow">¶</a></p>
+<dt id="appendix-B-2.2.2.1.1.20.1.13">Floating Point</dt>
+                    <dd style="margin-left: 1.5em" id="appendix-B-2.2.2.1.1.20.1.14">
+                      <p id="appendix-B-2.2.2.1.1.20.1.14.1">
+                        <a href="#table-16" class="auto internal xref">Table 16</a><a href="#appendix-B-2.2.2.1.1.20.1.14.1" class="pilcrow">¶</a></p>
 </dd>
                     <dd class="break"></dd>
-<dt id="appendix-B-2.2.2.1.1.16.1.17">String</dt>
-                    <dd style="margin-left: 1.5em" id="appendix-B-2.2.2.1.1.16.1.18">
-                      <p id="appendix-B-2.2.2.1.1.16.1.18.1">
-                        <a href="#table-20" class="auto internal xref">Table 20</a><a href="#appendix-B-2.2.2.1.1.16.1.18.1" class="pilcrow">¶</a></p>
+<dt id="appendix-B-2.2.2.1.1.20.1.15">Integers</dt>
+                    <dd style="margin-left: 1.5em" id="appendix-B-2.2.2.1.1.20.1.16">
+                      <p id="appendix-B-2.2.2.1.1.20.1.16.1">
+                        <a href="#table-18" class="auto internal xref">Table 18</a><a href="#appendix-B-2.2.2.1.1.20.1.16.1" class="pilcrow">¶</a></p>
 </dd>
                     <dd class="break"></dd>
-<dt id="appendix-B-2.2.2.1.1.16.1.19">Time</dt>
-                    <dd style="margin-left: 1.5em" id="appendix-B-2.2.2.1.1.16.1.20">
-                      <p id="appendix-B-2.2.2.1.1.16.1.20.1">
-                        <a href="#table-21" class="auto internal xref">Table 21</a><a href="#appendix-B-2.2.2.1.1.16.1.20.1" class="pilcrow">¶</a></p>
+<dt id="appendix-B-2.2.2.1.1.20.1.17">String</dt>
+                    <dd style="margin-left: 1.5em" id="appendix-B-2.2.2.1.1.20.1.18">
+                      <p id="appendix-B-2.2.2.1.1.20.1.18.1">
+                        <a href="#table-20" class="auto internal xref">Table 20</a><a href="#appendix-B-2.2.2.1.1.20.1.18.1" class="pilcrow">¶</a></p>
+</dd>
+                    <dd class="break"></dd>
+<dt id="appendix-B-2.2.2.1.1.20.1.19">Time</dt>
+                    <dd style="margin-left: 1.5em" id="appendix-B-2.2.2.1.1.20.1.20">
+                      <p id="appendix-B-2.2.2.1.1.20.1.20.1">
+                        <a href="#table-21" class="auto internal xref">Table 21</a><a href="#appendix-B-2.2.2.1.1.20.1.20.1" class="pilcrow">¶</a></p>
 </dd>
                   <dd class="break"></dd>
 </dl>
@@ -11676,7 +11916,7 @@ int32_t FDL_SessionSetProposalPolicy( FDL_Session *Session,
                     <dt id="appendix-B-2.9.2.1.1.4.1.1">Files</dt>
                     <dd style="margin-left: 1.5em" id="appendix-B-2.9.2.1.1.4.1.2">
                       <p id="appendix-B-2.9.2.1.1.4.1.2.1">
-                        <a href="#section-17.6-3" class="auto internal xref">Section 17.6, Paragraph 3</a><a href="#appendix-B-2.9.2.1.1.4.1.2.1" class="pilcrow">¶</a></p>
+                        <a href="#section-17.6-4" class="auto internal xref">Section 17.6, Paragraph 4</a><a href="#appendix-B-2.9.2.1.1.4.1.2.1" class="pilcrow">¶</a></p>
 </dd>
                   <dd class="break"></dd>
 </dl>
@@ -11697,7 +11937,7 @@ int32_t FDL_SessionSetProposalPolicy( FDL_Session *Session,
 </dl>
 </dd>
                 <dd class="break"></dd>
-<dt id="appendix-B-2.9.2.1.1.9">Local</dt>
+<dt id="appendix-B-2.9.2.1.1.9">LoadGroup</dt>
                 <dd style="margin-left: 1.5em" id="appendix-B-2.9.2.1.1.10"></dd>
                 <dd class="break"></dd>
 <dt id="appendix-B-2.9.2.1.1.11"></dt>
@@ -11706,22 +11946,37 @@ int32_t FDL_SessionSetProposalPolicy( FDL_Session *Session,
                     <dt id="appendix-B-2.9.2.1.1.12.1.1">Files</dt>
                     <dd style="margin-left: 1.5em" id="appendix-B-2.9.2.1.1.12.1.2">
                       <p id="appendix-B-2.9.2.1.1.12.1.2.1">
-                        <a href="#Files-ScopeTable" class="auto internal xref">Table 43</a><a href="#appendix-B-2.9.2.1.1.12.1.2.1" class="pilcrow">¶</a></p>
+                        <a href="#section-17.7.4-1" class="auto internal xref">Section 17.7.4, Paragraph 1</a><a href="#appendix-B-2.9.2.1.1.12.1.2.1" class="pilcrow">¶</a></p>
 </dd>
                   <dd class="break"></dd>
 </dl>
 </dd>
                 <dd class="break"></dd>
-<dt id="appendix-B-2.9.2.1.1.13">Loop</dt>
+<dt id="appendix-B-2.9.2.1.1.13">Local</dt>
                 <dd style="margin-left: 1.5em" id="appendix-B-2.9.2.1.1.14"></dd>
                 <dd class="break"></dd>
 <dt id="appendix-B-2.9.2.1.1.15"></dt>
                 <dd style="margin-left: 1.5em" id="appendix-B-2.9.2.1.1.16">
                   <span class="break"></span><dl class="dlCompact dlParallel" id="appendix-B-2.9.2.1.1.16.1">
-                    <dt id="appendix-B-2.9.2.1.1.16.1.1">Task</dt>
+                    <dt id="appendix-B-2.9.2.1.1.16.1.1">Files</dt>
                     <dd style="margin-left: 1.5em" id="appendix-B-2.9.2.1.1.16.1.2">
                       <p id="appendix-B-2.9.2.1.1.16.1.2.1">
-                        <a href="#section-13.5-1" class="auto internal xref">Section 13.5, Paragraph 1</a><a href="#appendix-B-2.9.2.1.1.16.1.2.1" class="pilcrow">¶</a></p>
+                        <a href="#Files-ScopeTable" class="auto internal xref">Table 43</a><a href="#appendix-B-2.9.2.1.1.16.1.2.1" class="pilcrow">¶</a></p>
+</dd>
+                  <dd class="break"></dd>
+</dl>
+</dd>
+                <dd class="break"></dd>
+<dt id="appendix-B-2.9.2.1.1.17">Loop</dt>
+                <dd style="margin-left: 1.5em" id="appendix-B-2.9.2.1.1.18"></dd>
+                <dd class="break"></dd>
+<dt id="appendix-B-2.9.2.1.1.19"></dt>
+                <dd style="margin-left: 1.5em" id="appendix-B-2.9.2.1.1.20">
+                  <span class="break"></span><dl class="dlCompact dlParallel" id="appendix-B-2.9.2.1.1.20.1">
+                    <dt id="appendix-B-2.9.2.1.1.20.1.1">Task</dt>
+                    <dd style="margin-left: 1.5em" id="appendix-B-2.9.2.1.1.20.1.2">
+                      <p id="appendix-B-2.9.2.1.1.20.1.2.1">
+                        <a href="#section-13.5-1" class="auto internal xref">Section 13.5, Paragraph 1</a><a href="#appendix-B-2.9.2.1.1.20.1.2.1" class="pilcrow">¶</a></p>
 </dd>
                   <dd class="break"></dd>
 </dl>
@@ -13100,7 +13355,7 @@ int32_t FDL_SessionSetProposalPolicy( FDL_Session *Session,
                     <dt id="appendix-B-2.17.2.1.1.4.1.1">Files</dt>
                     <dd style="margin-left: 1.5em" id="appendix-B-2.17.2.1.1.4.1.2">
                       <p id="appendix-B-2.17.2.1.1.4.1.2.1">
-                        <a href="#section-17.6-3" class="auto internal xref">Section 17.6, Paragraph 3</a><a href="#appendix-B-2.17.2.1.1.4.1.2.1" class="pilcrow">¶</a></p>
+                        <a href="#section-17.6-4" class="auto internal xref">Section 17.6, Paragraph 4</a><a href="#appendix-B-2.17.2.1.1.4.1.2.1" class="pilcrow">¶</a></p>
 </dd>
                   <dd class="break"></dd>
 </dl>
