@@ -1,0 +1,2843 @@
+<!DOCTYPE html>
+<html lang="en" class="Internet-Draft">
+<head>
+<meta charset="utf-8">
+<meta content="Common,Latin" name="scripts">
+<meta content="initial-scale=1.0" name="viewport">
+<title>Internet Coordination Protocol (CO-OP) Authentication</title>
+<meta content="Doug Royer" name="author">
+<meta content="
+       This specification defines how a client authenticates to a server in the Internet Coordination Protocol (CO-OP). A client can use a certificate, an OAuth 2.0 access token, or a password with SCRAM. A server can issue certificates to its own clients, such as the players of a game. Certificates are checked by the transport; the other methods, and the issuing of certificates, use shared Records. 
+    " name="description">
+<meta content="xml2rfc 3.35.0" name="generator">
+<meta content="CO-OP" name="keyword">
+<meta content="authentication" name="keyword">
+<meta content="draft-royer-coop-auth-00" name="ietf.draft">
+<!-- Generator version information:
+  xml2rfc 3.35.0
+    Python 3.14.3
+    ConfigArgParse 1.10.1
+    google-i18n-address 3.1.1
+    intervaltree 3.2.1
+    Jinja2 3.1.6
+    lxml 6.1.3
+    natsort 8.4.0
+    platformdirs 4.14.5
+    pycountry 26.2.16
+    PyYAML 6.0.3
+    requests 2.34.2
+    wcwidth 0.9.4
+    weasyprint 70.0
+-->
+<link href="draft-royer-coop-auth-00.xml" rel="alternate" type="application/rfc+xml">
+<link href="#copyright" rel="license">
+<style type="text/css">/*
+
+  NOTE: Changes at the bottom of this file overrides some earlier settings.
+
+  Once the style has stabilized and has been adopted as an official RFC style,
+  this can be consolidated so that style settings occur only in one place, but
+  for now the contents of this file consists first of the initial CSS work as
+  provided to the RFC Formatter (xml2rfc) work, followed by itemized and
+  commented changes found necessary during the development of the v3
+  formatters.
+
+*/
+
+/* fonts */
+@import url('https://static.ietf.org/fonts/noto-sans/import.css'); /* Sans-serif */
+@import url('https://static.ietf.org/fonts/noto-serif/import.css'); /* Serif (print) */
+@import url('https://static.ietf.org/fonts/roboto-mono/import.css'); /* Monospace */
+
+:root {
+  --font-sans: 'Noto Sans', Arial, Helvetica, sans-serif;
+  --font-serif: 'Noto Serif', 'Times', 'Times New Roman', serif;
+  --font-mono: 'Roboto Mono', Courier, 'Courier New', monospace;
+}
+
+@viewport {
+  zoom: 1.0;
+}
+@-ms-viewport {
+  width: extend-to-zoom;
+  zoom: 1.0;
+}
+/* general and mobile first */
+html {
+}
+body {
+  max-width: 90%;
+  margin: 1.5em auto;
+  color: #222;
+  background-color: #fff;
+  font-size: 14px;
+  font-family: var(--font-sans);
+  line-height: 1.6;
+  scroll-behavior: smooth;
+  overflow-wrap: break-word;
+}
+.ears {
+  display: none;
+}
+
+/* headings */
+#title, h1, h2, h3, h4, h5, h6 {
+  margin: 1em 0 0.5em;
+  font-weight: bold;
+  line-height: 1.3;
+}
+#title {
+  clear: both;
+  border-bottom: 1px solid #ddd;
+  margin: 0 0 0.5em 0;
+  padding: 1em 0 0.5em;
+}
+.author {
+  padding-bottom: 4px;
+}
+h1 {
+  font-size: 26px;
+  margin: 1em 0;
+}
+h2 {
+  font-size: 22px;
+  margin-top: -20px;  /* provide offset for in-page anchors */
+  padding-top: 33px;
+}
+h3 {
+  font-size: 18px;
+  margin-top: -36px;  /* provide offset for in-page anchors */
+  padding-top: 42px;
+}
+h4 {
+  font-size: 16px;
+  margin-top: -36px;  /* provide offset for in-page anchors */
+  padding-top: 42px;
+}
+h5, h6 {
+  font-size: 14px;
+}
+#n-copyright-notice {
+  border-bottom: 1px solid #ddd;
+  padding-bottom: 1em;
+  margin-bottom: 1em;
+}
+/* general structure */
+p {
+  padding: 0;
+  margin: 0 0 1em 0;
+  text-align: left;
+}
+div, span {
+  position: relative;
+}
+div {
+  margin: 0;
+}
+.alignRight.art-text {
+  background-color: #f9f9f9;
+  border: 1px solid #eee;
+  border-radius: 3px;
+  padding: 1em 1em 0;
+  margin-bottom: 1.5em;
+}
+.alignRight.art-text pre {
+  padding: 0;
+}
+.alignRight {
+  margin: 1em 0;
+}
+.alignRight > *:first-child {
+  border: none;
+  margin: 0;
+  float: right;
+  clear: both;
+}
+.alignRight > *:nth-child(2) {
+  clear: both;
+  display: block;
+  border: none;
+}
+svg {
+  display: block;
+}
+@media print {
+  svg {
+    max-height: 850px;
+    max-width: 660px;
+  }
+}
+svg[font-family~="serif" i], svg [font-family~="serif" i] {
+  font-family: var(--font-serif);
+}
+svg[font-family~="sans-serif" i], svg [font-family~="sans-serif" i] {
+  font-family: var(--font-sans);
+}
+svg[font-family~="monospace" i], svg [font-family~="monospace" i] {
+  font-family: var(--font-mono);
+}
+.alignCenter.art-text {
+  background-color: #f9f9f9;
+  border: 1px solid #eee;
+  border-radius: 3px;
+  padding: 1em 1em 0;
+  margin-bottom: 1.5em;
+}
+.alignCenter.art-text pre {
+  padding: 0;
+}
+.alignCenter {
+  margin: 1em 0;
+}
+.alignCenter > *:first-child {
+  display: table;
+  border: none;
+  margin: 0 auto;
+}
+
+/* lists */
+ol, ul {
+  padding: 0;
+  margin: 0 0 1em 2em;
+}
+ol ol, ul ul, ol ul, ul ol {
+  margin-left: 1em;
+}
+li {
+  margin: 0 0 0.25em 0;
+}
+.ulCompact li {
+  margin: 0;
+}
+ul.empty, .ulEmpty {
+  list-style-type: none;
+}
+ul.empty li, .ulEmpty li {
+  margin-top: 0.5em;
+}
+ul.ulBare, li.ulBare {
+  margin-left: 0em !important;
+}
+ul.compact, .ulCompact,
+ol.compact, .olCompact {
+  line-height: 100%;
+  margin: 0 0 0 2em;
+}
+
+/* definition lists */
+dl {
+}
+dl > dt {
+  float: left;
+  margin-right: 1em;
+}
+/* 
+dl.nohang > dt {
+  float: none;
+}
+*/
+dl > dd {
+  margin-bottom: .8em;
+  min-height: 1.3em;
+}
+dl.compact > dd, .dlCompact > dd {
+  margin-bottom: 0em;
+}
+dl > dd > dl {
+  margin-top: 0.5em;
+  margin-bottom: 0em;
+}
+
+/* links */
+a {
+  text-decoration: none;
+}
+a[href] {
+  color: #22e; /* Arlen: WCAG 2019 */
+}
+a[href]:hover {
+  background-color: #f2f2f2;
+}
+figcaption a[href],
+a[href].selfRef {
+  color: #222;
+}
+/* XXX probably not this:
+a.selfRef:hover {
+  background-color: transparent;
+  cursor: default;
+} */
+
+/* Figures */
+tt, code, pre {
+  background-color: #f9f9f9;
+  font-family: var(--font-mono);
+}
+pre {
+  border: 1px solid #eee;
+  margin: 0;
+  padding: 1em;
+}
+img {
+  max-width: 100%;
+}
+figure {
+  margin: 0;
+}
+figure blockquote {
+  margin: 0.8em 0.4em 0.4em;
+}
+figcaption {
+  font-style: italic;
+  margin: 0 0 1em 0;
+}
+@media screen {
+  pre {
+    overflow-x: auto;
+    max-width: 100%;
+    max-width: calc(100% - 22px);
+  }
+}
+
+/* aside, blockquote */
+aside, blockquote {
+  margin-left: 0;
+  padding: 1.2em 2em;
+}
+blockquote {
+  background-color: #f9f9f9;
+  color: #111; /* Arlen: WCAG 2019 */
+  border: 1px solid #ddd;
+  border-radius: 3px;
+  margin: 1em 0;
+}
+blockquote > *:last-child {
+  margin-bottom: 0;
+}
+cite {
+  display: block;
+  text-align: right;
+  font-style: italic;
+}
+.xref {
+  overflow-wrap: normal;
+}
+
+/* tables */
+table {
+  width: 100%;
+  margin: 0 0 1em;
+  border-collapse: collapse;
+  border: 1px solid #eee;
+}
+th, td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.5em 0.75em;
+}
+th {
+  text-align: left;
+  background-color: #e9e9e9;
+}
+tr:nth-child(2n+1) > td {
+  background-color: #f5f5f5;
+}
+table caption {
+  font-style: italic;
+  margin: 0;
+  padding: 0;
+  text-align: left;
+}
+table p {
+  /* XXX to avoid bottom margin on table row signifiers. If paragraphs should
+     be allowed within tables more generally, it would be far better to select on a class. */
+  margin: 0;
+}
+sub,
+sup {
+ white-space: nowrap;
+}
+
+/* pilcrow */
+a.pilcrow {
+  color: #666; /* Arlen: AHDJ 2019 */
+  text-decoration: none;
+  visibility: hidden;
+  user-select: none;
+  -ms-user-select: none;
+  -o-user-select:none;
+  -moz-user-select: none;
+  -khtml-user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+@media screen {
+  aside:hover > a.pilcrow,
+  p:hover > a.pilcrow,
+  blockquote:hover > a.pilcrow,
+  div:hover > a.pilcrow,
+  li:hover > a.pilcrow,
+  pre:hover > a.pilcrow {
+    visibility: visible;
+  }
+  a.pilcrow:hover {
+    background-color: transparent;
+  }
+}
+
+/* misc */
+hr {
+  border: 0;
+  border-top: 1px solid #eee;
+}
+.bcp14 {
+  font-variant: small-caps;
+}
+
+.role {
+  font-variant: all-small-caps;
+}
+
+/* info block */
+#identifiers {
+  margin: 0;
+  font-size: 0.9em;
+}
+#identifiers dt {
+  width: 3em;
+  clear: left;
+}
+#identifiers dd {
+  float: left;
+  margin-bottom: 0;
+}
+/* Fix PDF info block run off issue */
+@media print {
+  #identifiers dd {
+    max-width: 100%;
+  }
+}
+#identifiers .authors .author {
+  display: inline-block;
+  margin-right: 1.5em;
+}
+#identifiers .authors .org {
+  font-style: italic;
+}
+
+/* The prepared/rendered info at the very bottom of the page */
+.docInfo {
+  color: #666; /* Arlen: WCAG 2019 */
+  font-size: 0.9em;
+  font-style: italic;
+  margin-top: 2em;
+}
+.docInfo .prepared {
+  float: left;
+}
+.docInfo .prepared {
+  float: right;
+}
+
+/* table of contents */
+#toc  {
+  padding: 0.75em 0 2em 0;
+  margin-bottom: 1em;
+}
+nav.toc ul {
+  margin: 0 0.5em 0 0;
+  padding: 0;
+  list-style: none;
+}
+nav.toc li {
+  line-height: 1.3em;
+  margin: 0.75em 0;
+  padding-left: 1.2em;
+  text-indent: -1.2em;
+}
+/* references */
+.references dt {
+  text-align: right;
+  font-weight: bold;
+  min-width: 7em;
+}
+.references dd {
+  margin-left: 8em;
+  overflow: auto;
+}
+
+.refInstance {
+  margin-bottom: 1.25em;
+}
+
+.refSubseries {
+  margin-bottom: 1.25em;
+}
+
+.references .ascii {
+  margin-bottom: 0.25em;
+}
+
+/* index */
+.index ul {
+  margin: 0 0 0 1em;
+  padding: 0;
+  list-style: none;
+}
+.index ul ul {
+  margin: 0;
+}
+.index li {
+  margin: 0;
+  text-indent: -2em;
+  padding-left: 2em;
+  padding-bottom: 5px;
+}
+.indexIndex {
+  margin: 0.5em 0 1em;
+}
+.index a {
+  font-weight: 700;
+}
+/* make the index two-column on all but the smallest screens */
+@media (min-width: 600px) {
+  .index ul {
+    -moz-column-count: 2;
+    -moz-column-gap: 20px;
+  }
+  .index ul ul {
+    -moz-column-count: 1;
+    -moz-column-gap: 0;
+  }
+}
+
+/* authors */
+address.vcard {
+  font-style: normal;
+  margin: 1em 0;
+}
+
+address.vcard .nameRole {
+  font-weight: 700;
+  margin-left: 0;
+}
+address.vcard .label {
+  font-family: var(--font-sans);
+  margin: 0.5em 0;
+}
+address.vcard .type {
+  display: none;
+}
+.alternative-contact {
+  margin: 1.5em 0 1em;
+}
+hr.addr {
+  border-top: 1px dashed;
+  margin: 0;
+  color: #ddd;
+  max-width: calc(100% - 16px);
+}
+
+/* temporary notes */
+.rfcEditorRemove::before {
+  position: absolute;
+  top: 0.2em;
+  right: 0.2em;
+  padding: 0.2em;
+  content: "The RFC Editor will remove this note";
+  color: #9e2a00; /* Arlen: WCAG 2019 */
+  background-color: #ffd; /* Arlen: WCAG 2019 */
+}
+.rfcEditorRemove {
+  position: relative;
+  padding-top: 1.8em;
+  background-color: #ffd; /* Arlen: WCAG 2019 */
+  border-radius: 3px;
+}
+.cref {
+  background-color: #ffd; /* Arlen: WCAG 2019 */
+  padding: 2px 4px;
+}
+.crefSource {
+  font-style: italic;
+}
+/* alternative layout for smaller screens */
+@media screen and (max-width: 1023px) {
+  body {
+    padding-top: 2em;
+  }
+  #title {
+    padding: 1em 0;
+  }
+  h1 {
+    font-size: 24px;
+  }
+  h2 {
+    font-size: 20px;
+    margin-top: -18px;  /* provide offset for in-page anchors */
+    padding-top: 38px;
+  }
+  #identifiers dd {
+    max-width: 60%;
+  }
+  #toc {
+    position: fixed;
+    z-index: 2;
+    top: 0;
+    right: 0;
+    padding: 0;
+    margin: 0;
+    background-color: inherit;
+    border-bottom: 1px solid #ccc;
+  }
+  #toc h2 {
+    margin: -1px 0 0 0;
+    padding: 4px 0 4px 6px;
+    padding-right: 1em;
+    min-width: 190px;
+    font-size: 1.1em;
+    text-align: right;
+    background-color: #444;
+    color: white;
+    cursor: pointer;
+  }
+  #toc h2::before { /* css hamburger */
+    float: right;
+    position: relative;
+    width: 1em;
+    height: 1px;
+    left: -164px;
+    margin: 6px 0 0 0;
+    background: white none repeat scroll 0 0;
+    box-shadow: 0 4px 0 0 white, 0 8px 0 0 white;
+    content: "";
+  }
+  #toc nav {
+    display: none;
+    padding: 0.5em 1em 1em;
+    overflow: auto;
+    height: calc(100vh - 48px);
+    border-left: 1px solid #ddd;
+  }
+}
+
+/* alternative layout for wide screens */
+@media screen and (min-width: 1024px) {
+  body {
+    max-width: 724px;
+    margin: 42px auto;
+    padding-left: 1.5em;
+    padding-right: 29em;
+  }
+  #toc {
+    position: fixed;
+    top: 42px;
+    right: 42px;
+    width: 25%;
+    margin: 0;
+    padding: 0 1em;
+    z-index: 1;
+  }
+  #toc h2 {
+    border-top: none;
+    border-bottom: 1px solid #ddd;
+    font-size: 1em;
+    font-weight: normal;
+    margin: 0;
+    padding: 0.25em 1em 1em 0;
+  }
+  #toc nav {
+    display: block;
+    height: calc(90vh - 84px);
+    bottom: 0;
+    padding: 0.5em 0 0;
+    overflow: auto;
+  }
+  img { /* future proofing */
+    max-width: 100%;
+    height: auto;
+  }
+}
+
+/* pagination */
+@media print {
+  body {
+    width: 100%;
+  }
+  p {
+    orphans: 3;
+    widows: 3;
+  }
+  #n-copyright-notice {
+    border-bottom: none;
+  }
+  #toc, #n-introduction {
+    page-break-before: always;
+  }
+  #toc {
+    border-top: none;
+    padding-top: 0;
+  }
+  figure, pre {
+    page-break-inside: avoid;
+  }
+  figure {
+    overflow: scroll;
+  }
+  .breakable pre {
+    break-inside: auto;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    page-break-after: avoid;
+  }
+  h2+*, h3+*, h4+*, h5+*, h6+* {
+    page-break-before: avoid;
+  }
+  pre {
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    font-size: 10pt;
+  }
+  table {
+    border: 1px solid #ddd;
+  }
+  td {
+    border-top: 1px solid #ddd;
+  }
+}
+
+/* This is commented out here, as the string-set: doesn't
+   pass W3C validation currently */
+/*
+.ears thead .left {
+  string-set: ears-top-left content();
+}
+
+.ears thead .center {
+  string-set: ears-top-center content();
+}
+
+.ears thead .right {
+  string-set: ears-top-right content();
+}
+
+.ears tfoot .left {
+  string-set: ears-bottom-left content();
+}
+
+.ears tfoot .center {
+  string-set: ears-bottom-center content();
+}
+
+.ears tfoot .right {
+  string-set: ears-bottom-right content();
+}
+*/
+
+@page :first {
+  padding-top: 0;
+  @top-left {
+    content: normal;
+    border: none;
+  }
+  @top-center {
+    content: normal;
+    border: none;
+  }
+  @top-right {
+    content: normal;
+    border: none;
+  }
+}
+
+@page {
+  size: A4;
+  margin-bottom: 45mm;
+  padding-top: 20px;
+  /* The following is commented out here, but set appropriately by in code, as
+     the content depends on the document */
+  /*
+  @top-left {
+    content: 'Internet-Draft';
+    vertical-align: bottom;
+    border-bottom: solid 1px #ccc;
+  }
+  @top-left {
+    content: string(ears-top-left);
+    vertical-align: bottom;
+    border-bottom: solid 1px #ccc;
+  }
+  @top-center {
+    content: string(ears-top-center);
+    vertical-align: bottom;
+    border-bottom: solid 1px #ccc;
+  }
+  @top-right {
+    content: string(ears-top-right);
+    vertical-align: bottom;
+    border-bottom: solid 1px #ccc;
+  }
+  @bottom-left {
+    content: string(ears-bottom-left);
+    vertical-align: top;
+    border-top: solid 1px #ccc;
+  }
+  @bottom-center {
+    content: string(ears-bottom-center);
+    vertical-align: top;
+    border-top: solid 1px #ccc;
+  }
+  @bottom-right {
+      content: '[Page ' counter(page) ']';
+      vertical-align: top;
+      border-top: solid 1px #ccc;
+  }
+  */
+
+}
+
+/* Changes introduced to fix issues found during implementation */
+/* Make sure links are clickable even if overlapped by following H* */
+a {
+  z-index: 2;
+}
+/* Separate body from document info even without intervening H1 */
+section {
+  clear: both;
+}
+
+
+/* Top align author divs, to avoid names without organization dropping level with org names */
+.author {
+  vertical-align: top;
+}
+
+/* Leave room in document info to show Internet-Draft on one line */
+#identifiers dt {
+  width: 8em;
+}
+
+/* Don't waste quite as much whitespace between label and value in doc info */
+#identifiers dd {
+  margin-left: 1em;
+}
+
+/* Give floating toc a background color (needed when it's a div inside section */
+#toc {
+  background-color: white;
+}
+
+/* Make the collapsed ToC header render white on gray also when it's a link */
+@media screen and (max-width: 1023px) {
+  #toc h2 a,
+  #toc h2 a:link,
+  #toc h2 a:focus,
+  #toc h2 a:hover,
+  #toc a.toplink,
+  #toc a.toplink:hover {
+    color: white;
+    background-color: #444;
+    text-decoration: none;
+  }
+}
+
+/* Give the bottom of the ToC some whitespace */
+@media screen and (min-width: 1024px) {
+  #toc {
+    padding: 0 0 1em 1em;
+  }
+}
+
+/* Style section numbers with more space between number and title */
+.section-number {
+  padding-right: 0.5em;
+}
+
+/* prevent monospace from becoming overly large */
+tt, code, pre {
+  font-size: 95%;
+}
+
+/* Fix the height/width aspect for ascii art*/
+.sourcecode pre,
+.art-text pre {
+  line-height: 1.12;
+}
+
+
+/* Add styling for a link in the ToC that points to the top of the document */
+a.toplink {
+  float: right;
+  margin-right: 0.5em;
+}
+
+/* Fix the dl styling to match the RFC 7992 attributes */
+dl > dt,
+dl.dlParallel > dt {
+  float: left;
+  margin-right: 1em;
+}
+dl.dlNewline > dt {
+  float: none;
+}
+
+/* Provide styling for table cell text alignment */
+table td.text-left,
+table th.text-left {
+  text-align: left;
+}
+table td.text-center,
+table th.text-center {
+  text-align: center;
+}
+table td.text-right,
+table th.text-right {
+  text-align: right;
+}
+
+/* Make the alternative author contact information look less like just another
+   author, and group it closer with the primary author contact information */
+.alternative-contact {
+  margin: 0.5em 0 0.25em 0;
+}
+address .non-ascii {
+  margin: 0 0 0 2em;
+}
+
+/* With it being possible to set tables with alignment
+  left, center, and right, { width: 100%; } does not make sense */
+table {
+  width: auto;
+}
+
+/* Avoid reference text that sits in a block with very wide left margin,
+   because of a long floating dt label.*/
+.references dd {
+  overflow: visible;
+}
+
+/* Control caption placement */
+caption {
+  caption-side: bottom;
+}
+
+/* Limit the width of the author address vcard, so names in right-to-left
+   script don't end up on the other side of the page. */
+
+address.vcard {
+  max-width: 30em;
+  margin-right: auto;
+}
+
+/* For address alignment dependent on LTR or RTL scripts */
+address div.left {
+  text-align: left;
+}
+address div.right {
+  text-align: right;
+}
+
+/* Provide table alignment support.  We can't use the alignX classes above
+   since they do unwanted things with caption and other styling. */
+table.right {
+ margin-left: auto;
+ margin-right: 0;
+}
+table.center {
+ margin-left: auto;
+ margin-right: auto;
+}
+table.left {
+ margin-left: 0;
+ margin-right: auto;
+}
+
+/* Give the table caption label the same styling as the figcaption */
+caption a[href] {
+  color: #222;
+}
+
+@media print {
+  .toplink {
+    display: none;
+  }
+
+  /* avoid overwriting the top border line with the ToC header */
+  #toc {
+    padding-top: 1px;
+  }
+
+  /* Avoid page breaks inside dl and author address entries */
+  .vcard {
+    page-break-inside: avoid;
+  }
+
+}
+/* Tweak the bcp14 keyword presentation */
+.bcp14 {
+  font-variant: small-caps;
+  font-weight: bold;
+  font-size: 0.9em;
+}
+/* Tweak the invisible space above H* in order not to overlay links in text above */
+ h2 {
+  margin-top: -18px;  /* provide offset for in-page anchors */
+  padding-top: 31px;
+ }
+ h3 {
+  margin-top: -18px;  /* provide offset for in-page anchors */
+  padding-top: 24px;
+ }
+ h4 {
+  margin-top: -18px;  /* provide offset for in-page anchors */
+  padding-top: 24px;
+ }
+/* Float artwork pilcrow to the right */
+@media screen {
+  .artwork a.pilcrow {
+    display: block;
+    line-height: 0.7;
+    margin-top: 0.15em;
+  }
+}
+/* Make pilcrows on dd visible */
+@media screen {
+  dd:hover > a.pilcrow {
+    visibility: visible;
+  }
+}
+/* Make the placement of figcaption match that of a table's caption
+   by removing the figure's added bottom margin */
+.alignLeft.art-text,
+.alignCenter.art-text,
+.alignRight.art-text {
+   margin-bottom: 0;
+}
+.alignLeft,
+.alignCenter,
+.alignRight {
+  margin: 1em 0 0 0;
+}
+/* In print, the pilcrow won't show on hover, so prevent it from taking up space,
+   possibly even requiring a new line */
+@media print {
+  a.pilcrow {
+    display: none;
+  }
+}
+/* Styling for the external metadata */
+div#external-metadata {
+  background-color: #eee;
+  padding: 0.5em;
+  margin-bottom: 0.5em;
+  display: none;
+}
+div#internal-metadata {
+  padding: 0.5em;                       /* to match the external-metadata padding */
+}
+/* Styling for title RFC Number */
+h1#rfcnum {
+  clear: both;
+  margin: 0 0 -1em;
+  padding: 1em 0 0 0;
+}
+/* Make .olPercent look the same as <ol><li> */
+dl.olPercent > dd {
+  margin-bottom: 0.25em;
+  min-height: initial;
+}
+/* Give aside some styling to set it apart */
+aside {
+  border-left: 1px solid #ddd;
+  margin: 1em 0 1em 2em;
+  padding: 0.2em 2em;
+}
+aside > dl,
+aside > ol,
+aside > ul,
+aside > table,
+aside > p {
+  margin-bottom: 0.5em;
+}
+/* Additional page break settings */
+@media print {
+  figcaption, table caption {
+    page-break-before: avoid;
+  }
+  table {
+    page-break-inside: avoid;
+  }
+}
+/* Font size adjustments for print */
+@media print {
+  body  { font-size: 10pt;      line-height: normal; max-width: 96%; }
+  h1    { font-size: 1.72em;    padding-top: 1.5em; } /* 1*1.2*1.2*1.2 */
+  h2    { font-size: 1.44em;    padding-top: 1.5em; } /* 1*1.2*1.2 */
+  h3    { font-size: 1.2em;     padding-top: 1.5em; } /* 1*1.2 */
+  h4    { font-size: 1em;       padding-top: 1.5em; }
+  h5, h6 { font-size: 1em;      margin: initial; padding: 0.5em 0 0.3em; }
+}
+/* Sourcecode margin in print, when there's no pilcrow */
+@media print {
+  .artwork,
+  .artwork > pre,
+  .sourcecode {
+    margin-bottom: 1em;
+  }
+}
+/* Avoid narrow tables forcing too narrow table captions, which may render badly */
+table {
+  min-width: 20em;
+}
+/* ol type a */
+ol.type-a { list-style-type: lower-alpha; }
+ol.type-A { list-style-type: upper-alpha; }
+ol.type-i { list-style-type: lower-roman; }
+ol.type-I { list-style-type: upper-roman; }
+/* Apply the print table and row borders in general, on request from the RPC,
+and increase the contrast between border and odd row background slightly */
+table {
+  border: 1px solid #ddd;
+}
+td {
+  border-top: 1px solid #ddd;
+}
+tr {
+  break-inside: avoid;
+}
+tr:nth-child(2n+1) > td {
+  background-color: #f8f8f8;
+}
+/* Use style rules to govern display of the TOC. */
+@media screen and (max-width: 1023px) {
+  #toc nav { display: none; }
+  #toc.active nav { display: block; }
+}
+/* Add support for keepWithNext */
+.keepWithNext {
+  break-after: avoid-page;
+  break-after: avoid-page;
+}
+/* Add support for keepWithPrevious */
+.keepWithPrevious {
+  break-before: avoid-page;
+}
+/* Change the approach to avoiding breaks inside artwork etc. */
+figure, pre, table, .artwork, .sourcecode  {
+  break-before: auto;
+  break-after: auto;
+}
+/* Avoid breaks between <dt> and <dd> */
+dl {
+  break-before: auto;
+  break-inside: auto;
+}
+dt {
+  break-before: auto;
+  break-after: avoid-page;
+}
+dd {
+  break-before: avoid-page;
+  break-after: auto;
+  orphans: 3;
+  widows: 3
+}
+span.break, dd.break {
+  margin-bottom: 0;
+  min-height: 0;
+  break-before: auto;
+  break-inside: auto;
+  break-after: auto;
+}
+/* Undo break-before ToC */
+@media print {
+  #toc {
+    break-before: auto;
+  }
+}
+/* Text in compact lists should not get extra bottom margin space,
+   since that would makes the list not compact */
+ul.compact p, .ulCompact p,
+ol.compact p, .olCompact p {
+ margin: 0;
+}
+/* But the list as a whole needs the extra space at the end */
+section ul.compact,
+section .ulCompact,
+section ol.compact,
+section .olCompact {
+  margin-bottom: 1em;                    /* same as p not within ul.compact etc. */
+}
+/* The tt and code background above interferes with for instance table cell
+   backgrounds.  Changed to something a bit more selective. */
+tt, code {
+  background-color: transparent;
+}
+p tt, p code, li tt, li code, dt tt, dt code {
+  background-color: #f8f8f8;
+}
+/* Tweak the pre margin -- 0px doesn't come out well */
+pre {
+   margin-top: 0.5px;
+}
+/* Tweak the compact list text */
+ul.compact, .ulCompact,
+ol.compact, .olCompact,
+dl.compact, .dlCompact {
+  line-height: normal;
+}
+/* Don't add top margin for nested lists */
+li > ul, li > ol, li > dl,
+dd > ul, dd > ol, dd > dl,
+dl > dd > dl {
+  margin-top: initial;
+}
+/* Elements that should not be rendered on the same line as a <dt> */
+/* This should match the element list in writer.text.TextWriter.render_dl() */
+dd > div.artwork:first-child,
+dd > aside:first-child,
+dd > blockquote:first-child,
+dd > figure:first-child,
+dd > ol:first-child,
+dd > div.sourcecode:first-child,
+dd > table:first-child,
+dd > ul:first-child {
+  clear: left;
+}
+/* fix for weird browser behaviour when <dd/> is empty */
+dt+dd:empty::before{
+  content: "\00a0";
+}
+/* Make paragraph spacing inside <li> smaller than in body text, to fit better within the list */
+li > p {
+  margin-bottom: 0.5em
+}
+/* Don't let p margin spill out from inside list items */
+li > p:last-of-type:only-child {
+  margin-bottom: 0;
+}
+</style>
+<link href="rfc-local.css" rel="stylesheet" type="text/css">
+</head>
+<body class="xml2rfc">
+<table class="ears">
+<thead><tr>
+<td class="left">Internet-Draft</td>
+<td class="center">CO-OP Authentication</td>
+<td class="right">December 2026</td>
+</tr></thead>
+<tfoot><tr>
+<td class="left">Royer</td>
+<td class="center">Expires 19 June 2027</td>
+<td class="right">[Page]</td>
+</tr></tfoot>
+</table>
+<div id="external-metadata" class="document-information"></div>
+<div id="internal-metadata" class="document-information">
+<dl id="identifiers">
+<dt class="label-workgroup">Workgroup:</dt>
+<dd class="workgroup">Independent Submission</dd>
+<dt class="label-internet-draft">Internet-Draft:</dt>
+<dd class="internet-draft">draft-royer-coop-auth-00</dd>
+<dt class="label-published">Published:</dt>
+<dd class="published">
+<time datetime="2026-12-16" class="published">16 December 2026</time>
+    </dd>
+<dt class="label-intended-status">Intended Status:</dt>
+<dd class="intended-status">Standards Track</dd>
+<dt class="label-expires">Expires:</dt>
+<dd class="expires"><time datetime="2027-06-19">19 June 2027</time></dd>
+<dt class="label-authors">Author:</dt>
+<dd class="authors">
+<div class="author">
+      <div class="author-name">D. Royer</div>
+<div class="org">RiverExplorer LLC</div>
+</div>
+</dd>
+</dl>
+</div>
+<h1 id="title">Internet Coordination Protocol (CO-OP) Authentication</h1>
+<section id="section-abstract">
+      <h2 id="abstract"><a href="#abstract" class="selfRef">Abstract</a></h2>
+<p id="section-abstract-1">This specification defines how a client authenticates to a server in the Internet Coordination Protocol (CO-OP). A client can use a certificate, an OAuth 2.0 access token, or a password with SCRAM. A server can issue certificates to its own clients, such as the players of a game. Certificates are checked by the transport; the other methods, and the issuing of certificates, use shared Records.<a href="#section-abstract-1" class="pilcrow">¶</a></p>
+</section>
+<div id="status-of-memo">
+<section id="section-boilerplate.1">
+        <h2 id="name-status-of-this-memo">
+<a href="#name-status-of-this-memo" class="section-name selfRef">Status of This Memo</a>
+        </h2>
+<p id="section-boilerplate.1-1">
+        This Internet-Draft is submitted in full conformance with the
+        provisions of BCP 78 and BCP 79.<a href="#section-boilerplate.1-1" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.1-2">
+        Internet-Drafts are working documents of the Internet Engineering Task
+        Force (IETF). Note that other groups may also distribute working
+        documents as Internet-Drafts. The list of current Internet-Drafts is
+        at <span><a href="https://datatracker.ietf.org/drafts/current/">https://datatracker.ietf.org/drafts/current/</a></span>.<a href="#section-boilerplate.1-2" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.1-3">
+        Internet-Drafts are draft documents valid for a maximum of six months
+        and may be updated, replaced, or obsoleted by other documents at any
+        time. It is inappropriate to use Internet-Drafts as reference
+        material or to cite them other than as "work in progress."<a href="#section-boilerplate.1-3" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.1-4">
+        This Internet-Draft will expire on 19 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="copyright">
+<section id="section-boilerplate.2">
+        <h2 id="name-copyright-notice">
+<a href="#name-copyright-notice" class="section-name selfRef">Copyright Notice</a>
+        </h2>
+<p id="section-boilerplate.2-1">
+            Copyright (c) 2026 IETF Trust and the persons identified as the
+            document authors. All rights reserved.<a href="#section-boilerplate.2-1" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.2-2">
+            This document is subject to BCP 78 and the IETF Trust's Legal
+            Provisions Relating to IETF Documents
+            (<span><a href="https://trustee.ietf.org/license-info">https://trustee.ietf.org/license-info</a></span>) in effect on the date of
+            publication of this document. Please review these documents
+            carefully, as they describe your rights and restrictions with
+            respect to this document. Code Components extracted from this
+            document must include Revised BSD License text as described in
+            Section 4.e of the Trust Legal Provisions and are provided without
+            warranty as described in the Revised BSD License.<a href="#section-boilerplate.2-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="toc">
+<section id="section-toc.1">
+        <a href="#" onclick="scroll(0,0)" class="toplink">▲</a><h2 id="name-table-of-contents">
+<a href="#name-table-of-contents" class="section-name selfRef">Table of Contents</a>
+        </h2>
+<nav class="toc"><ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.1">
+            <p id="section-toc.1-1.1.1" class="keepWithNext"><a href="#section-1" class="auto internal xref">1</a>.  <a href="#name-introduction" class="internal xref">Introduction</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.2">
+            <p id="section-toc.1-1.2.1" class="keepWithNext"><a href="#section-2" class="auto internal xref">2</a>.  <a href="#name-terminology-and-conventions" class="internal xref">Terminology and Conventions</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3">
+            <p id="section-toc.1-1.3.1" class="keepWithNext"><a href="#section-3" class="auto internal xref">3</a>.  <a href="#name-goals" class="internal xref">Goals</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4">
+            <p id="section-toc.1-1.4.1"><a href="#section-4" class="auto internal xref">4</a>.  <a href="#name-mandatory-method" class="internal xref">Mandatory Method</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5">
+            <p id="section-toc.1-1.5.1"><a href="#section-5" class="auto internal xref">5</a>.  <a href="#name-recommended-methods" class="internal xref">Recommended Methods</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6">
+            <p id="section-toc.1-1.6.1"><a href="#section-6" class="auto internal xref">6</a>.  <a href="#name-methods-considered-and-reje" class="internal xref">Methods Considered and Rejected</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7">
+            <p id="section-toc.1-1.7.1"><a href="#section-7" class="auto internal xref">7</a>.  <a href="#name-best-practice-guidance" class="internal xref">Best-Practice Guidance</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.8">
+            <p id="section-toc.1-1.8.1"><a href="#section-8" class="auto internal xref">8</a>.  <a href="#name-certificate-authentication" class="internal xref">Certificate Authentication</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.9">
+            <p id="section-toc.1-1.9.1"><a href="#section-9" class="auto internal xref">9</a>.  <a href="#name-mutual-tls-process" class="internal xref">Mutual TLS Process</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.10">
+            <p id="section-toc.1-1.10.1"><a href="#section-10" class="auto internal xref">10</a>. <a href="#name-oauth-20-openid-connect-pro" class="internal xref">OAuth 2.0 / OpenID Connect Process</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.11">
+            <p id="section-toc.1-1.11.1"><a href="#section-11" class="auto internal xref">11</a>. <a href="#name-scram-process" class="internal xref">SCRAM Process</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.12">
+            <p id="section-toc.1-1.12.1"><a href="#section-12" class="auto internal xref">12</a>. <a href="#name-peer-to-peer-certificate-va" class="internal xref">Peer-to-Peer Certificate Validation</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.12.2.1">
+                <p id="section-toc.1-1.12.2.1.1"><a href="#section-12.1" class="auto internal xref">12.1</a>.  <a href="#name-updating-certificate-trust-" class="internal xref">Updating Certificate Trust Chains</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.13">
+            <p id="section-toc.1-1.13.1"><a href="#section-13" class="auto internal xref">13</a>. <a href="#name-certificate-authorities" class="internal xref">Certificate Authorities</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.14">
+            <p id="section-toc.1-1.14.1"><a href="#section-14" class="auto internal xref">14</a>. <a href="#name-issuing-certificates" class="internal xref">Issuing Certificates</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.15">
+            <p id="section-toc.1-1.15.1"><a href="#section-15" class="auto internal xref">15</a>. <a href="#name-certificate-profile" class="internal xref">Certificate Profile</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.16">
+            <p id="section-toc.1-1.16.1"><a href="#section-16" class="auto internal xref">16</a>. <a href="#name-identity-extraction" class="internal xref">Identity Extraction</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.17">
+            <p id="section-toc.1-1.17.1"><a href="#section-17" class="auto internal xref">17</a>. <a href="#name-revocation-checking" class="internal xref">Revocation Checking</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.18">
+            <p id="section-toc.1-1.18.1"><a href="#section-18" class="auto internal xref">18</a>. <a href="#name-certificate-update-and-reje" class="internal xref">Certificate Update and Rejection</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.19">
+            <p id="section-toc.1-1.19.1"><a href="#section-19" class="auto internal xref">19</a>. <a href="#name-identity-binding" class="internal xref">Identity Binding</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.20">
+            <p id="section-toc.1-1.20.1"><a href="#section-20" class="auto internal xref">20</a>. <a href="#name-session-lifetime" class="internal xref">Session Lifetime</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.21">
+            <p id="section-toc.1-1.21.1"><a href="#section-21" class="auto internal xref">21</a>. <a href="#name-logout-and-session-terminat" class="internal xref">Logout and Session Termination</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.22">
+            <p id="section-toc.1-1.22.1"><a href="#section-22" class="auto internal xref">22</a>. <a href="#name-token-and-key-storage" class="internal xref">Token and Key Storage</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.23">
+            <p id="section-toc.1-1.23.1"><a href="#section-23" class="auto internal xref">23</a>. <a href="#name-audience-restriction" class="internal xref">Audience Restriction</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.24">
+            <p id="section-toc.1-1.24.1"><a href="#section-24" class="auto internal xref">24</a>. <a href="#name-key-rotation" class="internal xref">Key Rotation</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.25">
+            <p id="section-toc.1-1.25.1"><a href="#section-25" class="auto internal xref">25</a>. <a href="#name-authentication-error-codes" class="internal xref">Authentication Error Codes</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.26">
+            <p id="section-toc.1-1.26.1"><a href="#section-26" class="auto internal xref">26</a>. <a href="#name-clock-skew-tolerance" class="internal xref">Clock Skew Tolerance</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.27">
+            <p id="section-toc.1-1.27.1"><a href="#section-27" class="auto internal xref">27</a>. <a href="#name-authentication-versus-autho" class="internal xref">Authentication versus Authorization</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.28">
+            <p id="section-toc.1-1.28.1"><a href="#section-28" class="auto internal xref">28</a>. <a href="#name-step-up-authentication" class="internal xref">Step-up Authentication</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.29">
+            <p id="section-toc.1-1.29.1"><a href="#section-29" class="auto internal xref">29</a>. <a href="#name-account-recovery" class="internal xref">Account Recovery</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.30">
+            <p id="section-toc.1-1.30.1"><a href="#section-30" class="auto internal xref">30</a>. <a href="#name-method-negotiation" class="internal xref">Method Negotiation</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.31">
+            <p id="section-toc.1-1.31.1"><a href="#section-31" class="auto internal xref">31</a>. <a href="#name-re-authentication" class="internal xref">Re-authentication</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.32">
+            <p id="section-toc.1-1.32.1"><a href="#section-32" class="auto internal xref">32</a>. <a href="#name-replay-protection" class="internal xref">Replay Protection</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.33">
+            <p id="section-toc.1-1.33.1"><a href="#section-33" class="auto internal xref">33</a>. <a href="#name-concurrent-sessions" class="internal xref">Concurrent Sessions</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.34">
+            <p id="section-toc.1-1.34.1"><a href="#section-34" class="auto internal xref">34</a>. <a href="#name-audit" class="internal xref">Audit</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.35">
+            <p id="section-toc.1-1.35.1"><a href="#section-35" class="auto internal xref">35</a>. <a href="#name-identity-change-mid-session" class="internal xref">Identity Change Mid-Session</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.36">
+            <p id="section-toc.1-1.36.1"><a href="#section-36" class="auto internal xref">36</a>. <a href="#name-fallback-behavior" class="internal xref">Fallback Behavior</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.37">
+            <p id="section-toc.1-1.37.1"><a href="#section-37" class="auto internal xref">37</a>. <a href="#name-session" class="internal xref">Session</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.38">
+            <p id="section-toc.1-1.38.1"><a href="#section-38" class="auto internal xref">38</a>. <a href="#name-record-definitions" class="internal xref">Record Definitions</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.38.2.1">
+                <p id="section-toc.1-1.38.2.1.1"><a href="#section-38.1" class="auto internal xref">38.1</a>.  <a href="#name-requests-and-replies" class="internal xref">Requests and replies</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.38.2.2">
+                <p id="section-toc.1-1.38.2.2.1"><a href="#section-38.2" class="auto internal xref">38.2</a>.  <a href="#name-authoffer" class="internal xref">Auth.Offer</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.38.2.3">
+                <p id="section-toc.1-1.38.2.3.1"><a href="#section-38.3" class="auto internal xref">38.3</a>.  <a href="#name-authrequest" class="internal xref">Auth.Request</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.38.2.4">
+                <p id="section-toc.1-1.38.2.4.1"><a href="#section-38.4" class="auto internal xref">38.4</a>.  <a href="#name-authreply" class="internal xref">Auth.Reply</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.38.2.5">
+                <p id="section-toc.1-1.38.2.5.1"><a href="#section-38.5" class="auto internal xref">38.5</a>.  <a href="#name-authcertificaterequest" class="internal xref">Auth.CertificateRequest</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.38.2.6">
+                <p id="section-toc.1-1.38.2.6.1"><a href="#section-38.6" class="auto internal xref">38.6</a>.  <a href="#name-authcertificatereply" class="internal xref">Auth.CertificateReply</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.38.2.7">
+                <p id="section-toc.1-1.38.2.7.1"><a href="#section-38.7" class="auto internal xref">38.7</a>.  <a href="#name-authnotice" class="internal xref">Auth.Notice</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.39">
+            <p id="section-toc.1-1.39.1"><a href="#section-39" class="auto internal xref">39</a>. <a href="#name-examples" class="internal xref">Examples</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.39.2.1">
+                <p id="section-toc.1-1.39.2.1.1"><a href="#section-39.1" class="auto internal xref">39.1</a>.  <a href="#name-client-start" class="internal xref">Client: start</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.39.2.2">
+                <p id="section-toc.1-1.39.2.2.1"><a href="#section-39.2" class="auto internal xref">39.2</a>.  <a href="#name-client-get-a-certificate" class="internal xref">Client: get a certificate</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.39.2.3">
+                <p id="section-toc.1-1.39.2.3.1"><a href="#section-39.3" class="auto internal xref">39.3</a>.  <a href="#name-server-issue-a-certificate" class="internal xref">Server: issue a certificate</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.39.2.4">
+                <p id="section-toc.1-1.39.2.4.1"><a href="#section-39.4" class="auto internal xref">39.4</a>.  <a href="#name-client-sign-in-with-a-token" class="internal xref">Client: sign in with a token</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.39.2.5">
+                <p id="section-toc.1-1.39.2.5.1"><a href="#section-39.5" class="auto internal xref">39.5</a>.  <a href="#name-server-check-a-token-or-scr" class="internal xref">Server: check a token or SCRAM message</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.39.2.6">
+                <p id="section-toc.1-1.39.2.6.1"><a href="#section-39.6" class="auto internal xref">39.6</a>.  <a href="#name-client-watch-for-notices" class="internal xref">Client: watch for notices</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.40">
+            <p id="section-toc.1-1.40.1"><a href="#section-40" class="auto internal xref">40</a>. <a href="#name-security-considerations" class="internal xref">Security Considerations</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.41">
+            <p id="section-toc.1-1.41.1"><a href="#section-41" class="auto internal xref">41</a>. <a href="#name-iana-considerations" class="internal xref">IANA Considerations</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.42">
+            <p id="section-toc.1-1.42.1"><a href="#section-42" class="auto internal xref">42</a>. <a href="#name-references" class="internal xref">References</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.42.2.1">
+                <p id="section-toc.1-1.42.2.1.1"><a href="#section-42.1" class="auto internal xref">42.1</a>.  <a href="#name-normative-references" class="internal xref">Normative References</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.42.2.2">
+                <p id="section-toc.1-1.42.2.2.1"><a href="#section-42.2" class="auto internal xref">42.2</a>.  <a href="#name-informative-references" class="internal xref">Informative References</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.43">
+            <p id="section-toc.1-1.43.1"><a href="#appendix-A" class="auto internal xref"></a><a href="#name-authors-address" class="internal xref">Author's Address</a></p>
+</li>
+        </ul>
+</nav>
+</section>
+</div>
+<section id="section-1">
+      <h2 id="name-introduction">
+<a href="#section-1" class="section-number selfRef">1. </a><a href="#name-introduction" class="section-name selfRef">Introduction</a>
+      </h2>
+<p id="section-1-1">CO-OP <span>[<a href="#I-D.royer-coop" class="cite xref">I-D.royer-coop</a>]</span> does not authenticate participants. This specification defines how an application does so: the methods, the shared Records that carry them, and the rules for certificates, tokens, sessions, and errors.<a href="#section-1-1" class="pilcrow">¶</a></p>
+<p id="section-1-2">A client is authenticated in one of two places:<a href="#section-1-2" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-1-3.1">In the transport. The client presents a certificate while the connection is being set up. The server knows who the client is before the CO-OP session starts.<a href="#section-1-3.1" class="pilcrow">¶</a>
+</li>
+        <li class="normal" id="section-1-3.2">In the session. The client presents an access token, or proves that it knows a password, by setting shared Records declared in the Flow Definition Language (FDL) <span>[<a href="#I-D.royer-coop-fdl" class="cite xref">I-D.royer-coop-fdl</a>]</span>. Until the server accepts it, the client can do nothing else.<a href="#section-1-3.2" class="pilcrow">¶</a>
+</li>
+      </ul>
+<p id="section-1-4">A server can also issue certificates to its clients, as defined in <a href="#Issuing" class="auto internal xref">Section 14</a>. A game server, for example, can give each player a certificate the first time the player connects. The player then uses it for every later connection.<a href="#section-1-4" class="pilcrow">¶</a></p>
+</section>
+<section id="section-2">
+      <h2 id="name-terminology-and-conventions">
+<a href="#section-2" class="section-number selfRef">2. </a><a href="#name-terminology-and-conventions" class="section-name selfRef">Terminology and Conventions</a>
+      </h2>
+<p id="section-2-1">The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT", "RECOMMENDED", "NOT RECOMMENDED", "MAY", and "OPTIONAL" in this specification are to be interpreted as described in BCP 14 <span>[<a href="#RFC2119" class="cite xref">RFC2119</a>]</span> <span>[<a href="#RFC8174" class="cite xref">RFC8174</a>]</span> when, and only when, they appear in all capitals, as shown here.<a href="#section-2-1" class="pilcrow">¶</a></p>
+<p id="section-2-2">The terms Record, Event, Task, and Callable are used as defined in <span>[<a href="#I-D.royer-coop-fdl" class="cite xref">I-D.royer-coop-fdl</a>]</span>.<a href="#section-2-2" class="pilcrow">¶</a></p>
+<p id="section-2-3">Client: the participant that is being authenticated.<a href="#section-2-3" class="pilcrow">¶</a></p>
+<p id="section-2-4">Server: the participant that authenticates the client. It is the host of the session.<a href="#section-2-4" class="pilcrow">¶</a></p>
+<p id="section-2-5">Participant identity: the lasting name of a person, device, or application, the same in every session. It is not the participant identifier, or client-id, that CO-OP assigns for one session.<a href="#section-2-5" class="pilcrow">¶</a></p>
+</section>
+<section id="section-3">
+      <h2 id="name-goals">
+<a href="#section-3" class="section-number selfRef">3. </a><a href="#name-goals" class="section-name selfRef">Goals</a>
+      </h2>
+<ul class="normal">
+<li class="normal" id="section-3-1.1">Support strong authentication suitable for both human users and automated applications.<a href="#section-3-1.1" class="pilcrow">¶</a>
+</li>
+        <li class="normal" id="section-3-1.2">Prefer methods that do not transmit reusable secrets.<a href="#section-3-1.2" class="pilcrow">¶</a>
+</li>
+        <li class="normal" id="section-3-1.3">Align with current IETF best practices.<a href="#section-3-1.3" class="pilcrow">¶</a>
+</li>
+        <li class="normal" id="section-3-1.4">Allow an application to choose among a small set of well-understood methods.<a href="#section-3-1.4" class="pilcrow">¶</a>
+</li>
+      </ul>
+</section>
+<section id="section-4">
+      <h2 id="name-mandatory-method">
+<a href="#section-4" class="section-number selfRef">4. </a><a href="#name-mandatory-method" class="section-name selfRef">Mandatory Method</a>
+      </h2>
+<p id="section-4-1">Implementations MUST support mutual TLS with client certificates. This method is the interoperability baseline: any conforming client that holds a certificate the server trusts can authenticate to that server.<a href="#section-4-1" class="pilcrow">¶</a></p>
+<p id="section-4-2">Implementations MAY additionally support OAuth 2.0 / OpenID Connect and SCRAM. A server MUST include mutual TLS in the list of methods it offers.<a href="#section-4-2" class="pilcrow">¶</a></p>
+<p id="section-4-3">A server MAY issue the certificates itself, as defined in <a href="#Issuing" class="auto internal xref">Section 14</a>, so that a client does not have to obtain one elsewhere.<a href="#section-4-3" class="pilcrow">¶</a></p>
+</section>
+<section id="section-5">
+      <h2 id="name-recommended-methods">
+<a href="#section-5" class="section-number selfRef">5. </a><a href="#name-recommended-methods" class="section-name selfRef">Recommended Methods</a>
+      </h2>
+<p id="section-5-1">The following methods are recommended for inclusion.<a href="#section-5-1" class="pilcrow">¶</a></p>
+<table class="center" id="table-1">
+        <caption><a href="#table-1" class="selfRef">Table 1</a></caption>
+<thead>
+          <tr>
+            <th class="text-left" rowspan="1" colspan="1">Method</th>
+            <th class="text-left" rowspan="1" colspan="1">Basis</th>
+            <th class="text-left" rowspan="1" colspan="1">Notes</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">Mutual TLS (client certificates)</td>
+            <td class="text-left" rowspan="1" colspan="1">
+              <span>[<a href="#RFC8446" class="cite xref">RFC8446</a>]</span>, <span>[<a href="#RFC8705" class="cite xref">RFC8705</a>]</span>
+</td>
+            <td class="text-left" rowspan="1" colspan="1">Strong, widely implemented, suitable for applications and devices. Certificate identifies the participant.</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">OAuth 2.0 / OpenID Connect</td>
+            <td class="text-left" rowspan="1" colspan="1">
+              <span>[<a href="#RFC6749" class="cite xref">RFC6749</a>]</span>, <span>[<a href="#RFC9700" class="cite xref">RFC9700</a>]</span>
+</td>
+            <td class="text-left" rowspan="1" colspan="1">Delegation and token-based authentication for users and applications. Follow <span>[<a href="#RFC9700" class="cite xref">RFC9700</a>]</span> best practices.</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">SCRAM</td>
+            <td class="text-left" rowspan="1" colspan="1">
+              <span>[<a href="#RFC5802" class="cite xref">RFC5802</a>]</span>, <span>[<a href="#RFC7677" class="cite xref">RFC7677</a>]</span>
+</td>
+            <td class="text-left" rowspan="1" colspan="1">Password-based challenge-response that avoids sending the password. Suitable when a shared secret is required.</td>
+          </tr>
+        </tbody>
+      </table>
+</section>
+<section id="section-6">
+      <h2 id="name-methods-considered-and-reje">
+<a href="#section-6" class="section-number selfRef">6. </a><a href="#name-methods-considered-and-reje" class="section-name selfRef">Methods Considered and Rejected</a>
+      </h2>
+<table class="center" id="table-2">
+        <caption><a href="#table-2" class="selfRef">Table 2</a></caption>
+<thead>
+          <tr>
+            <th class="text-left" rowspan="1" colspan="1">Method</th>
+            <th class="text-left" rowspan="1" colspan="1">Reason for rejection</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">PLAIN / cleartext password</td>
+            <td class="text-left" rowspan="1" colspan="1">Reusable secret is exposed if the transport is compromised. Discouraged by current practice except over strongly protected channels, and even then weaker than challenge-response or certificate methods.</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">DIGEST-MD5</td>
+            <td class="text-left" rowspan="1" colspan="1">Obsolete (RFC 6331). Known weaknesses.</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">CRAM-MD5</td>
+            <td class="text-left" rowspan="1" colspan="1">Limited use; weaker than SCRAM and does not provide channel binding.</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">OAuth implicit grant</td>
+            <td class="text-left" rowspan="1" colspan="1">Deprecated by RFC 9700. Tokens appear in URLs and browser history.</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">OAuth resource-owner password credentials</td>
+            <td class="text-left" rowspan="1" colspan="1">Prohibited by RFC 9700. Requires the client to handle the user's password.</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">Basic authentication</td>
+            <td class="text-left" rowspan="1" colspan="1">Cleartext credentials. No advantage over PLAIN and widely regarded as legacy.</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">DPoP-bound access tokens</td>
+            <td class="text-left" rowspan="1" colspan="1">A DPoP proof is bound to an HTTP method and URI, which CO-OP does not have. Access tokens bound to a client certificate are used instead.</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">Anonymous / unauthenticated</td>
+            <td class="text-left" rowspan="1" colspan="1">Insufficient for any operation that requires accountability.</td>
+          </tr>
+        </tbody>
+      </table>
+</section>
+<section id="section-7">
+      <h2 id="name-best-practice-guidance">
+<a href="#section-7" class="section-number selfRef">7. </a><a href="#name-best-practice-guidance" class="section-name selfRef">Best-Practice Guidance</a>
+      </h2>
+<p id="section-7-1">Implementations SHOULD follow the guidance in these specifications:<a href="#section-7-1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-7-2.1">
+          <span>[<a href="#RFC9700" class="cite xref">RFC9700</a>]</span> (OAuth 2.0 Security Best Current Practice) — use authorization code with PKCE, avoid implicit and password grants, prefer sender-constrained tokens.<a href="#section-7-2.1" class="pilcrow">¶</a>
+</li>
+        <li class="normal" id="section-7-2.2">
+          <span>[<a href="#RFC8446" class="cite xref">RFC8446</a>]</span> (TLS 1.3) — use TLS 1.3 or later for transport protection.<a href="#section-7-2.2" class="pilcrow">¶</a>
+</li>
+        <li class="normal" id="section-7-2.3">
+          <span>[<a href="#RFC8705" class="cite xref">RFC8705</a>]</span> (OAuth Mutual-TLS) — when using certificates with OAuth, bind tokens to the client certificate.<a href="#section-7-2.3" class="pilcrow">¶</a>
+</li>
+        <li class="normal" id="section-7-2.4">
+          <span>[<a href="#RFC9325" class="cite xref">RFC9325</a>]</span> (Secure Use of TLS and DTLS) — follow its recommendations for TLS configuration.<a href="#section-7-2.4" class="pilcrow">¶</a>
+</li>
+      </ul>
+<p id="section-7-3">Passwords, if used at all, SHOULD be used only with a challenge-response mechanism such as SCRAM.<a href="#section-7-3" class="pilcrow">¶</a></p>
+<p id="section-7-4">All authentication MUST take place over a transport protected by TLS 1.3 or later, such as QUIC. The client MUST validate the server's certificate before it sends a token, a SCRAM message, or a certificate signing request.<a href="#section-7-4" class="pilcrow">¶</a></p>
+</section>
+<section id="section-8">
+      <h2 id="name-certificate-authentication">
+<a href="#section-8" class="section-number selfRef">8. </a><a href="#name-certificate-authentication" class="section-name selfRef">Certificate Authentication</a>
+      </h2>
+<p id="section-8-1">Mutual TLS with client certificates is a primary method. The client presents an X.509 certificate during the TLS handshake (<span>[<a href="#RFC8446" class="cite xref">RFC8446</a>]</span>). The server validates the certificate against its trust anchors and extracts the participant identity from the certificate. Proof of possession of the corresponding private key is provided by the TLS CertificateVerify message.<a href="#section-8-1" class="pilcrow">¶</a></p>
+<p id="section-8-2">The certificate profile is defined in <a href="#Profile" class="auto internal xref">Section 15</a>, identity extraction in <a href="#Extraction" class="auto internal xref">Section 16</a>, and revocation checking in <a href="#Revocation" class="auto internal xref">Section 17</a>.<a href="#section-8-2" class="pilcrow">¶</a></p>
+</section>
+<section id="section-9">
+      <h2 id="name-mutual-tls-process">
+<a href="#section-9" class="section-number selfRef">9. </a><a href="#name-mutual-tls-process" class="section-name selfRef">Mutual TLS Process</a>
+      </h2>
+<p id="section-9-1">Mutual TLS takes place while the transport connection is being set up, whether the transport is QUIC or TLS over TCP:<a href="#section-9-1" class="pilcrow">¶</a></p>
+<ol start="1" type="1" class="normal type-1" id="section-9-2">
+        <li id="section-9-2.1">The client opens a connection to the server.<a href="#section-9-2.1" class="pilcrow">¶</a>
+</li>
+        <li id="section-9-2.2">During the TLS handshake, the server sends its own certificate and asks for the client's with a CertificateRequest.<a href="#section-9-2.2" class="pilcrow">¶</a>
+</li>
+        <li id="section-9-2.3">The client validates the server's certificate.<a href="#section-9-2.3" class="pilcrow">¶</a>
+</li>
+        <li id="section-9-2.4">The client sends its certificate and a CertificateVerify, which proves that it holds the private key. A client with no certificate sends an empty one.<a href="#section-9-2.4" class="pilcrow">¶</a>
+</li>
+        <li id="section-9-2.5">The server validates the client's certificate chain against its trusted CAs, confirms that the certificate is within its validity period, checks its revocation status, and verifies the CertificateVerify signature.<a href="#section-9-2.5" class="pilcrow">¶</a>
+</li>
+        <li id="section-9-2.6">The server extracts the participant identity from the certificate.<a href="#section-9-2.6" class="pilcrow">¶</a>
+</li>
+        <li id="section-9-2.7">If every check succeeds, the client is authenticated. The server sets SignedIn to true in Auth.Offer (<a href="#Offer" class="auto internal xref">Section 38.2</a>) before the client joins the CO-OP session. If any check fails, the server MUST close the connection.<a href="#section-9-2.7" class="pilcrow">¶</a>
+</li>
+      </ol>
+<p id="section-9-3">If the client sent an empty certificate, the server MAY let the CO-OP session start so that the client can use another method, or can request a certificate as defined in <a href="#Issuing" class="auto internal xref">Section 14</a>. Otherwise it closes the connection.<a href="#section-9-3" class="pilcrow">¶</a></p>
+<p id="section-9-4">The server MUST take the identity only from the certificate that TLS verified. It MUST NOT rely on a certificate name or fingerprint that the client states in any other way.<a href="#section-9-4" class="pilcrow">¶</a></p>
+<p id="section-9-5">QUIC does not allow a server to ask for a client certificate after the handshake <span>[<a href="#RFC9001" class="cite xref">RFC9001</a>]</span>. A client that wants to authenticate with a certificate, or with a different one, therefore opens a new connection.<a href="#section-9-5" class="pilcrow">¶</a></p>
+</section>
+<section id="section-10">
+      <h2 id="name-oauth-20-openid-connect-pro">
+<a href="#section-10" class="section-number selfRef">10. </a><a href="#name-oauth-20-openid-connect-pro" class="section-name selfRef">OAuth 2.0 / OpenID Connect Process</a>
+      </h2>
+<p id="section-10-1">OAuth 2.0 or OpenID Connect authentication proceeds as follows:<a href="#section-10-1" class="pilcrow">¶</a></p>
+<ol start="1" type="1" class="normal type-1" id="section-10-2">
+        <li id="section-10-2.1">The client discovers the authorization server endpoints (via a well-known configuration or prior configuration).<a href="#section-10-2.1" class="pilcrow">¶</a>
+</li>
+        <li id="section-10-2.2">The client generates a PKCE code verifier and its corresponding code challenge.<a href="#section-10-2.2" class="pilcrow">¶</a>
+</li>
+        <li id="section-10-2.3">The client redirects the user (or, for an application client, performs a back-channel request) to the authorization endpoint with the client identifier, requested scopes, redirect URI, code challenge, and state.<a href="#section-10-2.3" class="pilcrow">¶</a>
+</li>
+        <li id="section-10-2.4">The user authenticates to the authorization server and consents to the requested scopes (this step may be skipped for a pre-authorized application client).<a href="#section-10-2.4" class="pilcrow">¶</a>
+</li>
+        <li id="section-10-2.5">The authorization server redirects back to the client with an authorization code.<a href="#section-10-2.5" class="pilcrow">¶</a>
+</li>
+        <li id="section-10-2.6">The client sends the authorization code and the PKCE code verifier to the token endpoint.<a href="#section-10-2.6" class="pilcrow">¶</a>
+</li>
+        <li id="section-10-2.7">The authorization server validates the code and verifier, then returns an access token (and optionally a refresh token and an ID token).<a href="#section-10-2.7" class="pilcrow">¶</a>
+</li>
+        <li id="section-10-2.8">The client connects to the CO-OP server and sets Auth.Request (<a href="#Request" class="auto internal xref">Section 38.3</a>) with the access token.<a href="#section-10-2.8" class="pilcrow">¶</a>
+</li>
+        <li id="section-10-2.9">The CO-OP server validates the token: it checks the signature against the authorization server's keys, verifies the issuer, audience, and expiry, and, if the token is bound to a client certificate <span>[<a href="#RFC8705" class="cite xref">RFC8705</a>]</span>, checks that the client used that certificate for this connection.<a href="#section-10-2.9" class="pilcrow">¶</a>
+</li>
+        <li id="section-10-2.10">If the token is valid, the server extracts the participant identity from the token claims (for example the "sub" claim) and sets Auth.Reply with State Accepted.<a href="#section-10-2.10" class="pilcrow">¶</a>
+</li>
+        <li id="section-10-2.11">If any validation step fails, the server sets Auth.Reply with State Refused and a Reason, which the client can use to decide whether to obtain a fresh token.<a href="#section-10-2.11" class="pilcrow">¶</a>
+</li>
+      </ol>
+<p id="section-10-3">When the access token nears expiry, the client uses the refresh token (if issued) to obtain a new access token from the authorization server. The CO-OP server does not issue or refresh tokens; it only validates them.<a href="#section-10-3" class="pilcrow">¶</a></p>
+</section>
+<section id="section-11">
+      <h2 id="name-scram-process">
+<a href="#section-11" class="section-number selfRef">11. </a><a href="#name-scram-process" class="section-name selfRef">SCRAM Process</a>
+      </h2>
+<p id="section-11-1">SCRAM messages are carried in the Data variable of Auth.Request and Auth.Reply. Each is sent whole, as the exact text defined in <span>[<a href="#RFC5802" class="cite xref">RFC5802</a>]</span>, because the proofs are computed over that text. The exchange takes two requests and two replies:<a href="#section-11-1" class="pilcrow">¶</a></p>
+<ol start="1" type="1" class="normal type-1" id="section-11-2">
+        <li id="section-11-2.1">The client sets Auth.Request with the client-first message, which contains the username and a randomly generated client nonce.<a href="#section-11-2.1" class="pilcrow">¶</a>
+</li>
+        <li id="section-11-2.2">The server looks up the stored credentials for the username. If the username is unknown, the server SHOULD still continue, with a fake salt that is the same each time for that username, to avoid disclosing which usernames exist.<a href="#section-11-2.2" class="pilcrow">¶</a>
+</li>
+        <li id="section-11-2.3">The server sets Auth.Reply with State Continue and the server-first message, which contains the combined nonce, the salt, and the iteration count.<a href="#section-11-2.3" class="pilcrow">¶</a>
+</li>
+        <li id="section-11-2.4">The client checks that the combined nonce begins with its own nonce, computes its proof from the password, and sets Auth.Request with the client-final message.<a href="#section-11-2.4" class="pilcrow">¶</a>
+</li>
+        <li id="section-11-2.5">The server verifies the proof. If it is valid, the server sets Auth.Reply with State Accepted and the server-final message. If not, it sets State Refused.<a href="#section-11-2.5" class="pilcrow">¶</a>
+</li>
+        <li id="section-11-2.6">The client verifies the server signature in the server-final message. If it does not match, the client MUST end the session and MUST NOT treat itself as authenticated.<a href="#section-11-2.6" class="pilcrow">¶</a>
+</li>
+      </ol>
+<p id="section-11-3">The password is never transmitted. The methods are scram-sha-256 and scram-sha-256-plus <span>[<a href="#RFC7677" class="cite xref">RFC7677</a>]</span>. With scram-sha-256-plus, the exchange is tied to the TLS connection by channel binding, and cannot be relayed over a different one. The channel binding type is tls-exporter <span>[<a href="#RFC9266" class="cite xref">RFC9266</a>]</span>. A server that offers scram-sha-256 SHOULD also offer scram-sha-256-plus, and a client that supports both MUST use scram-sha-256-plus when it is offered.<a href="#section-11-3" class="pilcrow">¶</a></p>
+<p id="section-11-4">After a failure, the client MUST NOT retry with the same nonce.<a href="#section-11-4" class="pilcrow">¶</a></p>
+</section>
+<section id="section-12">
+      <h2 id="name-peer-to-peer-certificate-va">
+<a href="#section-12" class="section-number selfRef">12. </a><a href="#name-peer-to-peer-certificate-va" class="section-name selfRef">Peer-to-Peer Certificate Validation</a>
+      </h2>
+<p id="section-12-1">When two clients communicate directly (peer-to-peer), the one that hosts the session acts as the server, and each client MUST validate the other client's certificate before accepting authenticated traffic. Validation follows the same rules used for server certificates: the certificate chain MUST terminate at a trusted CA, the certificate MUST be within its validity period, and the certificate MUST NOT be revoked.<a href="#section-12-1" class="pilcrow">¶</a></p>
+<p id="section-12-2">The source of trust depends on the application:<a href="#section-12-2" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-12-3.1">Built-in chain: the application ships with one or more trusted root or intermediate certificates. Each peer validates the other's certificate against this local set. When a server issues the certificates of its own clients (<a href="#Issuing" class="auto internal xref">Section 14</a>), that set holds the server's CA certificate.<a href="#section-12-3.1" class="pilcrow">¶</a>
+</li>
+        <li class="normal" id="section-12-3.2">Server-assisted: the application requires each peer to verify the other's certificate with a trusted server (for example by sending the certificate or its fingerprint to the server and receiving a validation result). This mode is used when the set of trusted certificates changes frequently or when online revocation status is required.<a href="#section-12-3.2" class="pilcrow">¶</a>
+</li>
+      </ul>
+<p id="section-12-4">An application MUST specify which mode it uses. A peer MUST reject a connection if the other peer's certificate cannot be validated by the chosen method.<a href="#section-12-4" class="pilcrow">¶</a></p>
+<section id="section-12.1">
+        <h3 id="name-updating-certificate-trust-">
+<a href="#section-12.1" class="section-number selfRef">12.1. </a><a href="#name-updating-certificate-trust-" class="section-name selfRef">Updating Certificate Trust Chains</a>
+        </h3>
+<p id="section-12.1-1">Clients MAY update their certificate trust chains. A generally accepted procedure is:<a href="#section-12.1-1" class="pilcrow">¶</a></p>
+<ol start="1" type="1" class="normal type-1" id="section-12.1-2">
+          <li id="section-12.1-2.1">The client obtains a new trust chain (root or intermediate certificates) from a source the application designates as authoritative. The source MAY be the application server, a well-known configuration endpoint, or a signed update package.<a href="#section-12.1-2.1" class="pilcrow">¶</a>
+</li>
+          <li id="section-12.1-2.2">The client verifies the authenticity of the new chain. Verification MAY use a signature from an already-trusted key, a certificate pinning check, or an out-of-band confirmation.<a href="#section-12.1-2.2" class="pilcrow">¶</a>
+</li>
+          <li id="section-12.1-2.3">The client installs the new chain, replacing or supplementing the previous chain according to the application rules.<a href="#section-12.1-2.3" class="pilcrow">¶</a>
+</li>
+          <li id="section-12.1-2.4">The client discards any previously cached validation results that depended on the old chain.<a href="#section-12.1-2.4" class="pilcrow">¶</a>
+</li>
+          <li id="section-12.1-2.5">Subsequent peer validations use the updated chain.<a href="#section-12.1-2.5" class="pilcrow">¶</a>
+</li>
+        </ol>
+<p id="section-12.1-3">An application SHOULD provide a way for a client to learn that a trust-chain update is available (for example by a version check against the server). Automatic installation of a new chain is permitted only when the application has been configured to allow it; otherwise the client MUST obtain user confirmation before installing the update.<a href="#section-12.1-3" class="pilcrow">¶</a></p>
+</section>
+</section>
+<section id="section-13">
+      <h2 id="name-certificate-authorities">
+<a href="#section-13" class="section-number selfRef">13. </a><a href="#name-certificate-authorities" class="section-name selfRef">Certificate Authorities</a>
+      </h2>
+<p id="section-13-1">Each application designates one or more certificate authorities (CAs) that it trusts. A trusted CA MAY be:<a href="#section-13-1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-13-2.1">Application-specific: operated by or for the application itself.<a href="#section-13-2.1" class="pilcrow">¶</a>
+</li>
+        <li class="normal" id="section-13-2.2">External: an independent CA that the application has explicitly approved.<a href="#section-13-2.2" class="pilcrow">¶</a>
+</li>
+      </ul>
+<p id="section-13-3">An application server MAY act as a CA and issue certificates itself, as defined in <a href="#Issuing" class="auto internal xref">Section 14</a>. Alternatively, the application MAY require that all certificates be issued by one or more external trusted CAs. In either case, a certificate MUST be rejected if it was not issued by a CA the application has designated as trusted.<a href="#section-13-3" class="pilcrow">¶</a></p>
+<p id="section-13-4">When the trusted CA is external, the server may not know the precise steps a user must follow to obtain a replacement certificate. In that situation the URL in Auth.Reply or Auth.Notice MUST provide the user with as much practical guidance as possible. Examples include a link to the CA's renewal page, written instructions, or a support contact.<a href="#section-13-4" class="pilcrow">¶</a></p>
+</section>
+<div id="Issuing">
+<section id="section-14">
+      <h2 id="name-issuing-certificates">
+<a href="#section-14" class="section-number selfRef">14. </a><a href="#name-issuing-certificates" class="section-name selfRef">Issuing Certificates</a>
+      </h2>
+<p id="section-14-1">A server that acts as a CA issues certificates to its clients. This is how, for example, a game server gives each player a certificate without the player having to obtain one.<a href="#section-14-1" class="pilcrow">¶</a></p>
+<ol start="1" type="1" class="normal type-1" id="section-14-2">
+        <li id="section-14-2.1">The client generates a key pair. The private key MUST NOT leave the client: it is never sent to the server, and the server MUST NOT ask for it.<a href="#section-14-2.1" class="pilcrow">¶</a>
+</li>
+        <li id="section-14-2.2">The client makes a certificate signing request <span>[<a href="#RFC2986" class="cite xref">RFC2986</a>]</span> with its public key, signs it with its private key, and sets Auth.CertificateRequest (<a href="#CertificateRequest" class="auto internal xref">Section 38.5</a>).<a href="#section-14-2.2" class="pilcrow">¶</a>
+</li>
+        <li id="section-14-2.3">The server verifies the signature on the signing request, which proves that the client holds the private key, and decides whether to issue a certificate.<a href="#section-14-2.3" class="pilcrow">¶</a>
+</li>
+        <li id="section-14-2.4">The server chooses the participant identity and puts it in the subjectAltName. It MUST NOT copy a name or any other value from the signing request without checking that the client is entitled to it.<a href="#section-14-2.4" class="pilcrow">¶</a>
+</li>
+        <li id="section-14-2.5">The server signs the certificate and sets Auth.CertificateReply (<a href="#CertificateReply" class="auto internal xref">Section 38.6</a>) with it.<a href="#section-14-2.5" class="pilcrow">¶</a>
+</li>
+        <li id="section-14-2.6">The client checks that the certificate holds its own public key, and stores the certificate and the private key.<a href="#section-14-2.6" class="pilcrow">¶</a>
+</li>
+        <li id="section-14-2.7">The client opens a new connection and authenticates with the certificate.<a href="#section-14-2.7" class="pilcrow">¶</a>
+</li>
+      </ol>
+<p id="section-14-3">Which identity the server puts in the certificate depends on who is asking:<a href="#section-14-3" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-14-4.1">A client that is already authenticated, by any method, gets a certificate for the same participant identity. This is also how a client renews a certificate, or gets one for another device. Each device SHOULD have its own key pair and certificate.<a href="#section-14-4.1" class="pilcrow">¶</a>
+</li>
+        <li class="normal" id="section-14-4.2">A client that is not authenticated MAY be given a certificate for a new participant identity, if the application allows it. This is how a new player can start without an account elsewhere. The server MUST NOT give such a client a certificate for an identity that already exists.<a href="#section-14-4.2" class="pilcrow">¶</a>
+</li>
+      </ul>
+<p id="section-14-5">A certificate issued this way MUST follow the profile in <a href="#Profile" class="auto internal xref">Section 15</a>. The server SHOULD give it a limited validity period, and MUST keep what it needs to revoke it.<a href="#section-14-5" class="pilcrow">¶</a></p>
+<p id="section-14-6">Receiving a certificate does not authenticate the session it was received in. A client that was not authenticated before remains so until it connects again with the certificate.<a href="#section-14-6" class="pilcrow">¶</a></p>
+<p id="section-14-7">A client with a certificate from the server can join sessions with many participants, such as a game, because the transport authenticates it before it joins.<a href="#section-14-7" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="Profile">
+<section id="section-15">
+      <h2 id="name-certificate-profile">
+<a href="#section-15" class="section-number selfRef">15. </a><a href="#name-certificate-profile" class="section-name selfRef">Certificate Profile</a>
+      </h2>
+<p id="section-15-1">Client certificates used for mutual TLS MUST be X.509 v3 certificates <span>[<a href="#RFC5280" class="cite xref">RFC5280</a>]</span>. The certificate MUST contain a subjectAltName extension with at least one name form that the application can map to a participant identity (for example a uniformResourceIdentifier or rfc822Name). The key usage extension, if present, MUST include digitalSignature. Extended key usage, if present, SHOULD include clientAuth.<a href="#section-15-1" class="pilcrow">¶</a></p>
+<p id="section-15-2">The certificate MUST chain to a CA that the application has designated as trusted. Self-signed certificates are permitted only when the application has explicitly configured that certificate (or its public key) as trusted.<a href="#section-15-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="Extraction">
+<section id="section-16">
+      <h2 id="name-identity-extraction">
+<a href="#section-16" class="section-number selfRef">16. </a><a href="#name-identity-extraction" class="section-name selfRef">Identity Extraction</a>
+      </h2>
+<p id="section-16-1">The server extracts the participant identity from the authentication credential as follows:<a href="#section-16-1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-16-2.1">Mutual TLS: the identity is taken from the certificate subjectAltName. If multiple names are present, the application defines which name form has priority. If no usable name is present, authentication fails with reason "unknown-identity".<a href="#section-16-2.1" class="pilcrow">¶</a>
+</li>
+        <li class="normal" id="section-16-2.2">OAuth: the identity is taken from the "sub" claim. If the claim is absent, authentication fails with reason "unknown-identity".<a href="#section-16-2.2" class="pilcrow">¶</a>
+</li>
+        <li class="normal" id="section-16-2.3">SCRAM: the identity is the username supplied in the client-first message, once the proof has been verified and the application has applied its mapping rules.<a href="#section-16-2.3" class="pilcrow">¶</a>
+</li>
+      </ul>
+<p id="section-16-3">The extracted value is then mapped to a CO-OP participant identity by the application. The mapping MUST be deterministic: the same credential always produces the same participant identity.<a href="#section-16-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="Revocation">
+<section id="section-17">
+      <h2 id="name-revocation-checking">
+<a href="#section-17" class="section-number selfRef">17. </a><a href="#name-revocation-checking" class="section-name selfRef">Revocation Checking</a>
+      </h2>
+<p id="section-17-1">Before accepting a certificate the server MUST check its revocation status. Acceptable methods are:<a href="#section-17-1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-17-2.1">OCSP <span>[<a href="#RFC6960" class="cite xref">RFC6960</a>]</span> stapling or direct query.<a href="#section-17-2.1" class="pilcrow">¶</a>
+</li>
+        <li class="normal" id="section-17-2.2">CRL <span>[<a href="#RFC5280" class="cite xref">RFC5280</a>]</span> retrieval and checking.<a href="#section-17-2.2" class="pilcrow">¶</a>
+</li>
+        <li class="normal" id="section-17-2.3">A locally maintained revocation list that the application updates by its own means.<a href="#section-17-2.3" class="pilcrow">¶</a>
+</li>
+      </ul>
+<p id="section-17-3">If the revocation status cannot be determined and the application policy requires a definitive answer, the server MUST reject the certificate with reason "revoked" or "invalid". If the application policy permits it, the server MAY accept the certificate and log the inability to check revocation.<a href="#section-17-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+<section id="section-18">
+      <h2 id="name-certificate-update-and-reje">
+<a href="#section-18" class="section-number selfRef">18. </a><a href="#name-certificate-update-and-reje" class="section-name selfRef">Certificate Update and Rejection</a>
+      </h2>
+<p id="section-18-1">A certificate can expire or be revoked while a session that used it is still in progress. The server tells the client by setting Auth.Notice (<a href="#Notice" class="auto internal xref">Section 38.7</a>).<a href="#section-18-1" class="pilcrow">¶</a></p>
+<p id="section-18-2">Before the certificate expires, the server SHOULD set Auth.Notice with Kind CertificateUpdate, in time for the client to get a new one. If the server issues certificates, the client requests the new one as defined in <a href="#Issuing" class="auto internal xref">Section 14</a>. Otherwise the URL says how to get it.<a href="#section-18-2" class="pilcrow">¶</a></p>
+<p id="section-18-3">When the certificate has expired or has been revoked, the server MUST end the session. It SHOULD first set Auth.Notice with Kind SessionEnded and Reason "expired" or "revoked".<a href="#section-18-3" class="pilcrow">¶</a></p>
+<p id="section-18-4">A new certificate MUST be issued by a certificate authority that the application trusts. The client uses it the next time it opens a connection.<a href="#section-18-4" class="pilcrow">¶</a></p>
+<p id="section-18-5">Whether an update proceeds automatically or requires user interaction is determined by the application. An application MAY complete a certificate update without user interaction when it has been configured to do so; otherwise it MUST present the update or rejection to the user and wait for confirmation before proceeding.<a href="#section-18-5" class="pilcrow">¶</a></p>
+</section>
+<section id="section-19">
+      <h2 id="name-identity-binding">
+<a href="#section-19" class="section-number selfRef">19. </a><a href="#name-identity-binding" class="section-name selfRef">Identity Binding</a>
+      </h2>
+<p id="section-19-1">Each authentication method produces a raw identifier (a certificate subject or subjectAltName, an OAuth "sub" claim, or a SCRAM username). The application maps this raw identifier to a stable CO-OP participant identity. The mapping rules are application-specific, but the result MUST be a single participant identity that remains constant across sessions for the same underlying principal.<a href="#section-19-1" class="pilcrow">¶</a></p>
+<p id="section-19-2">If the same human or application holds multiple certificates or tokens, the application decides whether they map to one participant identity or to several. Once the mapping is established, all CO-OP operations use the participant identity, not the raw authentication identifier.<a href="#section-19-2" class="pilcrow">¶</a></p>
+</section>
+<div id="Lifetime">
+<section id="section-20">
+      <h2 id="name-session-lifetime">
+<a href="#section-20" class="section-number selfRef">20. </a><a href="#name-session-lifetime" class="section-name selfRef">Session Lifetime</a>
+      </h2>
+<p id="section-20-1">An authenticated session remains valid until one of the following occurs:<a href="#section-20-1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-20-2.1">The underlying transport connection ends.<a href="#section-20-2.1" class="pilcrow">¶</a>
+</li>
+        <li class="normal" id="section-20-2.2">An idle timeout configured by the application expires.<a href="#section-20-2.2" class="pilcrow">¶</a>
+</li>
+        <li class="normal" id="section-20-2.3">The credential used for authentication expires or is revoked (certificate expiry, token expiry, or password change).<a href="#section-20-2.3" class="pilcrow">¶</a>
+</li>
+        <li class="normal" id="section-20-2.4">The client or server explicitly terminates the session.<a href="#section-20-2.4" class="pilcrow">¶</a>
+</li>
+      </ul>
+<p id="section-20-3">When a session ends for any reason other than an explicit logout, the client MUST authenticate again in a new session. The server MUST refuse requests that arrive on a session that is no longer valid.<a href="#section-20-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+<section id="section-21">
+      <h2 id="name-logout-and-session-terminat">
+<a href="#section-21" class="section-number selfRef">21. </a><a href="#name-logout-and-session-terminat" class="section-name selfRef">Logout and Session Termination</a>
+      </h2>
+<p id="section-21-1">Either the client or the server MAY terminate an authenticated session. Termination discards all session state, including any cached authorization decisions tied to that session. After termination the client MUST re-authenticate to continue. A clean termination SHOULD be signaled with a GOODBYE, as defined in <span>[<a href="#I-D.royer-coop" class="cite xref">I-D.royer-coop</a>]</span>, so the other party can release resources promptly. A server that ends a session SHOULD first set Auth.Notice with Kind SessionEnded.<a href="#section-21-1" class="pilcrow">¶</a></p>
+</section>
+<section id="section-22">
+      <h2 id="name-token-and-key-storage">
+<a href="#section-22" class="section-number selfRef">22. </a><a href="#name-token-and-key-storage" class="section-name selfRef">Token and Key Storage</a>
+      </h2>
+<p id="section-22-1">If a client persists an access token, a refresh token, or the private key of a certificate, it MUST protect it at rest using the platform's secure storage facilities. A client SHOULD NOT store any of these in plain text. Refresh tokens, if stored, SHOULD be sender-constrained or rotated as recommended by RFC 9700.<a href="#section-22-1" class="pilcrow">¶</a></p>
+<p id="section-22-2">An implementation MUST NOT write the Data variable of Auth.Request or Auth.Reply to storage or to a log. The client MUST remove the value of Auth.Request.Data when the exchange ends, whether or not it succeeded, so that a token does not stay in the shared Record.<a href="#section-22-2" class="pilcrow">¶</a></p>
+</section>
+<section id="section-23">
+      <h2 id="name-audience-restriction">
+<a href="#section-23" class="section-number selfRef">23. </a><a href="#name-audience-restriction" class="section-name selfRef">Audience Restriction</a>
+      </h2>
+<p id="section-23-1">An OAuth access token presented to a CO-OP server MUST have an audience ("aud") value that identifies the specific CO-OP server or service. The server MUST reject a token whose audience does not match. A generic or missing audience is not acceptable.<a href="#section-23-1" class="pilcrow">¶</a></p>
+</section>
+<section id="section-24">
+      <h2 id="name-key-rotation">
+<a href="#section-24" class="section-number selfRef">24. </a><a href="#name-key-rotation" class="section-name selfRef">Key Rotation</a>
+      </h2>
+<p id="section-24-1">A server MAY rotate its TLS certificate or an authorization server MAY rotate its signing keys. Clients MUST be able to accept a new server certificate that chains to a trusted CA without manual reconfiguration. For authorization-server signing keys, clients SHOULD use the authorization server's published key set and SHOULD refresh that set periodically or on validation failure.<a href="#section-24-1" class="pilcrow">¶</a></p>
+</section>
+<div id="Reasons">
+<section id="section-25">
+      <h2 id="name-authentication-error-codes">
+<a href="#section-25" class="section-number selfRef">25. </a><a href="#name-authentication-error-codes" class="section-name selfRef">Authentication Error Codes</a>
+      </h2>
+<p id="section-25-1">When authentication fails, the server SHOULD give a machine-readable Reason. The minimum set of reasons is:<a href="#section-25-1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-25-2.1">expired — the certificate or token is past its validity period<a href="#section-25-2.1" class="pilcrow">¶</a>
+</li>
+        <li class="normal" id="section-25-2.2">revoked — the certificate or token has been revoked<a href="#section-25-2.2" class="pilcrow">¶</a>
+</li>
+        <li class="normal" id="section-25-2.3">unknown-identity — the identifier is not recognized<a href="#section-25-2.3" class="pilcrow">¶</a>
+</li>
+        <li class="normal" id="section-25-2.4">bad-audience — the token audience does not match this server<a href="#section-25-2.4" class="pilcrow">¶</a>
+</li>
+        <li class="normal" id="section-25-2.5">clock-skew — the timestamp is outside the acceptable window<a href="#section-25-2.5" class="pilcrow">¶</a>
+</li>
+        <li class="normal" id="section-25-2.6">unsupported-method — the server did not offer the method, or it is not used with Auth.Request<a href="#section-25-2.6" class="pilcrow">¶</a>
+</li>
+        <li class="normal" id="section-25-2.7">not-permitted — the server does not issue a certificate to this client<a href="#section-25-2.7" class="pilcrow">¶</a>
+</li>
+        <li class="normal" id="section-25-2.8">invalid — the credential or signing request failed validation for another reason<a href="#section-25-2.8" class="pilcrow">¶</a>
+</li>
+      </ul>
+<p id="section-25-3">The client uses the reason to decide whether to retry, refresh a token, prompt the user, or abandon the attempt.<a href="#section-25-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+<section id="section-26">
+      <h2 id="name-clock-skew-tolerance">
+<a href="#section-26" class="section-number selfRef">26. </a><a href="#name-clock-skew-tolerance" class="section-name selfRef">Clock Skew Tolerance</a>
+      </h2>
+<p id="section-26-1">When checking certificate or token expiry, an implementation SHOULD allow a small clock skew (for example five minutes) to accommodate differences between system clocks. The exact tolerance MAY be configured by the application. Timestamps outside the tolerance MUST be treated as expired or not-yet-valid.<a href="#section-26-1" class="pilcrow">¶</a></p>
+</section>
+<section id="section-27">
+      <h2 id="name-authentication-versus-autho">
+<a href="#section-27" class="section-number selfRef">27. </a><a href="#name-authentication-versus-autho" class="section-name selfRef">Authentication versus Authorization</a>
+      </h2>
+<p id="section-27-1">Successful authentication establishes only the participant's identity. Whether that identity is permitted to submit a message, fetch from a store, join a chat, or perform any other operation is an authorization decision made by the application. This specification does not define authorization policy.<a href="#section-27-1" class="pilcrow">¶</a></p>
+</section>
+<section id="section-28">
+      <h2 id="name-step-up-authentication">
+<a href="#section-28" class="section-number selfRef">28. </a><a href="#name-step-up-authentication" class="section-name selfRef">Step-up Authentication</a>
+      </h2>
+<p id="section-28-1">An application MAY require a stronger authentication method for sensitive operations even if a weaker method was used to establish the session. For example, an application may accept SCRAM for ordinary access but require a certificate before a participant can change contact visibility or transfer ownership.<a href="#section-28-1" class="pilcrow">¶</a></p>
+<p id="section-28-2">The client authenticates again as described in <a href="#Reauth" class="auto internal xref">Section 31</a>. When the stronger method is a certificate, that means a new connection. If the step-up fails, the sensitive operation MUST be denied; the existing session MAY continue for non-sensitive operations.<a href="#section-28-2" class="pilcrow">¶</a></p>
+</section>
+<section id="section-29">
+      <h2 id="name-account-recovery">
+<a href="#section-29" class="section-number selfRef">29. </a><a href="#name-account-recovery" class="section-name selfRef">Account Recovery</a>
+      </h2>
+<p id="section-29-1">Recovery from a lost certificate, forgotten password, or compromised token is application-specific and is outside the scope of this specification. A participant whose only credential is a certificate cannot prove who they are once it is lost or has expired, and cannot get another for the same participant identity. An application that issues certificates SHOULD therefore offer a second way to authenticate, and SHOULD choose a validity period longer than its clients are likely to stay away. Auth.Reply MAY include a URL that directs the user to the application's recovery process.<a href="#section-29-1" class="pilcrow">¶</a></p>
+</section>
+<div id="Negotiation">
+<section id="section-30">
+      <h2 id="name-method-negotiation">
+<a href="#section-30" class="section-number selfRef">30. </a><a href="#name-method-negotiation" class="section-name selfRef">Method Negotiation</a>
+      </h2>
+<p id="section-30-1">The server lists the authentication methods it supports in Auth.Offer, in the order it prefers them. The client selects one method from the list and proceeds with that method. The client MUST NOT use a method the server did not offer.<a href="#section-30-1" class="pilcrow">¶</a></p>
+<p id="section-30-2">The methods are:<a href="#section-30-2" class="pilcrow">¶</a></p>
+<table class="center" id="table-3">
+        <caption><a href="#table-3" class="selfRef">Table 3</a></caption>
+<thead>
+          <tr>
+            <th class="text-left" rowspan="1" colspan="1">Method</th>
+            <th class="text-left" rowspan="1" colspan="1">Meaning</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">mtls</td>
+            <td class="text-left" rowspan="1" colspan="1">A client certificate, presented when the connection is set up.</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">oauth</td>
+            <td class="text-left" rowspan="1" colspan="1">An OAuth 2.0 access token.</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">scram-sha-256</td>
+            <td class="text-left" rowspan="1" colspan="1">SCRAM without channel binding.</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">scram-sha-256-plus</td>
+            <td class="text-left" rowspan="1" colspan="1">SCRAM with channel binding.</td>
+          </tr>
+        </tbody>
+      </table>
+</section>
+</div>
+<div id="Reauth">
+<section id="section-31">
+      <h2 id="name-re-authentication">
+<a href="#section-31" class="section-number selfRef">31. </a><a href="#name-re-authentication" class="section-name selfRef">Re-authentication</a>
+      </h2>
+<p id="section-31-1">A client MAY authenticate again during a session, without opening a new connection, by setting Auth.Request. This is useful in these cases:<a href="#section-31-1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-31-2.1">An OAuth access token is about to expire during a long-lived session and the client presents a fresh token.<a href="#section-31-2.1" class="pilcrow">¶</a>
+</li>
+        <li class="normal" id="section-31-2.2">The application requires a stronger method (step-up) for a sensitive operation.<a href="#section-31-2.2" class="pilcrow">¶</a>
+</li>
+        <li class="normal" id="section-31-2.3">Application policy requires re-authentication after a period of inactivity.<a href="#section-31-2.3" class="pilcrow">¶</a>
+</li>
+      </ul>
+<p id="section-31-3">The server MAY ask for it by setting Auth.Notice with Kind Reauthenticate.<a href="#section-31-3" class="pilcrow">¶</a></p>
+<p id="section-31-4">If the server refuses, the earlier authentication remains valid until it ends for one of the reasons in <a href="#Lifetime" class="auto internal xref">Section 20</a>.<a href="#section-31-4" class="pilcrow">¶</a></p>
+<p id="section-31-5">Authenticating with a certificate always needs a new connection.<a href="#section-31-5" class="pilcrow">¶</a></p>
+</section>
+</div>
+<section id="section-32">
+      <h2 id="name-replay-protection">
+<a href="#section-32" class="section-number selfRef">32. </a><a href="#name-replay-protection" class="section-name selfRef">Replay Protection</a>
+      </h2>
+<p id="section-32-1">An exchange SHOULD NOT be replayable on a different session. The TLS CertificateVerify and the SCRAM nonces satisfy this requirement when used as specified.<a href="#section-32-1" class="pilcrow">¶</a></p>
+<p id="section-32-2">An access token does not: whoever holds a token that is not bound to a certificate can use it. Such a token is protected only by the encryption of the transport, its audience, and its lifetime. Access tokens SHOULD therefore be bound to a client certificate <span>[<a href="#RFC8705" class="cite xref">RFC8705</a>]</span> when the client has one, and SHOULD have a short lifetime.<a href="#section-32-2" class="pilcrow">¶</a></p>
+</section>
+<section id="section-33">
+      <h2 id="name-concurrent-sessions">
+<a href="#section-33" class="section-number selfRef">33. </a><a href="#name-concurrent-sessions" class="section-name selfRef">Concurrent Sessions</a>
+      </h2>
+<p id="section-33-1">A participant identity MAY have multiple simultaneous authenticated sessions. An application MAY impose a limit on the number of concurrent sessions for one identity. When the limit is reached, the application MAY reject new sessions or MAY terminate the oldest session.<a href="#section-33-1" class="pilcrow">¶</a></p>
+</section>
+<section id="section-34">
+      <h2 id="name-audit">
+<a href="#section-34" class="section-number selfRef">34. </a><a href="#name-audit" class="section-name selfRef">Audit</a>
+      </h2>
+<p id="section-34-1">The server SHOULD record successful and failed authentication attempts, and the certificates it issues. Each record SHOULD include the participant identity (if known), the method used, the result, the Reason for a failure, and a timestamp. It MUST NOT include a token or a SCRAM message.<a href="#section-34-1" class="pilcrow">¶</a></p>
+<p id="section-34-2">These records stay on the server and are not shared with the client. The format is application-specific.<a href="#section-34-2" class="pilcrow">¶</a></p>
+</section>
+<section id="section-35">
+      <h2 id="name-identity-change-mid-session">
+<a href="#section-35" class="section-number selfRef">35. </a><a href="#name-identity-change-mid-session" class="section-name selfRef">Identity Change Mid-Session</a>
+      </h2>
+<p id="section-35-1">If a re-authentication produces a participant identity that differs from the identity that started the session, the server MUST terminate the session. The client MUST open a new session to continue under the new identity. Silent switching of identity within a session is prohibited because it can mask both legitimate account changes and session injection attacks.<a href="#section-35-1" class="pilcrow">¶</a></p>
+</section>
+<section id="section-36">
+      <h2 id="name-fallback-behavior">
+<a href="#section-36" class="section-number selfRef">36. </a><a href="#name-fallback-behavior" class="section-name selfRef">Fallback Behavior</a>
+      </h2>
+<p id="section-36-1">If the selected authentication method fails, the client MUST NOT automatically fall back to another method. The failure is reported to the application. The application policy decides whether to attempt a different advertised method or to surface the failure to the user. Automatic fallback can mask downgrade attacks.<a href="#section-36-1" class="pilcrow">¶</a></p>
+</section>
+<div id="Session">
+<section id="section-37">
+      <h2 id="name-session">
+<a href="#section-37" class="section-number selfRef">37. </a><a href="#name-session" class="section-name selfRef">Session</a>
+      </h2>
+<p id="section-37-1">CO-OP sends a shared change to every participant in a session. Tokens and other authentication data are private, so the Records in this specification MUST be used only in a session that has exactly two participants: one client and one server. The server is the host of that session. The server MUST NOT admit a third participant to it.<a href="#section-37-1" class="pilcrow">¶</a></p>
+<p id="section-37-2">Once the client is authenticated, the same session MAY be used for other purposes that need two participants, such as messaging <span>[<a href="#I-D.royer-coop-msg" class="cite xref">I-D.royer-coop-msg</a>]</span>.<a href="#section-37-2" class="pilcrow">¶</a></p>
+<p id="section-37-3">A participant that joins a session with more than two participants, such as a game, MUST already be authenticated by the transport, as described in <span>[<a href="#I-D.royer-coop" class="cite xref">I-D.royer-coop</a>]</span>. A certificate, including one issued as described in <a href="#Issuing" class="auto internal xref">Section 14</a>, does that.<a href="#section-37-3" class="pilcrow">¶</a></p>
+<p id="section-37-4">Until the client is authenticated, the server MUST NOT act on any request from it except those in Auth.Request and Auth.CertificateRequest, and MUST refuse any other. It MUST NOT set any Record to a value that the client would need to be authenticated to see. It SHOULD end the session if the client does not authenticate within a time the application chooses.<a href="#section-37-4" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="Records">
+<section id="section-38">
+      <h2 id="name-record-definitions">
+<a href="#section-38" class="section-number selfRef">38. </a><a href="#name-record-definitions" class="section-name selfRef">Record Definitions</a>
+      </h2>
+<p id="section-38-1">Events are local: an Event never crosses the network, as defined in <span>[<a href="#I-D.royer-coop-fdl" class="cite xref">I-D.royer-coop-fdl</a>]</span>. What crosses the network is a change to a shared Record. When a change arrives, the receiver's own Flow implementation fires a VariableChanged Event, and a Task waiting for it runs.<a href="#section-38-1" class="pilcrow">¶</a></p>
+<p id="section-38-2">Authentication uses six shared Records. Each is set by one side and read by the other:<a href="#section-38-2" class="pilcrow">¶</a></p>
+<table class="center" id="table-4">
+        <caption><a href="#table-4" class="selfRef">Table 4</a></caption>
+<thead>
+          <tr>
+            <th class="text-left" rowspan="1" colspan="1">Record</th>
+            <th class="text-left" rowspan="1" colspan="1">Set by</th>
+            <th class="text-left" rowspan="1" colspan="1">Purpose</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">Auth.Offer</td>
+            <td class="text-left" rowspan="1" colspan="1">Server</td>
+            <td class="text-left" rowspan="1" colspan="1">Lists the methods, and says whether the client is already signed in.</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">Auth.Request</td>
+            <td class="text-left" rowspan="1" colspan="1">Client</td>
+            <td class="text-left" rowspan="1" colspan="1">Presents a token or a SCRAM message.</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">Auth.Reply</td>
+            <td class="text-left" rowspan="1" colspan="1">Server</td>
+            <td class="text-left" rowspan="1" colspan="1">Accepts, refuses, or continues.</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">Auth.CertificateRequest</td>
+            <td class="text-left" rowspan="1" colspan="1">Client</td>
+            <td class="text-left" rowspan="1" colspan="1">Asks the server to issue a certificate.</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">Auth.CertificateReply</td>
+            <td class="text-left" rowspan="1" colspan="1">Server</td>
+            <td class="text-left" rowspan="1" colspan="1">Holds the new certificate.</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">Auth.Notice</td>
+            <td class="text-left" rowspan="1" colspan="1">Server</td>
+            <td class="text-left" rowspan="1" colspan="1">Asks the client to act, or says the session is ending.</td>
+          </tr>
+        </tbody>
+      </table>
+<p id="section-38-4">Both participants use these declarations, with these exact names and types:<a href="#section-38-4" class="pilcrow">¶</a></p>
+<div class="breakable lang-xml sourcecode" id="section-38-5">
+<pre>
+&lt;Namespace Name="Auth"&gt;
+
+  &lt;Enum Name="AuthState" Type="UInt8"&gt;
+    &lt;Member Name="Refused" Value="0"/&gt;
+    &lt;Member Name="Continue" Value="1"/&gt;
+    &lt;Member Name="Accepted" Value="2"/&gt;
+  &lt;/Enum&gt;
+
+  &lt;Enum Name="NoticeKind" Type="UInt8"&gt;
+    &lt;Member Name="Reauthenticate" Value="0"/&gt;
+    &lt;Member Name="CertificateUpdate" Value="1"/&gt;
+    &lt;Member Name="SessionEnded" Value="2"/&gt;
+  &lt;/Enum&gt;
+
+  &lt;!-- Set by the server --&gt;
+  &lt;Record Name="Offer" Authority="Host" DefaultCare="100"&gt;
+    &lt;V Name="Methods" Type="String" MaxSize="10"/&gt;
+    &lt;V Name="IssuesCertificates" Type="Bool" Default="false"/&gt;
+    &lt;V Name="SignedIn" Type="Bool" Default="false"/&gt;
+    &lt;V Name="Identity" Type="String"/&gt;
+  &lt;/Record&gt;
+
+  &lt;!-- Set by the client --&gt;
+  &lt;Record Name="Request" Authority="Client" DefaultCare="100"&gt;
+    &lt;V Name="Method" Type="String"/&gt;
+    &lt;V Name="Data" Type="String"/&gt;
+    &lt;V Name="RequestID" Type="UInt32" Default="0"
+       BroadcastOnChange="true"/&gt;
+  &lt;/Record&gt;
+
+  &lt;!-- Set by the server --&gt;
+  &lt;Record Name="Reply" Authority="Host" DefaultCare="100"&gt;
+    &lt;V Name="State" Type="AuthState" Default="Refused"/&gt;
+    &lt;V Name="Data" Type="String"/&gt;
+    &lt;V Name="Identity" Type="String"/&gt;
+    &lt;V Name="Reason" Type="String"/&gt;
+    &lt;V Name="URL" Type="String"/&gt;
+    &lt;V Name="RequestID" Type="UInt32" Default="0"/&gt;
+  &lt;/Record&gt;
+
+  &lt;!-- Set by the client --&gt;
+  &lt;Record Name="CertificateRequest" Authority="Client"
+          DefaultCare="100"&gt;
+    &lt;V Name="SigningRequest" Type="String"/&gt;
+    &lt;V Name="RequestID" Type="UInt32" Default="0"
+       BroadcastOnChange="true"/&gt;
+  &lt;/Record&gt;
+
+  &lt;!-- Set by the server --&gt;
+  &lt;Record Name="CertificateReply" Authority="Host"
+          DefaultCare="100"&gt;
+    &lt;V Name="Issued" Type="Bool" Default="false"/&gt;
+    &lt;V Name="Certificates" Type="String"/&gt;
+    &lt;V Name="Identity" Type="String"/&gt;
+    &lt;V Name="Reason" Type="String"/&gt;
+    &lt;V Name="URL" Type="String"/&gt;
+    &lt;V Name="RequestID" Type="UInt32" Default="0"/&gt;
+  &lt;/Record&gt;
+
+  &lt;!-- Set by the server --&gt;
+  &lt;Record Name="Notice" Authority="Host" DefaultCare="100"&gt;
+    &lt;V Name="Kind" Type="NoticeKind" Default="Reauthenticate"/&gt;
+    &lt;V Name="Reason" Type="String"/&gt;
+    &lt;V Name="URL" Type="String"/&gt;
+    &lt;V Name="Number" Type="UInt32" Default="0"
+       BroadcastOnChange="true"/&gt;
+  &lt;/Record&gt;
+
+&lt;/Namespace&gt;
+</pre><a href="#section-38-5" class="pilcrow">¶</a>
+</div>
+<div id="Requests">
+<section id="section-38.1">
+        <h3 id="name-requests-and-replies">
+<a href="#section-38.1" class="section-number selfRef">38.1. </a><a href="#name-requests-and-replies" class="section-name selfRef">Requests and replies</a>
+        </h3>
+<p id="section-38.1-1">Auth.Request is answered by Auth.Reply, and Auth.CertificateRequest by Auth.CertificateReply. The same rules apply to both pairs:<a href="#section-38.1-1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-38.1-2.1">The client MUST set every variable of the request, and add 1 to RequestID, between one Begin and Commit, so that the server receives the request as one set.<a href="#section-38.1-2.1" class="pilcrow">¶</a>
+</li>
+          <li class="normal" id="section-38.1-2.2">The server MUST answer every request. It MUST set every variable of the reply between one Begin and Commit, with RequestID the same as in the request, and MUST clear those that the reply does not use.<a href="#section-38.1-2.2" class="pilcrow">¶</a>
+</li>
+          <li class="normal" id="section-38.1-2.3">The client MUST ignore a reply whose RequestID is not that of the request it is waiting on.<a href="#section-38.1-2.3" class="pilcrow">¶</a>
+</li>
+          <li class="normal" id="section-38.1-2.4">The client MUST NOT make another request with the same Record until the reply has arrived or the client has stopped waiting for it.<a href="#section-38.1-2.4" class="pilcrow">¶</a>
+</li>
+        </ul>
+<p id="section-38.1-3">RequestID and Number start at 0 in each session and have no meaning outside it.<a href="#section-38.1-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="Offer">
+<section id="section-38.2">
+        <h3 id="name-authoffer">
+<a href="#section-38.2" class="section-number selfRef">38.2. </a><a href="#name-authoffer" class="section-name selfRef">Auth.Offer</a>
+        </h3>
+<p id="section-38.2-1">Set by the server. The server MUST set every variable before the client joins the session, so that the client receives them when it joins.<a href="#section-38.2-1" class="pilcrow">¶</a></p>
+<table class="center" id="table-5">
+          <caption><a href="#table-5" class="selfRef">Table 5</a></caption>
+<thead>
+            <tr>
+              <th class="text-left" rowspan="1" colspan="1">Variable</th>
+              <th class="text-left" rowspan="1" colspan="1">Type</th>
+              <th class="text-left" rowspan="1" colspan="1">Meaning</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Methods</td>
+              <td class="text-left" rowspan="1" colspan="1">String array</td>
+              <td class="text-left" rowspan="1" colspan="1">The methods the server supports, from <a href="#Negotiation" class="auto internal xref">Section 30</a>, in the order it prefers them. "mtls" MUST be present.</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">IssuesCertificates</td>
+              <td class="text-left" rowspan="1" colspan="1">Bool</td>
+              <td class="text-left" rowspan="1" colspan="1">True if the server issues certificates, as defined in <a href="#Issuing" class="auto internal xref">Section 14</a>.</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">SignedIn</td>
+              <td class="text-left" rowspan="1" colspan="1">Bool</td>
+              <td class="text-left" rowspan="1" colspan="1">True if the client was authenticated by its certificate when the connection was set up.</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Identity</td>
+              <td class="text-left" rowspan="1" colspan="1">String</td>
+              <td class="text-left" rowspan="1" colspan="1">When SignedIn is true, the participant identity. Otherwise empty.</td>
+            </tr>
+          </tbody>
+        </table>
+</section>
+</div>
+<div id="Request">
+<section id="section-38.3">
+        <h3 id="name-authrequest">
+<a href="#section-38.3" class="section-number selfRef">38.3. </a><a href="#name-authrequest" class="section-name selfRef">Auth.Request</a>
+        </h3>
+<p id="section-38.3-1">Set by the client to authenticate, or to authenticate again.<a href="#section-38.3-1" class="pilcrow">¶</a></p>
+<table class="center" id="table-6">
+          <caption><a href="#table-6" class="selfRef">Table 6</a></caption>
+<thead>
+            <tr>
+              <th class="text-left" rowspan="1" colspan="1">Variable</th>
+              <th class="text-left" rowspan="1" colspan="1">Type</th>
+              <th class="text-left" rowspan="1" colspan="1">Meaning</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Method</td>
+              <td class="text-left" rowspan="1" colspan="1">String</td>
+              <td class="text-left" rowspan="1" colspan="1">The method, from <a href="#Negotiation" class="auto internal xref">Section 30</a>. "mtls" is not used here: the transport does that.</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Data</td>
+              <td class="text-left" rowspan="1" colspan="1">String</td>
+              <td class="text-left" rowspan="1" colspan="1">For oauth, the access token. For SCRAM, the client-first or client-final message.</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">RequestID</td>
+              <td class="text-left" rowspan="1" colspan="1">UInt32</td>
+              <td class="text-left" rowspan="1" colspan="1">Identifies the request, as defined in <a href="#Requests" class="auto internal xref">Section 38.1</a>.</td>
+            </tr>
+          </tbody>
+        </table>
+<p id="section-38.3-3">After a reply with State Continue, the server MUST treat the next request as the next step of the same exchange. If it is not a valid next step, the server MUST refuse it, and the exchange is over.<a href="#section-38.3-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="Reply">
+<section id="section-38.4">
+        <h3 id="name-authreply">
+<a href="#section-38.4" class="section-number selfRef">38.4. </a><a href="#name-authreply" class="section-name selfRef">Auth.Reply</a>
+        </h3>
+<p id="section-38.4-1">Set by the server to answer Auth.Request.<a href="#section-38.4-1" class="pilcrow">¶</a></p>
+<table class="center" id="table-7">
+          <caption><a href="#table-7" class="selfRef">Table 7</a></caption>
+<thead>
+            <tr>
+              <th class="text-left" rowspan="1" colspan="1">Variable</th>
+              <th class="text-left" rowspan="1" colspan="1">Type</th>
+              <th class="text-left" rowspan="1" colspan="1">Meaning</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">State</td>
+              <td class="text-left" rowspan="1" colspan="1">AuthState</td>
+              <td class="text-left" rowspan="1" colspan="1">Accepted if the client is now authenticated, Refused if the request failed, Continue if the method needs another step.</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Data</td>
+              <td class="text-left" rowspan="1" colspan="1">String</td>
+              <td class="text-left" rowspan="1" colspan="1">For SCRAM, the server-first or server-final message. Otherwise empty.</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Identity</td>
+              <td class="text-left" rowspan="1" colspan="1">String</td>
+              <td class="text-left" rowspan="1" colspan="1">When State is Accepted, the participant identity. Otherwise empty.</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Reason</td>
+              <td class="text-left" rowspan="1" colspan="1">String</td>
+              <td class="text-left" rowspan="1" colspan="1">When State is Refused, a reason from <a href="#Reasons" class="auto internal xref">Section 25</a>. Otherwise empty.</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">URL</td>
+              <td class="text-left" rowspan="1" colspan="1">String</td>
+              <td class="text-left" rowspan="1" colspan="1">Optional. An address where the user can resolve the problem.</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">RequestID</td>
+              <td class="text-left" rowspan="1" colspan="1">UInt32</td>
+              <td class="text-left" rowspan="1" colspan="1">The RequestID of the request being answered.</td>
+            </tr>
+          </tbody>
+        </table>
+</section>
+</div>
+<div id="CertificateRequest">
+<section id="section-38.5">
+        <h3 id="name-authcertificaterequest">
+<a href="#section-38.5" class="section-number selfRef">38.5. </a><a href="#name-authcertificaterequest" class="section-name selfRef">Auth.CertificateRequest</a>
+        </h3>
+<p id="section-38.5-1">Set by the client to ask the server to issue a certificate. The client MUST NOT set it unless IssuesCertificates is true in Auth.Offer.<a href="#section-38.5-1" class="pilcrow">¶</a></p>
+<table class="center" id="table-8">
+          <caption><a href="#table-8" class="selfRef">Table 8</a></caption>
+<thead>
+            <tr>
+              <th class="text-left" rowspan="1" colspan="1">Variable</th>
+              <th class="text-left" rowspan="1" colspan="1">Type</th>
+              <th class="text-left" rowspan="1" colspan="1">Meaning</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">SigningRequest</td>
+              <td class="text-left" rowspan="1" colspan="1">String</td>
+              <td class="text-left" rowspan="1" colspan="1">A certificate signing request <span>[<a href="#RFC2986" class="cite xref">RFC2986</a>]</span>, in the textual encoding of <span>[<a href="#RFC7468" class="cite xref">RFC7468</a>]</span>. It MUST NOT be accompanied by the private key.</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">RequestID</td>
+              <td class="text-left" rowspan="1" colspan="1">UInt32</td>
+              <td class="text-left" rowspan="1" colspan="1">Identifies the request, as defined in <a href="#Requests" class="auto internal xref">Section 38.1</a>.</td>
+            </tr>
+          </tbody>
+        </table>
+</section>
+</div>
+<div id="CertificateReply">
+<section id="section-38.6">
+        <h3 id="name-authcertificatereply">
+<a href="#section-38.6" class="section-number selfRef">38.6. </a><a href="#name-authcertificatereply" class="section-name selfRef">Auth.CertificateReply</a>
+        </h3>
+<p id="section-38.6-1">Set by the server to answer Auth.CertificateRequest.<a href="#section-38.6-1" class="pilcrow">¶</a></p>
+<table class="center" id="table-9">
+          <caption><a href="#table-9" class="selfRef">Table 9</a></caption>
+<thead>
+            <tr>
+              <th class="text-left" rowspan="1" colspan="1">Variable</th>
+              <th class="text-left" rowspan="1" colspan="1">Type</th>
+              <th class="text-left" rowspan="1" colspan="1">Meaning</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Issued</td>
+              <td class="text-left" rowspan="1" colspan="1">Bool</td>
+              <td class="text-left" rowspan="1" colspan="1">True if the server issued a certificate.</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Certificates</td>
+              <td class="text-left" rowspan="1" colspan="1">String</td>
+              <td class="text-left" rowspan="1" colspan="1">When Issued is true, the new certificate, followed by any intermediate certificates, in the textual encoding of <span>[<a href="#RFC7468" class="cite xref">RFC7468</a>]</span>. Otherwise empty.</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Identity</td>
+              <td class="text-left" rowspan="1" colspan="1">String</td>
+              <td class="text-left" rowspan="1" colspan="1">When Issued is true, the participant identity in the certificate. Otherwise empty.</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Reason</td>
+              <td class="text-left" rowspan="1" colspan="1">String</td>
+              <td class="text-left" rowspan="1" colspan="1">When Issued is false, a reason from <a href="#Reasons" class="auto internal xref">Section 25</a>. Otherwise empty.</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">URL</td>
+              <td class="text-left" rowspan="1" colspan="1">String</td>
+              <td class="text-left" rowspan="1" colspan="1">Optional. An address where the user can resolve the problem.</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">RequestID</td>
+              <td class="text-left" rowspan="1" colspan="1">UInt32</td>
+              <td class="text-left" rowspan="1" colspan="1">The RequestID of the request being answered.</td>
+            </tr>
+          </tbody>
+        </table>
+</section>
+</div>
+<div id="Notice">
+<section id="section-38.7">
+        <h3 id="name-authnotice">
+<a href="#section-38.7" class="section-number selfRef">38.7. </a><a href="#name-authnotice" class="section-name selfRef">Auth.Notice</a>
+        </h3>
+<p id="section-38.7-1">Set by the server when the client has to do something, or when the session is ending. The server MUST set every variable, and add 1 to Number, between one Begin and Commit.<a href="#section-38.7-1" class="pilcrow">¶</a></p>
+<table class="center" id="table-10">
+          <caption><a href="#table-10" class="selfRef">Table 10</a></caption>
+<thead>
+            <tr>
+              <th class="text-left" rowspan="1" colspan="1">Variable</th>
+              <th class="text-left" rowspan="1" colspan="1">Type</th>
+              <th class="text-left" rowspan="1" colspan="1">Meaning</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Kind</td>
+              <td class="text-left" rowspan="1" colspan="1">NoticeKind</td>
+              <td class="text-left" rowspan="1" colspan="1">Reauthenticate: the client is to authenticate again. CertificateUpdate: the client is to get a new certificate. SessionEnded: the server is about to end the session.</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Reason</td>
+              <td class="text-left" rowspan="1" colspan="1">String</td>
+              <td class="text-left" rowspan="1" colspan="1">A reason from <a href="#Reasons" class="auto internal xref">Section 25</a>, or empty.</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">URL</td>
+              <td class="text-left" rowspan="1" colspan="1">String</td>
+              <td class="text-left" rowspan="1" colspan="1">Optional. An address where the user can resolve the problem.</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Number</td>
+              <td class="text-left" rowspan="1" colspan="1">UInt32</td>
+              <td class="text-left" rowspan="1" colspan="1">Identifies the notice. The server adds 1 to it for each one.</td>
+            </tr>
+          </tbody>
+        </table>
+<p id="section-38.7-3">Only the latest notice matters: a newer one replaces one that the client has not yet acted on.<a href="#section-38.7-3" class="pilcrow">¶</a></p>
+</section>
+</div>
+</section>
+</div>
+<div id="Examples">
+<section id="section-39">
+      <h2 id="name-examples">
+<a href="#section-39" class="section-number selfRef">39. </a><a href="#name-examples" class="section-name selfRef">Examples</a>
+      </h2>
+<p id="section-39-1">In these examples, AuthSucceeded, AuthFailed, NoAnswer, ChooseMethod, SaveCertificateAndReconnect, RenewCertificate, ProcessSigningRequest, and CheckCredential are Callables that the application provides.<a href="#section-39-1" class="pilcrow">¶</a></p>
+<section id="section-39.1">
+        <h3 id="name-client-start">
+<a href="#section-39.1" class="section-number selfRef">39.1. </a><a href="#name-client-start" class="section-name selfRef">Client: start</a>
+        </h3>
+<p id="section-39.1-1">When the client joins, Auth.Offer says whether its certificate has already signed it in. If not, the application chooses what to do:<a href="#section-39.1-1" class="pilcrow">¶</a></p>
+<div class="lang-xml sourcecode" id="section-39.1-2">
+<pre>
+&lt;Task Name="Start" AutoStart="true"&gt;
+  &lt;Wait VarRef="Auth.Offer.Methods.Count" Op="&gt;=1"/&gt;
+  &lt;If VarRef="Auth.Offer.SignedIn" Op="=true"&gt;
+    &lt;Then&gt;
+      &lt;Call CallableRef="AuthSucceeded"&gt;
+        &lt;Param Name="Identity" Value="${Auth.Offer.Identity}"/&gt;
+      &lt;/Call&gt;
+    &lt;/Then&gt;
+    &lt;Else&gt;
+      &lt;Call CallableRef="ChooseMethod"/&gt;
+    &lt;/Else&gt;
+  &lt;/If&gt;
+&lt;/Task&gt;
+</pre><a href="#section-39.1-2" class="pilcrow">¶</a>
+</div>
+</section>
+<section id="section-39.2">
+        <h3 id="name-client-get-a-certificate">
+<a href="#section-39.2" class="section-number selfRef">39.2. </a><a href="#name-client-get-a-certificate" class="section-name selfRef">Client: get a certificate</a>
+        </h3>
+<p id="section-39.2-1">The application generates a key pair and a signing request, and starts this Task with the signing request:<a href="#section-39.2-1" class="pilcrow">¶</a></p>
+<div class="lang-xml sourcecode" id="section-39.2-2">
+<pre>
+&lt;Task Name="GetCertificate"&gt;
+  &lt;Param Name="SigningRequest" Type="String"/&gt;
+  &lt;Begin/&gt;
+  &lt;Set VarRef="Auth.CertificateRequest.SigningRequest"
+       Value="${SigningRequest}"/&gt;
+  &lt;Set VarRef="Auth.CertificateRequest.RequestID" Value="++"/&gt;
+  &lt;Commit/&gt;
+
+  &lt;Wait VarRef="Auth.CertificateReply.RequestID"
+        Op="=${Auth.CertificateRequest.RequestID}" Timeout="30"&gt;
+    &lt;OnTimeout&gt;
+      &lt;Call CallableRef="NoAnswer"/&gt;
+      &lt;Return/&gt;
+    &lt;/OnTimeout&gt;
+  &lt;/Wait&gt;
+
+  &lt;If VarRef="Auth.CertificateReply.Issued" Op="=true"&gt;
+    &lt;Then&gt;
+      &lt;Call CallableRef="SaveCertificateAndReconnect"&gt;
+        &lt;Param Name="Certificates"
+               Value="${Auth.CertificateReply.Certificates}"/&gt;
+      &lt;/Call&gt;
+    &lt;/Then&gt;
+    &lt;Else&gt;
+      &lt;Call CallableRef="AuthFailed"&gt;
+        &lt;Param Name="Reason"
+               Value="${Auth.CertificateReply.Reason}"/&gt;
+        &lt;Param Name="URL" Value="${Auth.CertificateReply.URL}"/&gt;
+      &lt;/Call&gt;
+    &lt;/Else&gt;
+  &lt;/If&gt;
+&lt;/Task&gt;
+</pre><a href="#section-39.2-2" class="pilcrow">¶</a>
+</div>
+</section>
+<section id="section-39.3">
+        <h3 id="name-server-issue-a-certificate">
+<a href="#section-39.3" class="section-number selfRef">39.3. </a><a href="#name-server-issue-a-certificate" class="section-name selfRef">Server: issue a certificate</a>
+        </h3>
+<p id="section-39.3-1">The arriving RequestID fires a local Event on the server. Its Instance is the client-id of the client:<a href="#section-39.3-1" class="pilcrow">¶</a></p>
+<div class="lang-xml sourcecode" id="section-39.3-2">
+<pre>
+&lt;Event Name="VariableChanged:Auth.CertificateRequest.RequestID"&gt;
+  &lt;Param Name="Value" Type="UInt32"/&gt;
+  &lt;Param Name="Instance" Type="UInt64"/&gt;
+&lt;/Event&gt;
+
+&lt;Task Name="HandleCertificateRequests" AutoStart="true"&gt;
+  &lt;Loop&gt;
+    &lt;Wait
+      EventRef="VariableChanged:Auth.CertificateRequest.RequestID"/&gt;
+    &lt;Call CallableRef="ProcessSigningRequest"&gt;
+      &lt;Param Name="ClientID" Value="${EventArg:Instance}"/&gt;
+      &lt;Param Name="RequestID" Value="${EventArg:Value}"/&gt;
+    &lt;/Call&gt;
+  &lt;/Loop&gt;
+&lt;/Task&gt;
+
+&lt;Callable Name="SendCertificateReply"&gt;
+  &lt;Param Name="RequestID" Type="UInt32"/&gt;
+  &lt;Param Name="Issued" Type="Bool"/&gt;
+  &lt;Param Name="Certificates" Type="String" Default=""/&gt;
+  &lt;Param Name="Identity" Type="String" Default=""/&gt;
+  &lt;Param Name="Reason" Type="String" Default=""/&gt;
+  &lt;Param Name="URL" Type="String" Default=""/&gt;
+  &lt;Begin/&gt;
+  &lt;Set VarRef="Auth.CertificateReply.Issued" Value="${Issued}"/&gt;
+  &lt;Set VarRef="Auth.CertificateReply.Certificates"
+       Value="${Certificates}"/&gt;
+  &lt;Set VarRef="Auth.CertificateReply.Identity"
+       Value="${Identity}"/&gt;
+  &lt;Set VarRef="Auth.CertificateReply.Reason" Value="${Reason}"/&gt;
+  &lt;Set VarRef="Auth.CertificateReply.URL" Value="${URL}"/&gt;
+  &lt;Set VarRef="Auth.CertificateReply.RequestID"
+       Value="${RequestID}"/&gt;
+  &lt;Commit/&gt;
+&lt;/Callable&gt;
+</pre><a href="#section-39.3-2" class="pilcrow">¶</a>
+</div>
+<p id="section-39.3-3">ProcessSigningRequest reads Auth.CertificateRequest[${ClientID}].SigningRequest, checks it, issues the certificate or decides not to, and calls SendCertificateReply.<a href="#section-39.3-3" class="pilcrow">¶</a></p>
+</section>
+<section id="section-39.4">
+        <h3 id="name-client-sign-in-with-a-token">
+<a href="#section-39.4" class="section-number selfRef">39.4. </a><a href="#name-client-sign-in-with-a-token" class="section-name selfRef">Client: sign in with a token</a>
+        </h3>
+<p id="section-39.4-1">The application obtains an access token and starts this Task with it:<a href="#section-39.4-1" class="pilcrow">¶</a></p>
+<div class="lang-xml sourcecode" id="section-39.4-2">
+<pre>
+&lt;Task Name="SignInWithToken"&gt;
+  &lt;Param Name="Token" Type="String"/&gt;
+  &lt;Begin/&gt;
+  &lt;Set VarRef="Auth.Request.Method" Value="oauth"/&gt;
+  &lt;Set VarRef="Auth.Request.Data" Value="${Token}"/&gt;
+  &lt;Set VarRef="Auth.Request.RequestID" Value="++"/&gt;
+  &lt;Commit/&gt;
+
+  &lt;Wait VarRef="Auth.Reply.RequestID"
+        Op="=${Auth.Request.RequestID}" Timeout="30"&gt;
+    &lt;OnTimeout&gt;
+      &lt;Set VarRef="Auth.Request.Data" Remove="true"/&gt;
+      &lt;Call CallableRef="NoAnswer"/&gt;
+      &lt;Return/&gt;
+    &lt;/OnTimeout&gt;
+  &lt;/Wait&gt;
+
+  &lt;!-- Do not leave the token in the shared Record --&gt;
+  &lt;Set VarRef="Auth.Request.Data" Remove="true"/&gt;
+
+  &lt;If VarRef="Auth.Reply.State" Op="=Accepted"&gt;
+    &lt;Then&gt;
+      &lt;Call CallableRef="AuthSucceeded"&gt;
+        &lt;Param Name="Identity" Value="${Auth.Reply.Identity}"/&gt;
+      &lt;/Call&gt;
+    &lt;/Then&gt;
+    &lt;Else&gt;
+      &lt;Call CallableRef="AuthFailed"&gt;
+        &lt;Param Name="Reason" Value="${Auth.Reply.Reason}"/&gt;
+        &lt;Param Name="URL" Value="${Auth.Reply.URL}"/&gt;
+      &lt;/Call&gt;
+    &lt;/Else&gt;
+  &lt;/If&gt;
+&lt;/Task&gt;
+</pre><a href="#section-39.4-2" class="pilcrow">¶</a>
+</div>
+</section>
+<section id="section-39.5">
+        <h3 id="name-server-check-a-token-or-scr">
+<a href="#section-39.5" class="section-number selfRef">39.5. </a><a href="#name-server-check-a-token-or-scr" class="section-name selfRef">Server: check a token or SCRAM message</a>
+        </h3>
+<p id="section-39.5-1">The server handles Auth.Request in the same way:<a href="#section-39.5-1" class="pilcrow">¶</a></p>
+<div class="lang-xml sourcecode" id="section-39.5-2">
+<pre>
+&lt;Event Name="VariableChanged:Auth.Request.RequestID"&gt;
+  &lt;Param Name="Value" Type="UInt32"/&gt;
+  &lt;Param Name="Instance" Type="UInt64"/&gt;
+&lt;/Event&gt;
+
+&lt;Task Name="HandleSignIn" AutoStart="true"&gt;
+  &lt;Loop&gt;
+    &lt;Wait EventRef="VariableChanged:Auth.Request.RequestID"/&gt;
+    &lt;Call CallableRef="CheckCredential"&gt;
+      &lt;Param Name="ClientID" Value="${EventArg:Instance}"/&gt;
+      &lt;Param Name="RequestID" Value="${EventArg:Value}"/&gt;
+    &lt;/Call&gt;
+  &lt;/Loop&gt;
+&lt;/Task&gt;
+
+&lt;Callable Name="SendAuthReply"&gt;
+  &lt;Param Name="RequestID" Type="UInt32"/&gt;
+  &lt;Param Name="State" Type="Auth.AuthState"/&gt;
+  &lt;Param Name="Data" Type="String" Default=""/&gt;
+  &lt;Param Name="Identity" Type="String" Default=""/&gt;
+  &lt;Param Name="Reason" Type="String" Default=""/&gt;
+  &lt;Param Name="URL" Type="String" Default=""/&gt;
+  &lt;Begin/&gt;
+  &lt;Set VarRef="Auth.Reply.State" Value="${State}"/&gt;
+  &lt;Set VarRef="Auth.Reply.Data" Value="${Data}"/&gt;
+  &lt;Set VarRef="Auth.Reply.Identity" Value="${Identity}"/&gt;
+  &lt;Set VarRef="Auth.Reply.Reason" Value="${Reason}"/&gt;
+  &lt;Set VarRef="Auth.Reply.URL" Value="${URL}"/&gt;
+  &lt;Set VarRef="Auth.Reply.RequestID" Value="${RequestID}"/&gt;
+  &lt;Commit/&gt;
+&lt;/Callable&gt;
+</pre><a href="#section-39.5-2" class="pilcrow">¶</a>
+</div>
+<p id="section-39.5-3">CheckCredential reads Auth.Request[${ClientID}].Method and Data, checks them, and calls SendAuthReply.<a href="#section-39.5-3" class="pilcrow">¶</a></p>
+</section>
+<section id="section-39.6">
+        <h3 id="name-client-watch-for-notices">
+<a href="#section-39.6" class="section-number selfRef">39.6. </a><a href="#name-client-watch-for-notices" class="section-name selfRef">Client: watch for notices</a>
+        </h3>
+<p id="section-39.6-1">The client acts on each notice from the server:<a href="#section-39.6-1" class="pilcrow">¶</a></p>
+<div class="lang-xml sourcecode" id="section-39.6-2">
+<pre>
+&lt;Event Name="VariableChanged:Auth.Notice.Number"&gt;
+  &lt;Param Name="Value" Type="UInt32"/&gt;
+&lt;/Event&gt;
+
+&lt;Task Name="WatchNotices" AutoStart="true"&gt;
+  &lt;Loop&gt;
+    &lt;Wait EventRef="VariableChanged:Auth.Notice.Number"/&gt;
+    &lt;If VarRef="Auth.Notice.Kind" Op="=Reauthenticate"&gt;
+      &lt;Then&gt;
+        &lt;Call CallableRef="ChooseMethod"/&gt;
+      &lt;/Then&gt;
+    &lt;/If&gt;
+    &lt;If VarRef="Auth.Notice.Kind" Op="=CertificateUpdate"&gt;
+      &lt;Then&gt;
+        &lt;Call CallableRef="RenewCertificate"&gt;
+          &lt;Param Name="URL" Value="${Auth.Notice.URL}"/&gt;
+        &lt;/Call&gt;
+      &lt;/Then&gt;
+    &lt;/If&gt;
+    &lt;If VarRef="Auth.Notice.Kind" Op="=SessionEnded"&gt;
+      &lt;Then&gt;
+        &lt;Call CallableRef="AuthFailed"&gt;
+          &lt;Param Name="Reason" Value="${Auth.Notice.Reason}"/&gt;
+          &lt;Param Name="URL" Value="${Auth.Notice.URL}"/&gt;
+        &lt;/Call&gt;
+      &lt;/Then&gt;
+    &lt;/If&gt;
+  &lt;/Loop&gt;
+&lt;/Task&gt;
+</pre><a href="#section-39.6-2" class="pilcrow">¶</a>
+</div>
+</section>
+</section>
+</div>
+<section id="section-40">
+      <h2 id="name-security-considerations">
+<a href="#section-40" class="section-number selfRef">40. </a><a href="#name-security-considerations" class="section-name selfRef">Security Considerations</a>
+      </h2>
+<p id="section-40-1">Methods that transmit a reusable password are not used. TLS 1.3 or later is required for transport protection. Certificate validation, revocation checking, audience restriction, replay protection, and identity-change handling are normative requirements of this specification.<a href="#section-40-1" class="pilcrow">¶</a></p>
+<p id="section-40-2">The rule in <a href="#Session" class="auto internal xref">Section 37</a> that a session has only one client and one server is what keeps a client's token or SCRAM messages from being seen by another participant.<a href="#section-40-2" class="pilcrow">¶</a></p>
+<p id="section-40-3">A server that issues certificates is a certificate authority. Anyone who obtains its signing key can impersonate any of its clients. The signing key MUST NOT be the key of the server's own TLS certificate, and SHOULD be kept where a compromise of the application server does not expose it.<a href="#section-40-3" class="pilcrow">¶</a></p>
+<p id="section-40-4">A server that issues certificates to clients that are not authenticated lets anyone create participant identities. It SHOULD limit how many it issues, for example for each network address, and MUST NOT treat such a certificate as proof of anything more than that this is the same participant as before.<a href="#section-40-4" class="pilcrow">¶</a></p>
+<p id="section-40-5">A server SHOULD limit the rate of failed authentication attempts, for each participant identity and for each network address, to slow the guessing of passwords.<a href="#section-40-5" class="pilcrow">¶</a></p>
+</section>
+<section id="section-41">
+      <h2 id="name-iana-considerations">
+<a href="#section-41" class="section-number selfRef">41. </a><a href="#name-iana-considerations" class="section-name selfRef">IANA Considerations</a>
+      </h2>
+<p id="section-41-1">This document does not require any IANA actions at this time.<a href="#section-41-1" class="pilcrow">¶</a></p>
+</section>
+<section id="section-42">
+      <h2 id="name-references">
+<a href="#section-42" class="section-number selfRef">42. </a><a href="#name-references" class="section-name selfRef">References</a>
+      </h2>
+<section id="section-42.1">
+        <h3 id="name-normative-references">
+<a href="#section-42.1" class="section-number selfRef">42.1. </a><a href="#name-normative-references" class="section-name selfRef">Normative References</a>
+        </h3>
+<dl class="references">
+<dt id="I-D.royer-coop">[I-D.royer-coop]</dt>
+        <dd>
+<span class="refAuthor">Royer, D.</span>, <span class="refTitle">"Internet Coordination Protocol (CO-OP)"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-royer-coop-00</span>, <time datetime="2026" class="refDate">2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-royer-coop-00">https://datatracker.ietf.org/doc/html/draft-royer-coop-00</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="I-D.royer-coop-fdl">[I-D.royer-coop-fdl]</dt>
+        <dd>
+<span class="refAuthor">Royer, D.</span>, <span class="refTitle">"Internet Coordination Protocol (CO-OP) Flow Definition Language"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-royer-coop-fdl-00</span>, <time datetime="2026" class="refDate">2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-royer-coop-fdl-00">https://datatracker.ietf.org/doc/html/draft-royer-coop-fdl-00</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC2119">[RFC2119]</dt>
+        <dd>
+<span class="refAuthor">Bradner, S.</span>, <span class="refTitle">"Key words for use in RFCs to Indicate Requirement Levels"</span>, <span class="seriesInfo">BCP 14</span>, <span class="seriesInfo">RFC 2119</span>, <time datetime="1997-03" class="refDate">March 1997</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc2119">https://www.rfc-editor.org/rfc/rfc2119</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC2986">[RFC2986]</dt>
+        <dd>
+<span class="refAuthor">Nystrom, M.</span> and <span class="refAuthor">B. Kaliski</span>, <span class="refTitle">"PKCS #10: Certification Request Syntax Specification Version 1.7"</span>, <span class="seriesInfo">RFC 2986</span>, <time datetime="2000-11" class="refDate">November 2000</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc2986">https://www.rfc-editor.org/rfc/rfc2986</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC7468">[RFC7468]</dt>
+        <dd>
+<span class="refAuthor">Josefsson, S.</span> and <span class="refAuthor">S. Leonard</span>, <span class="refTitle">"Textual Encodings of PKIX, PKCS, and CMS Structures"</span>, <span class="seriesInfo">RFC 7468</span>, <time datetime="2015-04" class="refDate">April 2015</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc7468">https://www.rfc-editor.org/rfc/rfc7468</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC8174">[RFC8174]</dt>
+        <dd>
+<span class="refAuthor">Leiba, B.</span>, <span class="refTitle">"Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</span>, <span class="seriesInfo">BCP 14</span>, <span class="seriesInfo">RFC 8174</span>, <time datetime="2017-05" class="refDate">May 2017</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8174">https://www.rfc-editor.org/rfc/rfc8174</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC9001">[RFC9001]</dt>
+        <dd>
+<span class="refAuthor">Thomson, M.</span> and <span class="refAuthor">S. Turner</span>, <span class="refTitle">"Using TLS to Secure QUIC"</span>, <span class="seriesInfo">RFC 9001</span>, <time datetime="2021-05" class="refDate">May 2021</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc9001">https://www.rfc-editor.org/rfc/rfc9001</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC9266">[RFC9266]</dt>
+        <dd>
+<span class="refAuthor">Whited, S.</span>, <span class="refTitle">"Channel Bindings for TLS 1.3"</span>, <span class="seriesInfo">RFC 9266</span>, <time datetime="2022-07" class="refDate">July 2022</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc9266">https://www.rfc-editor.org/rfc/rfc9266</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC9325">[RFC9325]</dt>
+        <dd>
+<span class="refAuthor">Sheffer, Y.</span>, <span class="refAuthor">Saint-Andre, P.</span>, and <span class="refAuthor">T. Fossati</span>, <span class="refTitle">"Recommendations for Secure Use of Transport Layer Security (TLS) and Datagram Transport Layer Security (DTLS)"</span>, <span class="seriesInfo">BCP 195</span>, <span class="seriesInfo">RFC 9325</span>, <time datetime="2022-11" class="refDate">November 2022</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc9325">https://www.rfc-editor.org/rfc/rfc9325</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC8446">[RFC8446]</dt>
+        <dd>
+<span class="refAuthor">Rescorla, E.</span>, <span class="refTitle">"The Transport Layer Security (TLS) Protocol Version 1.3"</span>, <span class="seriesInfo">RFC 8446</span>, <time datetime="2018-08" class="refDate">August 2018</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8446">https://www.rfc-editor.org/rfc/rfc8446</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC8705">[RFC8705]</dt>
+        <dd>
+<span class="refAuthor">Campbell, B.</span>, <span class="refAuthor">Bradley, J.</span>, <span class="refAuthor">Sakimura, N.</span>, and <span class="refAuthor">T. Lodderstedt</span>, <span class="refTitle">"OAuth 2.0 Mutual-TLS Client Authentication and Certificate-Bound Access Tokens"</span>, <span class="seriesInfo">RFC 8705</span>, <time datetime="2020-02" class="refDate">February 2020</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8705">https://www.rfc-editor.org/rfc/rfc8705</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC6749">[RFC6749]</dt>
+        <dd>
+<span class="refAuthor">Hardt, D.</span>, <span class="refTitle">"The OAuth 2.0 Authorization Framework"</span>, <span class="seriesInfo">RFC 6749</span>, <time datetime="2012-10" class="refDate">October 2012</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc6749">https://www.rfc-editor.org/rfc/rfc6749</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC9700">[RFC9700]</dt>
+        <dd>
+<span class="refAuthor">Lodderstedt, T.</span>, <span class="refAuthor">Bradley, J.</span>, <span class="refAuthor">Labunets, A.</span>, and <span class="refAuthor">D. Fett</span>, <span class="refTitle">"Best Current Practice for OAuth 2.0 Security"</span>, <span class="seriesInfo">BCP 240</span>, <span class="seriesInfo">RFC 9700</span>, <time datetime="2025-01" class="refDate">January 2025</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc9700">https://www.rfc-editor.org/rfc/rfc9700</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC5802">[RFC5802]</dt>
+        <dd>
+<span class="refAuthor">Newman, C.</span>, <span class="refAuthor">Menon-Sen, A.</span>, <span class="refAuthor">Melnikov, A.</span>, and <span class="refAuthor">N. Williams</span>, <span class="refTitle">"Salted Challenge Response Authentication Mechanism (SCRAM) SASL and GSS-API Mechanisms"</span>, <span class="seriesInfo">RFC 5802</span>, <time datetime="2010-07" class="refDate">July 2010</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc5802">https://www.rfc-editor.org/rfc/rfc5802</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC7677">[RFC7677]</dt>
+        <dd>
+<span class="refAuthor">Hansen, T.</span>, <span class="refTitle">"SCRAM-SHA-256 and SCRAM-SHA-256-PLUS Simple Authentication and Security Layer (SASL) Mechanisms"</span>, <span class="seriesInfo">RFC 7677</span>, <time datetime="2015-11" class="refDate">November 2015</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc7677">https://www.rfc-editor.org/rfc/rfc7677</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC5280">[RFC5280]</dt>
+        <dd>
+<span class="refAuthor">Cooper, D.</span>, <span class="refAuthor">Santesson, S.</span>, <span class="refAuthor">Farrell, S.</span>, <span class="refAuthor">Boeyen, S.</span>, <span class="refAuthor">Housley, R.</span>, and <span class="refAuthor">W. Polk</span>, <span class="refTitle">"Internet X.509 Public Key Infrastructure Certificate and Certificate Revocation List (CRL) Profile"</span>, <span class="seriesInfo">RFC 5280</span>, <time datetime="2008-05" class="refDate">May 2008</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc5280">https://www.rfc-editor.org/rfc/rfc5280</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC6960">[RFC6960]</dt>
+      <dd>
+<span class="refAuthor">Santesson, S.</span>, <span class="refAuthor">Myers, M.</span>, <span class="refAuthor">Ankney, R.</span>, <span class="refAuthor">Malpani, A.</span>, <span class="refAuthor">Galperin, S.</span>, and <span class="refAuthor">C. Adams</span>, <span class="refTitle">"X.509 Internet Public Key Infrastructure Online Certificate Status Protocol - OCSP"</span>, <span class="seriesInfo">RFC 6960</span>, <time datetime="2013-06" class="refDate">June 2013</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc6960">https://www.rfc-editor.org/rfc/rfc6960</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+</dl>
+</section>
+<section id="section-42.2">
+        <h3 id="name-informative-references">
+<a href="#section-42.2" class="section-number selfRef">42.2. </a><a href="#name-informative-references" class="section-name selfRef">Informative References</a>
+        </h3>
+<dl class="references">
+<dt id="I-D.royer-coop-msg">[I-D.royer-coop-msg]</dt>
+      <dd>
+<span class="refAuthor">Royer, D.</span>, <span class="refTitle">"Internet Coordination Protocol (CO-OP) Messaging"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-royer-coop-msg-00</span>, <time datetime="2026" class="refDate">2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-royer-coop-msg-00">https://datatracker.ietf.org/doc/html/draft-royer-coop-msg-00</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+</dl>
+</section>
+</section>
+<div id="authors-addresses">
+<section id="appendix-A">
+      <h2 id="name-authors-address">
+<a href="#name-authors-address" class="section-name selfRef">Author's Address</a>
+      </h2>
+<address class="vcard">
+        <div dir="auto" class="left"><span class="fn nameRole">Doug Royer</span></div>
+<div dir="auto" class="left"><span class="org">RiverExplorer LLC</span></div>
+<div class="email">
+<span>Email:</span>
+<a href="mailto:DouglasRoyer@gmail.com" class="email">DouglasRoyer@gmail.com</a>
+</div>
+</address>
+</section>
+</div>
+<script>const toc = document.getElementById("toc");
+toc.querySelector("h2").addEventListener("click", e => {
+  toc.classList.toggle("active");
+});
+toc.querySelector("nav").addEventListener("click", e => {
+  toc.classList.remove("active");
+});
+</script>
+</body>
+</html>

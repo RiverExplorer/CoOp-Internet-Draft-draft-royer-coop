@@ -1,0 +1,4116 @@
+<!DOCTYPE html>
+<html lang="en" class="Internet-Draft">
+<head>
+<meta charset="utf-8">
+<meta content="Common,Latin" name="scripts">
+<meta content="initial-scale=1.0" name="viewport">
+<title>CO-OP Calendaring</title>
+<meta content="Doug Royer" name="author">
+<meta content="
+       This specification defines how existing calendaring object models (primarily JSCalendar  , with support for iCalendar   and JSContact  ) are synchronized using the Internet Coordination Protocol (CO-OP). It specifies the conversion of each object type to and from CBOR for the wire, the corresponding CO-OP records, ownership models, and care factors. CO-OP is used solely as the binary synchronization transport; the semantic models remain those of the existing standards. Converters between the models are required for interoperability. A companion notification specification will address active push and polling of changes. 
+    " name="description">
+<meta content="xml2rfc 3.35.0" name="generator">
+<meta content="CO-OP" name="keyword">
+<meta content="calendaring" name="keyword">
+<meta content="JSCalendar" name="keyword">
+<meta content="iCalendar" name="keyword">
+<meta content="CBOR" name="keyword">
+<meta content="draft-royer-coop-calendaring-00" name="ietf.draft">
+<!-- Generator version information:
+  xml2rfc 3.35.0
+    Python 3.14.3
+    ConfigArgParse 1.10.1
+    google-i18n-address 3.1.1
+    intervaltree 3.2.1
+    Jinja2 3.1.6
+    lxml 6.1.3
+    natsort 8.4.0
+    platformdirs 4.14.5
+    pycountry 26.2.16
+    PyYAML 6.0.3
+    requests 2.34.2
+    wcwidth 0.9.4
+    weasyprint 70.0
+-->
+<link href="draft-royer-coop-calendaring-00.xml" rel="alternate" type="application/rfc+xml">
+<link href="#copyright" rel="license">
+<style type="text/css">/*
+
+  NOTE: Changes at the bottom of this file overrides some earlier settings.
+
+  Once the style has stabilized and has been adopted as an official RFC style,
+  this can be consolidated so that style settings occur only in one place, but
+  for now the contents of this file consists first of the initial CSS work as
+  provided to the RFC Formatter (xml2rfc) work, followed by itemized and
+  commented changes found necessary during the development of the v3
+  formatters.
+
+*/
+
+/* fonts */
+@import url('https://static.ietf.org/fonts/noto-sans/import.css'); /* Sans-serif */
+@import url('https://static.ietf.org/fonts/noto-serif/import.css'); /* Serif (print) */
+@import url('https://static.ietf.org/fonts/roboto-mono/import.css'); /* Monospace */
+
+:root {
+  --font-sans: 'Noto Sans', Arial, Helvetica, sans-serif;
+  --font-serif: 'Noto Serif', 'Times', 'Times New Roman', serif;
+  --font-mono: 'Roboto Mono', Courier, 'Courier New', monospace;
+}
+
+@viewport {
+  zoom: 1.0;
+}
+@-ms-viewport {
+  width: extend-to-zoom;
+  zoom: 1.0;
+}
+/* general and mobile first */
+html {
+}
+body {
+  max-width: 90%;
+  margin: 1.5em auto;
+  color: #222;
+  background-color: #fff;
+  font-size: 14px;
+  font-family: var(--font-sans);
+  line-height: 1.6;
+  scroll-behavior: smooth;
+  overflow-wrap: break-word;
+}
+.ears {
+  display: none;
+}
+
+/* headings */
+#title, h1, h2, h3, h4, h5, h6 {
+  margin: 1em 0 0.5em;
+  font-weight: bold;
+  line-height: 1.3;
+}
+#title {
+  clear: both;
+  border-bottom: 1px solid #ddd;
+  margin: 0 0 0.5em 0;
+  padding: 1em 0 0.5em;
+}
+.author {
+  padding-bottom: 4px;
+}
+h1 {
+  font-size: 26px;
+  margin: 1em 0;
+}
+h2 {
+  font-size: 22px;
+  margin-top: -20px;  /* provide offset for in-page anchors */
+  padding-top: 33px;
+}
+h3 {
+  font-size: 18px;
+  margin-top: -36px;  /* provide offset for in-page anchors */
+  padding-top: 42px;
+}
+h4 {
+  font-size: 16px;
+  margin-top: -36px;  /* provide offset for in-page anchors */
+  padding-top: 42px;
+}
+h5, h6 {
+  font-size: 14px;
+}
+#n-copyright-notice {
+  border-bottom: 1px solid #ddd;
+  padding-bottom: 1em;
+  margin-bottom: 1em;
+}
+/* general structure */
+p {
+  padding: 0;
+  margin: 0 0 1em 0;
+  text-align: left;
+}
+div, span {
+  position: relative;
+}
+div {
+  margin: 0;
+}
+.alignRight.art-text {
+  background-color: #f9f9f9;
+  border: 1px solid #eee;
+  border-radius: 3px;
+  padding: 1em 1em 0;
+  margin-bottom: 1.5em;
+}
+.alignRight.art-text pre {
+  padding: 0;
+}
+.alignRight {
+  margin: 1em 0;
+}
+.alignRight > *:first-child {
+  border: none;
+  margin: 0;
+  float: right;
+  clear: both;
+}
+.alignRight > *:nth-child(2) {
+  clear: both;
+  display: block;
+  border: none;
+}
+svg {
+  display: block;
+}
+@media print {
+  svg {
+    max-height: 850px;
+    max-width: 660px;
+  }
+}
+svg[font-family~="serif" i], svg [font-family~="serif" i] {
+  font-family: var(--font-serif);
+}
+svg[font-family~="sans-serif" i], svg [font-family~="sans-serif" i] {
+  font-family: var(--font-sans);
+}
+svg[font-family~="monospace" i], svg [font-family~="monospace" i] {
+  font-family: var(--font-mono);
+}
+.alignCenter.art-text {
+  background-color: #f9f9f9;
+  border: 1px solid #eee;
+  border-radius: 3px;
+  padding: 1em 1em 0;
+  margin-bottom: 1.5em;
+}
+.alignCenter.art-text pre {
+  padding: 0;
+}
+.alignCenter {
+  margin: 1em 0;
+}
+.alignCenter > *:first-child {
+  display: table;
+  border: none;
+  margin: 0 auto;
+}
+
+/* lists */
+ol, ul {
+  padding: 0;
+  margin: 0 0 1em 2em;
+}
+ol ol, ul ul, ol ul, ul ol {
+  margin-left: 1em;
+}
+li {
+  margin: 0 0 0.25em 0;
+}
+.ulCompact li {
+  margin: 0;
+}
+ul.empty, .ulEmpty {
+  list-style-type: none;
+}
+ul.empty li, .ulEmpty li {
+  margin-top: 0.5em;
+}
+ul.ulBare, li.ulBare {
+  margin-left: 0em !important;
+}
+ul.compact, .ulCompact,
+ol.compact, .olCompact {
+  line-height: 100%;
+  margin: 0 0 0 2em;
+}
+
+/* definition lists */
+dl {
+}
+dl > dt {
+  float: left;
+  margin-right: 1em;
+}
+/* 
+dl.nohang > dt {
+  float: none;
+}
+*/
+dl > dd {
+  margin-bottom: .8em;
+  min-height: 1.3em;
+}
+dl.compact > dd, .dlCompact > dd {
+  margin-bottom: 0em;
+}
+dl > dd > dl {
+  margin-top: 0.5em;
+  margin-bottom: 0em;
+}
+
+/* links */
+a {
+  text-decoration: none;
+}
+a[href] {
+  color: #22e; /* Arlen: WCAG 2019 */
+}
+a[href]:hover {
+  background-color: #f2f2f2;
+}
+figcaption a[href],
+a[href].selfRef {
+  color: #222;
+}
+/* XXX probably not this:
+a.selfRef:hover {
+  background-color: transparent;
+  cursor: default;
+} */
+
+/* Figures */
+tt, code, pre {
+  background-color: #f9f9f9;
+  font-family: var(--font-mono);
+}
+pre {
+  border: 1px solid #eee;
+  margin: 0;
+  padding: 1em;
+}
+img {
+  max-width: 100%;
+}
+figure {
+  margin: 0;
+}
+figure blockquote {
+  margin: 0.8em 0.4em 0.4em;
+}
+figcaption {
+  font-style: italic;
+  margin: 0 0 1em 0;
+}
+@media screen {
+  pre {
+    overflow-x: auto;
+    max-width: 100%;
+    max-width: calc(100% - 22px);
+  }
+}
+
+/* aside, blockquote */
+aside, blockquote {
+  margin-left: 0;
+  padding: 1.2em 2em;
+}
+blockquote {
+  background-color: #f9f9f9;
+  color: #111; /* Arlen: WCAG 2019 */
+  border: 1px solid #ddd;
+  border-radius: 3px;
+  margin: 1em 0;
+}
+blockquote > *:last-child {
+  margin-bottom: 0;
+}
+cite {
+  display: block;
+  text-align: right;
+  font-style: italic;
+}
+.xref {
+  overflow-wrap: normal;
+}
+
+/* tables */
+table {
+  width: 100%;
+  margin: 0 0 1em;
+  border-collapse: collapse;
+  border: 1px solid #eee;
+}
+th, td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.5em 0.75em;
+}
+th {
+  text-align: left;
+  background-color: #e9e9e9;
+}
+tr:nth-child(2n+1) > td {
+  background-color: #f5f5f5;
+}
+table caption {
+  font-style: italic;
+  margin: 0;
+  padding: 0;
+  text-align: left;
+}
+table p {
+  /* XXX to avoid bottom margin on table row signifiers. If paragraphs should
+     be allowed within tables more generally, it would be far better to select on a class. */
+  margin: 0;
+}
+sub,
+sup {
+ white-space: nowrap;
+}
+
+/* pilcrow */
+a.pilcrow {
+  color: #666; /* Arlen: AHDJ 2019 */
+  text-decoration: none;
+  visibility: hidden;
+  user-select: none;
+  -ms-user-select: none;
+  -o-user-select:none;
+  -moz-user-select: none;
+  -khtml-user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+@media screen {
+  aside:hover > a.pilcrow,
+  p:hover > a.pilcrow,
+  blockquote:hover > a.pilcrow,
+  div:hover > a.pilcrow,
+  li:hover > a.pilcrow,
+  pre:hover > a.pilcrow {
+    visibility: visible;
+  }
+  a.pilcrow:hover {
+    background-color: transparent;
+  }
+}
+
+/* misc */
+hr {
+  border: 0;
+  border-top: 1px solid #eee;
+}
+.bcp14 {
+  font-variant: small-caps;
+}
+
+.role {
+  font-variant: all-small-caps;
+}
+
+/* info block */
+#identifiers {
+  margin: 0;
+  font-size: 0.9em;
+}
+#identifiers dt {
+  width: 3em;
+  clear: left;
+}
+#identifiers dd {
+  float: left;
+  margin-bottom: 0;
+}
+/* Fix PDF info block run off issue */
+@media print {
+  #identifiers dd {
+    max-width: 100%;
+  }
+}
+#identifiers .authors .author {
+  display: inline-block;
+  margin-right: 1.5em;
+}
+#identifiers .authors .org {
+  font-style: italic;
+}
+
+/* The prepared/rendered info at the very bottom of the page */
+.docInfo {
+  color: #666; /* Arlen: WCAG 2019 */
+  font-size: 0.9em;
+  font-style: italic;
+  margin-top: 2em;
+}
+.docInfo .prepared {
+  float: left;
+}
+.docInfo .prepared {
+  float: right;
+}
+
+/* table of contents */
+#toc  {
+  padding: 0.75em 0 2em 0;
+  margin-bottom: 1em;
+}
+nav.toc ul {
+  margin: 0 0.5em 0 0;
+  padding: 0;
+  list-style: none;
+}
+nav.toc li {
+  line-height: 1.3em;
+  margin: 0.75em 0;
+  padding-left: 1.2em;
+  text-indent: -1.2em;
+}
+/* references */
+.references dt {
+  text-align: right;
+  font-weight: bold;
+  min-width: 7em;
+}
+.references dd {
+  margin-left: 8em;
+  overflow: auto;
+}
+
+.refInstance {
+  margin-bottom: 1.25em;
+}
+
+.refSubseries {
+  margin-bottom: 1.25em;
+}
+
+.references .ascii {
+  margin-bottom: 0.25em;
+}
+
+/* index */
+.index ul {
+  margin: 0 0 0 1em;
+  padding: 0;
+  list-style: none;
+}
+.index ul ul {
+  margin: 0;
+}
+.index li {
+  margin: 0;
+  text-indent: -2em;
+  padding-left: 2em;
+  padding-bottom: 5px;
+}
+.indexIndex {
+  margin: 0.5em 0 1em;
+}
+.index a {
+  font-weight: 700;
+}
+/* make the index two-column on all but the smallest screens */
+@media (min-width: 600px) {
+  .index ul {
+    -moz-column-count: 2;
+    -moz-column-gap: 20px;
+  }
+  .index ul ul {
+    -moz-column-count: 1;
+    -moz-column-gap: 0;
+  }
+}
+
+/* authors */
+address.vcard {
+  font-style: normal;
+  margin: 1em 0;
+}
+
+address.vcard .nameRole {
+  font-weight: 700;
+  margin-left: 0;
+}
+address.vcard .label {
+  font-family: var(--font-sans);
+  margin: 0.5em 0;
+}
+address.vcard .type {
+  display: none;
+}
+.alternative-contact {
+  margin: 1.5em 0 1em;
+}
+hr.addr {
+  border-top: 1px dashed;
+  margin: 0;
+  color: #ddd;
+  max-width: calc(100% - 16px);
+}
+
+/* temporary notes */
+.rfcEditorRemove::before {
+  position: absolute;
+  top: 0.2em;
+  right: 0.2em;
+  padding: 0.2em;
+  content: "The RFC Editor will remove this note";
+  color: #9e2a00; /* Arlen: WCAG 2019 */
+  background-color: #ffd; /* Arlen: WCAG 2019 */
+}
+.rfcEditorRemove {
+  position: relative;
+  padding-top: 1.8em;
+  background-color: #ffd; /* Arlen: WCAG 2019 */
+  border-radius: 3px;
+}
+.cref {
+  background-color: #ffd; /* Arlen: WCAG 2019 */
+  padding: 2px 4px;
+}
+.crefSource {
+  font-style: italic;
+}
+/* alternative layout for smaller screens */
+@media screen and (max-width: 1023px) {
+  body {
+    padding-top: 2em;
+  }
+  #title {
+    padding: 1em 0;
+  }
+  h1 {
+    font-size: 24px;
+  }
+  h2 {
+    font-size: 20px;
+    margin-top: -18px;  /* provide offset for in-page anchors */
+    padding-top: 38px;
+  }
+  #identifiers dd {
+    max-width: 60%;
+  }
+  #toc {
+    position: fixed;
+    z-index: 2;
+    top: 0;
+    right: 0;
+    padding: 0;
+    margin: 0;
+    background-color: inherit;
+    border-bottom: 1px solid #ccc;
+  }
+  #toc h2 {
+    margin: -1px 0 0 0;
+    padding: 4px 0 4px 6px;
+    padding-right: 1em;
+    min-width: 190px;
+    font-size: 1.1em;
+    text-align: right;
+    background-color: #444;
+    color: white;
+    cursor: pointer;
+  }
+  #toc h2::before { /* css hamburger */
+    float: right;
+    position: relative;
+    width: 1em;
+    height: 1px;
+    left: -164px;
+    margin: 6px 0 0 0;
+    background: white none repeat scroll 0 0;
+    box-shadow: 0 4px 0 0 white, 0 8px 0 0 white;
+    content: "";
+  }
+  #toc nav {
+    display: none;
+    padding: 0.5em 1em 1em;
+    overflow: auto;
+    height: calc(100vh - 48px);
+    border-left: 1px solid #ddd;
+  }
+}
+
+/* alternative layout for wide screens */
+@media screen and (min-width: 1024px) {
+  body {
+    max-width: 724px;
+    margin: 42px auto;
+    padding-left: 1.5em;
+    padding-right: 29em;
+  }
+  #toc {
+    position: fixed;
+    top: 42px;
+    right: 42px;
+    width: 25%;
+    margin: 0;
+    padding: 0 1em;
+    z-index: 1;
+  }
+  #toc h2 {
+    border-top: none;
+    border-bottom: 1px solid #ddd;
+    font-size: 1em;
+    font-weight: normal;
+    margin: 0;
+    padding: 0.25em 1em 1em 0;
+  }
+  #toc nav {
+    display: block;
+    height: calc(90vh - 84px);
+    bottom: 0;
+    padding: 0.5em 0 0;
+    overflow: auto;
+  }
+  img { /* future proofing */
+    max-width: 100%;
+    height: auto;
+  }
+}
+
+/* pagination */
+@media print {
+  body {
+    width: 100%;
+  }
+  p {
+    orphans: 3;
+    widows: 3;
+  }
+  #n-copyright-notice {
+    border-bottom: none;
+  }
+  #toc, #n-introduction {
+    page-break-before: always;
+  }
+  #toc {
+    border-top: none;
+    padding-top: 0;
+  }
+  figure, pre {
+    page-break-inside: avoid;
+  }
+  figure {
+    overflow: scroll;
+  }
+  .breakable pre {
+    break-inside: auto;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    page-break-after: avoid;
+  }
+  h2+*, h3+*, h4+*, h5+*, h6+* {
+    page-break-before: avoid;
+  }
+  pre {
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    font-size: 10pt;
+  }
+  table {
+    border: 1px solid #ddd;
+  }
+  td {
+    border-top: 1px solid #ddd;
+  }
+}
+
+/* This is commented out here, as the string-set: doesn't
+   pass W3C validation currently */
+/*
+.ears thead .left {
+  string-set: ears-top-left content();
+}
+
+.ears thead .center {
+  string-set: ears-top-center content();
+}
+
+.ears thead .right {
+  string-set: ears-top-right content();
+}
+
+.ears tfoot .left {
+  string-set: ears-bottom-left content();
+}
+
+.ears tfoot .center {
+  string-set: ears-bottom-center content();
+}
+
+.ears tfoot .right {
+  string-set: ears-bottom-right content();
+}
+*/
+
+@page :first {
+  padding-top: 0;
+  @top-left {
+    content: normal;
+    border: none;
+  }
+  @top-center {
+    content: normal;
+    border: none;
+  }
+  @top-right {
+    content: normal;
+    border: none;
+  }
+}
+
+@page {
+  size: A4;
+  margin-bottom: 45mm;
+  padding-top: 20px;
+  /* The following is commented out here, but set appropriately by in code, as
+     the content depends on the document */
+  /*
+  @top-left {
+    content: 'Internet-Draft';
+    vertical-align: bottom;
+    border-bottom: solid 1px #ccc;
+  }
+  @top-left {
+    content: string(ears-top-left);
+    vertical-align: bottom;
+    border-bottom: solid 1px #ccc;
+  }
+  @top-center {
+    content: string(ears-top-center);
+    vertical-align: bottom;
+    border-bottom: solid 1px #ccc;
+  }
+  @top-right {
+    content: string(ears-top-right);
+    vertical-align: bottom;
+    border-bottom: solid 1px #ccc;
+  }
+  @bottom-left {
+    content: string(ears-bottom-left);
+    vertical-align: top;
+    border-top: solid 1px #ccc;
+  }
+  @bottom-center {
+    content: string(ears-bottom-center);
+    vertical-align: top;
+    border-top: solid 1px #ccc;
+  }
+  @bottom-right {
+      content: '[Page ' counter(page) ']';
+      vertical-align: top;
+      border-top: solid 1px #ccc;
+  }
+  */
+
+}
+
+/* Changes introduced to fix issues found during implementation */
+/* Make sure links are clickable even if overlapped by following H* */
+a {
+  z-index: 2;
+}
+/* Separate body from document info even without intervening H1 */
+section {
+  clear: both;
+}
+
+
+/* Top align author divs, to avoid names without organization dropping level with org names */
+.author {
+  vertical-align: top;
+}
+
+/* Leave room in document info to show Internet-Draft on one line */
+#identifiers dt {
+  width: 8em;
+}
+
+/* Don't waste quite as much whitespace between label and value in doc info */
+#identifiers dd {
+  margin-left: 1em;
+}
+
+/* Give floating toc a background color (needed when it's a div inside section */
+#toc {
+  background-color: white;
+}
+
+/* Make the collapsed ToC header render white on gray also when it's a link */
+@media screen and (max-width: 1023px) {
+  #toc h2 a,
+  #toc h2 a:link,
+  #toc h2 a:focus,
+  #toc h2 a:hover,
+  #toc a.toplink,
+  #toc a.toplink:hover {
+    color: white;
+    background-color: #444;
+    text-decoration: none;
+  }
+}
+
+/* Give the bottom of the ToC some whitespace */
+@media screen and (min-width: 1024px) {
+  #toc {
+    padding: 0 0 1em 1em;
+  }
+}
+
+/* Style section numbers with more space between number and title */
+.section-number {
+  padding-right: 0.5em;
+}
+
+/* prevent monospace from becoming overly large */
+tt, code, pre {
+  font-size: 95%;
+}
+
+/* Fix the height/width aspect for ascii art*/
+.sourcecode pre,
+.art-text pre {
+  line-height: 1.12;
+}
+
+
+/* Add styling for a link in the ToC that points to the top of the document */
+a.toplink {
+  float: right;
+  margin-right: 0.5em;
+}
+
+/* Fix the dl styling to match the RFC 7992 attributes */
+dl > dt,
+dl.dlParallel > dt {
+  float: left;
+  margin-right: 1em;
+}
+dl.dlNewline > dt {
+  float: none;
+}
+
+/* Provide styling for table cell text alignment */
+table td.text-left,
+table th.text-left {
+  text-align: left;
+}
+table td.text-center,
+table th.text-center {
+  text-align: center;
+}
+table td.text-right,
+table th.text-right {
+  text-align: right;
+}
+
+/* Make the alternative author contact information look less like just another
+   author, and group it closer with the primary author contact information */
+.alternative-contact {
+  margin: 0.5em 0 0.25em 0;
+}
+address .non-ascii {
+  margin: 0 0 0 2em;
+}
+
+/* With it being possible to set tables with alignment
+  left, center, and right, { width: 100%; } does not make sense */
+table {
+  width: auto;
+}
+
+/* Avoid reference text that sits in a block with very wide left margin,
+   because of a long floating dt label.*/
+.references dd {
+  overflow: visible;
+}
+
+/* Control caption placement */
+caption {
+  caption-side: bottom;
+}
+
+/* Limit the width of the author address vcard, so names in right-to-left
+   script don't end up on the other side of the page. */
+
+address.vcard {
+  max-width: 30em;
+  margin-right: auto;
+}
+
+/* For address alignment dependent on LTR or RTL scripts */
+address div.left {
+  text-align: left;
+}
+address div.right {
+  text-align: right;
+}
+
+/* Provide table alignment support.  We can't use the alignX classes above
+   since they do unwanted things with caption and other styling. */
+table.right {
+ margin-left: auto;
+ margin-right: 0;
+}
+table.center {
+ margin-left: auto;
+ margin-right: auto;
+}
+table.left {
+ margin-left: 0;
+ margin-right: auto;
+}
+
+/* Give the table caption label the same styling as the figcaption */
+caption a[href] {
+  color: #222;
+}
+
+@media print {
+  .toplink {
+    display: none;
+  }
+
+  /* avoid overwriting the top border line with the ToC header */
+  #toc {
+    padding-top: 1px;
+  }
+
+  /* Avoid page breaks inside dl and author address entries */
+  .vcard {
+    page-break-inside: avoid;
+  }
+
+}
+/* Tweak the bcp14 keyword presentation */
+.bcp14 {
+  font-variant: small-caps;
+  font-weight: bold;
+  font-size: 0.9em;
+}
+/* Tweak the invisible space above H* in order not to overlay links in text above */
+ h2 {
+  margin-top: -18px;  /* provide offset for in-page anchors */
+  padding-top: 31px;
+ }
+ h3 {
+  margin-top: -18px;  /* provide offset for in-page anchors */
+  padding-top: 24px;
+ }
+ h4 {
+  margin-top: -18px;  /* provide offset for in-page anchors */
+  padding-top: 24px;
+ }
+/* Float artwork pilcrow to the right */
+@media screen {
+  .artwork a.pilcrow {
+    display: block;
+    line-height: 0.7;
+    margin-top: 0.15em;
+  }
+}
+/* Make pilcrows on dd visible */
+@media screen {
+  dd:hover > a.pilcrow {
+    visibility: visible;
+  }
+}
+/* Make the placement of figcaption match that of a table's caption
+   by removing the figure's added bottom margin */
+.alignLeft.art-text,
+.alignCenter.art-text,
+.alignRight.art-text {
+   margin-bottom: 0;
+}
+.alignLeft,
+.alignCenter,
+.alignRight {
+  margin: 1em 0 0 0;
+}
+/* In print, the pilcrow won't show on hover, so prevent it from taking up space,
+   possibly even requiring a new line */
+@media print {
+  a.pilcrow {
+    display: none;
+  }
+}
+/* Styling for the external metadata */
+div#external-metadata {
+  background-color: #eee;
+  padding: 0.5em;
+  margin-bottom: 0.5em;
+  display: none;
+}
+div#internal-metadata {
+  padding: 0.5em;                       /* to match the external-metadata padding */
+}
+/* Styling for title RFC Number */
+h1#rfcnum {
+  clear: both;
+  margin: 0 0 -1em;
+  padding: 1em 0 0 0;
+}
+/* Make .olPercent look the same as <ol><li> */
+dl.olPercent > dd {
+  margin-bottom: 0.25em;
+  min-height: initial;
+}
+/* Give aside some styling to set it apart */
+aside {
+  border-left: 1px solid #ddd;
+  margin: 1em 0 1em 2em;
+  padding: 0.2em 2em;
+}
+aside > dl,
+aside > ol,
+aside > ul,
+aside > table,
+aside > p {
+  margin-bottom: 0.5em;
+}
+/* Additional page break settings */
+@media print {
+  figcaption, table caption {
+    page-break-before: avoid;
+  }
+  table {
+    page-break-inside: avoid;
+  }
+}
+/* Font size adjustments for print */
+@media print {
+  body  { font-size: 10pt;      line-height: normal; max-width: 96%; }
+  h1    { font-size: 1.72em;    padding-top: 1.5em; } /* 1*1.2*1.2*1.2 */
+  h2    { font-size: 1.44em;    padding-top: 1.5em; } /* 1*1.2*1.2 */
+  h3    { font-size: 1.2em;     padding-top: 1.5em; } /* 1*1.2 */
+  h4    { font-size: 1em;       padding-top: 1.5em; }
+  h5, h6 { font-size: 1em;      margin: initial; padding: 0.5em 0 0.3em; }
+}
+/* Sourcecode margin in print, when there's no pilcrow */
+@media print {
+  .artwork,
+  .artwork > pre,
+  .sourcecode {
+    margin-bottom: 1em;
+  }
+}
+/* Avoid narrow tables forcing too narrow table captions, which may render badly */
+table {
+  min-width: 20em;
+}
+/* ol type a */
+ol.type-a { list-style-type: lower-alpha; }
+ol.type-A { list-style-type: upper-alpha; }
+ol.type-i { list-style-type: lower-roman; }
+ol.type-I { list-style-type: upper-roman; }
+/* Apply the print table and row borders in general, on request from the RPC,
+and increase the contrast between border and odd row background slightly */
+table {
+  border: 1px solid #ddd;
+}
+td {
+  border-top: 1px solid #ddd;
+}
+tr {
+  break-inside: avoid;
+}
+tr:nth-child(2n+1) > td {
+  background-color: #f8f8f8;
+}
+/* Use style rules to govern display of the TOC. */
+@media screen and (max-width: 1023px) {
+  #toc nav { display: none; }
+  #toc.active nav { display: block; }
+}
+/* Add support for keepWithNext */
+.keepWithNext {
+  break-after: avoid-page;
+  break-after: avoid-page;
+}
+/* Add support for keepWithPrevious */
+.keepWithPrevious {
+  break-before: avoid-page;
+}
+/* Change the approach to avoiding breaks inside artwork etc. */
+figure, pre, table, .artwork, .sourcecode  {
+  break-before: auto;
+  break-after: auto;
+}
+/* Avoid breaks between <dt> and <dd> */
+dl {
+  break-before: auto;
+  break-inside: auto;
+}
+dt {
+  break-before: auto;
+  break-after: avoid-page;
+}
+dd {
+  break-before: avoid-page;
+  break-after: auto;
+  orphans: 3;
+  widows: 3
+}
+span.break, dd.break {
+  margin-bottom: 0;
+  min-height: 0;
+  break-before: auto;
+  break-inside: auto;
+  break-after: auto;
+}
+/* Undo break-before ToC */
+@media print {
+  #toc {
+    break-before: auto;
+  }
+}
+/* Text in compact lists should not get extra bottom margin space,
+   since that would makes the list not compact */
+ul.compact p, .ulCompact p,
+ol.compact p, .olCompact p {
+ margin: 0;
+}
+/* But the list as a whole needs the extra space at the end */
+section ul.compact,
+section .ulCompact,
+section ol.compact,
+section .olCompact {
+  margin-bottom: 1em;                    /* same as p not within ul.compact etc. */
+}
+/* The tt and code background above interferes with for instance table cell
+   backgrounds.  Changed to something a bit more selective. */
+tt, code {
+  background-color: transparent;
+}
+p tt, p code, li tt, li code, dt tt, dt code {
+  background-color: #f8f8f8;
+}
+/* Tweak the pre margin -- 0px doesn't come out well */
+pre {
+   margin-top: 0.5px;
+}
+/* Tweak the compact list text */
+ul.compact, .ulCompact,
+ol.compact, .olCompact,
+dl.compact, .dlCompact {
+  line-height: normal;
+}
+/* Don't add top margin for nested lists */
+li > ul, li > ol, li > dl,
+dd > ul, dd > ol, dd > dl,
+dl > dd > dl {
+  margin-top: initial;
+}
+/* Elements that should not be rendered on the same line as a <dt> */
+/* This should match the element list in writer.text.TextWriter.render_dl() */
+dd > div.artwork:first-child,
+dd > aside:first-child,
+dd > blockquote:first-child,
+dd > figure:first-child,
+dd > ol:first-child,
+dd > div.sourcecode:first-child,
+dd > table:first-child,
+dd > ul:first-child {
+  clear: left;
+}
+/* fix for weird browser behaviour when <dd/> is empty */
+dt+dd:empty::before{
+  content: "\00a0";
+}
+/* Make paragraph spacing inside <li> smaller than in body text, to fit better within the list */
+li > p {
+  margin-bottom: 0.5em
+}
+/* Don't let p margin spill out from inside list items */
+li > p:last-of-type:only-child {
+  margin-bottom: 0;
+}
+</style>
+<link href="rfc-local.css" rel="stylesheet" type="text/css">
+</head>
+<body class="xml2rfc">
+<table class="ears">
+<thead><tr>
+<td class="left">Internet-Draft</td>
+<td class="center">CO-OP Calendaring</td>
+<td class="right">December 2026</td>
+</tr></thead>
+<tfoot><tr>
+<td class="left">Royer</td>
+<td class="center">Expires 14 June 2027</td>
+<td class="right">[Page]</td>
+</tr></tfoot>
+</table>
+<div id="external-metadata" class="document-information"></div>
+<div id="internal-metadata" class="document-information">
+<dl id="identifiers">
+<dt class="label-workgroup">Workgroup:</dt>
+<dd class="workgroup">Individual Submission</dd>
+<dt class="label-internet-draft">Internet-Draft:</dt>
+<dd class="internet-draft">draft-royer-coop-calendaring-00</dd>
+<dt class="label-published">Published:</dt>
+<dd class="published">
+<time datetime="2026-12-11" class="published">11 December 2026</time>
+    </dd>
+<dt class="label-intended-status">Intended Status:</dt>
+<dd class="intended-status">Standards Track</dd>
+<dt class="label-expires">Expires:</dt>
+<dd class="expires"><time datetime="2027-06-14">14 June 2027</time></dd>
+<dt class="label-authors">Author:</dt>
+<dd class="authors">
+<div class="author">
+      <div class="author-name">D. Royer</div>
+<div class="org">RiverExplorer LLC</div>
+</div>
+</dd>
+</dl>
+</div>
+<h1 id="title">CO-OP Calendaring</h1>
+<section id="section-abstract">
+      <h2 id="abstract"><a href="#abstract" class="selfRef">Abstract</a></h2>
+<p id="section-abstract-1">This specification defines how existing calendaring object models (primarily JSCalendar <span>[<a href="#RFC8984" class="cite xref">RFC8984</a>]</span>, with support for iCalendar <span>[<a href="#RFC5545" class="cite xref">RFC5545</a>]</span> and JSContact <span>[<a href="#RFC9553" class="cite xref">RFC9553</a>]</span>) are synchronized using the Internet Coordination Protocol (CO-OP). It specifies the conversion of each object type to and from CBOR for the wire, the corresponding CO-OP records, ownership models, and care factors. CO-OP is used solely as the binary synchronization transport; the semantic models remain those of the existing standards. Converters between the models are required for interoperability. A companion notification specification will address active push and polling of changes.<a href="#section-abstract-1" class="pilcrow">¶</a></p>
+</section>
+<div id="status-of-memo">
+<section id="section-boilerplate.1">
+        <h2 id="name-status-of-this-memo">
+<a href="#name-status-of-this-memo" class="section-name selfRef">Status of This Memo</a>
+        </h2>
+<p id="section-boilerplate.1-1">
+        This Internet-Draft is submitted in full conformance with the
+        provisions of BCP 78 and BCP 79.<a href="#section-boilerplate.1-1" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.1-2">
+        Internet-Drafts are working documents of the Internet Engineering Task
+        Force (IETF). Note that other groups may also distribute working
+        documents as Internet-Drafts. The list of current Internet-Drafts is
+        at <span><a href="https://datatracker.ietf.org/drafts/current/">https://datatracker.ietf.org/drafts/current/</a></span>.<a href="#section-boilerplate.1-2" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.1-3">
+        Internet-Drafts are draft documents valid for a maximum of six months
+        and may be updated, replaced, or obsoleted by other documents at any
+        time. It is inappropriate to use Internet-Drafts as reference
+        material or to cite them other than as "work in progress."<a href="#section-boilerplate.1-3" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.1-4">
+        This Internet-Draft will expire on 14 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="copyright">
+<section id="section-boilerplate.2">
+        <h2 id="name-copyright-notice">
+<a href="#name-copyright-notice" class="section-name selfRef">Copyright Notice</a>
+        </h2>
+<p id="section-boilerplate.2-1">
+            Copyright (c) 2026 IETF Trust and the persons identified as the
+            document authors. All rights reserved.<a href="#section-boilerplate.2-1" class="pilcrow">¶</a></p>
+<p id="section-boilerplate.2-2">
+            This document is subject to BCP 78 and the IETF Trust's Legal
+            Provisions Relating to IETF Documents
+            (<span><a href="https://trustee.ietf.org/license-info">https://trustee.ietf.org/license-info</a></span>) in effect on the date of
+            publication of this document. Please review these documents
+            carefully, as they describe your rights and restrictions with
+            respect to this document. Code Components extracted from this
+            document must include Revised BSD License text as described in
+            Section 4.e of the Trust Legal Provisions and are provided without
+            warranty as described in the Revised BSD License.<a href="#section-boilerplate.2-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="toc">
+<section id="section-toc.1">
+        <a href="#" onclick="scroll(0,0)" class="toplink">▲</a><h2 id="name-table-of-contents">
+<a href="#name-table-of-contents" class="section-name selfRef">Table of Contents</a>
+        </h2>
+<nav class="toc"><ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.1">
+            <p id="section-toc.1-1.1.1" class="keepWithNext"><a href="#section-1" class="auto internal xref">1</a>.  <a href="#name-introduction" class="internal xref">Introduction</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.2">
+            <p id="section-toc.1-1.2.1" class="keepWithNext"><a href="#section-2" class="auto internal xref">2</a>.  <a href="#name-terminology-and-conventions" class="internal xref">Terminology and Conventions</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3">
+            <p id="section-toc.1-1.3.1" class="keepWithNext"><a href="#section-3" class="auto internal xref">3</a>.  <a href="#name-architecture-overview" class="internal xref">Architecture Overview</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.4">
+            <p id="section-toc.1-1.4.1"><a href="#section-4" class="auto internal xref">4</a>.  <a href="#name-cbor-object-conversion" class="internal xref">CBOR Object Conversion</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5">
+            <p id="section-toc.1-1.5.1"><a href="#section-5" class="auto internal xref">5</a>.  <a href="#name-calendar-records" class="internal xref">Calendar Records</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5.2.1">
+                <p id="section-toc.1-1.5.2.1.1"><a href="#section-5.1" class="auto internal xref">5.1</a>.  <a href="#name-calendar-collection" class="internal xref">Calendar Collection</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5.2.2">
+                <p id="section-toc.1-1.5.2.2.1"><a href="#section-5.2" class="auto internal xref">5.2</a>.  <a href="#name-calendar-event" class="internal xref">Calendar Event</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5.2.3">
+                <p id="section-toc.1-1.5.2.3.1"><a href="#section-5.3" class="auto internal xref">5.3</a>.  <a href="#name-participant-and-attendee" class="internal xref">Participant and Attendee</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5.2.4">
+                <p id="section-toc.1-1.5.2.4.1"><a href="#section-5.4" class="auto internal xref">5.4</a>.  <a href="#name-scheduling-and-invitations" class="internal xref">Scheduling and Invitations</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6">
+            <p id="section-toc.1-1.6.1"><a href="#section-6" class="auto internal xref">6</a>.  <a href="#name-alphabetized-property-defin" class="internal xref">Alphabetized Property Definitions</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.1">
+                <p id="section-toc.1-1.6.2.1.1"><a href="#section-6.1" class="auto internal xref">6.1</a>.  <a href="#name-categories-categories" class="internal xref">categories / CATEGORIES</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.2">
+                <p id="section-toc.1-1.6.2.2.1"><a href="#section-6.2" class="auto internal xref">6.2</a>.  <a href="#name-color-color" class="internal xref">color / COLOR</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.3">
+                <p id="section-toc.1-1.6.2.3.1"><a href="#section-6.3" class="auto internal xref">6.3</a>.  <a href="#name-description-description" class="internal xref">description / DESCRIPTION</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.4">
+                <p id="section-toc.1-1.6.2.4.1"><a href="#section-6.4" class="auto internal xref">6.4</a>.  <a href="#name-duration-duration" class="internal xref">duration / DURATION</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.5">
+                <p id="section-toc.1-1.6.2.5.1"><a href="#section-6.5" class="auto internal xref">6.5</a>.  <a href="#name-locations-location" class="internal xref">locations / LOCATION</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.6">
+                <p id="section-toc.1-1.6.2.6.1"><a href="#section-6.6" class="auto internal xref">6.6</a>.  <a href="#name-participants-attendee-organ" class="internal xref">participants / ATTENDEE + ORGANIZER</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.7">
+                <p id="section-toc.1-1.6.2.7.1"><a href="#section-6.7" class="auto internal xref">6.7</a>.  <a href="#name-recurrencerules-rrule" class="internal xref">recurrenceRules / RRULE</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.8">
+                <p id="section-toc.1-1.6.2.8.1"><a href="#section-6.8" class="auto internal xref">6.8</a>.  <a href="#name-sequence-sequence" class="internal xref">sequence / SEQUENCE</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.9">
+                <p id="section-toc.1-1.6.2.9.1"><a href="#section-6.9" class="auto internal xref">6.9</a>.  <a href="#name-start-dtstart" class="internal xref">start / DTSTART</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.10">
+                <p id="section-toc.1-1.6.2.10.1"><a href="#section-6.10" class="auto internal xref">6.10</a>. <a href="#name-status-status" class="internal xref">status / STATUS</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.11">
+                <p id="section-toc.1-1.6.2.11.1"><a href="#section-6.11" class="auto internal xref">6.11</a>. <a href="#name-title-summary" class="internal xref">title / SUMMARY</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.12">
+                <p id="section-toc.1-1.6.2.12.1"><a href="#section-6.12" class="auto internal xref">6.12</a>. <a href="#name-uid-uid" class="internal xref">uid / UID</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.13">
+                <p id="section-toc.1-1.6.2.13.1"><a href="#section-6.13" class="auto internal xref">6.13</a>. <a href="#name-updated-last-modified" class="internal xref">updated / LAST-MODIFIED</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.14">
+                <p id="section-toc.1-1.6.2.14.1"><a href="#section-6.14" class="auto internal xref">6.14</a>. <a href="#name-alerts-valarm" class="internal xref">alerts / VALARM</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.15">
+                <p id="section-toc.1-1.6.2.15.1"><a href="#section-6.15" class="auto internal xref">6.15</a>. <a href="#name-links-attach-url" class="internal xref">links / ATTACH + URL</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.16">
+                <p id="section-toc.1-1.6.2.16.1"><a href="#section-6.16" class="auto internal xref">6.16</a>. <a href="#name-freebusystatus-transp" class="internal xref">freeBusyStatus / TRANSP</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.17">
+                <p id="section-toc.1-1.6.2.17.1"><a href="#section-6.17" class="auto internal xref">6.17</a>. <a href="#name-recurrenceid-recurrence-id" class="internal xref">recurrenceId / RECURRENCE-ID</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.18">
+                <p id="section-toc.1-1.6.2.18.1"><a href="#section-6.18" class="auto internal xref">6.18</a>. <a href="#name-relatedto-related-to" class="internal xref">relatedTo / RELATED-TO</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.19">
+                <p id="section-toc.1-1.6.2.19.1"><a href="#section-6.19" class="auto internal xref">6.19</a>. <a href="#name-due-due" class="internal xref">due / DUE</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.20">
+                <p id="section-toc.1-1.6.2.20.1"><a href="#section-6.20" class="auto internal xref">6.20</a>. <a href="#name-percentcomplete-percent-com" class="internal xref">percentComplete / PERCENT-COMPLETE</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.21">
+                <p id="section-toc.1-1.6.2.21.1"><a href="#section-6.21" class="auto internal xref">6.21</a>. <a href="#name-progress" class="internal xref">progress</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.22">
+                <p id="section-toc.1-1.6.2.22.1"><a href="#section-6.22" class="auto internal xref">6.22</a>. <a href="#name-estimatedduration" class="internal xref">estimatedDuration</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.23">
+                <p id="section-toc.1-1.6.2.23.1"><a href="#section-6.23" class="auto internal xref">6.23</a>. <a href="#name-completed-completed" class="internal xref">completed / COMPLETED</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.24">
+                <p id="section-toc.1-1.6.2.24.1"><a href="#section-6.24" class="auto internal xref">6.24</a>. <a href="#name-other-properties" class="internal xref">Other Properties</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7">
+            <p id="section-toc.1-1.7.1"><a href="#section-7" class="auto internal xref">7</a>.  <a href="#name-complete-inventory-of-conta" class="internal xref">Complete Inventory of Containers, Properties, and Parameters</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7.2.1">
+                <p id="section-toc.1-1.7.2.1.1"><a href="#section-7.1" class="auto internal xref">7.1</a>.  <a href="#name-containers-object-types" class="internal xref">Containers (Object Types)</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7.2.2">
+                <p id="section-toc.1-1.7.2.2.1"><a href="#section-7.2" class="auto internal xref">7.2</a>.  <a href="#name-properties" class="internal xref">Properties</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7.2.3">
+                <p id="section-toc.1-1.7.2.3.1"><a href="#section-7.3" class="auto internal xref">7.3</a>.  <a href="#name-parameters" class="internal xref">Parameters</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.8">
+            <p id="section-toc.1-1.8.1"><a href="#section-8" class="auto internal xref">8</a>.  <a href="#name-string-references-cbor-tags" class="internal xref">String References (CBOR Tags 25 and 256)</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.8.2.1">
+                <p id="section-toc.1-1.8.2.1.1"><a href="#section-8.1" class="auto internal xref">8.1</a>.  <a href="#name-mechanism" class="internal xref">Mechanism</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.8.2.2">
+                <p id="section-toc.1-1.8.2.2.1"><a href="#section-8.2" class="auto internal xref">8.2</a>.  <a href="#name-wire-example" class="internal xref">Wire example</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.8.2.3">
+                <p id="section-toc.1-1.8.2.3.1"><a href="#section-8.3" class="auto internal xref">8.3</a>.  <a href="#name-rules" class="internal xref">Rules</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.9">
+            <p id="section-toc.1-1.9.1"><a href="#section-9" class="auto internal xref">9</a>.  <a href="#name-relationship-to-webdav-and-" class="internal xref">Relationship to WebDAV and CalDAV</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.10">
+            <p id="section-toc.1-1.10.1"><a href="#section-10" class="auto internal xref">10</a>. <a href="#name-calendar-extensions" class="internal xref">Calendar Extensions</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.10.2.1">
+                <p id="section-toc.1-1.10.2.1.1"><a href="#section-10.1" class="auto internal xref">10.1</a>.  <a href="#name-extension-examples" class="internal xref">Extension examples</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.11">
+            <p id="section-toc.1-1.11.1"><a href="#section-11" class="auto internal xref">11</a>. <a href="#name-complete-wire-examples-by-c" class="internal xref">Complete Wire Examples by Container</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.11.2.1">
+                <p id="section-toc.1-1.11.2.1.1"><a href="#section-11.1" class="auto internal xref">11.1</a>.  <a href="#name-event" class="internal xref">Event</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.11.2.2">
+                <p id="section-toc.1-1.11.2.2.1"><a href="#section-11.2" class="auto internal xref">11.2</a>.  <a href="#name-task" class="internal xref">Task</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.11.2.3">
+                <p id="section-toc.1-1.11.2.3.1"><a href="#section-11.3" class="auto internal xref">11.3</a>.  <a href="#name-group" class="internal xref">Group</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.11.2.4">
+                <p id="section-toc.1-1.11.2.4.1"><a href="#section-11.4" class="auto internal xref">11.4</a>.  <a href="#name-calendarcollection" class="internal xref">CalendarCollection</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.11.2.5">
+                <p id="section-toc.1-1.11.2.5.1"><a href="#section-11.5" class="auto internal xref">11.5</a>.  <a href="#name-participant" class="internal xref">Participant</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.11.2.6">
+                <p id="section-toc.1-1.11.2.6.1"><a href="#section-11.6" class="auto internal xref">11.6</a>.  <a href="#name-location" class="internal xref">Location</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.11.2.7">
+                <p id="section-toc.1-1.11.2.7.1"><a href="#section-11.7" class="auto internal xref">11.7</a>.  <a href="#name-virtuallocation" class="internal xref">VirtualLocation</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.11.2.8">
+                <p id="section-toc.1-1.11.2.8.1"><a href="#section-11.8" class="auto internal xref">11.8</a>.  <a href="#name-recurrencerule" class="internal xref">RecurrenceRule</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.11.2.9">
+                <p id="section-toc.1-1.11.2.9.1"><a href="#section-11.9" class="auto internal xref">11.9</a>.  <a href="#name-alert" class="internal xref">Alert</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.11.2.10">
+                <p id="section-toc.1-1.11.2.10.1"><a href="#section-11.10" class="auto internal xref">11.10</a>. <a href="#name-link" class="internal xref">Link</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.11.2.11">
+                <p id="section-toc.1-1.11.2.11.1"><a href="#section-11.11" class="auto internal xref">11.11</a>. <a href="#name-relation" class="internal xref">Relation</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.11.2.12">
+                <p id="section-toc.1-1.11.2.12.1"><a href="#section-11.12" class="auto internal xref">11.12</a>. <a href="#name-timezone" class="internal xref">TimeZone</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.12">
+            <p id="section-toc.1-1.12.1"><a href="#section-12" class="auto internal xref">12</a>. <a href="#name-ownership-and-authority" class="internal xref">Ownership and Authority</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.13">
+            <p id="section-toc.1-1.13.1"><a href="#section-13" class="auto internal xref">13</a>. <a href="#name-care-factors" class="internal xref">Care Factors</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.14">
+            <p id="section-toc.1-1.14.1"><a href="#section-14" class="auto internal xref">14</a>. <a href="#name-interoperability-considerat" class="internal xref">Interoperability Considerations</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.15">
+            <p id="section-toc.1-1.15.1"><a href="#section-15" class="auto internal xref">15</a>. <a href="#name-security-considerations" class="internal xref">Security Considerations</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.16">
+            <p id="section-toc.1-1.16.1"><a href="#section-16" class="auto internal xref">16</a>. <a href="#name-iana-considerations" class="internal xref">IANA Considerations</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.17">
+            <p id="section-toc.1-1.17.1"><a href="#section-17" class="auto internal xref">17</a>. <a href="#name-references" class="internal xref">References</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.17.2.1">
+                <p id="section-toc.1-1.17.2.1.1"><a href="#section-17.1" class="auto internal xref">17.1</a>.  <a href="#name-normative-references" class="internal xref">Normative References</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.17.2.2">
+                <p id="section-toc.1-1.17.2.2.1"><a href="#section-17.2" class="auto internal xref">17.2</a>.  <a href="#name-informative-references" class="internal xref">Informative References</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.18">
+            <p id="section-toc.1-1.18.1"><a href="#appendix-A" class="auto internal xref">Appendix A</a>.  <a href="#name-property-by-property-cbor-m" class="internal xref">Property-by-Property CBOR Mappings</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.18.2.1">
+                <p id="section-toc.1-1.18.2.1.1"><a href="#appendix-A.1" class="auto internal xref">A.1</a>.  <a href="#name-event-object" class="internal xref">Event Object</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.18.2.2">
+                <p id="section-toc.1-1.18.2.2.1"><a href="#appendix-A.2" class="auto internal xref">A.2</a>.  <a href="#name-participant-object" class="internal xref">Participant Object</a></p>
+</li>
+            </ul>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.19">
+            <p id="section-toc.1-1.19.1"><a href="#appendix-B" class="auto internal xref"></a><a href="#name-authors-address" class="internal xref">Author's Address</a></p>
+</li>
+        </ul>
+</nav>
+</section>
+</div>
+<section id="section-1">
+      <h2 id="name-introduction">
+<a href="#section-1" class="section-number selfRef">1. </a><a href="#name-introduction" class="section-name selfRef">Introduction</a>
+      </h2>
+<p id="section-1-1">Traditional calendaring protocols such as CalDAV <span>[<a href="#RFC4791" class="cite xref">RFC4791</a>]</span> and the iCalendar object model <span>[<a href="#RFC5545" class="cite xref">RFC5545</a>]</span> provide mechanisms for accessing and synchronizing calendar data. These protocols typically rely on explicit client-server request/response exchanges and HTTP-based transports. More recent work in the CALEXT working group (whose mailing list is historically known as calsify) has produced JSCalendar <span>[<a href="#RFC8984" class="cite xref">RFC8984</a>]</span>, a JSON data model intended as a clearer and more extensible alternative to iCalendar, along with conversion mappings <span>[<a href="#I-D.ietf-calext-jscalendar-icalendar" class="cite xref">I-D.ietf-calext-jscalendar-icalendar</a>]</span> and related JMAP calendar protocols. Parallel efforts produced jCal <span>[<a href="#RFC7265" class="cite xref">RFC7265</a>]</span> (a direct JSON mapping of iCalendar) and jCard <span>[<a href="#RFC7095" class="cite xref">RFC7095</a>]</span> (JSON for vCard).<a href="#section-1-1" class="pilcrow">¶</a></p>
+<p id="section-1-2">This specification defines how existing calendaring and contact object models are synchronized over the Internet Coordination Protocol (CO-OP) <span>[<a href="#I-D.royer-coop" class="cite xref">I-D.royer-coop</a>]</span>. The semantic models (JSCalendar, iCalendar, JSContact, etc.) are preserved. Each object type is converted to and from a CBOR representation for transmission. CO-OP records carry these CBOR-encoded objects (or deltas thereof). Shared records are kept in step automatically across participants according to their declared care factors. No explicit send operation is required in application code for ordinary updates.<a href="#section-1-2" class="pilcrow">¶</a></p>
+<p id="section-1-3">Converters between the object models are a required part of the architecture so that systems can interoperate with the existing ecosystem. Scheduling continues to follow iTIP <span>[<a href="#RFC5546" class="cite xref">RFC5546</a>]</span> semantics; CO-OP transports the resulting state changes (and may carry iTIP messages when bridging). A separate notification specification will define registration of interest, active push, and polling of changes. Security considerations apply to all of these specifications.<a href="#section-1-3" class="pilcrow">¶</a></p>
+</section>
+<section id="section-2">
+      <h2 id="name-terminology-and-conventions">
+<a href="#section-2" class="section-number selfRef">2. </a><a href="#name-terminology-and-conventions" class="section-name selfRef">Terminology and Conventions</a>
+      </h2>
+<p id="section-2-1">The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT", "RECOMMENDED", "MAY", and "OPTIONAL" in this specification are to be interpreted as described in BCP 14 <span>[<a href="#RFC2119" class="cite xref">RFC2119</a>]</span> <span>[<a href="#RFC8174" class="cite xref">RFC8174</a>]</span> when, and only when, they appear in all capitals, as shown here.<a href="#section-2-1" class="pilcrow">¶</a></p>
+<p id="section-2-2">Calendar-specific terms follow the conventions of <span>[<a href="#RFC5545" class="cite xref">RFC5545</a>]</span> and <span>[<a href="#RFC8984" class="cite xref">RFC8984</a>]</span> where applicable.<a href="#section-2-2" class="pilcrow">¶</a></p>
+</section>
+<section id="section-3">
+      <h2 id="name-architecture-overview">
+<a href="#section-3" class="section-number selfRef">3. </a><a href="#name-architecture-overview" class="section-name selfRef">Architecture Overview</a>
+      </h2>
+<p id="section-3-1">The architecture separates the data model from the synchronization transport:<a href="#section-3-1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-3-2.1">Object models remain those defined by existing standards (JSCalendar Event, JSContact Card, iCalendar components, etc.).<a href="#section-3-2.1" class="pilcrow">¶</a>
+</li>
+        <li class="normal" id="section-3-2.2">A converter layer translates between these models and a canonical CBOR representation suitable for CO-OP records.<a href="#section-3-2.2" class="pilcrow">¶</a>
+</li>
+        <li class="normal" id="section-3-2.3">CO-OP <span>[<a href="#I-D.royer-coop" class="cite xref">I-D.royer-coop</a>]</span> is used only as the binary transport and synchronization mechanism. Changes to objects are expressed as updates to CO-OP records and are automatically propagated according to care factor and ownership.<a href="#section-3-2.3" class="pilcrow">¶</a>
+</li>
+        <li class="normal" id="section-3-2.4">Applications register interest in specific records or collections via the mechanisms defined in the companion notification specification (active push or polling).<a href="#section-3-2.4" class="pilcrow">¶</a>
+</li>
+      </ul>
+<p id="section-3-3">Late-joining participants obtain current state via the CO-OP join and snapshot mechanisms. All security properties of the underlying CO-OP transport apply.<a href="#section-3-3" class="pilcrow">¶</a></p>
+</section>
+<section id="section-4">
+      <h2 id="name-cbor-object-conversion">
+<a href="#section-4" class="section-number selfRef">4. </a><a href="#name-cbor-object-conversion" class="section-name selfRef">CBOR Object Conversion</a>
+      </h2>
+<p id="section-4-1">Each calendaring and contact object type is converted to and from CBOR for carriage in CO-OP records. The conversion MUST preserve the semantic model of the original object. The CBOR encoding uses the data types defined in the CO-OP core specification <span>[<a href="#I-D.royer-coop" class="cite xref">I-D.royer-coop</a>]</span>.<a href="#section-4-1" class="pilcrow">¶</a></p>
+<p id="section-4-2">The following object types MUST be supported:<a href="#section-4-2" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-4-3.1">JSCalendar Event <span>[<a href="#RFC8984" class="cite xref">RFC8984</a>]</span><a href="#section-4-3.1" class="pilcrow">¶</a>
+</li>
+        <li class="normal" id="section-4-3.2">JSCalendar Task (when used)<a href="#section-4-3.2" class="pilcrow">¶</a>
+</li>
+        <li class="normal" id="section-4-3.3">JSContact Card <span>[<a href="#RFC9553" class="cite xref">RFC9553</a>]</span><a href="#section-4-3.3" class="pilcrow">¶</a>
+</li>
+        <li class="normal" id="section-4-3.4">iCalendar VEVENT, VTODO, VJOURNAL, VFREEBUSY <span>[<a href="#RFC5545" class="cite xref">RFC5545</a>]</span><a href="#section-4-3.4" class="pilcrow">¶</a>
+</li>
+        <li class="normal" id="section-4-3.5">Nested objects (participants, locations, recurrence rules, alerts, etc.)<a href="#section-4-3.5" class="pilcrow">¶</a>
+</li>
+      </ul>
+<p id="section-4-4">Conversion rules (normative):<a href="#section-4-4" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-4-5.1">Top-level objects are encoded as CBOR maps (Major Type 5). Keys are either stable unsigned integer dictionary identifiers assigned by the FDL or CBOR text strings.<a href="#section-4-5.1" class="pilcrow">¶</a>
+</li>
+        <li class="normal" id="section-4-5.2">Date-time values use the CO-OP DateTime type.<a href="#section-4-5.2" class="pilcrow">¶</a>
+</li>
+        <li class="normal" id="section-4-5.3">Duration values use the CO-OP Duration type.<a href="#section-4-5.3" class="pilcrow">¶</a>
+</li>
+        <li class="normal" id="section-4-5.4">Strings use CBOR text strings (UTF-8).<a href="#section-4-5.4" class="pilcrow">¶</a>
+</li>
+        <li class="normal" id="section-4-5.5">Enumerations are encoded as text strings (lowercase) as defined in this specification.<a href="#section-4-5.5" class="pilcrow">¶</a>
+</li>
+        <li class="normal" id="section-4-5.6">Arrays use CBOR arrays (Major Type 4).<a href="#section-4-5.6" class="pilcrow">¶</a>
+</li>
+        <li class="normal" id="section-4-5.7">Nested objects are encoded as nested CBOR maps.<a href="#section-4-5.7" class="pilcrow">¶</a>
+</li>
+        <li class="normal" id="section-4-5.8">Unknown or extension properties MUST be preserved in an "extensions" map so that round-tripping is possible.<a href="#section-4-5.8" class="pilcrow">¶</a>
+</li>
+        <li class="normal" id="section-4-5.9">Optional parameter keys MUST be omitted (never encoded as null) when the corresponding parameter is absent.<a href="#section-4-5.9" class="pilcrow">¶</a>
+</li>
+      </ul>
+<p id="section-4-6">Implementations MUST provide converters between JSCalendar and iCalendar (following <span>[<a href="#I-D.ietf-calext-jscalendar-icalendar" class="cite xref">I-D.ietf-calext-jscalendar-icalendar</a>]</span>) and between JSContact and vCard/jCard (following <span>[<a href="#RFC9555" class="cite xref">RFC9555</a>]</span>). These converters operate on the object models before or after the CBOR step. The CBOR representation is an intermediate wire form only.<a href="#section-4-6" class="pilcrow">¶</a></p>
+</section>
+<section id="section-5">
+      <h2 id="name-calendar-records">
+<a href="#section-5" class="section-number selfRef">5. </a><a href="#name-calendar-records" class="section-name selfRef">Calendar Records</a>
+      </h2>
+<section id="section-5.1">
+        <h3 id="name-calendar-collection">
+<a href="#section-5.1" class="section-number selfRef">5.1. </a><a href="#name-calendar-collection" class="section-name selfRef">Calendar Collection</a>
+        </h3>
+<p id="section-5.1-1">A CalendarCollection record represents a calendar (a container of events). Typical variables include CollectionID, DisplayName, Description, Color, TimeZone, Owner, and SharingPolicy.<a href="#section-5.1-1" class="pilcrow">¶</a></p>
+<p id="section-5.1-2">Ownership: Typically Object-owned or Host-owned for shared calendars.<a href="#section-5.1-2" class="pilcrow">¶</a></p>
+</section>
+<section id="section-5.2">
+        <h3 id="name-calendar-event">
+<a href="#section-5.2" class="section-number selfRef">5.2. </a><a href="#name-calendar-event" class="section-name selfRef">Calendar Event</a>
+        </h3>
+<p id="section-5.2-1">A CalendarEvent record carries a JSCalendar Event (or equivalent iCalendar VEVENT after conversion). The record variables are a direct projection of the object properties into CO-OP Variables.<a href="#section-5.2-1" class="pilcrow">¶</a></p>
+<p id="section-5.2-2">Required / common variables: uid, title, start, duration or end, status, sequence, updated, organizer, participants.<a href="#section-5.2-2" class="pilcrow">¶</a></p>
+<p id="section-5.2-3">Ownership: Object-owned by the organizer or creator. Ownership MAY be transferred.<a href="#section-5.2-3" class="pilcrow">¶</a></p>
+</section>
+<section id="section-5.3">
+        <h3 id="name-participant-and-attendee">
+<a href="#section-5.3" class="section-number selfRef">5.3. </a><a href="#name-participant-and-attendee" class="section-name selfRef">Participant and Attendee</a>
+        </h3>
+<p id="section-5.3-1">Participant and attendee information MAY be embedded in a CalendarEvent or represented by nested records or references to shared Contact records. The structure aligns with the JSContact data model and JSCalendar participant objects.<a href="#section-5.3-1" class="pilcrow">¶</a></p>
+</section>
+<section id="section-5.4">
+        <h3 id="name-scheduling-and-invitations">
+<a href="#section-5.4" class="section-number selfRef">5.4. </a><a href="#name-scheduling-and-invitations" class="section-name selfRef">Scheduling and Invitations</a>
+        </h3>
+<p id="section-5.4-1">Scheduling continues to follow iTIP <span>[<a href="#RFC5546" class="cite xref">RFC5546</a>]</span> semantics. In a pure CO-OP environment the method is realized by updates to shared CalendarEvent records and their Participant objects. Creating an event with participants constitutes a REQUEST; updating participationStatus constitutes a REPLY; setting status to cancelled constitutes a CANCEL.<a href="#section-5.4-1" class="pilcrow">¶</a></p>
+<p id="section-5.4-2">When bridging to email (iMIP), CalDAV, or JMAP, the implementation MUST generate the corresponding iTIP message from the object state (or consume an incoming iTIP message and apply it as a CO-OP record update).<a href="#section-5.4-2" class="pilcrow">¶</a></p>
+</section>
+</section>
+<section id="section-6">
+      <h2 id="name-alphabetized-property-defin">
+<a href="#section-6" class="section-number selfRef">6. </a><a href="#name-alphabetized-property-defin" class="section-name selfRef">Alphabetized Property Definitions</a>
+      </h2>
+<p id="section-6-1">This section defines each supported property and its parameters in alphabetical order. Where a JSCalendar property and an iCalendar property have the same meaning, they are described together. Every value has an exact CBOR type. Optional parameter keys are omitted (never null) when the parameter is absent.<a href="#section-6-1" class="pilcrow">¶</a></p>
+<section id="section-6.1">
+        <h3 id="name-categories-categories">
+<a href="#section-6.1" class="section-number selfRef">6.1. </a><a href="#name-categories-categories" class="section-name selfRef">categories / CATEGORIES</a>
+        </h3>
+<p id="section-6.1-1">iCalendar object (example):<a href="#section-6.1-1" class="pilcrow">¶</a></p>
+<div class="lang-icalendar sourcecode" id="section-6.1-2">
+<pre>
+CATEGORIES:MEETING,PROJECT,URGENT
+</pre><a href="#section-6.1-2" class="pilcrow">¶</a>
+</div>
+<p id="section-6.1-3">JSCalendar object (example):<a href="#section-6.1-3" class="pilcrow">¶</a></p>
+<div class="lang-json sourcecode" id="section-6.1-4">
+<pre>
+{
+  "categories": [ "MEETING", "PROJECT", "URGENT" ]
+}
+</pre><a href="#section-6.1-4" class="pilcrow">¶</a>
+</div>
+<p id="section-6.1-5">Mapping: CBOR key "categories", type array of text. Parameters: none.<a href="#section-6.1-5" class="pilcrow">¶</a></p>
+<p id="section-6.1-6">Wire format (CBOR binary, hex):<a href="#section-6.1-6" class="pilcrow">¶</a></p>
+<div class="lang-cbor-hex sourcecode" id="section-6.1-7">
+<pre>
+# array(3) - three category strings
+83
+# text(7) - length of next string
+   67
+# "MEETING"
+      4D454554494E47
+# text(7) - length of next string
+   67
+# "PROJECT"
+      50524F4A454354
+# text(6) - length of next string
+   66
+# "URGENT"
+      555247454E54
+</pre><a href="#section-6.1-7" class="pilcrow">¶</a>
+</div>
+<p id="section-6.1-8">Care: 70.<a href="#section-6.1-8" class="pilcrow">¶</a></p>
+</section>
+<section id="section-6.2">
+        <h3 id="name-color-color">
+<a href="#section-6.2" class="section-number selfRef">6.2. </a><a href="#name-color-color" class="section-name selfRef">color / COLOR</a>
+        </h3>
+<p id="section-6.2-1">JSCalendar: color. iCalendar: COLOR. Parameters: none. CBOR: text string (valid CSS color). Care: 60.<a href="#section-6.2-1" class="pilcrow">¶</a></p>
+</section>
+<section id="section-6.3">
+        <h3 id="name-description-description">
+<a href="#section-6.3" class="section-number selfRef">6.3. </a><a href="#name-description-description" class="section-name selfRef">description / DESCRIPTION</a>
+        </h3>
+<p id="section-6.3-1">JSCalendar: description, descriptionContentType. iCalendar: DESCRIPTION.<a href="#section-6.3-1" class="pilcrow">¶</a></p>
+<table class="center" id="table-1">
+          <caption><a href="#table-1" class="selfRef">Table 1</a></caption>
+<thead>
+            <tr>
+              <th class="text-left" rowspan="1" colspan="1">CBOR key</th>
+              <th class="text-left" rowspan="1" colspan="1">CBOR type</th>
+              <th class="text-left" rowspan="1" colspan="1">Source</th>
+              <th class="text-left" rowspan="1" colspan="1">Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">value</td>
+              <td class="text-left" rowspan="1" colspan="1">text</td>
+              <td class="text-left" rowspan="1" colspan="1">DESCRIPTION value</td>
+              <td class="text-left" rowspan="1" colspan="1">mandatory</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">contentType</td>
+              <td class="text-left" rowspan="1" colspan="1">text</td>
+              <td class="text-left" rowspan="1" colspan="1">descriptionContentType</td>
+              <td class="text-left" rowspan="1" colspan="1">default "text/plain"</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">language</td>
+              <td class="text-left" rowspan="1" colspan="1">text</td>
+              <td class="text-left" rowspan="1" colspan="1">LANGUAGE</td>
+              <td class="text-left" rowspan="1" colspan="1">omit if absent</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">altrep</td>
+              <td class="text-left" rowspan="1" colspan="1">text</td>
+              <td class="text-left" rowspan="1" colspan="1">ALTREP</td>
+              <td class="text-left" rowspan="1" colspan="1">omit if absent</td>
+            </tr>
+          </tbody>
+        </table>
+<p id="section-6.3-3">CBOR: map. Care: 80.<a href="#section-6.3-3" class="pilcrow">¶</a></p>
+</section>
+<section id="section-6.4">
+        <h3 id="name-duration-duration">
+<a href="#section-6.4" class="section-number selfRef">6.4. </a><a href="#name-duration-duration" class="section-name selfRef">duration / DURATION</a>
+        </h3>
+<p id="section-6.4-1">JSCalendar: duration. iCalendar: DURATION. Parameters: none. CBOR: CO-OP Duration. Care: 100.<a href="#section-6.4-1" class="pilcrow">¶</a></p>
+</section>
+<section id="section-6.5">
+        <h3 id="name-locations-location">
+<a href="#section-6.5" class="section-number selfRef">6.5. </a><a href="#name-locations-location" class="section-name selfRef">locations / LOCATION</a>
+        </h3>
+<p id="section-6.5-1">iCalendar object (example):<a href="#section-6.5-1" class="pilcrow">¶</a></p>
+<div class="lang-icalendar sourcecode" id="section-6.5-2">
+<pre>
+LOCATION:Conference Room A
+LOCATION:https://meet.example.com/room
+</pre><a href="#section-6.5-2" class="pilcrow">¶</a>
+</div>
+<p id="section-6.5-3">JSCalendar object (example):<a href="#section-6.5-3" class="pilcrow">¶</a></p>
+<div class="lang-json sourcecode" id="section-6.5-4">
+<pre>
+{
+  "locations": {
+    "loc1": {
+      "@type": "Location",
+      "name": "Conference Room A"
+    },
+    "loc2": {
+      "@type": "Location",
+      "name": "https://meet.example.com/room"
+    }
+  }
+}
+</pre><a href="#section-6.5-4" class="pilcrow">¶</a>
+</div>
+<p id="section-6.5-5">Mapping table:<a href="#section-6.5-5" class="pilcrow">¶</a></p>
+<table class="center" id="table-2">
+          <caption><a href="#table-2" class="selfRef">Table 2</a></caption>
+<thead>
+            <tr>
+              <th class="text-left" rowspan="1" colspan="1">CBOR key</th>
+              <th class="text-left" rowspan="1" colspan="1">CBOR type</th>
+              <th class="text-left" rowspan="1" colspan="1">Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">@type</td>
+              <td class="text-left" rowspan="1" colspan="1">text</td>
+              <td class="text-left" rowspan="1" colspan="1">"Location" (mandatory)</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">name</td>
+              <td class="text-left" rowspan="1" colspan="1">text</td>
+              <td class="text-left" rowspan="1" colspan="1"></td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">description</td>
+              <td class="text-left" rowspan="1" colspan="1">text</td>
+              <td class="text-left" rowspan="1" colspan="1"></td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">coordinates</td>
+              <td class="text-left" rowspan="1" colspan="1">text</td>
+              <td class="text-left" rowspan="1" colspan="1"></td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">locationTypes</td>
+              <td class="text-left" rowspan="1" colspan="1">map (text to bool)</td>
+              <td class="text-left" rowspan="1" colspan="1"></td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">relativeTo</td>
+              <td class="text-left" rowspan="1" colspan="1">text</td>
+              <td class="text-left" rowspan="1" colspan="1"></td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">language</td>
+              <td class="text-left" rowspan="1" colspan="1">text</td>
+              <td class="text-left" rowspan="1" colspan="1">LANGUAGE; omit if absent</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">altrep</td>
+              <td class="text-left" rowspan="1" colspan="1">text</td>
+              <td class="text-left" rowspan="1" colspan="1">ALTREP; omit if absent</td>
+            </tr>
+          </tbody>
+        </table>
+<p id="section-6.5-7">Wire format (CBOR binary, hex) showing two locations:<a href="#section-6.5-7" class="pilcrow">¶</a></p>
+<div class="lang-cbor-hex sourcecode" id="section-6.5-8">
+<pre>
+# map(2) - two Location entries
+A2
+# text(4) - key length
+   64
+# "loc1"
+      6C6F6331
+# map(2) - Location object
+   A2
+# text(5)
+      65
+# "@type"
+         4074797065
+# text(8)
+      68
+# "Location"
+         4C6F636174696F6E
+# text(4)
+      64
+# "name"
+         6E616D65
+# text(17)
+      71
+# "Conference Room A"
+         436F6E666572656E636520526F6F6D2041
+# text(4) - key length
+   64
+# "loc2"
+      6C6F6332
+# map(2) - Location object
+   A2
+# text(5)
+      65
+# "@type"
+         4074797065
+# text(8)
+      68
+# "Location"
+         4C6F636174696F6E
+# text(4)
+      64
+# "name"
+         6E616D65
+# text(28) - longer string
+      78 1C
+# "https://meet.example.com/room"
+         68747470733A2F2F6D6565742E6578616D706C652E636F6D2F726F6F6D
+</pre><a href="#section-6.5-8" class="pilcrow">¶</a>
+</div>
+<p id="section-6.5-9">CBOR: map of Location maps. Care: 85.<a href="#section-6.5-9" class="pilcrow">¶</a></p>
+</section>
+<section id="section-6.6">
+        <h3 id="name-participants-attendee-organ">
+<a href="#section-6.6" class="section-number selfRef">6.6. </a><a href="#name-participants-attendee-organ" class="section-name selfRef">participants / ATTENDEE + ORGANIZER</a>
+        </h3>
+<p id="section-6.6-1">iCalendar object (example):<a href="#section-6.6-1" class="pilcrow">¶</a></p>
+<div class="lang-icalendar sourcecode" id="section-6.6-2">
+<pre>
+BEGIN:VEVENT
+ATTENDEE;CN=Alice;ROLE=CHAIR;ROLE=REQ-PARTICIPANT;PARTSTAT=ACCEPTED;RSVP=TRUE:mailto:alice@example.com
+ORGANIZER;CN=Bob:mailto:bob@example.com
+END:VEVENT
+</pre><a href="#section-6.6-2" class="pilcrow">¶</a>
+</div>
+<p id="section-6.6-3">JSCalendar object (example):<a href="#section-6.6-3" class="pilcrow">¶</a></p>
+<div class="lang-json sourcecode" id="section-6.6-4">
+<pre>
+{
+  "@type": "Event",
+  "participants": {
+    "alice@example.com": {
+      "@type": "Participant",
+      "name": "Alice",
+      "email": "alice@example.com",
+      "roles": {
+        "chair": true,
+        "required": true
+      },
+      "participationStatus": "accepted",
+      "expectReply": true
+    },
+    "bob@example.com": {
+      "@type": "Participant",
+      "name": "Bob",
+      "email": "bob@example.com",
+      "roles": {
+        "owner": true
+      }
+    }
+  }
+}
+</pre><a href="#section-6.6-4" class="pilcrow">¶</a>
+</div>
+<p id="section-6.6-5">Mapping table:<a href="#section-6.6-5" class="pilcrow">¶</a></p>
+<table class="center" id="table-3">
+          <caption><a href="#table-3" class="selfRef">Table 3</a></caption>
+<thead>
+            <tr>
+              <th class="text-left" rowspan="1" colspan="1">CBOR key</th>
+              <th class="text-left" rowspan="1" colspan="1">CBOR type</th>
+              <th class="text-left" rowspan="1" colspan="1">iCalendar source</th>
+              <th class="text-left" rowspan="1" colspan="1">Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">email</td>
+              <td class="text-left" rowspan="1" colspan="1">text</td>
+              <td class="text-left" rowspan="1" colspan="1">cal-address</td>
+              <td class="text-left" rowspan="1" colspan="1">ATTENDEE/ORGANIZER value</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">name</td>
+              <td class="text-left" rowspan="1" colspan="1">text</td>
+              <td class="text-left" rowspan="1" colspan="1">CN</td>
+              <td class="text-left" rowspan="1" colspan="1">omit if absent</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">roles</td>
+              <td class="text-left" rowspan="1" colspan="1">single map (text to bool)</td>
+              <td class="text-left" rowspan="1" colspan="1">ROLE</td>
+              <td class="text-left" rowspan="1" colspan="1">One map. Keys are role names; values are bool. Multiple roles permitted.</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">participationStatus</td>
+              <td class="text-left" rowspan="1" colspan="1">text</td>
+              <td class="text-left" rowspan="1" colspan="1">PARTSTAT</td>
+              <td class="text-left" rowspan="1" colspan="1">needs-action, accepted, declined, tentative, delegated</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">expectReply</td>
+              <td class="text-left" rowspan="1" colspan="1">bool</td>
+              <td class="text-left" rowspan="1" colspan="1">RSVP</td>
+              <td class="text-left" rowspan="1" colspan="1">TRUE maps to true, FALSE maps to false</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">delegatedFrom</td>
+              <td class="text-left" rowspan="1" colspan="1">text</td>
+              <td class="text-left" rowspan="1" colspan="1">DELEGATED-FROM</td>
+              <td class="text-left" rowspan="1" colspan="1">omit if absent</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">delegatedTo</td>
+              <td class="text-left" rowspan="1" colspan="1">text</td>
+              <td class="text-left" rowspan="1" colspan="1">DELEGATED-TO</td>
+              <td class="text-left" rowspan="1" colspan="1">omit if absent</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">directory</td>
+              <td class="text-left" rowspan="1" colspan="1">text</td>
+              <td class="text-left" rowspan="1" colspan="1">DIR</td>
+              <td class="text-left" rowspan="1" colspan="1">omit if absent</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">sentBy</td>
+              <td class="text-left" rowspan="1" colspan="1">text</td>
+              <td class="text-left" rowspan="1" colspan="1">SENT-BY</td>
+              <td class="text-left" rowspan="1" colspan="1">omit if absent</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">language</td>
+              <td class="text-left" rowspan="1" colspan="1">text</td>
+              <td class="text-left" rowspan="1" colspan="1">LANGUAGE</td>
+              <td class="text-left" rowspan="1" colspan="1">omit if absent</td>
+            </tr>
+          </tbody>
+        </table>
+<p id="section-6.6-7">Wire format (CBOR binary, hex). The roles field is one map containing two entries (chair and required):<a href="#section-6.6-7" class="pilcrow">¶</a></p>
+<div class="breakable lang-cbor-hex sourcecode" id="section-6.6-8">
+<pre>
+# map(5) - Participant object
+A5
+# text(5) - key length
+   65
+# "email"
+      656D61696C
+# text(17) - value length
+   71
+# "alice@example.com"
+      616C696365406578616D706C652E636F6D
+# text(4) - key length
+   64
+# "name"
+      6E616D65
+# text(5) - value length
+   65
+# "Alice"
+      416C696365
+# text(5) - key length
+   65
+# "roles"
+      726F6C6573
+# map(2) - TWO role entries
+   A2
+# text(5)
+      65
+# "chair"
+         6368616972
+# true
+      F5
+# text(8)
+      68
+# "required"
+         7265717569726564
+# true
+      F5
+# text(19) - key length
+   73
+# "participationStatus"
+      70617274696369706174696F6E537461747573
+# text(8) - value length
+   68
+# "accepted"
+      6163636570746564
+# text(11) - key length
+   6B
+# "expectReply"
+      6578706563745265706C79
+# true
+   F5
+</pre><a href="#section-6.6-8" class="pilcrow">¶</a>
+</div>
+<p id="section-6.6-9">ORGANIZER is represented as a Participant whose roles map contains "owner": true. The full participants property is a CBOR map of these Participant maps. Care: 95 (participationStatus: 100).<a href="#section-6.6-9" class="pilcrow">¶</a></p>
+</section>
+<section id="section-6.7">
+        <h3 id="name-recurrencerules-rrule">
+<a href="#section-6.7" class="section-number selfRef">6.7. </a><a href="#name-recurrencerules-rrule" class="section-name selfRef">recurrenceRules / RRULE</a>
+        </h3>
+<p id="section-6.7-1">iCalendar object (example):<a href="#section-6.7-1" class="pilcrow">¶</a></p>
+<div class="lang-icalendar sourcecode" id="section-6.7-2">
+<pre>
+RRULE:FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,WE,FR;COUNT=10
+</pre><a href="#section-6.7-2" class="pilcrow">¶</a>
+</div>
+<p id="section-6.7-3">JSCalendar object (example):<a href="#section-6.7-3" class="pilcrow">¶</a></p>
+<div class="lang-json sourcecode" id="section-6.7-4">
+<pre>
+{
+  "recurrenceRules": [
+    {
+      "@type": "RecurrenceRule",
+      "frequency": "weekly",
+      "interval": 2,
+      "byDay": [ { "day": "mo" }, { "day": "we" }, { "day": "fr" } ],
+      "count": 10
+    }
+  ]
+}
+</pre><a href="#section-6.7-4" class="pilcrow">¶</a>
+</div>
+<p id="section-6.7-5">Mapping table:<a href="#section-6.7-5" class="pilcrow">¶</a></p>
+<table class="center" id="table-4">
+          <caption><a href="#table-4" class="selfRef">Table 4</a></caption>
+<thead>
+            <tr>
+              <th class="text-left" rowspan="1" colspan="1">CBOR key</th>
+              <th class="text-left" rowspan="1" colspan="1">CBOR type</th>
+              <th class="text-left" rowspan="1" colspan="1">iCalendar part</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">frequency</td>
+              <td class="text-left" rowspan="1" colspan="1">text</td>
+              <td class="text-left" rowspan="1" colspan="1">FREQ</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">interval</td>
+              <td class="text-left" rowspan="1" colspan="1">unsigned integer</td>
+              <td class="text-left" rowspan="1" colspan="1">INTERVAL</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">count</td>
+              <td class="text-left" rowspan="1" colspan="1">unsigned integer</td>
+              <td class="text-left" rowspan="1" colspan="1">COUNT</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">until</td>
+              <td class="text-left" rowspan="1" colspan="1">DateTime</td>
+              <td class="text-left" rowspan="1" colspan="1">UNTIL</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">byDay</td>
+              <td class="text-left" rowspan="1" colspan="1">array</td>
+              <td class="text-left" rowspan="1" colspan="1">BYDAY</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">byMonthDay</td>
+              <td class="text-left" rowspan="1" colspan="1">array of signed integers</td>
+              <td class="text-left" rowspan="1" colspan="1">BYMONTHDAY</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">byMonth</td>
+              <td class="text-left" rowspan="1" colspan="1">array of unsigned integers</td>
+              <td class="text-left" rowspan="1" colspan="1">BYMONTH</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">bySetPos</td>
+              <td class="text-left" rowspan="1" colspan="1">array of signed integers</td>
+              <td class="text-left" rowspan="1" colspan="1">BYSETPOS</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">firstDayOfWeek</td>
+              <td class="text-left" rowspan="1" colspan="1">text</td>
+              <td class="text-left" rowspan="1" colspan="1">WKST</td>
+            </tr>
+          </tbody>
+        </table>
+<p id="section-6.7-7">Wire format (CBOR binary, hex):<a href="#section-6.7-7" class="pilcrow">¶</a></p>
+<div class="breakable lang-cbor-hex sourcecode" id="section-6.7-8">
+<pre>
+# array(1) - one RecurrenceRule
+81
+# map(4) - RecurrenceRule object
+   A4
+# text(9) - key length
+      69
+# "frequency"
+         6672657175656E6379
+# text(6) - value length
+      66
+# "weekly"
+         7765656B6C79
+# text(8) - key length
+      68
+# "interval"
+         696E74657276616C
+# unsigned(2)
+      02
+# text(5) - key length
+      65
+# "byDay"
+         6279446179
+# array(3) - three byDay entries
+      83
+# map(1)
+         A1
+# text(3)
+            63
+# "day"
+               646179
+# text(2)
+            62
+# "mo"
+               6D6F
+# map(1)
+         A1
+# text(3)
+            63
+# "day"
+               646179
+# text(2)
+            62
+# "we"
+               7765
+# map(1)
+         A1
+# text(3)
+            63
+# "day"
+               646179
+# text(2)
+            62
+# "fr"
+               6672
+# text(5) - key length
+      65
+# "count"
+         636F756E74
+# unsigned(10)
+      0A
+</pre><a href="#section-6.7-8" class="pilcrow">¶</a>
+</div>
+<p id="section-6.7-9">CBOR: array of RecurrenceRule maps. Care: 100.<a href="#section-6.7-9" class="pilcrow">¶</a></p>
+</section>
+<section id="section-6.8">
+        <h3 id="name-sequence-sequence">
+<a href="#section-6.8" class="section-number selfRef">6.8. </a><a href="#name-sequence-sequence" class="section-name selfRef">sequence / SEQUENCE</a>
+        </h3>
+<p id="section-6.8-1">iCalendar object (example):<a href="#section-6.8-1" class="pilcrow">¶</a></p>
+<div class="lang-icalendar sourcecode" id="section-6.8-2">
+<pre>
+SEQUENCE:2
+</pre><a href="#section-6.8-2" class="pilcrow">¶</a>
+</div>
+<p id="section-6.8-3">JSCalendar object (example):<a href="#section-6.8-3" class="pilcrow">¶</a></p>
+<div class="lang-json sourcecode" id="section-6.8-4">
+<pre>
+{
+  "sequence": 2
+}
+</pre><a href="#section-6.8-4" class="pilcrow">¶</a>
+</div>
+<p id="section-6.8-5">Mapping: CBOR key "sequence", type unsigned integer. Parameters: none.<a href="#section-6.8-5" class="pilcrow">¶</a></p>
+<p id="section-6.8-6">Wire format (CBOR binary, hex):<a href="#section-6.8-6" class="pilcrow">¶</a></p>
+<div class="lang-cbor-hex sourcecode" id="section-6.8-7">
+<pre>
+# unsigned(2) - sequence value
+02
+</pre><a href="#section-6.8-7" class="pilcrow">¶</a>
+</div>
+<p id="section-6.8-8">Care: 100.<a href="#section-6.8-8" class="pilcrow">¶</a></p>
+</section>
+<section id="section-6.9">
+        <h3 id="name-start-dtstart">
+<a href="#section-6.9" class="section-number selfRef">6.9. </a><a href="#name-start-dtstart" class="section-name selfRef">start / DTSTART</a>
+        </h3>
+<p id="section-6.9-1">iCalendar object (example):<a href="#section-6.9-1" class="pilcrow">¶</a></p>
+<div class="lang-icalendar sourcecode" id="section-6.9-2">
+<pre>
+DTSTART;TZID=America/Los_Angeles:20261215T100000
+</pre><a href="#section-6.9-2" class="pilcrow">¶</a>
+</div>
+<p id="section-6.9-3">JSCalendar object (example):<a href="#section-6.9-3" class="pilcrow">¶</a></p>
+<div class="lang-json sourcecode" id="section-6.9-4">
+<pre>
+{
+  "start": "2026-12-15T10:00:00",
+  "timeZone": "America/Los_Angeles"
+}
+</pre><a href="#section-6.9-4" class="pilcrow">¶</a>
+</div>
+<p id="section-6.9-5">Mapping table:<a href="#section-6.9-5" class="pilcrow">¶</a></p>
+<table class="center" id="table-5">
+          <caption><a href="#table-5" class="selfRef">Table 5</a></caption>
+<thead>
+            <tr>
+              <th class="text-left" rowspan="1" colspan="1">CBOR key</th>
+              <th class="text-left" rowspan="1" colspan="1">CBOR type</th>
+              <th class="text-left" rowspan="1" colspan="1">Source</th>
+              <th class="text-left" rowspan="1" colspan="1">Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">start</td>
+              <td class="text-left" rowspan="1" colspan="1">DateTime</td>
+              <td class="text-left" rowspan="1" colspan="1">DTSTART value</td>
+              <td class="text-left" rowspan="1" colspan="1">mandatory</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">timeZone</td>
+              <td class="text-left" rowspan="1" colspan="1">text</td>
+              <td class="text-left" rowspan="1" colspan="1">TZID</td>
+              <td class="text-left" rowspan="1" colspan="1">omit if absent</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">valueType</td>
+              <td class="text-left" rowspan="1" colspan="1">text</td>
+              <td class="text-left" rowspan="1" colspan="1">VALUE</td>
+              <td class="text-left" rowspan="1" colspan="1">"date" or "date-time"; omit if absent</td>
+            </tr>
+          </tbody>
+        </table>
+<p id="section-6.9-7">Wire format (CBOR binary, hex):<a href="#section-6.9-7" class="pilcrow">¶</a></p>
+<div class="lang-cbor-hex sourcecode" id="section-6.9-8">
+<pre>
+# map(2) - start + timeZone
+A2
+# text(5) - key length
+   65
+# "start"
+      7374617274
+# tag(1) - DateTime tag
+   C1
+# unsigned(32) epoch seconds
+      1A 675E 4A90
+# text(8) - key length
+   68
+# "timeZone"
+      74696D655A6F6E65
+# text(19) - value length
+   73
+# "America/Los_Angeles"
+      416D65726963612F4C6F735F416E67656C6573
+</pre><a href="#section-6.9-8" class="pilcrow">¶</a>
+</div>
+<p id="section-6.9-9">Care: 100. (DateTime encoding follows the CO-OP core DateTime type.)<a href="#section-6.9-9" class="pilcrow">¶</a></p>
+</section>
+<section id="section-6.10">
+        <h3 id="name-status-status">
+<a href="#section-6.10" class="section-number selfRef">6.10. </a><a href="#name-status-status" class="section-name selfRef">status / STATUS</a>
+        </h3>
+<p id="section-6.10-1">iCalendar object (example):<a href="#section-6.10-1" class="pilcrow">¶</a></p>
+<div class="lang-icalendar sourcecode" id="section-6.10-2">
+<pre>
+STATUS:CONFIRMED
+</pre><a href="#section-6.10-2" class="pilcrow">¶</a>
+</div>
+<p id="section-6.10-3">JSCalendar object (example):<a href="#section-6.10-3" class="pilcrow">¶</a></p>
+<div class="lang-json sourcecode" id="section-6.10-4">
+<pre>
+{
+  "status": "confirmed"
+}
+</pre><a href="#section-6.10-4" class="pilcrow">¶</a>
+</div>
+<p id="section-6.10-5">Mapping: CBOR key "status", type text. Allowed values: "confirmed", "cancelled", "tentative". Parameters: none.<a href="#section-6.10-5" class="pilcrow">¶</a></p>
+<p id="section-6.10-6">Wire format (CBOR binary, hex):<a href="#section-6.10-6" class="pilcrow">¶</a></p>
+<div class="lang-cbor-hex sourcecode" id="section-6.10-7">
+<pre>
+# text(9) - length of status string
+69
+# "confirmed"
+   636F6E6669726D6564
+</pre><a href="#section-6.10-7" class="pilcrow">¶</a>
+</div>
+<p id="section-6.10-8">Care: 100.<a href="#section-6.10-8" class="pilcrow">¶</a></p>
+</section>
+<section id="section-6.11">
+        <h3 id="name-title-summary">
+<a href="#section-6.11" class="section-number selfRef">6.11. </a><a href="#name-title-summary" class="section-name selfRef">title / SUMMARY</a>
+        </h3>
+<p id="section-6.11-1">iCalendar object (example):<a href="#section-6.11-1" class="pilcrow">¶</a></p>
+<div class="lang-icalendar sourcecode" id="section-6.11-2">
+<pre>
+SUMMARY;LANGUAGE=en:Team Sync
+</pre><a href="#section-6.11-2" class="pilcrow">¶</a>
+</div>
+<p id="section-6.11-3">JSCalendar object (example):<a href="#section-6.11-3" class="pilcrow">¶</a></p>
+<div class="lang-json sourcecode" id="section-6.11-4">
+<pre>
+{
+  "title": "Team Sync"
+}
+</pre><a href="#section-6.11-4" class="pilcrow">¶</a>
+</div>
+<p id="section-6.11-5">Mapping table:<a href="#section-6.11-5" class="pilcrow">¶</a></p>
+<table class="center" id="table-6">
+          <caption><a href="#table-6" class="selfRef">Table 6</a></caption>
+<thead>
+            <tr>
+              <th class="text-left" rowspan="1" colspan="1">CBOR key</th>
+              <th class="text-left" rowspan="1" colspan="1">CBOR type</th>
+              <th class="text-left" rowspan="1" colspan="1">Source</th>
+              <th class="text-left" rowspan="1" colspan="1">Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">value</td>
+              <td class="text-left" rowspan="1" colspan="1">text</td>
+              <td class="text-left" rowspan="1" colspan="1">SUMMARY value</td>
+              <td class="text-left" rowspan="1" colspan="1">mandatory</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">language</td>
+              <td class="text-left" rowspan="1" colspan="1">text</td>
+              <td class="text-left" rowspan="1" colspan="1">LANGUAGE</td>
+              <td class="text-left" rowspan="1" colspan="1">omit if absent</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">altrep</td>
+              <td class="text-left" rowspan="1" colspan="1">text</td>
+              <td class="text-left" rowspan="1" colspan="1">ALTREP</td>
+              <td class="text-left" rowspan="1" colspan="1">omit if absent</td>
+            </tr>
+          </tbody>
+        </table>
+<p id="section-6.11-7">Wire format (CBOR binary, hex) for the title map:<a href="#section-6.11-7" class="pilcrow">¶</a></p>
+<div class="lang-cbor-hex sourcecode" id="section-6.11-8">
+<pre>
+# map(2) - value + language
+A2
+# text(5) - key length
+   65
+# "value"
+      76616C7565
+# text(9) - value length
+   69
+# "Team Sync"
+      5465616D2053796E63
+# text(8) - key length
+   68
+# "language"
+      6C616E6775616765
+# text(2) - value length
+   62
+# "en"
+      656E
+</pre><a href="#section-6.11-8" class="pilcrow">¶</a>
+</div>
+<p id="section-6.11-9">CBOR: text when no parameters are present; otherwise a map. Care: 90.<a href="#section-6.11-9" class="pilcrow">¶</a></p>
+</section>
+<section id="section-6.12">
+        <h3 id="name-uid-uid">
+<a href="#section-6.12" class="section-number selfRef">6.12. </a><a href="#name-uid-uid" class="section-name selfRef">uid / UID</a>
+        </h3>
+<p id="section-6.12-1">iCalendar object (example):<a href="#section-6.12-1" class="pilcrow">¶</a></p>
+<div class="lang-icalendar sourcecode" id="section-6.12-2">
+<pre>
+UID:event-123@example.com
+</pre><a href="#section-6.12-2" class="pilcrow">¶</a>
+</div>
+<p id="section-6.12-3">JSCalendar object (example):<a href="#section-6.12-3" class="pilcrow">¶</a></p>
+<div class="lang-json sourcecode" id="section-6.12-4">
+<pre>
+{
+  "uid": "event-123@example.com"
+}
+</pre><a href="#section-6.12-4" class="pilcrow">¶</a>
+</div>
+<p id="section-6.12-5">Mapping: CBOR key "uid", type text. Parameters: none. Exact octet sequence MUST be preserved.<a href="#section-6.12-5" class="pilcrow">¶</a></p>
+<p id="section-6.12-6">Wire format (CBOR binary, hex):<a href="#section-6.12-6" class="pilcrow">¶</a></p>
+<div class="lang-cbor-hex sourcecode" id="section-6.12-7">
+<pre>
+# text(21) - length of UID string
+75
+# "event-123@example.com"
+   6576656E742D313233406578616D706C652E636F6D
+</pre><a href="#section-6.12-7" class="pilcrow">¶</a>
+</div>
+<p id="section-6.12-8">Care: 100.<a href="#section-6.12-8" class="pilcrow">¶</a></p>
+</section>
+<section id="section-6.13">
+        <h3 id="name-updated-last-modified">
+<a href="#section-6.13" class="section-number selfRef">6.13. </a><a href="#name-updated-last-modified" class="section-name selfRef">updated / LAST-MODIFIED</a>
+        </h3>
+<p id="section-6.13-1">iCalendar object (example):<a href="#section-6.13-1" class="pilcrow">¶</a></p>
+<div class="lang-icalendar sourcecode" id="section-6.13-2">
+<pre>
+LAST-MODIFIED:20261211T180000Z
+</pre><a href="#section-6.13-2" class="pilcrow">¶</a>
+</div>
+<p id="section-6.13-3">JSCalendar object (example):<a href="#section-6.13-3" class="pilcrow">¶</a></p>
+<div class="lang-json sourcecode" id="section-6.13-4">
+<pre>
+{
+  "updated": "2026-12-11T18:00:00Z"
+}
+</pre><a href="#section-6.13-4" class="pilcrow">¶</a>
+</div>
+<p id="section-6.13-5">Mapping: CBOR key "updated", type CO-OP DateTime (UTC). Parameters: none.<a href="#section-6.13-5" class="pilcrow">¶</a></p>
+<p id="section-6.13-6">Wire format (CBOR binary, hex):<a href="#section-6.13-6" class="pilcrow">¶</a></p>
+<div class="lang-cbor-hex sourcecode" id="section-6.13-7">
+<pre>
+# tag(1) - DateTime tag
+C1
+# unsigned(32) epoch seconds
+   1A 693A 9A20
+</pre><a href="#section-6.13-7" class="pilcrow">¶</a>
+</div>
+<p id="section-6.13-8">Care: 95.<a href="#section-6.13-8" class="pilcrow">¶</a></p>
+</section>
+<section id="section-6.14">
+        <h3 id="name-alerts-valarm">
+<a href="#section-6.14" class="section-number selfRef">6.14. </a><a href="#name-alerts-valarm" class="section-name selfRef">alerts / VALARM</a>
+        </h3>
+<p id="section-6.14-1">iCalendar object (example):<a href="#section-6.14-1" class="pilcrow">¶</a></p>
+<div class="lang-icalendar sourcecode" id="section-6.14-2">
+<pre>
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:-PT15M
+DESCRIPTION:Reminder
+END:VALARM
+</pre><a href="#section-6.14-2" class="pilcrow">¶</a>
+</div>
+<p id="section-6.14-3">JSCalendar object (example):<a href="#section-6.14-3" class="pilcrow">¶</a></p>
+<div class="lang-json sourcecode" id="section-6.14-4">
+<pre>
+{
+  "alerts": {
+    "alert1": {
+      "@type": "Alert",
+      "trigger": {
+        "@type": "OffsetTrigger",
+        "offset": "-PT15M"
+      },
+      "action": "display"
+    }
+  }
+}
+</pre><a href="#section-6.14-4" class="pilcrow">¶</a>
+</div>
+<p id="section-6.14-5">Mapping table:<a href="#section-6.14-5" class="pilcrow">¶</a></p>
+<table class="center" id="table-7">
+          <caption><a href="#table-7" class="selfRef">Table 7</a></caption>
+<thead>
+            <tr>
+              <th class="text-left" rowspan="1" colspan="1">CBOR key</th>
+              <th class="text-left" rowspan="1" colspan="1">CBOR type</th>
+              <th class="text-left" rowspan="1" colspan="1">iCalendar source</th>
+              <th class="text-left" rowspan="1" colspan="1">Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">@type</td>
+              <td class="text-left" rowspan="1" colspan="1">text</td>
+              <td class="text-left" rowspan="1" colspan="1">-</td>
+              <td class="text-left" rowspan="1" colspan="1">"Alert"</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">trigger</td>
+              <td class="text-left" rowspan="1" colspan="1">map</td>
+              <td class="text-left" rowspan="1" colspan="1">TRIGGER</td>
+              <td class="text-left" rowspan="1" colspan="1">OffsetTrigger or AbsoluteTrigger</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">action</td>
+              <td class="text-left" rowspan="1" colspan="1">text</td>
+              <td class="text-left" rowspan="1" colspan="1">ACTION</td>
+              <td class="text-left" rowspan="1" colspan="1">display, email, etc.</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">acknowledged</td>
+              <td class="text-left" rowspan="1" colspan="1">DateTime</td>
+              <td class="text-left" rowspan="1" colspan="1">-</td>
+              <td class="text-left" rowspan="1" colspan="1">omit if absent</td>
+            </tr>
+          </tbody>
+        </table>
+<p id="section-6.14-7">Wire format (CBOR binary, hex):<a href="#section-6.14-7" class="pilcrow">¶</a></p>
+<div class="lang-cbor-hex sourcecode" id="section-6.14-8">
+<pre>
+# map(1) - alerts
+A1
+# text(6)
+   66
+# "alert1"
+      616C65727431
+# map(3) - Alert
+   A3
+# text(5)
+      65
+# "@type"
+         4074797065
+# text(5)
+      65
+# "Alert"
+         416C657274
+# text(7)
+      67
+# "trigger"
+         74726967676572
+# map(2) - OffsetTrigger
+      A2
+# text(5)
+         65
+# "@type"
+            4074797065
+# text(13)
+         6D
+# "OffsetTrigger"
+            4F666673657454726967676572
+# text(6)
+         66
+# "offset"
+            6F6666736574
+# text(6)
+         66
+# "-PT15M"
+            2D505431354D
+# text(6)
+      66
+# "action"
+         616374696F6E
+# text(7)
+      67
+# "display"
+         646973706C6179
+</pre><a href="#section-6.14-8" class="pilcrow">¶</a>
+</div>
+<p id="section-6.14-9">Care: 80.<a href="#section-6.14-9" class="pilcrow">¶</a></p>
+</section>
+<section id="section-6.15">
+        <h3 id="name-links-attach-url">
+<a href="#section-6.15" class="section-number selfRef">6.15. </a><a href="#name-links-attach-url" class="section-name selfRef">links / ATTACH + URL</a>
+        </h3>
+<p id="section-6.15-1">iCalendar object (example):<a href="#section-6.15-1" class="pilcrow">¶</a></p>
+<div class="lang-icalendar sourcecode" id="section-6.15-2">
+<pre>
+ATTACH:https://example.com/agenda.pdf
+URL:https://example.com/event
+</pre><a href="#section-6.15-2" class="pilcrow">¶</a>
+</div>
+<p id="section-6.15-3">JSCalendar object (example):<a href="#section-6.15-3" class="pilcrow">¶</a></p>
+<div class="lang-json sourcecode" id="section-6.15-4">
+<pre>
+{
+  "links": {
+    "link1": {
+      "@type": "Link",
+      "href": "https://example.com/agenda.pdf",
+      "rel": "enclosure"
+    }
+  }
+}
+</pre><a href="#section-6.15-4" class="pilcrow">¶</a>
+</div>
+<p id="section-6.15-5">Mapping table:<a href="#section-6.15-5" class="pilcrow">¶</a></p>
+<table class="center" id="table-8">
+          <caption><a href="#table-8" class="selfRef">Table 8</a></caption>
+<thead>
+            <tr>
+              <th class="text-left" rowspan="1" colspan="1">CBOR key</th>
+              <th class="text-left" rowspan="1" colspan="1">CBOR type</th>
+              <th class="text-left" rowspan="1" colspan="1">iCalendar source</th>
+              <th class="text-left" rowspan="1" colspan="1">Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">@type</td>
+              <td class="text-left" rowspan="1" colspan="1">text</td>
+              <td class="text-left" rowspan="1" colspan="1">-</td>
+              <td class="text-left" rowspan="1" colspan="1">"Link"</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">href</td>
+              <td class="text-left" rowspan="1" colspan="1">text</td>
+              <td class="text-left" rowspan="1" colspan="1">ATTACH / URL</td>
+              <td class="text-left" rowspan="1" colspan="1">URI</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">rel</td>
+              <td class="text-left" rowspan="1" colspan="1">text</td>
+              <td class="text-left" rowspan="1" colspan="1">-</td>
+              <td class="text-left" rowspan="1" colspan="1">relation type</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">contentType</td>
+              <td class="text-left" rowspan="1" colspan="1">text</td>
+              <td class="text-left" rowspan="1" colspan="1">FMTTYPE</td>
+              <td class="text-left" rowspan="1" colspan="1">omit if absent</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">size</td>
+              <td class="text-left" rowspan="1" colspan="1">unsigned</td>
+              <td class="text-left" rowspan="1" colspan="1">-</td>
+              <td class="text-left" rowspan="1" colspan="1">omit if absent</td>
+            </tr>
+          </tbody>
+        </table>
+<p id="section-6.15-7">Wire format (CBOR binary, hex):<a href="#section-6.15-7" class="pilcrow">¶</a></p>
+<div class="lang-cbor-hex sourcecode" id="section-6.15-8">
+<pre>
+# map(1)
+A1
+# text(5)
+   65
+# "link1"
+      6C696E6B31
+# map(3)
+   A3
+# text(5)
+      65
+# "@type"
+         4074797065
+# text(4)
+      64
+# "Link"
+         4C696E6B
+# text(4)
+      64
+# "href"
+         68726566
+# text(29)
+      78 1D
+# "https://example.com/agenda.pdf"
+         68747470733A2F2F6578616D706C652E636F6D2F6167656E64612E706466
+# text(3)
+      63
+# "rel"
+         72656C
+# text(9)
+      69
+# "enclosure"
+         656E636C6F73757265
+</pre><a href="#section-6.15-8" class="pilcrow">¶</a>
+</div>
+<p id="section-6.15-9">Care: 70.<a href="#section-6.15-9" class="pilcrow">¶</a></p>
+</section>
+<section id="section-6.16">
+        <h3 id="name-freebusystatus-transp">
+<a href="#section-6.16" class="section-number selfRef">6.16. </a><a href="#name-freebusystatus-transp" class="section-name selfRef">freeBusyStatus / TRANSP</a>
+        </h3>
+<p id="section-6.16-1">iCalendar object (example):<a href="#section-6.16-1" class="pilcrow">¶</a></p>
+<div class="lang-icalendar sourcecode" id="section-6.16-2">
+<pre>
+TRANSP:OPAQUE
+</pre><a href="#section-6.16-2" class="pilcrow">¶</a>
+</div>
+<p id="section-6.16-3">JSCalendar object (example):<a href="#section-6.16-3" class="pilcrow">¶</a></p>
+<div class="lang-json sourcecode" id="section-6.16-4">
+<pre>
+{
+  "freeBusyStatus": "busy"
+}
+</pre><a href="#section-6.16-4" class="pilcrow">¶</a>
+</div>
+<p id="section-6.16-5">Mapping: CBOR key "freeBusyStatus", type text. Allowed values: "free", "busy". Maps from TRANSP (OPAQUE = busy, TRANSPARENT = free).<a href="#section-6.16-5" class="pilcrow">¶</a></p>
+<p id="section-6.16-6">Wire format (CBOR binary, hex):<a href="#section-6.16-6" class="pilcrow">¶</a></p>
+<div class="lang-cbor-hex sourcecode" id="section-6.16-7">
+<pre>
+# text(4)
+64
+# "busy"
+   62757379
+</pre><a href="#section-6.16-7" class="pilcrow">¶</a>
+</div>
+<p id="section-6.16-8">Care: 60.<a href="#section-6.16-8" class="pilcrow">¶</a></p>
+</section>
+<section id="section-6.17">
+        <h3 id="name-recurrenceid-recurrence-id">
+<a href="#section-6.17" class="section-number selfRef">6.17. </a><a href="#name-recurrenceid-recurrence-id" class="section-name selfRef">recurrenceId / RECURRENCE-ID</a>
+        </h3>
+<p id="section-6.17-1">iCalendar object (example):<a href="#section-6.17-1" class="pilcrow">¶</a></p>
+<div class="lang-icalendar sourcecode" id="section-6.17-2">
+<pre>
+RECURRENCE-ID;TZID=America/Los_Angeles:20261215T100000
+</pre><a href="#section-6.17-2" class="pilcrow">¶</a>
+</div>
+<p id="section-6.17-3">JSCalendar object (example):<a href="#section-6.17-3" class="pilcrow">¶</a></p>
+<div class="lang-json sourcecode" id="section-6.17-4">
+<pre>
+{
+  "recurrenceId": "2026-12-15T10:00:00",
+  "recurrenceIdTimeZone": "America/Los_Angeles"
+}
+</pre><a href="#section-6.17-4" class="pilcrow">¶</a>
+</div>
+<p id="section-6.17-5">Mapping table:<a href="#section-6.17-5" class="pilcrow">¶</a></p>
+<table class="center" id="table-9">
+          <caption><a href="#table-9" class="selfRef">Table 9</a></caption>
+<thead>
+            <tr>
+              <th class="text-left" rowspan="1" colspan="1">CBOR key</th>
+              <th class="text-left" rowspan="1" colspan="1">CBOR type</th>
+              <th class="text-left" rowspan="1" colspan="1">Source</th>
+              <th class="text-left" rowspan="1" colspan="1">Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">recurrenceId</td>
+              <td class="text-left" rowspan="1" colspan="1">DateTime</td>
+              <td class="text-left" rowspan="1" colspan="1">RECURRENCE-ID</td>
+              <td class="text-left" rowspan="1" colspan="1">mandatory for override</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">recurrenceIdTimeZone</td>
+              <td class="text-left" rowspan="1" colspan="1">text</td>
+              <td class="text-left" rowspan="1" colspan="1">TZID</td>
+              <td class="text-left" rowspan="1" colspan="1">omit if absent</td>
+            </tr>
+          </tbody>
+        </table>
+<p id="section-6.17-7">Wire format (CBOR binary, hex):<a href="#section-6.17-7" class="pilcrow">¶</a></p>
+<div class="lang-cbor-hex sourcecode" id="section-6.17-8">
+<pre>
+# map(2)
+A2
+# text(12)
+   6C
+# "recurrenceId"
+      726563757272656E63654964
+# DateTime (component form)
+   C1
+      1A 675E 4A90
+# text(20)
+   74
+# "recurrenceIdTimeZone"
+      726563757272656E6365496454696D655A6F6E65
+# text(19)
+   73
+# "America/Los_Angeles"
+      416D65726963612F4C6F735F416E67656C6573
+</pre><a href="#section-6.17-8" class="pilcrow">¶</a>
+</div>
+<p id="section-6.17-9">Care: 100.<a href="#section-6.17-9" class="pilcrow">¶</a></p>
+</section>
+<section id="section-6.18">
+        <h3 id="name-relatedto-related-to">
+<a href="#section-6.18" class="section-number selfRef">6.18. </a><a href="#name-relatedto-related-to" class="section-name selfRef">relatedTo / RELATED-TO</a>
+        </h3>
+<p id="section-6.18-1">iCalendar object (example):<a href="#section-6.18-1" class="pilcrow">¶</a></p>
+<div class="lang-icalendar sourcecode" id="section-6.18-2">
+<pre>
+RELATED-TO;RELTYPE=CHILD:event-456@example.com
+</pre><a href="#section-6.18-2" class="pilcrow">¶</a>
+</div>
+<p id="section-6.18-3">JSCalendar object (example):<a href="#section-6.18-3" class="pilcrow">¶</a></p>
+<div class="lang-json sourcecode" id="section-6.18-4">
+<pre>
+{
+  "relatedTo": {
+    "event-456@example.com": {
+      "@type": "Relation",
+      "relation": { "child": true }
+    }
+  }
+}
+</pre><a href="#section-6.18-4" class="pilcrow">¶</a>
+</div>
+<p id="section-6.18-5">Mapping table:<a href="#section-6.18-5" class="pilcrow">¶</a></p>
+<table class="center" id="table-10">
+          <caption><a href="#table-10" class="selfRef">Table 10</a></caption>
+<thead>
+            <tr>
+              <th class="text-left" rowspan="1" colspan="1">CBOR key</th>
+              <th class="text-left" rowspan="1" colspan="1">CBOR type</th>
+              <th class="text-left" rowspan="1" colspan="1">Source</th>
+              <th class="text-left" rowspan="1" colspan="1">Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">relation</td>
+              <td class="text-left" rowspan="1" colspan="1">map text to bool</td>
+              <td class="text-left" rowspan="1" colspan="1">RELTYPE</td>
+              <td class="text-left" rowspan="1" colspan="1">child, parent, sibling, etc.</td>
+            </tr>
+          </tbody>
+        </table>
+<p id="section-6.18-7">Wire format (CBOR binary, hex):<a href="#section-6.18-7" class="pilcrow">¶</a></p>
+<div class="lang-cbor-hex sourcecode" id="section-6.18-8">
+<pre>
+# map(1)
+A1
+# text(21)
+   75
+# "event-456@example.com"
+      6576656E742D343536406578616D706C652E636F6D
+# map(2)
+   A2
+# text(5)
+      65
+# "@type"
+         4074797065
+# text(8)
+      68
+# "Relation"
+         52656C6174696F6E
+# text(8)
+      68
+# "relation"
+         72656C6174696F6E
+# map(1)
+      A1
+# text(5)
+         65
+# "child"
+            6368696C64
+# true
+         F5
+</pre><a href="#section-6.18-8" class="pilcrow">¶</a>
+</div>
+<p id="section-6.18-9">Care: 70.<a href="#section-6.18-9" class="pilcrow">¶</a></p>
+</section>
+<section id="section-6.19">
+        <h3 id="name-due-due">
+<a href="#section-6.19" class="section-number selfRef">6.19. </a><a href="#name-due-due" class="section-name selfRef">due / DUE</a>
+        </h3>
+<p id="section-6.19-1">iCalendar: DUE. JSCalendar: due. CBOR: DateTime. Parameters: TZID, VALUE. Care: 100.<a href="#section-6.19-1" class="pilcrow">¶</a></p>
+<p id="section-6.19-2">Wire format follows the same DateTime encoding as start / DTSTART.<a href="#section-6.19-2" class="pilcrow">¶</a></p>
+</section>
+<section id="section-6.20">
+        <h3 id="name-percentcomplete-percent-com">
+<a href="#section-6.20" class="section-number selfRef">6.20. </a><a href="#name-percentcomplete-percent-com" class="section-name selfRef">percentComplete / PERCENT-COMPLETE</a>
+        </h3>
+<p id="section-6.20-1">iCalendar: PERCENT-COMPLETE. JSCalendar: percentComplete. CBOR: unsigned integer 0-100. Care: 80.<a href="#section-6.20-1" class="pilcrow">¶</a></p>
+<div class="lang-cbor-hex sourcecode" id="section-6.20-2">
+<pre>
+# unsigned(75)
+18 4B
+</pre><a href="#section-6.20-2" class="pilcrow">¶</a>
+</div>
+</section>
+<section id="section-6.21">
+        <h3 id="name-progress">
+<a href="#section-6.21" class="section-number selfRef">6.21. </a><a href="#name-progress" class="section-name selfRef">progress</a>
+        </h3>
+<p id="section-6.21-1">JSCalendar: progress. CBOR: text. Allowed values: "needs-action", "in-process", "completed", "failed", "cancelled". Care: 80.<a href="#section-6.21-1" class="pilcrow">¶</a></p>
+</section>
+<section id="section-6.22">
+        <h3 id="name-estimatedduration">
+<a href="#section-6.22" class="section-number selfRef">6.22. </a><a href="#name-estimatedduration" class="section-name selfRef">estimatedDuration</a>
+        </h3>
+<p id="section-6.22-1">JSCalendar: estimatedDuration. CBOR: CO-OP Duration. Care: 70.<a href="#section-6.22-1" class="pilcrow">¶</a></p>
+</section>
+<section id="section-6.23">
+        <h3 id="name-completed-completed">
+<a href="#section-6.23" class="section-number selfRef">6.23. </a><a href="#name-completed-completed" class="section-name selfRef">completed / COMPLETED</a>
+        </h3>
+<p id="section-6.23-1">iCalendar: COMPLETED. JSCalendar: (derived from progress). CBOR: DateTime. Care: 90.<a href="#section-6.23-1" class="pilcrow">¶</a></p>
+</section>
+<section id="section-6.24">
+        <h3 id="name-other-properties">
+<a href="#section-6.24" class="section-number selfRef">6.24. </a><a href="#name-other-properties" class="section-name selfRef">Other Properties</a>
+        </h3>
+<p id="section-6.24-1">The following properties appear in the Complete Inventory but do not yet have their own subsection. They follow the same rules as the properties defined above: every parameter has a named CBOR key, an exact major type, and the key is omitted (never null) when the parameter is absent.<a href="#section-6.24-1" class="pilcrow">¶</a></p>
+<table class="center" id="table-11">
+          <caption><a href="#table-11" class="selfRef">Table 11</a></caption>
+<thead>
+            <tr>
+              <th class="text-left" rowspan="1" colspan="1">JSCalendar</th>
+              <th class="text-left" rowspan="1" colspan="1">iCalendar</th>
+              <th class="text-left" rowspan="1" colspan="1">CBOR type (summary)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">@type</td>
+              <td class="text-left" rowspan="1" colspan="1">-</td>
+              <td class="text-left" rowspan="1" colspan="1">text</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">prodId</td>
+              <td class="text-left" rowspan="1" colspan="1">PRODID</td>
+              <td class="text-left" rowspan="1" colspan="1">text</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">created</td>
+              <td class="text-left" rowspan="1" colspan="1">CREATED</td>
+              <td class="text-left" rowspan="1" colspan="1">DateTime</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">method</td>
+              <td class="text-left" rowspan="1" colspan="1">METHOD</td>
+              <td class="text-left" rowspan="1" colspan="1">text</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">descriptionContentType</td>
+              <td class="text-left" rowspan="1" colspan="1">-</td>
+              <td class="text-left" rowspan="1" colspan="1">text</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">showWithoutTime</td>
+              <td class="text-left" rowspan="1" colspan="1">-</td>
+              <td class="text-left" rowspan="1" colspan="1">bool</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">virtualLocations</td>
+              <td class="text-left" rowspan="1" colspan="1">-</td>
+              <td class="text-left" rowspan="1" colspan="1">map of VirtualLocation</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">locale</td>
+              <td class="text-left" rowspan="1" colspan="1">-</td>
+              <td class="text-left" rowspan="1" colspan="1">text</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">keywords</td>
+              <td class="text-left" rowspan="1" colspan="1">-</td>
+              <td class="text-left" rowspan="1" colspan="1">map text to bool</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">recurrenceIdTimeZone</td>
+              <td class="text-left" rowspan="1" colspan="1">-</td>
+              <td class="text-left" rowspan="1" colspan="1">text</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">excludedRecurrenceRules</td>
+              <td class="text-left" rowspan="1" colspan="1">EXRULE</td>
+              <td class="text-left" rowspan="1" colspan="1">array of RecurrenceRule</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">recurrenceOverrides</td>
+              <td class="text-left" rowspan="1" colspan="1">-</td>
+              <td class="text-left" rowspan="1" colspan="1">map</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">excluded</td>
+              <td class="text-left" rowspan="1" colspan="1">EXDATE</td>
+              <td class="text-left" rowspan="1" colspan="1">array of DateTime</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">included</td>
+              <td class="text-left" rowspan="1" colspan="1">RDATE</td>
+              <td class="text-left" rowspan="1" colspan="1">array of DateTime</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">replyTo</td>
+              <td class="text-left" rowspan="1" colspan="1">-</td>
+              <td class="text-left" rowspan="1" colspan="1">map</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">requestStatus</td>
+              <td class="text-left" rowspan="1" colspan="1">REQUEST-STATUS</td>
+              <td class="text-left" rowspan="1" colspan="1">text</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">useDefaultAlerts</td>
+              <td class="text-left" rowspan="1" colspan="1">-</td>
+              <td class="text-left" rowspan="1" colspan="1">bool</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">localizations</td>
+              <td class="text-left" rowspan="1" colspan="1">-</td>
+              <td class="text-left" rowspan="1" colspan="1">map</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">timeZone</td>
+              <td class="text-left" rowspan="1" colspan="1">TZID</td>
+              <td class="text-left" rowspan="1" colspan="1">text</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">timeZones</td>
+              <td class="text-left" rowspan="1" colspan="1">VTIMEZONE</td>
+              <td class="text-left" rowspan="1" colspan="1">map</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">end</td>
+              <td class="text-left" rowspan="1" colspan="1">DTEND</td>
+              <td class="text-left" rowspan="1" colspan="1">DateTime</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">priority</td>
+              <td class="text-left" rowspan="1" colspan="1">PRIORITY</td>
+              <td class="text-left" rowspan="1" colspan="1">unsigned integer</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">entries</td>
+              <td class="text-left" rowspan="1" colspan="1">-</td>
+              <td class="text-left" rowspan="1" colspan="1">array (Group)</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">source</td>
+              <td class="text-left" rowspan="1" colspan="1">-</td>
+              <td class="text-left" rowspan="1" colspan="1">text</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">extensions</td>
+              <td class="text-left" rowspan="1" colspan="1">-</td>
+              <td class="text-left" rowspan="1" colspan="1">map</td>
+            </tr>
+          </tbody>
+        </table>
+<p id="section-6.24-3">Each of these will receive a full subsection (iCalendar example, JSCalendar example, mapping table, and CBOR wire format) in a subsequent revision. Until then the types above are normative.<a href="#section-6.24-3" class="pilcrow">¶</a></p>
+</section>
+</section>
+<section id="section-7">
+      <h2 id="name-complete-inventory-of-conta">
+<a href="#section-7" class="section-number selfRef">7. </a><a href="#name-complete-inventory-of-conta" class="section-name selfRef">Complete Inventory of Containers, Properties, and Parameters</a>
+      </h2>
+<p id="section-7-1">This section enumerates every container, property, and parameter that this specification supports. The set is closed. Serialization and deserialization rules for each item are defined in subsequent sections. A receiver identifies the type of each object by the mandatory @type (or equivalent) field and identifies each property by its fixed CBOR key.<a href="#section-7-1" class="pilcrow">¶</a></p>
+<section id="section-7.1">
+        <h3 id="name-containers-object-types">
+<a href="#section-7.1" class="section-number selfRef">7.1. </a><a href="#name-containers-object-types" class="section-name selfRef">Containers (Object Types)</a>
+        </h3>
+<p id="section-7.1-1">The following containers MUST be supported:<a href="#section-7.1-1" class="pilcrow">¶</a></p>
+<table class="center" id="table-12">
+          <caption><a href="#table-12" class="selfRef">Table 12</a></caption>
+<thead>
+            <tr>
+              <th class="text-left" rowspan="1" colspan="1">Container</th>
+              <th class="text-left" rowspan="1" colspan="1">JSCalendar</th>
+              <th class="text-left" rowspan="1" colspan="1">iCalendar</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Event</td>
+              <td class="text-left" rowspan="1" colspan="1">Event</td>
+              <td class="text-left" rowspan="1" colspan="1">VEVENT</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Task</td>
+              <td class="text-left" rowspan="1" colspan="1">Task</td>
+              <td class="text-left" rowspan="1" colspan="1">VTODO</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Group</td>
+              <td class="text-left" rowspan="1" colspan="1">Group</td>
+              <td class="text-left" rowspan="1" colspan="1">-</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">CalendarCollection</td>
+              <td class="text-left" rowspan="1" colspan="1">-</td>
+              <td class="text-left" rowspan="1" colspan="1">-</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Participant</td>
+              <td class="text-left" rowspan="1" colspan="1">Participant</td>
+              <td class="text-left" rowspan="1" colspan="1">ATTENDEE / ORGANIZER</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Location</td>
+              <td class="text-left" rowspan="1" colspan="1">Location</td>
+              <td class="text-left" rowspan="1" colspan="1">LOCATION</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">VirtualLocation</td>
+              <td class="text-left" rowspan="1" colspan="1">VirtualLocation</td>
+              <td class="text-left" rowspan="1" colspan="1">-</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">RecurrenceRule</td>
+              <td class="text-left" rowspan="1" colspan="1">RecurrenceRule</td>
+              <td class="text-left" rowspan="1" colspan="1">RRULE</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Alert</td>
+              <td class="text-left" rowspan="1" colspan="1">Alert</td>
+              <td class="text-left" rowspan="1" colspan="1">VALARM</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Link</td>
+              <td class="text-left" rowspan="1" colspan="1">Link</td>
+              <td class="text-left" rowspan="1" colspan="1">ATTACH / URL</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">Relation</td>
+              <td class="text-left" rowspan="1" colspan="1">Relation</td>
+              <td class="text-left" rowspan="1" colspan="1">RELATED-TO</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">TimeZone</td>
+              <td class="text-left" rowspan="1" colspan="1">TimeZone</td>
+              <td class="text-left" rowspan="1" colspan="1">VTIMEZONE</td>
+            </tr>
+          </tbody>
+        </table>
+</section>
+<section id="section-7.2">
+        <h3 id="name-properties">
+<a href="#section-7.2" class="section-number selfRef">7.2. </a><a href="#name-properties" class="section-name selfRef">Properties</a>
+        </h3>
+<p id="section-7.2-1">The following properties MUST be supported. Each will receive exact serialization rules:<a href="#section-7.2-1" class="pilcrow">¶</a></p>
+<table class="center" id="table-13">
+          <caption><a href="#table-13" class="selfRef">Table 13</a></caption>
+<thead>
+            <tr>
+              <th class="text-left" rowspan="1" colspan="1">JSCalendar</th>
+              <th class="text-left" rowspan="1" colspan="1">iCalendar</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">@type</td>
+              <td class="text-left" rowspan="1" colspan="1">-</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">uid</td>
+              <td class="text-left" rowspan="1" colspan="1">UID</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">relatedTo</td>
+              <td class="text-left" rowspan="1" colspan="1">RELATED-TO</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">prodId</td>
+              <td class="text-left" rowspan="1" colspan="1">PRODID</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">created</td>
+              <td class="text-left" rowspan="1" colspan="1">CREATED</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">updated</td>
+              <td class="text-left" rowspan="1" colspan="1">LAST-MODIFIED</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">sequence</td>
+              <td class="text-left" rowspan="1" colspan="1">SEQUENCE</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">method</td>
+              <td class="text-left" rowspan="1" colspan="1">METHOD</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">title</td>
+              <td class="text-left" rowspan="1" colspan="1">SUMMARY</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">description</td>
+              <td class="text-left" rowspan="1" colspan="1">DESCRIPTION</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">descriptionContentType</td>
+              <td class="text-left" rowspan="1" colspan="1">-</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">showWithoutTime</td>
+              <td class="text-left" rowspan="1" colspan="1">-</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">locations</td>
+              <td class="text-left" rowspan="1" colspan="1">LOCATION</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">virtualLocations</td>
+              <td class="text-left" rowspan="1" colspan="1">-</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">links</td>
+              <td class="text-left" rowspan="1" colspan="1">ATTACH, URL</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">locale</td>
+              <td class="text-left" rowspan="1" colspan="1">-</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">keywords</td>
+              <td class="text-left" rowspan="1" colspan="1">-</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">categories</td>
+              <td class="text-left" rowspan="1" colspan="1">CATEGORIES</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">color</td>
+              <td class="text-left" rowspan="1" colspan="1">COLOR</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">recurrenceId</td>
+              <td class="text-left" rowspan="1" colspan="1">RECURRENCE-ID</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">recurrenceIdTimeZone</td>
+              <td class="text-left" rowspan="1" colspan="1">-</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">recurrenceRules</td>
+              <td class="text-left" rowspan="1" colspan="1">RRULE</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">excludedRecurrenceRules</td>
+              <td class="text-left" rowspan="1" colspan="1">EXRULE</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">recurrenceOverrides</td>
+              <td class="text-left" rowspan="1" colspan="1">-</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">excluded</td>
+              <td class="text-left" rowspan="1" colspan="1">EXDATE</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">included</td>
+              <td class="text-left" rowspan="1" colspan="1">RDATE</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">participants</td>
+              <td class="text-left" rowspan="1" colspan="1">ATTENDEE, ORGANIZER</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">replyTo</td>
+              <td class="text-left" rowspan="1" colspan="1">-</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">requestStatus</td>
+              <td class="text-left" rowspan="1" colspan="1">REQUEST-STATUS</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">useDefaultAlerts</td>
+              <td class="text-left" rowspan="1" colspan="1">-</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">alerts</td>
+              <td class="text-left" rowspan="1" colspan="1">VALARM</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">localizations</td>
+              <td class="text-left" rowspan="1" colspan="1">-</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">timeZone</td>
+              <td class="text-left" rowspan="1" colspan="1">TZID</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">timeZones</td>
+              <td class="text-left" rowspan="1" colspan="1">VTIMEZONE</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">start</td>
+              <td class="text-left" rowspan="1" colspan="1">DTSTART</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">duration</td>
+              <td class="text-left" rowspan="1" colspan="1">DURATION</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">end</td>
+              <td class="text-left" rowspan="1" colspan="1">DTEND</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">status</td>
+              <td class="text-left" rowspan="1" colspan="1">STATUS</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">freeBusyStatus</td>
+              <td class="text-left" rowspan="1" colspan="1">TRANSP</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">priority</td>
+              <td class="text-left" rowspan="1" colspan="1">PRIORITY</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">percentComplete</td>
+              <td class="text-left" rowspan="1" colspan="1">PERCENT-COMPLETE</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">progress</td>
+              <td class="text-left" rowspan="1" colspan="1">-</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">due</td>
+              <td class="text-left" rowspan="1" colspan="1">DUE</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">estimatedDuration</td>
+              <td class="text-left" rowspan="1" colspan="1">-</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">completed</td>
+              <td class="text-left" rowspan="1" colspan="1">COMPLETED</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">entries</td>
+              <td class="text-left" rowspan="1" colspan="1">-</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">source</td>
+              <td class="text-left" rowspan="1" colspan="1">-</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">extensions</td>
+              <td class="text-left" rowspan="1" colspan="1">-</td>
+            </tr>
+          </tbody>
+        </table>
+</section>
+<section id="section-7.3">
+        <h3 id="name-parameters">
+<a href="#section-7.3" class="section-number selfRef">7.3. </a><a href="#name-parameters" class="section-name selfRef">Parameters</a>
+        </h3>
+<p id="section-7.3-1">The following iCalendar parameters MUST be supported and mapped to fixed CBOR keys (omit key when absent):<a href="#section-7.3-1" class="pilcrow">¶</a></p>
+<table class="center" id="table-14">
+          <caption><a href="#table-14" class="selfRef">Table 14</a></caption>
+<thead>
+            <tr>
+              <th class="text-left" rowspan="1" colspan="1">Parameter</th>
+              <th class="text-left" rowspan="1" colspan="1">Typical use</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">ALTREP</td>
+              <td class="text-left" rowspan="1" colspan="1">Alternate representation URI</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">CN</td>
+              <td class="text-left" rowspan="1" colspan="1">Common name</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">CUTYPE</td>
+              <td class="text-left" rowspan="1" colspan="1">Calendar user type</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">DELEGATED-FROM</td>
+              <td class="text-left" rowspan="1" colspan="1">Delegator</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">DELEGATED-TO</td>
+              <td class="text-left" rowspan="1" colspan="1">Delegatee</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">DIR</td>
+              <td class="text-left" rowspan="1" colspan="1">Directory reference</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">ENCODING</td>
+              <td class="text-left" rowspan="1" colspan="1">Inline encoding</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">FMTTYPE</td>
+              <td class="text-left" rowspan="1" colspan="1">Format type</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">FBTYPE</td>
+              <td class="text-left" rowspan="1" colspan="1">Free/busy type</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">LANGUAGE</td>
+              <td class="text-left" rowspan="1" colspan="1">Language tag</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">MEMBER</td>
+              <td class="text-left" rowspan="1" colspan="1">Group membership</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">PARTSTAT</td>
+              <td class="text-left" rowspan="1" colspan="1">Participation status</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">RANGE</td>
+              <td class="text-left" rowspan="1" colspan="1">Recurrence identifier range</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">RELATED</td>
+              <td class="text-left" rowspan="1" colspan="1">Alarm trigger relation</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">RELTYPE</td>
+              <td class="text-left" rowspan="1" colspan="1">Relationship type</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">ROLE</td>
+              <td class="text-left" rowspan="1" colspan="1">Participation role</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">RSVP</td>
+              <td class="text-left" rowspan="1" colspan="1">RSVP expectation</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">SENT-BY</td>
+              <td class="text-left" rowspan="1" colspan="1">Sent-by address</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">TZID</td>
+              <td class="text-left" rowspan="1" colspan="1">Time zone identifier</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">VALUE</td>
+              <td class="text-left" rowspan="1" colspan="1">Value data type</td>
+            </tr>
+          </tbody>
+        </table>
+<p id="section-7.3-3">Each parameter listed above will be given an exact CBOR key name, major type, and allowed values in the serialization sections that follow.<a href="#section-7.3-3" class="pilcrow">¶</a></p>
+<p id="section-7.3-4">A receiver identifies the type of each object by the mandatory @type text field (or the CO-OP record type). It identifies each property by its fixed CBOR key. Dictionary integer keys are assigned by the FDL; text keys MAY be used only for extensions. No property is identified by position alone.<a href="#section-7.3-4" class="pilcrow">¶</a></p>
+</section>
+</section>
+<section id="section-8">
+      <h2 id="name-string-references-cbor-tags">
+<a href="#section-8" class="section-number selfRef">8. </a><a href="#name-string-references-cbor-tags" class="section-name selfRef">String References (CBOR Tags 25 and 256)</a>
+      </h2>
+<p id="section-8-1">Large calendars frequently repeat the same strings (time zone identifiers, status values, location names, participant addresses, and others). This specification uses the standard CBOR string reference mechanism (tags 25 and 256) defined at http://cbor.schmorp.de/stringref to share those strings.<a href="#section-8-1" class="pilcrow">¶</a></p>
+<section id="section-8.1">
+        <h3 id="name-mechanism">
+<a href="#section-8.1" class="section-number selfRef">8.1. </a><a href="#name-mechanism" class="section-name selfRef">Mechanism</a>
+        </h3>
+<p id="section-8.1-1">A calendar object (or batch of objects) that benefits from string sharing MUST be wrapped in CBOR tag 256 (stringref-namespace). Inside that namespace:<a href="#section-8.1-1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-8.1-2.1">Every definite-length text string that meets the minimum length for the next index is automatically assigned the next index, starting at 0.<a href="#section-8.1-2.1" class="pilcrow">¶</a>
+</li>
+          <li class="normal" id="section-8.1-2.2">A later occurrence of the same string MAY be replaced by CBOR tag 25 (stringref) whose content is the unsigned integer index of the earlier string.<a href="#section-8.1-2.2" class="pilcrow">¶</a>
+</li>
+          <li class="normal" id="section-8.1-2.3">The encoder MUST include a string reference only when it is shorter than repeating the string.<a href="#section-8.1-2.3" class="pilcrow">¶</a>
+</li>
+          <li class="normal" id="section-8.1-2.4">When no sharing is beneficial, the tag 256 wrapper MAY be omitted and all strings are sent in full.<a href="#section-8.1-2.4" class="pilcrow">¶</a>
+</li>
+        </ul>
+<p id="section-8.1-3">The minimum string length required to receive an index follows the rules in the stringref specification (3 octets for indices 0-23, 4 octets for 24-255, and so on) so that a reference is never longer than the string it replaces.<a href="#section-8.1-3" class="pilcrow">¶</a></p>
+</section>
+<section id="section-8.2">
+        <h3 id="name-wire-example">
+<a href="#section-8.2" class="section-number selfRef">8.2. </a><a href="#name-wire-example" class="section-name selfRef">Wire example</a>
+        </h3>
+<p id="section-8.2-1">An object that repeats a time zone and a status value:<a href="#section-8.2-1" class="pilcrow">¶</a></p>
+<div class="lang-cbor-hex sourcecode" id="section-8.2-2">
+<pre>
+# tag(256) - stringref-namespace
+D9 0100
+# map(2)
+   A2
+# text(8) - first occurrence, receives index 0
+      68
+         74696D655A6F6E65
+# "timeZone"
+      73
+         416D65726963612F4C6F735F416E67656C6573
+# "America/Los_Angeles"  (index 1)
+# text(6)
+      66
+         737461747573
+# "status"
+# tag(25) - stringref to index 1
+      D8 19
+         01
+</pre><a href="#section-8.2-2" class="pilcrow">¶</a>
+</div>
+<p id="section-8.2-3">A receiver that encounters tag 256 MUST maintain the string table for the duration of the tagged value and MUST expand every tag 25 back to the referenced string before presenting the object to the application. An out-of-range index MUST cause the object to be rejected.<a href="#section-8.2-3" class="pilcrow">¶</a></p>
+</section>
+<section id="section-8.3">
+        <h3 id="name-rules">
+<a href="#section-8.3" class="section-number selfRef">8.3. </a><a href="#name-rules" class="section-name selfRef">Rules</a>
+        </h3>
+<ul class="normal">
+<li class="normal" id="section-8.3-1.1">String references are valid only inside a tag 256 namespace.<a href="#section-8.3-1.1" class="pilcrow">¶</a>
+</li>
+          <li class="normal" id="section-8.3-1.2">Byte strings and text strings share the same index space but remain distinct.<a href="#section-8.3-1.2" class="pilcrow">¶</a>
+</li>
+          <li class="normal" id="section-8.3-1.3">Indefinite-length strings are never assigned an index.<a href="#section-8.3-1.3" class="pilcrow">¶</a>
+</li>
+          <li class="normal" id="section-8.3-1.4">The namespace applies only to the tagged value; it does not persist across separate CO-OP messages.<a href="#section-8.3-1.4" class="pilcrow">¶</a>
+</li>
+          <li class="normal" id="section-8.3-1.5">Implementations MAY choose not to emit string references for strings that occur only once.<a href="#section-8.3-1.5" class="pilcrow">¶</a>
+</li>
+        </ul>
+</section>
+</section>
+<section id="section-9">
+      <h2 id="name-relationship-to-webdav-and-">
+<a href="#section-9" class="section-number selfRef">9. </a><a href="#name-relationship-to-webdav-and-" class="section-name selfRef">Relationship to WebDAV and CalDAV</a>
+      </h2>
+<p id="section-9-1">CalDAV <span>[<a href="#RFC4791" class="cite xref">RFC4791</a>]</span> is a WebDAV-based protocol for accessing and managing calendar data. It uses HTTP methods (PROPFIND, REPORT, PUT, etc.) and stores iCalendar objects as WebDAV resources. Many existing clients (including Outlook and Thunderbird via add-ons) speak CalDAV.<a href="#section-9-1" class="pilcrow">¶</a></p>
+<p id="section-9-2">This specification does not replace CalDAV. It defines a CO-OP-based synchronization transport for the same calendar object models. Implementations that need to interoperate with CalDAV servers or clients MUST provide a converter:<a href="#section-9-2" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-9-3.1">From CalDAV/iCalendar resources to CO-OP CalendarEvent records (and vice versa).<a href="#section-9-3.1" class="pilcrow">¶</a>
+</li>
+        <li class="normal" id="section-9-3.2">From CalDAV scheduling (iTIP over HTTP) to CO-OP record updates (and vice versa).<a href="#section-9-3.2" class="pilcrow">¶</a>
+</li>
+      </ul>
+<p id="section-9-4">The converter operates on the object model before or after the CBOR step. CO-OP itself does not carry WebDAV methods or HTTP headers. When a CO-OP participant is also a CalDAV client, it MAY use CalDAV for legacy servers and CO-OP for peers that support this specification.<a href="#section-9-4" class="pilcrow">¶</a></p>
+</section>
+<section id="section-10">
+      <h2 id="name-calendar-extensions">
+<a href="#section-10" class="section-number selfRef">10. </a><a href="#name-calendar-extensions" class="section-name selfRef">Calendar Extensions</a>
+      </h2>
+<p id="section-10-1">Both iCalendar and JSCalendar allow extensions (X- properties, vendor-specific properties, and IANA-registered extensions). This specification preserves unknown and extension properties so that round-tripping is possible.<a href="#section-10-1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-10-2.1">Unknown iCalendar properties and parameters MUST be placed in the extensions map of the corresponding CO-OP record, using the original property name as the key and a text or binary representation of the value.<a href="#section-10-2.1" class="pilcrow">¶</a>
+</li>
+        <li class="normal" id="section-10-2.2">Unknown JSCalendar properties MUST likewise be preserved in the extensions map.<a href="#section-10-2.2" class="pilcrow">¶</a>
+</li>
+        <li class="normal" id="section-10-2.3">A receiver that does not understand an extension MUST retain it and MUST include it when re-encoding the object.<a href="#section-10-2.3" class="pilcrow">¶</a>
+</li>
+        <li class="normal" id="section-10-2.4">Extensions that have been standardized (for example, new JSCalendar properties registered with IANA) SHOULD be given explicit CBOR mappings in a future revision of this specification. Until that occurs they are carried in the extensions map.<a href="#section-10-2.4" class="pilcrow">¶</a>
+</li>
+      </ul>
+<p id="section-10-3">CalDAV extensions (for example, calendar-availability, calendar-auto-schedule, or managed attachments) are handled by the CalDAV converter layer. They do not appear as CO-OP protocol elements unless an explicit mapping is defined.<a href="#section-10-3" class="pilcrow">¶</a></p>
+<section id="section-10.1">
+        <h3 id="name-extension-examples">
+<a href="#section-10.1" class="section-number selfRef">10.1. </a><a href="#name-extension-examples" class="section-name selfRef">Extension examples</a>
+        </h3>
+<p id="section-10.1-1">iCalendar object (complete, valid VEVENT) with extensions:<a href="#section-10.1-1" class="pilcrow">¶</a></p>
+<div class="lang-icalendar sourcecode" id="section-10.1-2">
+<pre>
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Example//EN
+BEGIN:VEVENT
+UID:event-123@example.com
+DTSTAMP:20261212T190000Z
+DTSTART;TZID=America/Los_Angeles:20261215T100000
+SUMMARY:Team Sync
+X-VENDOR-PRIORITY:5
+X-VENDOR-CATEGORY;X-VENDOR-SCOPE=engineering:internal
+END:VEVENT
+END:VCALENDAR
+</pre><a href="#section-10.1-2" class="pilcrow">¶</a>
+</div>
+<p id="section-10.1-3">JSCalendar object with the same extensions:<a href="#section-10.1-3" class="pilcrow">¶</a></p>
+<div class="lang-json sourcecode" id="section-10.1-4">
+<pre>
+{
+  "@type": "Event",
+  "uid": "event-123@example.com",
+  "title": "Team Sync",
+  "start": "2026-12-15T10:00:00",
+  "timeZone": "America/Los_Angeles",
+  "x-vendor-priority": 5,
+  "x-vendor-category": {
+    "value": "internal",
+    "x-vendor-scope": "engineering"
+  }
+}
+</pre><a href="#section-10.1-4" class="pilcrow">¶</a>
+</div>
+<p id="section-10.1-5">Complete wire format (CBOR binary, hex) for the VEVENT above. The receiver identifies the object as an Event from the @type field:<a href="#section-10.1-5" class="pilcrow">¶</a></p>
+<div class="breakable lang-cbor-hex sourcecode" id="section-10.1-6">
+<pre>
+# map(6) - Event object
+A6
+# text(5)
+   65
+# "@type"
+      4074797065
+# text(5)
+   65
+# "Event"
+      4576656E74
+# text(3)
+   63
+# "uid"
+      756964
+# text(21)
+   75
+# "event-123@example.com"
+      6576656E742D313233406578616D706C652E636F6D
+# text(5)
+   65
+# "title"
+      7469746C65
+# text(9)
+   69
+# "Team Sync"
+      5465616D2053796E63
+# text(5)
+   65
+# "start"
+      7374617274
+# CO-OP DateTime (Year Month Day Hour Minute Seconds Milliseconds)
+   19 07EA
+   0C
+   0F
+   0A
+   00
+   00
+   00
+# text(8)
+   68
+# "timeZone"
+      74696D655A6F6E65
+# text(19)
+   73
+# "America/Los_Angeles"
+      416D65726963612F4C6F735F416E67656C6573
+# text(10)
+   6A
+# "extensions"
+      657874656E73696F6E73
+# map(2) - extensions
+   A2
+# text(17)
+      71
+# "x-vendor-priority"
+         782D76656E646F722D7072696F72697479
+# unsigned(5)
+      05
+# text(18)
+      72
+# "x-vendor-category"
+         782D76656E646F722D63617465676F7279
+# map(2)
+      A2
+# text(5)
+         65
+# "value"
+            76616C7565
+# text(8)
+         68
+# "internal"
+            696E7465726E616C
+# text(14)
+         6E
+# "x-vendor-scope"
+            782D76656E646F722D73636F7065
+# text(11)
+         6B
+# "engineering"
+            656E67696E656572696E67
+</pre><a href="#section-10.1-6" class="pilcrow">¶</a>
+</div>
+<p id="section-10.1-7">Property names and parameter names are always text strings. The value may be any CBOR type that preserves the original data (integer, text, map, array, or byte string). A receiver MUST retain unrecognized extensions and MUST re-encode them unchanged.<a href="#section-10.1-7" class="pilcrow">¶</a></p>
+</section>
+</section>
+<section id="section-11">
+      <h2 id="name-complete-wire-examples-by-c">
+<a href="#section-11" class="section-number selfRef">11. </a><a href="#name-complete-wire-examples-by-c" class="section-name selfRef">Complete Wire Examples by Container</a>
+      </h2>
+<p id="section-11-1">Each container type is identified by its @type field. The following are short, complete wire encodings.<a href="#section-11-1" class="pilcrow">¶</a></p>
+<section id="section-11.1">
+        <h3 id="name-event">
+<a href="#section-11.1" class="section-number selfRef">11.1. </a><a href="#name-event" class="section-name selfRef">Event</a>
+        </h3>
+<div class="lang-cbor-hex sourcecode" id="section-11.1-1">
+<pre>
+# map(3)
+A3
+# "@type"
+   65 4074797065
+# "Event"
+   65 4576656E74
+# "uid"
+   63 756964
+# "evt-1@ex.com"
+   6C 6576742D314065782E636F6D
+# "title"
+   65 7469746C65
+# "Sync"
+   64 53796E63
+</pre><a href="#section-11.1-1" class="pilcrow">¶</a>
+</div>
+</section>
+<section id="section-11.2">
+        <h3 id="name-task">
+<a href="#section-11.2" class="section-number selfRef">11.2. </a><a href="#name-task" class="section-name selfRef">Task</a>
+        </h3>
+<div class="lang-cbor-hex sourcecode" id="section-11.2-1">
+<pre>
+# map(3)
+A3
+# "@type"
+   65 4074797065
+# "Task"
+   64 5461736B
+# "uid"
+   63 756964
+# "task-1@ex.com"
+   6D 7461736B2D314065782E636F6D
+# "title"
+   65 7469746C65
+# "Review"
+   66 526576696577
+</pre><a href="#section-11.2-1" class="pilcrow">¶</a>
+</div>
+</section>
+<section id="section-11.3">
+        <h3 id="name-group">
+<a href="#section-11.3" class="section-number selfRef">11.3. </a><a href="#name-group" class="section-name selfRef">Group</a>
+        </h3>
+<div class="lang-cbor-hex sourcecode" id="section-11.3-1">
+<pre>
+# map(3)
+A3
+# "@type"
+   65 4074797065
+# "Group"
+   65 47726F7570
+# "uid"
+   63 756964
+# "grp-1@ex.com"
+   6C 6772702D314065782E636F6D
+# "title"
+   65 7469746C65
+# "Project"
+   67 50726F6A656374
+</pre><a href="#section-11.3-1" class="pilcrow">¶</a>
+</div>
+</section>
+<section id="section-11.4">
+        <h3 id="name-calendarcollection">
+<a href="#section-11.4" class="section-number selfRef">11.4. </a><a href="#name-calendarcollection" class="section-name selfRef">CalendarCollection</a>
+        </h3>
+<div class="lang-cbor-hex sourcecode" id="section-11.4-1">
+<pre>
+# map(2)
+A2
+# "@type"
+   65 4074797065
+# "CalendarCollection"
+   72 43616C656E646172436F6C6C656374696F6E
+# "name"
+   64 6E616D65
+# "Work"
+   64 576F726B
+</pre><a href="#section-11.4-1" class="pilcrow">¶</a>
+</div>
+</section>
+<section id="section-11.5">
+        <h3 id="name-participant">
+<a href="#section-11.5" class="section-number selfRef">11.5. </a><a href="#name-participant" class="section-name selfRef">Participant</a>
+        </h3>
+<div class="lang-cbor-hex sourcecode" id="section-11.5-1">
+<pre>
+# map(3)
+A3
+# "@type"
+   65 4074797065
+# "Participant"
+   6B 5061727469636970616E74
+# "email"
+   65 656D61696C
+# "alice@ex.com"
+   6C 616C6963654065782E636F6D
+# "roles"
+   65 726F6C6573
+# map(1)
+   A1
+# "required"
+      68 7265717569726564
+# true
+      F5
+</pre><a href="#section-11.5-1" class="pilcrow">¶</a>
+</div>
+</section>
+<section id="section-11.6">
+        <h3 id="name-location">
+<a href="#section-11.6" class="section-number selfRef">11.6. </a><a href="#name-location" class="section-name selfRef">Location</a>
+        </h3>
+<div class="lang-cbor-hex sourcecode" id="section-11.6-1">
+<pre>
+# map(2)
+A2
+# "@type"
+   65 4074797065
+# "Location"
+   68 4C6F636174696F6E
+# "name"
+   64 6E616D65
+# "Room A"
+   66 526F6F6D2041
+</pre><a href="#section-11.6-1" class="pilcrow">¶</a>
+</div>
+</section>
+<section id="section-11.7">
+        <h3 id="name-virtuallocation">
+<a href="#section-11.7" class="section-number selfRef">11.7. </a><a href="#name-virtuallocation" class="section-name selfRef">VirtualLocation</a>
+        </h3>
+<div class="lang-cbor-hex sourcecode" id="section-11.7-1">
+<pre>
+# map(2)
+A2
+# "@type"
+   65 4074797065
+# "VirtualLocation"
+   6F 5669727475616C4C6F636174696F6E
+# "uri"
+   63 757269
+# "https://meet.ex.com"
+   73 68747470733A2F2F6D6565742E65782E636F6D
+</pre><a href="#section-11.7-1" class="pilcrow">¶</a>
+</div>
+</section>
+<section id="section-11.8">
+        <h3 id="name-recurrencerule">
+<a href="#section-11.8" class="section-number selfRef">11.8. </a><a href="#name-recurrencerule" class="section-name selfRef">RecurrenceRule</a>
+        </h3>
+<div class="lang-cbor-hex sourcecode" id="section-11.8-1">
+<pre>
+# map(2)
+A2
+# "@type"
+   65 4074797065
+# "RecurrenceRule"
+   6E 526563757272656E636552756C65
+# "frequency"
+   69 6672657175656E6379
+# "weekly"
+   66 7765656B6C79
+</pre><a href="#section-11.8-1" class="pilcrow">¶</a>
+</div>
+</section>
+<section id="section-11.9">
+        <h3 id="name-alert">
+<a href="#section-11.9" class="section-number selfRef">11.9. </a><a href="#name-alert" class="section-name selfRef">Alert</a>
+        </h3>
+<div class="lang-cbor-hex sourcecode" id="section-11.9-1">
+<pre>
+# map(2)
+A2
+# "@type"
+   65 4074797065
+# "Alert"
+   65 416C657274
+# "action"
+   66 616374696F6E
+# "display"
+   67 646973706C6179
+</pre><a href="#section-11.9-1" class="pilcrow">¶</a>
+</div>
+</section>
+<section id="section-11.10">
+        <h3 id="name-link">
+<a href="#section-11.10" class="section-number selfRef">11.10. </a><a href="#name-link" class="section-name selfRef">Link</a>
+        </h3>
+<div class="lang-cbor-hex sourcecode" id="section-11.10-1">
+<pre>
+# map(2)
+A2
+# "@type"
+   65 4074797065
+# "Link"
+   64 4C696E6B
+# "href"
+   64 68726566
+# "https://ex.com/a.pdf"
+   73 68747470733A2F2F65782E636F6D2F612E706466
+</pre><a href="#section-11.10-1" class="pilcrow">¶</a>
+</div>
+</section>
+<section id="section-11.11">
+        <h3 id="name-relation">
+<a href="#section-11.11" class="section-number selfRef">11.11. </a><a href="#name-relation" class="section-name selfRef">Relation</a>
+        </h3>
+<div class="lang-cbor-hex sourcecode" id="section-11.11-1">
+<pre>
+# map(2)
+A2
+# "@type"
+   65 4074797065
+# "Relation"
+   68 52656C6174696F6E
+# "relation"
+   68 72656C6174696F6E
+# map(1)
+   A1
+# "child"
+      65 6368696C64
+# true
+      F5
+</pre><a href="#section-11.11-1" class="pilcrow">¶</a>
+</div>
+</section>
+<section id="section-11.12">
+        <h3 id="name-timezone">
+<a href="#section-11.12" class="section-number selfRef">11.12. </a><a href="#name-timezone" class="section-name selfRef">TimeZone</a>
+        </h3>
+<div class="lang-cbor-hex sourcecode" id="section-11.12-1">
+<pre>
+# map(2)
+A2
+# "@type"
+   65 4074797065
+# "TimeZone"
+   68 54696D655A6F6E65
+# "tzid"
+   64 747A6964
+# "America/Los_Angeles"
+   73 416D65726963612F4C6F735F416E67656C6573
+</pre><a href="#section-11.12-1" class="pilcrow">¶</a>
+</div>
+</section>
+</section>
+<section id="section-12">
+      <h2 id="name-ownership-and-authority">
+<a href="#section-12" class="section-number selfRef">12. </a><a href="#name-ownership-and-authority" class="section-name selfRef">Ownership and Authority</a>
+      </h2>
+<p id="section-12-1">Private calendars: Client-owned or Object-owned by the owning participant. Shared calendars: Object-owned or Host-owned. Individual events: Object-owned by the organizer or creator. Ownership transfer is available for delegation scenarios.<a href="#section-12-1" class="pilcrow">¶</a></p>
+<p id="section-12-2">When a participant proposes a change to a record for which it is not the authority, the change is sent to the authority via the normal CO-OP SYNC mechanism. The authority accepts or rejects the change and propagates the result.<a href="#section-12-2" class="pilcrow">¶</a></p>
+</section>
+<section id="section-13">
+      <h2 id="name-care-factors">
+<a href="#section-13" class="section-number selfRef">13. </a><a href="#name-care-factors" class="section-name selfRef">Care Factors</a>
+      </h2>
+<p id="section-13-1">Recommended care factors (normative guidance):<a href="#section-13-1" class="pilcrow">¶</a></p>
+<table class="center" id="table-15">
+        <caption><a href="#table-15" class="selfRef">Table 15</a></caption>
+<thead>
+          <tr>
+            <th class="text-left" rowspan="1" colspan="1">Care range</th>
+            <th class="text-left" rowspan="1" colspan="1">Properties</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">90-100 (high)</td>
+            <td class="text-left" rowspan="1" colspan="1">Event creation/deletion, start, duration/end, status, sequence, recurrenceRules, participationStatus, organizer</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">75-90 (medium-high)</td>
+            <td class="text-left" rowspan="1" colspan="1">title, description, locations, alerts, collection DisplayName/Color/SharingPolicy</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">50-75 (medium)</td>
+            <td class="text-left" rowspan="1" colspan="1">freeBusyStatus aggregates, non-critical extensions, embedded contact details</td>
+          </tr>
+          <tr>
+            <td class="text-left" rowspan="1" colspan="1">0-40 (low)</td>
+            <td class="text-left" rowspan="1" colspan="1">Transient UI state, derived free/busy views</td>
+          </tr>
+        </tbody>
+      </table>
+</section>
+<section id="section-14">
+      <h2 id="name-interoperability-considerat">
+<a href="#section-14" class="section-number selfRef">14. </a><a href="#name-interoperability-considerat" class="section-name selfRef">Interoperability Considerations</a>
+      </h2>
+<p id="section-14-1">Implementations SHOULD be able to import and export both iCalendar and JSCalendar data. Mapping to JSCalendar properties is preferred for new implementations. Conversion to/from iCalendar MUST follow <span>[<a href="#I-D.ietf-calext-jscalendar-icalendar" class="cite xref">I-D.ietf-calext-jscalendar-icalendar</a>]</span>. Contact information SHOULD be interoperable with JSContact <span>[<a href="#RFC9553" class="cite xref">RFC9553</a>]</span> and convertible via <span>[<a href="#RFC9555" class="cite xref">RFC9555</a>]</span>.<a href="#section-14-1" class="pilcrow">¶</a></p>
+</section>
+<section id="section-15">
+      <h2 id="name-security-considerations">
+<a href="#section-15" class="section-number selfRef">15. </a><a href="#name-security-considerations" class="section-name selfRef">Security Considerations</a>
+      </h2>
+<p id="section-15-1">Calendar data often contains sensitive personal and organizational information (meeting titles, participant lists, locations, and free/busy status). Implementations MUST rely on the security properties of the underlying CO-OP transport for confidentiality and integrity of the CBOR-encoded objects.<a href="#section-15-1" class="pilcrow">¶</a></p>
+<p id="section-15-2">Authorization is an application responsibility. The CO-OP ownership model provides the mechanism for determining who may update a record; the application MUST enforce that only the current owner (or an entity the owner has authorized) can commit changes to high-care properties such as start, status, and participationStatus.<a href="#section-15-2" class="pilcrow">¶</a></p>
+<p id="section-15-3">Ownership transfer MUST be authenticated and authorized by the current owner. A participant that is not the owner MUST NOT be able to seize ownership of a calendar or event record.<a href="#section-15-3" class="pilcrow">¶</a></p>
+<p id="section-15-4">String reference indices (CBOR tag 25) that are out of range MUST cause the entire object to be rejected. An implementation MUST NOT attempt to guess or substitute a string for an invalid index.<a href="#section-15-4" class="pilcrow">¶</a></p>
+<p id="section-15-5">When bridging to iMIP, CalDAV, or JMAP, the implementation MUST NOT leak information from CO-OP records into external messages beyond what the sender is authorized to disclose.<a href="#section-15-5" class="pilcrow">¶</a></p>
+</section>
+<section id="section-16">
+      <h2 id="name-iana-considerations">
+<a href="#section-16" class="section-number selfRef">16. </a><a href="#name-iana-considerations" class="section-name selfRef">IANA Considerations</a>
+      </h2>
+<p id="section-16-1">This specification does not require any IANA actions at this time. Future revisions MAY request registration of application identities or dictionary namespaces for calendaring.<a href="#section-16-1" class="pilcrow">¶</a></p>
+</section>
+<section id="section-17">
+      <h2 id="name-references">
+<a href="#section-17" class="section-number selfRef">17. </a><a href="#name-references" class="section-name selfRef">References</a>
+      </h2>
+<section id="section-17.1">
+        <h3 id="name-normative-references">
+<a href="#section-17.1" class="section-number selfRef">17.1. </a><a href="#name-normative-references" class="section-name selfRef">Normative References</a>
+        </h3>
+<dl class="references">
+<dt id="I-D.royer-coop">[I-D.royer-coop]</dt>
+        <dd>
+<span class="refAuthor">Royer, D.</span>, <span class="refTitle">"Internet Coordination Protocol (CO-OP)"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-royer-coop-00</span>, <time datetime="2026" class="refDate">2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-royer-coop-00">https://datatracker.ietf.org/doc/html/draft-royer-coop-00</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC2119">[RFC2119]</dt>
+        <dd>
+<span class="refAuthor">Bradner, S.</span>, <span class="refTitle">"Key words for use in RFCs to Indicate Requirement Levels"</span>, <span class="seriesInfo">BCP 14</span>, <span class="seriesInfo">RFC 2119</span>, <time datetime="1997-03" class="refDate">March 1997</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc2119">https://www.rfc-editor.org/rfc/rfc2119</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC5545">[RFC5545]</dt>
+        <dd>
+<span class="refAuthor">Desruisseaux, B.</span>, <span class="refTitle">"Internet Calendaring and Scheduling Core Object Specification (iCalendar)"</span>, <span class="seriesInfo">RFC 5545</span>, <time datetime="2009-09" class="refDate">September 2009</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc5545">https://www.rfc-editor.org/rfc/rfc5545</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC5546">[RFC5546]</dt>
+        <dd>
+<span class="refAuthor">Daboo, C.</span>, <span class="refTitle">"iCalendar Transport-Independent Interoperability Protocol (iTIP)"</span>, <span class="seriesInfo">RFC 5546</span>, <time datetime="2009-12" class="refDate">December 2009</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc5546">https://www.rfc-editor.org/rfc/rfc5546</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC8174">[RFC8174]</dt>
+        <dd>
+<span class="refAuthor">Leiba, B.</span>, <span class="refTitle">"Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</span>, <span class="seriesInfo">BCP 14</span>, <span class="seriesInfo">RFC 8174</span>, <time datetime="2017-05" class="refDate">May 2017</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8174">https://www.rfc-editor.org/rfc/rfc8174</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC8984">[RFC8984]</dt>
+        <dd>
+<span class="refAuthor">Jenkins, N.</span> and <span class="refAuthor">R. Stepanek</span>, <span class="refTitle">"JSCalendar: A JSON Representation of Calendar Data"</span>, <span class="seriesInfo">RFC 8984</span>, <time datetime="2021-07" class="refDate">July 2021</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8984">https://www.rfc-editor.org/rfc/rfc8984</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC9553">[RFC9553]</dt>
+      <dd>
+<span class="refAuthor">Stepanek, R.</span> and <span class="refAuthor">M. Loffredo</span>, <span class="refTitle">"JSContact: A JSON Representation of Contact Data"</span>, <span class="seriesInfo">RFC 9553</span>, <time datetime="2024-05" class="refDate">May 2024</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc9553">https://www.rfc-editor.org/rfc/rfc9553</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+</dl>
+</section>
+<section id="section-17.2">
+        <h3 id="name-informative-references">
+<a href="#section-17.2" class="section-number selfRef">17.2. </a><a href="#name-informative-references" class="section-name selfRef">Informative References</a>
+        </h3>
+<dl class="references">
+<dt id="I-D.ietf-calext-jscalendar-icalendar">[I-D.ietf-calext-jscalendar-icalendar]</dt>
+        <dd>
+<span class="refAuthor">Stepanek, R.</span>, <span class="refTitle">"JSCalendar: Converting from and to iCalendar"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-ietf-calext-jscalendar-icalendar</span>, <time datetime="2026" class="refDate">2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-ietf-calext-jscalendar-icalendar">https://datatracker.ietf.org/doc/html/draft-ietf-calext-jscalendar-icalendar</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC4791">[RFC4791]</dt>
+        <dd>
+<span class="refAuthor">Daboo, C.</span>, <span class="refTitle">"Calendaring Extensions to WebDAV (CalDAV)"</span>, <span class="seriesInfo">RFC 4791</span>, <time datetime="2007-03" class="refDate">March 2007</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc4791">https://www.rfc-editor.org/rfc/rfc4791</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC7095">[RFC7095]</dt>
+        <dd>
+<span class="refAuthor">Kewisch, P.</span>, <span class="refTitle">"jCard: The JSON Format for vCard"</span>, <span class="seriesInfo">RFC 7095</span>, <time datetime="2014-01" class="refDate">January 2014</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc7095">https://www.rfc-editor.org/rfc/rfc7095</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC7265">[RFC7265]</dt>
+        <dd>
+<span class="refAuthor">Kewisch, P.</span>, <span class="refTitle">"jCal: The JSON Format for iCalendar"</span>, <span class="seriesInfo">RFC 7265</span>, <time datetime="2014-05" class="refDate">May 2014</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc7265">https://www.rfc-editor.org/rfc/rfc7265</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC9555">[RFC9555]</dt>
+      <dd>
+<span class="refAuthor">Stepanek, R.</span>, <span class="refTitle">"vCard Format Extensions for JSContact"</span>, <span class="seriesInfo">RFC 9555</span>, <time datetime="2024-05" class="refDate">May 2024</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc9555">https://www.rfc-editor.org/rfc/rfc9555</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+</dl>
+</section>
+</section>
+<div id="appendix-a">
+<section id="appendix-A">
+      <h2 id="name-property-by-property-cbor-m">
+<a href="#appendix-A" class="section-number selfRef">Appendix A. </a><a href="#name-property-by-property-cbor-m" class="section-name selfRef">Property-by-Property CBOR Mappings</a>
+      </h2>
+<p id="appendix-A-1">This appendix provides a compact quick-reference for the major mappings. The definitive rules are in the Alphabetized Property Definitions section.<a href="#appendix-A-1" class="pilcrow">¶</a></p>
+<section id="appendix-A.1">
+        <h3 id="name-event-object">
+<a href="#appendix-A.1" class="section-number selfRef">A.1. </a><a href="#name-event-object" class="section-name selfRef">Event Object</a>
+        </h3>
+<p id="appendix-A.1-1">CBOR map. Key properties and types: @type (text "Event"), uid (text), title (text), description (text or map), start (DateTime), duration (Duration), status (text), sequence (uint), participants (map of maps), locations (map of maps), recurrenceRules (array of maps), extensions (map).<a href="#appendix-A.1-1" class="pilcrow">¶</a></p>
+</section>
+<section id="appendix-A.2">
+        <h3 id="name-participant-object">
+<a href="#appendix-A.2" class="section-number selfRef">A.2. </a><a href="#name-participant-object" class="section-name selfRef">Participant Object</a>
+        </h3>
+<p id="appendix-A.2-1">Maps to ATTENDEE/ORGANIZER parameters. Fields: email (text, cal-address), name (text, CN), roles (map text to bool, ROLE), participationStatus (text, PARTSTAT), expectReply (bool, RSVP), delegatedFrom (text, DELEGATED-FROM), delegatedTo (text, DELEGATED-TO), directory (text, DIR), sentBy (text, SENT-BY), language (text, LANGUAGE). Optional keys omitted when the corresponding parameter is absent.<a href="#appendix-A.2-1" class="pilcrow">¶</a></p>
+</section>
+</section>
+</div>
+<div id="authors-addresses">
+<section id="appendix-B">
+      <h2 id="name-authors-address">
+<a href="#name-authors-address" class="section-name selfRef">Author's Address</a>
+      </h2>
+<address class="vcard">
+        <div dir="auto" class="left"><span class="fn nameRole">Doug Royer</span></div>
+<div dir="auto" class="left"><span class="org">RiverExplorer LLC</span></div>
+<div class="email">
+<span>Email:</span>
+<a href="mailto:see%20CoOp.RiverExplorerCDN.com%20for%20current%20contact" class="email">see CoOp.RiverExplorerCDN.com for current contact</a>
+</div>
+</address>
+</section>
+</div>
+<script>const toc = document.getElementById("toc");
+toc.querySelector("h2").addEventListener("click", e => {
+  toc.classList.toggle("active");
+});
+toc.querySelector("nav").addEventListener("click", e => {
+  toc.classList.remove("active");
+});
+</script>
+</body>
+</html>

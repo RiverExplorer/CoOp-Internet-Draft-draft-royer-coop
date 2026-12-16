@@ -1,0 +1,2016 @@
+
+
+
+
+Independent Submission                                          D. Royer
+Internet-Draft                                         RiverExplorer LLC
+Intended status: Standards Track                        16 December 2026
+Expires: 19 June 2027
+
+
+         Internet Coordination Protocol (CO-OP) Authentication
+                        draft-royer-coop-auth-00
+
+Abstract
+
+   This specification defines how a client authenticates to a server in
+   the Internet Coordination Protocol (CO-OP).  A client can use a
+   certificate, an OAuth 2.0 access token, or a password with SCRAM.  A
+   server can issue certificates to its own clients, such as the players
+   of a game.  Certificates are checked by the transport; the other
+   methods, and the issuing of certificates, use shared Records.
+
+Status of This Memo
+
+   This Internet-Draft is submitted in full conformance with the
+   provisions of BCP 78 and BCP 79.
+
+   Internet-Drafts are working documents of the Internet Engineering
+   Task Force (IETF).  Note that other groups may also distribute
+   working documents as Internet-Drafts.  The list of current Internet-
+   Drafts is at https://datatracker.ietf.org/drafts/current/.
+
+   Internet-Drafts are draft documents valid for a maximum of six months
+   and may be updated, replaced, or obsoleted by other documents at any
+   time.  It is inappropriate to use Internet-Drafts as reference
+   material or to cite them other than as "work in progress."
+
+   This Internet-Draft will expire on 19 June 2027.
+
+Copyright Notice
+
+   Copyright (c) 2026 IETF Trust and the persons identified as the
+   document authors.  All rights reserved.
+
+   This document is subject to BCP 78 and the IETF Trust's Legal
+   Provisions Relating to IETF Documents (https://trustee.ietf.org/
+   license-info) in effect on the date of publication of this document.
+   Please review these documents carefully, as they describe your rights
+   and restrictions with respect to this document.  Code Components
+   extracted from this document must include Revised BSD License text as
+   described in Section 4.e of the Trust Legal Provisions and are
+   provided without warranty as described in the Revised BSD License.
+
+
+
+Royer                     Expires 19 June 2027                  [Page 1]
+
+Internet-Draft            CO-OP Authentication             December 2026
+
+
+Table of Contents
+
+   1.  Introduction  . . . . . . . . . . . . . . . . . . . . . . . .   3
+   2.  Terminology and Conventions . . . . . . . . . . . . . . . . .   3
+   3.  Goals . . . . . . . . . . . . . . . . . . . . . . . . . . . .   4
+   4.  Mandatory Method  . . . . . . . . . . . . . . . . . . . . . .   4
+   5.  Recommended Methods . . . . . . . . . . . . . . . . . . . . .   4
+   6.  Methods Considered and Rejected . . . . . . . . . . . . . . .   5
+   7.  Best-Practice Guidance  . . . . . . . . . . . . . . . . . . .   6
+   8.  Certificate Authentication  . . . . . . . . . . . . . . . . .   6
+   9.  Mutual TLS Process  . . . . . . . . . . . . . . . . . . . . .   7
+   10. OAuth 2.0 / OpenID Connect Process  . . . . . . . . . . . . .   7
+   11. SCRAM Process . . . . . . . . . . . . . . . . . . . . . . . .   9
+   12. Peer-to-Peer Certificate Validation . . . . . . . . . . . . .  10
+     12.1.  Updating Certificate Trust Chains  . . . . . . . . . . .  10
+   13. Certificate Authorities . . . . . . . . . . . . . . . . . . .  11
+   14. Issuing Certificates  . . . . . . . . . . . . . . . . . . . .  11
+   15. Certificate Profile . . . . . . . . . . . . . . . . . . . . .  13
+   16. Identity Extraction . . . . . . . . . . . . . . . . . . . . .  13
+   17. Revocation Checking . . . . . . . . . . . . . . . . . . . . .  13
+   18. Certificate Update and Rejection  . . . . . . . . . . . . . .  14
+   19. Identity Binding  . . . . . . . . . . . . . . . . . . . . . .  14
+   20. Session Lifetime  . . . . . . . . . . . . . . . . . . . . . .  15
+   21. Logout and Session Termination  . . . . . . . . . . . . . . .  15
+   22. Token and Key Storage . . . . . . . . . . . . . . . . . . . .  15
+   23. Audience Restriction  . . . . . . . . . . . . . . . . . . . .  15
+   24. Key Rotation  . . . . . . . . . . . . . . . . . . . . . . . .  16
+   25. Authentication Error Codes  . . . . . . . . . . . . . . . . .  16
+   26. Clock Skew Tolerance  . . . . . . . . . . . . . . . . . . . .  16
+   27. Authentication versus Authorization . . . . . . . . . . . . .  17
+   28. Step-up Authentication  . . . . . . . . . . . . . . . . . . .  17
+   29. Account Recovery  . . . . . . . . . . . . . . . . . . . . . .  17
+   30. Method Negotiation  . . . . . . . . . . . . . . . . . . . . .  17
+   31. Re-authentication . . . . . . . . . . . . . . . . . . . . . .  18
+   32. Replay Protection . . . . . . . . . . . . . . . . . . . . . .  18
+   33. Concurrent Sessions . . . . . . . . . . . . . . . . . . . . .  19
+   34. Audit . . . . . . . . . . . . . . . . . . . . . . . . . . . .  19
+   35. Identity Change Mid-Session . . . . . . . . . . . . . . . . .  19
+   36. Fallback Behavior . . . . . . . . . . . . . . . . . . . . . .  19
+   37. Session . . . . . . . . . . . . . . . . . . . . . . . . . . .  20
+   38. Record Definitions  . . . . . . . . . . . . . . . . . . . . .  20
+     38.1.  Requests and replies . . . . . . . . . . . . . . . . . .  23
+     38.2.  Auth.Offer . . . . . . . . . . . . . . . . . . . . . . .  23
+     38.3.  Auth.Request . . . . . . . . . . . . . . . . . . . . . .  24
+     38.4.  Auth.Reply . . . . . . . . . . . . . . . . . . . . . . .  25
+     38.5.  Auth.CertificateRequest  . . . . . . . . . . . . . . . .  25
+     38.6.  Auth.CertificateReply  . . . . . . . . . . . . . . . . .  26
+     38.7.  Auth.Notice  . . . . . . . . . . . . . . . . . . . . . .  27
+
+
+
+Royer                     Expires 19 June 2027                  [Page 2]
+
+Internet-Draft            CO-OP Authentication             December 2026
+
+
+   39. Examples  . . . . . . . . . . . . . . . . . . . . . . . . . .  27
+     39.1.  Client: start  . . . . . . . . . . . . . . . . . . . . .  27
+     39.2.  Client: get a certificate  . . . . . . . . . . . . . . .  28
+     39.3.  Server: issue a certificate  . . . . . . . . . . . . . .  29
+     39.4.  Client: sign in with a token . . . . . . . . . . . . . .  30
+     39.5.  Server: check a token or SCRAM message . . . . . . . . .  31
+     39.6.  Client: watch for notices  . . . . . . . . . . . . . . .  32
+   40. Security Considerations . . . . . . . . . . . . . . . . . . .  33
+   41. IANA Considerations . . . . . . . . . . . . . . . . . . . . .  34
+   42. References  . . . . . . . . . . . . . . . . . . . . . . . . .  34
+     42.1.  Normative References . . . . . . . . . . . . . . . . . .  34
+     42.2.  Informative References . . . . . . . . . . . . . . . . .  36
+   Author's Address  . . . . . . . . . . . . . . . . . . . . . . . .  36
+
+1.  Introduction
+
+   CO-OP [I-D.royer-coop] does not authenticate participants.  This
+   specification defines how an application does so: the methods, the
+   shared Records that carry them, and the rules for certificates,
+   tokens, sessions, and errors.
+
+   A client is authenticated in one of two places:
+
+   *  In the transport.  The client presents a certificate while the
+      connection is being set up.  The server knows who the client is
+      before the CO-OP session starts.
+
+   *  In the session.  The client presents an access token, or proves
+      that it knows a password, by setting shared Records declared in
+      the Flow Definition Language (FDL) [I-D.royer-coop-fdl].  Until
+      the server accepts it, the client can do nothing else.
+
+   A server can also issue certificates to its clients, as defined in
+   Section 14.  A game server, for example, can give each player a
+   certificate the first time the player connects.  The player then uses
+   it for every later connection.
+
+2.  Terminology and Conventions
+
+   The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+   "SHOULD", "SHOULD NOT", "RECOMMENDED", "NOT RECOMMENDED", "MAY", and
+   "OPTIONAL" in this specification are to be interpreted as described
+   in BCP 14 [RFC2119] [RFC8174] when, and only when, they appear in all
+   capitals, as shown here.
+
+   The terms Record, Event, Task, and Callable are used as defined in
+   [I-D.royer-coop-fdl].
+
+
+
+
+Royer                     Expires 19 June 2027                  [Page 3]
+
+Internet-Draft            CO-OP Authentication             December 2026
+
+
+   Client: the participant that is being authenticated.
+
+   Server: the participant that authenticates the client.  It is the
+   host of the session.
+
+   Participant identity: the lasting name of a person, device, or
+   application, the same in every session.  It is not the participant
+   identifier, or client-id, that CO-OP assigns for one session.
+
+3.  Goals
+
+   *  Support strong authentication suitable for both human users and
+      automated applications.
+
+   *  Prefer methods that do not transmit reusable secrets.
+
+   *  Align with current IETF best practices.
+
+   *  Allow an application to choose among a small set of well-
+      understood methods.
+
+4.  Mandatory Method
+
+   Implementations MUST support mutual TLS with client certificates.
+   This method is the interoperability baseline: any conforming client
+   that holds a certificate the server trusts can authenticate to that
+   server.
+
+   Implementations MAY additionally support OAuth 2.0 / OpenID Connect
+   and SCRAM.  A server MUST include mutual TLS in the list of methods
+   it offers.
+
+   A server MAY issue the certificates itself, as defined in Section 14,
+   so that a client does not have to obtain one elsewhere.
+
+5.  Recommended Methods
+
+   The following methods are recommended for inclusion.
+
+
+
+
+
+
+
+
+
+
+
+
+
+Royer                     Expires 19 June 2027                  [Page 4]
+
+Internet-Draft            CO-OP Authentication             December 2026
+
+
+       +===============+============+==============================+
+       | Method        | Basis      | Notes                        |
+       +===============+============+==============================+
+       | Mutual TLS    | [RFC8446], | Strong, widely implemented,  |
+       | (client       | [RFC8705]  | suitable for applications    |
+       | certificates) |            | and devices.  Certificate    |
+       |               |            | identifies the participant.  |
+       +---------------+------------+------------------------------+
+       | OAuth 2.0 /   | [RFC6749], | Delegation and token-based   |
+       | OpenID        | [RFC9700]  | authentication for users and |
+       | Connect       |            | applications.  Follow        |
+       |               |            | [RFC9700] best practices.    |
+       +---------------+------------+------------------------------+
+       | SCRAM         | [RFC5802], | Password-based challenge-    |
+       |               | [RFC7677]  | response that avoids sending |
+       |               |            | the password.  Suitable when |
+       |               |            | a shared secret is required. |
+       +---------------+------------+------------------------------+
+
+                                  Table 1
+
+6.  Methods Considered and Rejected
+
+     +=================+=============================================+
+     | Method          | Reason for rejection                        |
+     +=================+=============================================+
+     | PLAIN /         | Reusable secret is exposed if the transport |
+     | cleartext       | is compromised.  Discouraged by current     |
+     | password        | practice except over strongly protected     |
+     |                 | channels, and even then weaker than         |
+     |                 | challenge-response or certificate methods.  |
+     +-----------------+---------------------------------------------+
+     | DIGEST-MD5      | Obsolete (RFC 6331).  Known weaknesses.     |
+     +-----------------+---------------------------------------------+
+     | CRAM-MD5        | Limited use; weaker than SCRAM and does not |
+     |                 | provide channel binding.                    |
+     +-----------------+---------------------------------------------+
+     | OAuth implicit  | Deprecated by RFC 9700.  Tokens appear in   |
+     | grant           | URLs and browser history.                   |
+     +-----------------+---------------------------------------------+
+     | OAuth resource- | Prohibited by RFC 9700.  Requires the       |
+     | owner password  | client to handle the user's password.       |
+     | credentials     |                                             |
+     +-----------------+---------------------------------------------+
+     | Basic           | Cleartext credentials.  No advantage over   |
+     | authentication  | PLAIN and widely regarded as legacy.        |
+     +-----------------+---------------------------------------------+
+     | DPoP-bound      | A DPoP proof is bound to an HTTP method and |
+
+
+
+Royer                     Expires 19 June 2027                  [Page 5]
+
+Internet-Draft            CO-OP Authentication             December 2026
+
+
+     | access tokens   | URI, which CO-OP does not have.  Access     |
+     |                 | tokens bound to a client certificate are    |
+     |                 | used instead.                               |
+     +-----------------+---------------------------------------------+
+     | Anonymous /     | Insufficient for any operation that         |
+     | unauthenticated | requires accountability.                    |
+     +-----------------+---------------------------------------------+
+
+                                  Table 2
+
+7.  Best-Practice Guidance
+
+   Implementations SHOULD follow the guidance in these specifications:
+
+   *  [RFC9700] (OAuth 2.0 Security Best Current Practice) — use
+      authorization code with PKCE, avoid implicit and password grants,
+      prefer sender-constrained tokens.
+
+   *  [RFC8446] (TLS 1.3) — use TLS 1.3 or later for transport
+      protection.
+
+   *  [RFC8705] (OAuth Mutual-TLS) — when using certificates with OAuth,
+      bind tokens to the client certificate.
+
+   *  [RFC9325] (Secure Use of TLS and DTLS) — follow its
+      recommendations for TLS configuration.
+
+   Passwords, if used at all, SHOULD be used only with a challenge-
+   response mechanism such as SCRAM.
+
+   All authentication MUST take place over a transport protected by TLS
+   1.3 or later, such as QUIC.  The client MUST validate the server's
+   certificate before it sends a token, a SCRAM message, or a
+   certificate signing request.
+
+8.  Certificate Authentication
+
+   Mutual TLS with client certificates is a primary method.  The client
+   presents an X.509 certificate during the TLS handshake ([RFC8446]).
+   The server validates the certificate against its trust anchors and
+   extracts the participant identity from the certificate.  Proof of
+   possession of the corresponding private key is provided by the TLS
+   CertificateVerify message.
+
+   The certificate profile is defined in Section 15, identity extraction
+   in Section 16, and revocation checking in Section 17.
+
+
+
+
+
+Royer                     Expires 19 June 2027                  [Page 6]
+
+Internet-Draft            CO-OP Authentication             December 2026
+
+
+9.  Mutual TLS Process
+
+   Mutual TLS takes place while the transport connection is being set
+   up, whether the transport is QUIC or TLS over TCP:
+
+   1.  The client opens a connection to the server.
+
+   2.  During the TLS handshake, the server sends its own certificate
+       and asks for the client's with a CertificateRequest.
+
+   3.  The client validates the server's certificate.
+
+   4.  The client sends its certificate and a CertificateVerify, which
+       proves that it holds the private key.  A client with no
+       certificate sends an empty one.
+
+   5.  The server validates the client's certificate chain against its
+       trusted CAs, confirms that the certificate is within its validity
+       period, checks its revocation status, and verifies the
+       CertificateVerify signature.
+
+   6.  The server extracts the participant identity from the
+       certificate.
+
+   7.  If every check succeeds, the client is authenticated.  The server
+       sets SignedIn to true in Auth.Offer (Section 38.2) before the
+       client joins the CO-OP session.  If any check fails, the server
+       MUST close the connection.
+
+   If the client sent an empty certificate, the server MAY let the CO-OP
+   session start so that the client can use another method, or can
+   request a certificate as defined in Section 14.  Otherwise it closes
+   the connection.
+
+   The server MUST take the identity only from the certificate that TLS
+   verified.  It MUST NOT rely on a certificate name or fingerprint that
+   the client states in any other way.
+
+   QUIC does not allow a server to ask for a client certificate after
+   the handshake [RFC9001].  A client that wants to authenticate with a
+   certificate, or with a different one, therefore opens a new
+   connection.
+
+10.  OAuth 2.0 / OpenID Connect Process
+
+   OAuth 2.0 or OpenID Connect authentication proceeds as follows:
+
+
+
+
+
+Royer                     Expires 19 June 2027                  [Page 7]
+
+Internet-Draft            CO-OP Authentication             December 2026
+
+
+   1.   The client discovers the authorization server endpoints (via a
+        well-known configuration or prior configuration).
+
+   2.   The client generates a PKCE code verifier and its corresponding
+        code challenge.
+
+   3.   The client redirects the user (or, for an application client,
+        performs a back-channel request) to the authorization endpoint
+        with the client identifier, requested scopes, redirect URI, code
+        challenge, and state.
+
+   4.   The user authenticates to the authorization server and consents
+        to the requested scopes (this step may be skipped for a pre-
+        authorized application client).
+
+   5.   The authorization server redirects back to the client with an
+        authorization code.
+
+   6.   The client sends the authorization code and the PKCE code
+        verifier to the token endpoint.
+
+   7.   The authorization server validates the code and verifier, then
+        returns an access token (and optionally a refresh token and an
+        ID token).
+
+   8.   The client connects to the CO-OP server and sets Auth.Request
+        (Section 38.3) with the access token.
+
+   9.   The CO-OP server validates the token: it checks the signature
+        against the authorization server's keys, verifies the issuer,
+        audience, and expiry, and, if the token is bound to a client
+        certificate [RFC8705], checks that the client used that
+        certificate for this connection.
+
+   10.  If the token is valid, the server extracts the participant
+        identity from the token claims (for example the "sub" claim) and
+        sets Auth.Reply with State Accepted.
+
+   11.  If any validation step fails, the server sets Auth.Reply with
+        State Refused and a Reason, which the client can use to decide
+        whether to obtain a fresh token.
+
+   When the access token nears expiry, the client uses the refresh token
+   (if issued) to obtain a new access token from the authorization
+   server.  The CO-OP server does not issue or refresh tokens; it only
+   validates them.
+
+
+
+
+
+Royer                     Expires 19 June 2027                  [Page 8]
+
+Internet-Draft            CO-OP Authentication             December 2026
+
+
+11.  SCRAM Process
+
+   SCRAM messages are carried in the Data variable of Auth.Request and
+   Auth.Reply.  Each is sent whole, as the exact text defined in
+   [RFC5802], because the proofs are computed over that text.  The
+   exchange takes two requests and two replies:
+
+   1.  The client sets Auth.Request with the client-first message, which
+       contains the username and a randomly generated client nonce.
+
+   2.  The server looks up the stored credentials for the username.  If
+       the username is unknown, the server SHOULD still continue, with a
+       fake salt that is the same each time for that username, to avoid
+       disclosing which usernames exist.
+
+   3.  The server sets Auth.Reply with State Continue and the server-
+       first message, which contains the combined nonce, the salt, and
+       the iteration count.
+
+   4.  The client checks that the combined nonce begins with its own
+       nonce, computes its proof from the password, and sets
+       Auth.Request with the client-final message.
+
+   5.  The server verifies the proof.  If it is valid, the server sets
+       Auth.Reply with State Accepted and the server-final message.  If
+       not, it sets State Refused.
+
+   6.  The client verifies the server signature in the server-final
+       message.  If it does not match, the client MUST end the session
+       and MUST NOT treat itself as authenticated.
+
+   The password is never transmitted.  The methods are scram-sha-256 and
+   scram-sha-256-plus [RFC7677].  With scram-sha-256-plus, the exchange
+   is tied to the TLS connection by channel binding, and cannot be
+   relayed over a different one.  The channel binding type is tls-
+   exporter [RFC9266].  A server that offers scram-sha-256 SHOULD also
+   offer scram-sha-256-plus, and a client that supports both MUST use
+   scram-sha-256-plus when it is offered.
+
+   After a failure, the client MUST NOT retry with the same nonce.
+
+
+
+
+
+
+
+
+
+
+
+Royer                     Expires 19 June 2027                  [Page 9]
+
+Internet-Draft            CO-OP Authentication             December 2026
+
+
+12.  Peer-to-Peer Certificate Validation
+
+   When two clients communicate directly (peer-to-peer), the one that
+   hosts the session acts as the server, and each client MUST validate
+   the other client's certificate before accepting authenticated
+   traffic.  Validation follows the same rules used for server
+   certificates: the certificate chain MUST terminate at a trusted CA,
+   the certificate MUST be within its validity period, and the
+   certificate MUST NOT be revoked.
+
+   The source of trust depends on the application:
+
+   *  Built-in chain: the application ships with one or more trusted
+      root or intermediate certificates.  Each peer validates the
+      other's certificate against this local set.  When a server issues
+      the certificates of its own clients (Section 14), that set holds
+      the server's CA certificate.
+
+   *  Server-assisted: the application requires each peer to verify the
+      other's certificate with a trusted server (for example by sending
+      the certificate or its fingerprint to the server and receiving a
+      validation result).  This mode is used when the set of trusted
+      certificates changes frequently or when online revocation status
+      is required.
+
+   An application MUST specify which mode it uses.  A peer MUST reject a
+   connection if the other peer's certificate cannot be validated by the
+   chosen method.
+
+12.1.  Updating Certificate Trust Chains
+
+   Clients MAY update their certificate trust chains.  A generally
+   accepted procedure is:
+
+   1.  The client obtains a new trust chain (root or intermediate
+       certificates) from a source the application designates as
+       authoritative.  The source MAY be the application server, a well-
+       known configuration endpoint, or a signed update package.
+
+   2.  The client verifies the authenticity of the new chain.
+       Verification MAY use a signature from an already-trusted key, a
+       certificate pinning check, or an out-of-band confirmation.
+
+   3.  The client installs the new chain, replacing or supplementing the
+       previous chain according to the application rules.
+
+   4.  The client discards any previously cached validation results that
+       depended on the old chain.
+
+
+
+Royer                     Expires 19 June 2027                 [Page 10]
+
+Internet-Draft            CO-OP Authentication             December 2026
+
+
+   5.  Subsequent peer validations use the updated chain.
+
+   An application SHOULD provide a way for a client to learn that a
+   trust-chain update is available (for example by a version check
+   against the server).  Automatic installation of a new chain is
+   permitted only when the application has been configured to allow it;
+   otherwise the client MUST obtain user confirmation before installing
+   the update.
+
+13.  Certificate Authorities
+
+   Each application designates one or more certificate authorities (CAs)
+   that it trusts.  A trusted CA MAY be:
+
+   *  Application-specific: operated by or for the application itself.
+
+   *  External: an independent CA that the application has explicitly
+      approved.
+
+   An application server MAY act as a CA and issue certificates itself,
+   as defined in Section 14.  Alternatively, the application MAY require
+   that all certificates be issued by one or more external trusted CAs.
+   In either case, a certificate MUST be rejected if it was not issued
+   by a CA the application has designated as trusted.
+
+   When the trusted CA is external, the server may not know the precise
+   steps a user must follow to obtain a replacement certificate.  In
+   that situation the URL in Auth.Reply or Auth.Notice MUST provide the
+   user with as much practical guidance as possible.  Examples include a
+   link to the CA's renewal page, written instructions, or a support
+   contact.
+
+14.  Issuing Certificates
+
+   A server that acts as a CA issues certificates to its clients.  This
+   is how, for example, a game server gives each player a certificate
+   without the player having to obtain one.
+
+   1.  The client generates a key pair.  The private key MUST NOT leave
+       the client: it is never sent to the server, and the server MUST
+       NOT ask for it.
+
+   2.  The client makes a certificate signing request [RFC2986] with its
+       public key, signs it with its private key, and sets
+       Auth.CertificateRequest (Section 38.5).
+
+
+
+
+
+
+Royer                     Expires 19 June 2027                 [Page 11]
+
+Internet-Draft            CO-OP Authentication             December 2026
+
+
+   3.  The server verifies the signature on the signing request, which
+       proves that the client holds the private key, and decides whether
+       to issue a certificate.
+
+   4.  The server chooses the participant identity and puts it in the
+       subjectAltName.  It MUST NOT copy a name or any other value from
+       the signing request without checking that the client is entitled
+       to it.
+
+   5.  The server signs the certificate and sets Auth.CertificateReply
+       (Section 38.6) with it.
+
+   6.  The client checks that the certificate holds its own public key,
+       and stores the certificate and the private key.
+
+   7.  The client opens a new connection and authenticates with the
+       certificate.
+
+   Which identity the server puts in the certificate depends on who is
+   asking:
+
+   *  A client that is already authenticated, by any method, gets a
+      certificate for the same participant identity.  This is also how a
+      client renews a certificate, or gets one for another device.  Each
+      device SHOULD have its own key pair and certificate.
+
+   *  A client that is not authenticated MAY be given a certificate for
+      a new participant identity, if the application allows it.  This is
+      how a new player can start without an account elsewhere.  The
+      server MUST NOT give such a client a certificate for an identity
+      that already exists.
+
+   A certificate issued this way MUST follow the profile in Section 15.
+   The server SHOULD give it a limited validity period, and MUST keep
+   what it needs to revoke it.
+
+   Receiving a certificate does not authenticate the session it was
+   received in.  A client that was not authenticated before remains so
+   until it connects again with the certificate.
+
+   A client with a certificate from the server can join sessions with
+   many participants, such as a game, because the transport
+   authenticates it before it joins.
+
+
+
+
+
+
+
+
+Royer                     Expires 19 June 2027                 [Page 12]
+
+Internet-Draft            CO-OP Authentication             December 2026
+
+
+15.  Certificate Profile
+
+   Client certificates used for mutual TLS MUST be X.509 v3 certificates
+   [RFC5280].  The certificate MUST contain a subjectAltName extension
+   with at least one name form that the application can map to a
+   participant identity (for example a uniformResourceIdentifier or
+   rfc822Name).  The key usage extension, if present, MUST include
+   digitalSignature.  Extended key usage, if present, SHOULD include
+   clientAuth.
+
+   The certificate MUST chain to a CA that the application has
+   designated as trusted.  Self-signed certificates are permitted only
+   when the application has explicitly configured that certificate (or
+   its public key) as trusted.
+
+16.  Identity Extraction
+
+   The server extracts the participant identity from the authentication
+   credential as follows:
+
+   *  Mutual TLS: the identity is taken from the certificate
+      subjectAltName.  If multiple names are present, the application
+      defines which name form has priority.  If no usable name is
+      present, authentication fails with reason "unknown-identity".
+
+   *  OAuth: the identity is taken from the "sub" claim.  If the claim
+      is absent, authentication fails with reason "unknown-identity".
+
+   *  SCRAM: the identity is the username supplied in the client-first
+      message, once the proof has been verified and the application has
+      applied its mapping rules.
+
+   The extracted value is then mapped to a CO-OP participant identity by
+   the application.  The mapping MUST be deterministic: the same
+   credential always produces the same participant identity.
+
+17.  Revocation Checking
+
+   Before accepting a certificate the server MUST check its revocation
+   status.  Acceptable methods are:
+
+   *  OCSP [RFC6960] stapling or direct query.
+
+   *  CRL [RFC5280] retrieval and checking.
+
+   *  A locally maintained revocation list that the application updates
+      by its own means.
+
+
+
+
+Royer                     Expires 19 June 2027                 [Page 13]
+
+Internet-Draft            CO-OP Authentication             December 2026
+
+
+   If the revocation status cannot be determined and the application
+   policy requires a definitive answer, the server MUST reject the
+   certificate with reason "revoked" or "invalid".  If the application
+   policy permits it, the server MAY accept the certificate and log the
+   inability to check revocation.
+
+18.  Certificate Update and Rejection
+
+   A certificate can expire or be revoked while a session that used it
+   is still in progress.  The server tells the client by setting
+   Auth.Notice (Section 38.7).
+
+   Before the certificate expires, the server SHOULD set Auth.Notice
+   with Kind CertificateUpdate, in time for the client to get a new one.
+   If the server issues certificates, the client requests the new one as
+   defined in Section 14.  Otherwise the URL says how to get it.
+
+   When the certificate has expired or has been revoked, the server MUST
+   end the session.  It SHOULD first set Auth.Notice with Kind
+   SessionEnded and Reason "expired" or "revoked".
+
+   A new certificate MUST be issued by a certificate authority that the
+   application trusts.  The client uses it the next time it opens a
+   connection.
+
+   Whether an update proceeds automatically or requires user interaction
+   is determined by the application.  An application MAY complete a
+   certificate update without user interaction when it has been
+   configured to do so; otherwise it MUST present the update or
+   rejection to the user and wait for confirmation before proceeding.
+
+19.  Identity Binding
+
+   Each authentication method produces a raw identifier (a certificate
+   subject or subjectAltName, an OAuth "sub" claim, or a SCRAM
+   username).  The application maps this raw identifier to a stable CO-
+   OP participant identity.  The mapping rules are application-specific,
+   but the result MUST be a single participant identity that remains
+   constant across sessions for the same underlying principal.
+
+   If the same human or application holds multiple certificates or
+   tokens, the application decides whether they map to one participant
+   identity or to several.  Once the mapping is established, all CO-OP
+   operations use the participant identity, not the raw authentication
+   identifier.
+
+
+
+
+
+
+Royer                     Expires 19 June 2027                 [Page 14]
+
+Internet-Draft            CO-OP Authentication             December 2026
+
+
+20.  Session Lifetime
+
+   An authenticated session remains valid until one of the following
+   occurs:
+
+   *  The underlying transport connection ends.
+
+   *  An idle timeout configured by the application expires.
+
+   *  The credential used for authentication expires or is revoked
+      (certificate expiry, token expiry, or password change).
+
+   *  The client or server explicitly terminates the session.
+
+   When a session ends for any reason other than an explicit logout, the
+   client MUST authenticate again in a new session.  The server MUST
+   refuse requests that arrive on a session that is no longer valid.
+
+21.  Logout and Session Termination
+
+   Either the client or the server MAY terminate an authenticated
+   session.  Termination discards all session state, including any
+   cached authorization decisions tied to that session.  After
+   termination the client MUST re-authenticate to continue.  A clean
+   termination SHOULD be signaled with a GOODBYE, as defined in
+   [I-D.royer-coop], so the other party can release resources promptly.
+   A server that ends a session SHOULD first set Auth.Notice with Kind
+   SessionEnded.
+
+22.  Token and Key Storage
+
+   If a client persists an access token, a refresh token, or the private
+   key of a certificate, it MUST protect it at rest using the platform's
+   secure storage facilities.  A client SHOULD NOT store any of these in
+   plain text.  Refresh tokens, if stored, SHOULD be sender-constrained
+   or rotated as recommended by RFC 9700.
+
+   An implementation MUST NOT write the Data variable of Auth.Request or
+   Auth.Reply to storage or to a log.  The client MUST remove the value
+   of Auth.Request.Data when the exchange ends, whether or not it
+   succeeded, so that a token does not stay in the shared Record.
+
+23.  Audience Restriction
+
+   An OAuth access token presented to a CO-OP server MUST have an
+   audience ("aud") value that identifies the specific CO-OP server or
+   service.  The server MUST reject a token whose audience does not
+   match.  A generic or missing audience is not acceptable.
+
+
+
+Royer                     Expires 19 June 2027                 [Page 15]
+
+Internet-Draft            CO-OP Authentication             December 2026
+
+
+24.  Key Rotation
+
+   A server MAY rotate its TLS certificate or an authorization server
+   MAY rotate its signing keys.  Clients MUST be able to accept a new
+   server certificate that chains to a trusted CA without manual
+   reconfiguration.  For authorization-server signing keys, clients
+   SHOULD use the authorization server's published key set and SHOULD
+   refresh that set periodically or on validation failure.
+
+25.  Authentication Error Codes
+
+   When authentication fails, the server SHOULD give a machine-readable
+   Reason.  The minimum set of reasons is:
+
+   *  expired — the certificate or token is past its validity period
+
+   *  revoked — the certificate or token has been revoked
+
+   *  unknown-identity — the identifier is not recognized
+
+   *  bad-audience — the token audience does not match this server
+
+   *  clock-skew — the timestamp is outside the acceptable window
+
+   *  unsupported-method — the server did not offer the method, or it is
+      not used with Auth.Request
+
+   *  not-permitted — the server does not issue a certificate to this
+      client
+
+   *  invalid — the credential or signing request failed validation for
+      another reason
+
+   The client uses the reason to decide whether to retry, refresh a
+   token, prompt the user, or abandon the attempt.
+
+26.  Clock Skew Tolerance
+
+   When checking certificate or token expiry, an implementation SHOULD
+   allow a small clock skew (for example five minutes) to accommodate
+   differences between system clocks.  The exact tolerance MAY be
+   configured by the application.  Timestamps outside the tolerance MUST
+   be treated as expired or not-yet-valid.
+
+
+
+
+
+
+
+
+Royer                     Expires 19 June 2027                 [Page 16]
+
+Internet-Draft            CO-OP Authentication             December 2026
+
+
+27.  Authentication versus Authorization
+
+   Successful authentication establishes only the participant's
+   identity.  Whether that identity is permitted to submit a message,
+   fetch from a store, join a chat, or perform any other operation is an
+   authorization decision made by the application.  This specification
+   does not define authorization policy.
+
+28.  Step-up Authentication
+
+   An application MAY require a stronger authentication method for
+   sensitive operations even if a weaker method was used to establish
+   the session.  For example, an application may accept SCRAM for
+   ordinary access but require a certificate before a participant can
+   change contact visibility or transfer ownership.
+
+   The client authenticates again as described in Section 31.  When the
+   stronger method is a certificate, that means a new connection.  If
+   the step-up fails, the sensitive operation MUST be denied; the
+   existing session MAY continue for non-sensitive operations.
+
+29.  Account Recovery
+
+   Recovery from a lost certificate, forgotten password, or compromised
+   token is application-specific and is outside the scope of this
+   specification.  A participant whose only credential is a certificate
+   cannot prove who they are once it is lost or has expired, and cannot
+   get another for the same participant identity.  An application that
+   issues certificates SHOULD therefore offer a second way to
+   authenticate, and SHOULD choose a validity period longer than its
+   clients are likely to stay away.  Auth.Reply MAY include a URL that
+   directs the user to the application's recovery process.
+
+30.  Method Negotiation
+
+   The server lists the authentication methods it supports in
+   Auth.Offer, in the order it prefers them.  The client selects one
+   method from the list and proceeds with that method.  The client MUST
+   NOT use a method the server did not offer.
+
+   The methods are:
+
+
+
+
+
+
+
+
+
+
+Royer                     Expires 19 June 2027                 [Page 17]
+
+Internet-Draft            CO-OP Authentication             December 2026
+
+
+         +====================+=================================+
+         | Method             | Meaning                         |
+         +====================+=================================+
+         | mtls               | A client certificate, presented |
+         |                    | when the connection is set up.  |
+         +--------------------+---------------------------------+
+         | oauth              | An OAuth 2.0 access token.      |
+         +--------------------+---------------------------------+
+         | scram-sha-256      | SCRAM without channel binding.  |
+         +--------------------+---------------------------------+
+         | scram-sha-256-plus | SCRAM with channel binding.     |
+         +--------------------+---------------------------------+
+
+                                 Table 3
+
+31.  Re-authentication
+
+   A client MAY authenticate again during a session, without opening a
+   new connection, by setting Auth.Request.  This is useful in these
+   cases:
+
+   *  An OAuth access token is about to expire during a long-lived
+      session and the client presents a fresh token.
+
+   *  The application requires a stronger method (step-up) for a
+      sensitive operation.
+
+   *  Application policy requires re-authentication after a period of
+      inactivity.
+
+   The server MAY ask for it by setting Auth.Notice with Kind
+   Reauthenticate.
+
+   If the server refuses, the earlier authentication remains valid until
+   it ends for one of the reasons in Section 20.
+
+   Authenticating with a certificate always needs a new connection.
+
+32.  Replay Protection
+
+   An exchange SHOULD NOT be replayable on a different session.  The TLS
+   CertificateVerify and the SCRAM nonces satisfy this requirement when
+   used as specified.
+
+
+
+
+
+
+
+
+Royer                     Expires 19 June 2027                 [Page 18]
+
+Internet-Draft            CO-OP Authentication             December 2026
+
+
+   An access token does not: whoever holds a token that is not bound to
+   a certificate can use it.  Such a token is protected only by the
+   encryption of the transport, its audience, and its lifetime.  Access
+   tokens SHOULD therefore be bound to a client certificate [RFC8705]
+   when the client has one, and SHOULD have a short lifetime.
+
+33.  Concurrent Sessions
+
+   A participant identity MAY have multiple simultaneous authenticated
+   sessions.  An application MAY impose a limit on the number of
+   concurrent sessions for one identity.  When the limit is reached, the
+   application MAY reject new sessions or MAY terminate the oldest
+   session.
+
+34.  Audit
+
+   The server SHOULD record successful and failed authentication
+   attempts, and the certificates it issues.  Each record SHOULD include
+   the participant identity (if known), the method used, the result, the
+   Reason for a failure, and a timestamp.  It MUST NOT include a token
+   or a SCRAM message.
+
+   These records stay on the server and are not shared with the client.
+   The format is application-specific.
+
+35.  Identity Change Mid-Session
+
+   If a re-authentication produces a participant identity that differs
+   from the identity that started the session, the server MUST terminate
+   the session.  The client MUST open a new session to continue under
+   the new identity.  Silent switching of identity within a session is
+   prohibited because it can mask both legitimate account changes and
+   session injection attacks.
+
+36.  Fallback Behavior
+
+   If the selected authentication method fails, the client MUST NOT
+   automatically fall back to another method.  The failure is reported
+   to the application.  The application policy decides whether to
+   attempt a different advertised method or to surface the failure to
+   the user.  Automatic fallback can mask downgrade attacks.
+
+
+
+
+
+
+
+
+
+
+Royer                     Expires 19 June 2027                 [Page 19]
+
+Internet-Draft            CO-OP Authentication             December 2026
+
+
+37.  Session
+
+   CO-OP sends a shared change to every participant in a session.
+   Tokens and other authentication data are private, so the Records in
+   this specification MUST be used only in a session that has exactly
+   two participants: one client and one server.  The server is the host
+   of that session.  The server MUST NOT admit a third participant to
+   it.
+
+   Once the client is authenticated, the same session MAY be used for
+   other purposes that need two participants, such as messaging
+   [I-D.royer-coop-msg].
+
+   A participant that joins a session with more than two participants,
+   such as a game, MUST already be authenticated by the transport, as
+   described in [I-D.royer-coop].  A certificate, including one issued
+   as described in Section 14, does that.
+
+   Until the client is authenticated, the server MUST NOT act on any
+   request from it except those in Auth.Request and
+   Auth.CertificateRequest, and MUST refuse any other.  It MUST NOT set
+   any Record to a value that the client would need to be authenticated
+   to see.  It SHOULD end the session if the client does not
+   authenticate within a time the application chooses.
+
+38.  Record Definitions
+
+   Events are local: an Event never crosses the network, as defined in
+   [I-D.royer-coop-fdl].  What crosses the network is a change to a
+   shared Record.  When a change arrives, the receiver's own Flow
+   implementation fires a VariableChanged Event, and a Task waiting for
+   it runs.
+
+   Authentication uses six shared Records.  Each is set by one side and
+   read by the other:
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Royer                     Expires 19 June 2027                 [Page 20]
+
+Internet-Draft            CO-OP Authentication             December 2026
+
+
+      +=========================+========+=========================+
+      | Record                  | Set by | Purpose                 |
+      +=========================+========+=========================+
+      | Auth.Offer              | Server | Lists the methods, and  |
+      |                         |        | says whether the client |
+      |                         |        | is already signed in.   |
+      +-------------------------+--------+-------------------------+
+      | Auth.Request            | Client | Presents a token or a   |
+      |                         |        | SCRAM message.          |
+      +-------------------------+--------+-------------------------+
+      | Auth.Reply              | Server | Accepts, refuses, or    |
+      |                         |        | continues.              |
+      +-------------------------+--------+-------------------------+
+      | Auth.CertificateRequest | Client | Asks the server to      |
+      |                         |        | issue a certificate.    |
+      +-------------------------+--------+-------------------------+
+      | Auth.CertificateReply   | Server | Holds the new           |
+      |                         |        | certificate.            |
+      +-------------------------+--------+-------------------------+
+      | Auth.Notice             | Server | Asks the client to act, |
+      |                         |        | or says the session is  |
+      |                         |        | ending.                 |
+      +-------------------------+--------+-------------------------+
+
+                                 Table 4
+
+   Both participants use these declarations, with these exact names and
+   types:
+
+   <Namespace Name="Auth">
+
+     <Enum Name="AuthState" Type="UInt8">
+       <Member Name="Refused" Value="0"/>
+       <Member Name="Continue" Value="1"/>
+       <Member Name="Accepted" Value="2"/>
+     </Enum>
+
+     <Enum Name="NoticeKind" Type="UInt8">
+       <Member Name="Reauthenticate" Value="0"/>
+       <Member Name="CertificateUpdate" Value="1"/>
+       <Member Name="SessionEnded" Value="2"/>
+     </Enum>
+
+     <!-- Set by the server -->
+     <Record Name="Offer" Authority="Host" DefaultCare="100">
+       <V Name="Methods" Type="String" MaxSize="10"/>
+       <V Name="IssuesCertificates" Type="Bool" Default="false"/>
+       <V Name="SignedIn" Type="Bool" Default="false"/>
+
+
+
+Royer                     Expires 19 June 2027                 [Page 21]
+
+Internet-Draft            CO-OP Authentication             December 2026
+
+
+       <V Name="Identity" Type="String"/>
+     </Record>
+
+     <!-- Set by the client -->
+     <Record Name="Request" Authority="Client" DefaultCare="100">
+       <V Name="Method" Type="String"/>
+       <V Name="Data" Type="String"/>
+       <V Name="RequestID" Type="UInt32" Default="0"
+          BroadcastOnChange="true"/>
+     </Record>
+
+     <!-- Set by the server -->
+     <Record Name="Reply" Authority="Host" DefaultCare="100">
+       <V Name="State" Type="AuthState" Default="Refused"/>
+       <V Name="Data" Type="String"/>
+       <V Name="Identity" Type="String"/>
+       <V Name="Reason" Type="String"/>
+       <V Name="URL" Type="String"/>
+       <V Name="RequestID" Type="UInt32" Default="0"/>
+     </Record>
+
+     <!-- Set by the client -->
+     <Record Name="CertificateRequest" Authority="Client"
+             DefaultCare="100">
+       <V Name="SigningRequest" Type="String"/>
+       <V Name="RequestID" Type="UInt32" Default="0"
+          BroadcastOnChange="true"/>
+     </Record>
+
+     <!-- Set by the server -->
+     <Record Name="CertificateReply" Authority="Host"
+             DefaultCare="100">
+       <V Name="Issued" Type="Bool" Default="false"/>
+       <V Name="Certificates" Type="String"/>
+       <V Name="Identity" Type="String"/>
+       <V Name="Reason" Type="String"/>
+       <V Name="URL" Type="String"/>
+       <V Name="RequestID" Type="UInt32" Default="0"/>
+     </Record>
+
+     <!-- Set by the server -->
+     <Record Name="Notice" Authority="Host" DefaultCare="100">
+       <V Name="Kind" Type="NoticeKind" Default="Reauthenticate"/>
+       <V Name="Reason" Type="String"/>
+       <V Name="URL" Type="String"/>
+       <V Name="Number" Type="UInt32" Default="0"
+          BroadcastOnChange="true"/>
+     </Record>
+
+
+
+Royer                     Expires 19 June 2027                 [Page 22]
+
+Internet-Draft            CO-OP Authentication             December 2026
+
+
+   </Namespace>
+
+38.1.  Requests and replies
+
+   Auth.Request is answered by Auth.Reply, and Auth.CertificateRequest
+   by Auth.CertificateReply.  The same rules apply to both pairs:
+
+   *  The client MUST set every variable of the request, and add 1 to
+      RequestID, between one Begin and Commit, so that the server
+      receives the request as one set.
+
+   *  The server MUST answer every request.  It MUST set every variable
+      of the reply between one Begin and Commit, with RequestID the same
+      as in the request, and MUST clear those that the reply does not
+      use.
+
+   *  The client MUST ignore a reply whose RequestID is not that of the
+      request it is waiting on.
+
+   *  The client MUST NOT make another request with the same Record
+      until the reply has arrived or the client has stopped waiting for
+      it.
+
+   RequestID and Number start at 0 in each session and have no meaning
+   outside it.
+
+38.2.  Auth.Offer
+
+   Set by the server.  The server MUST set every variable before the
+   client joins the session, so that the client receives them when it
+   joins.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Royer                     Expires 19 June 2027                 [Page 23]
+
+Internet-Draft            CO-OP Authentication             December 2026
+
+
+      +====================+========+===============================+
+      | Variable           | Type   | Meaning                       |
+      +====================+========+===============================+
+      | Methods            | String | The methods the server        |
+      |                    | array  | supports, from Section 30, in |
+      |                    |        | the order it prefers them.    |
+      |                    |        | "mtls" MUST be present.       |
+      +--------------------+--------+-------------------------------+
+      | IssuesCertificates | Bool   | True if the server issues     |
+      |                    |        | certificates, as defined in   |
+      |                    |        | Section 14.                   |
+      +--------------------+--------+-------------------------------+
+      | SignedIn           | Bool   | True if the client was        |
+      |                    |        | authenticated by its          |
+      |                    |        | certificate when the          |
+      |                    |        | connection was set up.        |
+      +--------------------+--------+-------------------------------+
+      | Identity           | String | When SignedIn is true, the    |
+      |                    |        | participant identity.         |
+      |                    |        | Otherwise empty.              |
+      +--------------------+--------+-------------------------------+
+
+                                  Table 5
+
+38.3.  Auth.Request
+
+   Set by the client to authenticate, or to authenticate again.
+
+    +===========+========+===========================================+
+    | Variable  | Type   | Meaning                                   |
+    +===========+========+===========================================+
+    | Method    | String | The method, from Section 30. "mtls" is    |
+    |           |        | not used here: the transport does that.   |
+    +-----------+--------+-------------------------------------------+
+    | Data      | String | For oauth, the access token.  For SCRAM,  |
+    |           |        | the client-first or client-final message. |
+    +-----------+--------+-------------------------------------------+
+    | RequestID | UInt32 | Identifies the request, as defined in     |
+    |           |        | Section 38.1.                             |
+    +-----------+--------+-------------------------------------------+
+
+                                 Table 6
+
+   After a reply with State Continue, the server MUST treat the next
+   request as the next step of the same exchange.  If it is not a valid
+   next step, the server MUST refuse it, and the exchange is over.
+
+
+
+
+
+Royer                     Expires 19 June 2027                 [Page 24]
+
+Internet-Draft            CO-OP Authentication             December 2026
+
+
+38.4.  Auth.Reply
+
+   Set by the server to answer Auth.Request.
+
+        +===========+===========+================================+
+        | Variable  | Type      | Meaning                        |
+        +===========+===========+================================+
+        | State     | AuthState | Accepted if the client is now  |
+        |           |           | authenticated, Refused if the  |
+        |           |           | request failed, Continue if    |
+        |           |           | the method needs another step. |
+        +-----------+-----------+--------------------------------+
+        | Data      | String    | For SCRAM, the server-first or |
+        |           |           | server-final message.          |
+        |           |           | Otherwise empty.               |
+        +-----------+-----------+--------------------------------+
+        | Identity  | String    | When State is Accepted, the    |
+        |           |           | participant identity.          |
+        |           |           | Otherwise empty.               |
+        +-----------+-----------+--------------------------------+
+        | Reason    | String    | When State is Refused, a       |
+        |           |           | reason from Section 25.        |
+        |           |           | Otherwise empty.               |
+        +-----------+-----------+--------------------------------+
+        | URL       | String    | Optional.  An address where    |
+        |           |           | the user can resolve the       |
+        |           |           | problem.                       |
+        +-----------+-----------+--------------------------------+
+        | RequestID | UInt32    | The RequestID of the request   |
+        |           |           | being answered.                |
+        +-----------+-----------+--------------------------------+
+
+                                 Table 7
+
+38.5.  Auth.CertificateRequest
+
+   Set by the client to ask the server to issue a certificate.  The
+   client MUST NOT set it unless IssuesCertificates is true in
+   Auth.Offer.
+
+
+
+
+
+
+
+
+
+
+
+
+Royer                     Expires 19 June 2027                 [Page 25]
+
+Internet-Draft            CO-OP Authentication             December 2026
+
+
+     +================+========+====================================+
+     | Variable       | Type   | Meaning                            |
+     +================+========+====================================+
+     | SigningRequest | String | A certificate signing request      |
+     |                |        | [RFC2986], in the textual encoding |
+     |                |        | of [RFC7468].  It MUST NOT be      |
+     |                |        | accompanied by the private key.    |
+     +----------------+--------+------------------------------------+
+     | RequestID      | UInt32 | Identifies the request, as defined |
+     |                |        | in Section 38.1.                   |
+     +----------------+--------+------------------------------------+
+
+                                 Table 8
+
+38.6.  Auth.CertificateReply
+
+   Set by the server to answer Auth.CertificateRequest.
+
+   +==============+========+===========================================+
+   | Variable     | Type   | Meaning                                   |
+   +==============+========+===========================================+
+   | Issued       | Bool   | True if the server issued a               |
+   |              |        | certificate.                              |
+   +--------------+--------+-------------------------------------------+
+   | Certificates | String | When Issued is true, the new              |
+   |              |        | certificate, followed by any              |
+   |              |        | intermediate certificates,                |
+   |              |        | in the textual encoding of                |
+   |              |        | [RFC7468].  Otherwise empty.              |
+   +--------------+--------+-------------------------------------------+
+   | Identity     | String | When Issued is true, the                  |
+   |              |        | participant identity in the               |
+   |              |        | certificate.  Otherwise                   |
+   |              |        | empty.                                    |
+   +--------------+--------+-------------------------------------------+
+   | Reason       | String | When Issued is false, a                   |
+   |              |        | reason from Section 25.                   |
+   |              |        | Otherwise empty.                          |
+   +--------------+--------+-------------------------------------------+
+   | URL          | String | Optional.  An address where               |
+   |              |        | the user can resolve the                  |
+   |              |        | problem.                                  |
+   +--------------+--------+-------------------------------------------+
+   | RequestID    | UInt32 | The RequestID of the request              |
+   |              |        | being answered.                           |
+   +--------------+--------+-------------------------------------------+
+
+                                  Table 9
+
+
+
+Royer                     Expires 19 June 2027                 [Page 26]
+
+Internet-Draft            CO-OP Authentication             December 2026
+
+
+38.7.  Auth.Notice
+
+   Set by the server when the client has to do something, or when the
+   session is ending.  The server MUST set every variable, and add 1 to
+   Number, between one Begin and Commit.
+
+    +==========+============+=========================================+
+    | Variable | Type       | Meaning                                 |
+    +==========+============+=========================================+
+    | Kind     | NoticeKind | Reauthenticate: the client is to        |
+    |          |            | authenticate again.  CertificateUpdate: |
+    |          |            | the client is to get a new certificate. |
+    |          |            | SessionEnded: the server is about to    |
+    |          |            | end the session.                        |
+    +----------+------------+-----------------------------------------+
+    | Reason   | String     | A reason from Section 25, or empty.     |
+    +----------+------------+-----------------------------------------+
+    | URL      | String     | Optional.  An address where the user    |
+    |          |            | can resolve the problem.                |
+    +----------+------------+-----------------------------------------+
+    | Number   | UInt32     | Identifies the notice.  The server adds |
+    |          |            | 1 to it for each one.                   |
+    +----------+------------+-----------------------------------------+
+
+                                  Table 10
+
+   Only the latest notice matters: a newer one replaces one that the
+   client has not yet acted on.
+
+39.  Examples
+
+   In these examples, AuthSucceeded, AuthFailed, NoAnswer, ChooseMethod,
+   SaveCertificateAndReconnect, RenewCertificate, ProcessSigningRequest,
+   and CheckCredential are Callables that the application provides.
+
+39.1.  Client: start
+
+   When the client joins, Auth.Offer says whether its certificate has
+   already signed it in.  If not, the application chooses what to do:
+
+
+
+
+
+
+
+
+
+
+
+
+Royer                     Expires 19 June 2027                 [Page 27]
+
+Internet-Draft            CO-OP Authentication             December 2026
+
+
+   <Task Name="Start" AutoStart="true">
+     <Wait VarRef="Auth.Offer.Methods.Count" Op=">=1"/>
+     <If VarRef="Auth.Offer.SignedIn" Op="=true">
+       <Then>
+         <Call CallableRef="AuthSucceeded">
+           <Param Name="Identity" Value="${Auth.Offer.Identity}"/>
+         </Call>
+       </Then>
+       <Else>
+         <Call CallableRef="ChooseMethod"/>
+       </Else>
+     </If>
+   </Task>
+
+39.2.  Client: get a certificate
+
+   The application generates a key pair and a signing request, and
+   starts this Task with the signing request:
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Royer                     Expires 19 June 2027                 [Page 28]
+
+Internet-Draft            CO-OP Authentication             December 2026
+
+
+   <Task Name="GetCertificate">
+     <Param Name="SigningRequest" Type="String"/>
+     <Begin/>
+     <Set VarRef="Auth.CertificateRequest.SigningRequest"
+          Value="${SigningRequest}"/>
+     <Set VarRef="Auth.CertificateRequest.RequestID" Value="++"/>
+     <Commit/>
+
+     <Wait VarRef="Auth.CertificateReply.RequestID"
+           Op="=${Auth.CertificateRequest.RequestID}" Timeout="30">
+       <OnTimeout>
+         <Call CallableRef="NoAnswer"/>
+         <Return/>
+       </OnTimeout>
+     </Wait>
+
+     <If VarRef="Auth.CertificateReply.Issued" Op="=true">
+       <Then>
+         <Call CallableRef="SaveCertificateAndReconnect">
+           <Param Name="Certificates"
+                  Value="${Auth.CertificateReply.Certificates}"/>
+         </Call>
+       </Then>
+       <Else>
+         <Call CallableRef="AuthFailed">
+           <Param Name="Reason"
+                  Value="${Auth.CertificateReply.Reason}"/>
+           <Param Name="URL" Value="${Auth.CertificateReply.URL}"/>
+         </Call>
+       </Else>
+     </If>
+   </Task>
+
+39.3.  Server: issue a certificate
+
+   The arriving RequestID fires a local Event on the server.  Its
+   Instance is the client-id of the client:
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Royer                     Expires 19 June 2027                 [Page 29]
+
+Internet-Draft            CO-OP Authentication             December 2026
+
+
+   <Event Name="VariableChanged:Auth.CertificateRequest.RequestID">
+     <Param Name="Value" Type="UInt32"/>
+     <Param Name="Instance" Type="UInt64"/>
+   </Event>
+
+   <Task Name="HandleCertificateRequests" AutoStart="true">
+     <Loop>
+       <Wait
+         EventRef="VariableChanged:Auth.CertificateRequest.RequestID"/>
+       <Call CallableRef="ProcessSigningRequest">
+         <Param Name="ClientID" Value="${EventArg:Instance}"/>
+         <Param Name="RequestID" Value="${EventArg:Value}"/>
+       </Call>
+     </Loop>
+   </Task>
+
+   <Callable Name="SendCertificateReply">
+     <Param Name="RequestID" Type="UInt32"/>
+     <Param Name="Issued" Type="Bool"/>
+     <Param Name="Certificates" Type="String" Default=""/>
+     <Param Name="Identity" Type="String" Default=""/>
+     <Param Name="Reason" Type="String" Default=""/>
+     <Param Name="URL" Type="String" Default=""/>
+     <Begin/>
+     <Set VarRef="Auth.CertificateReply.Issued" Value="${Issued}"/>
+     <Set VarRef="Auth.CertificateReply.Certificates"
+          Value="${Certificates}"/>
+     <Set VarRef="Auth.CertificateReply.Identity"
+          Value="${Identity}"/>
+     <Set VarRef="Auth.CertificateReply.Reason" Value="${Reason}"/>
+     <Set VarRef="Auth.CertificateReply.URL" Value="${URL}"/>
+     <Set VarRef="Auth.CertificateReply.RequestID"
+          Value="${RequestID}"/>
+     <Commit/>
+   </Callable>
+
+   ProcessSigningRequest reads
+   Auth.CertificateRequest[${ClientID}].SigningRequest, checks it,
+   issues the certificate or decides not to, and calls
+   SendCertificateReply.
+
+39.4.  Client: sign in with a token
+
+   The application obtains an access token and starts this Task with it:
+
+
+
+
+
+
+
+Royer                     Expires 19 June 2027                 [Page 30]
+
+Internet-Draft            CO-OP Authentication             December 2026
+
+
+   <Task Name="SignInWithToken">
+     <Param Name="Token" Type="String"/>
+     <Begin/>
+     <Set VarRef="Auth.Request.Method" Value="oauth"/>
+     <Set VarRef="Auth.Request.Data" Value="${Token}"/>
+     <Set VarRef="Auth.Request.RequestID" Value="++"/>
+     <Commit/>
+
+     <Wait VarRef="Auth.Reply.RequestID"
+           Op="=${Auth.Request.RequestID}" Timeout="30">
+       <OnTimeout>
+         <Set VarRef="Auth.Request.Data" Remove="true"/>
+         <Call CallableRef="NoAnswer"/>
+         <Return/>
+       </OnTimeout>
+     </Wait>
+
+     <!-- Do not leave the token in the shared Record -->
+     <Set VarRef="Auth.Request.Data" Remove="true"/>
+
+     <If VarRef="Auth.Reply.State" Op="=Accepted">
+       <Then>
+         <Call CallableRef="AuthSucceeded">
+           <Param Name="Identity" Value="${Auth.Reply.Identity}"/>
+         </Call>
+       </Then>
+       <Else>
+         <Call CallableRef="AuthFailed">
+           <Param Name="Reason" Value="${Auth.Reply.Reason}"/>
+           <Param Name="URL" Value="${Auth.Reply.URL}"/>
+         </Call>
+       </Else>
+     </If>
+   </Task>
+
+39.5.  Server: check a token or SCRAM message
+
+   The server handles Auth.Request in the same way:
+
+
+
+
+
+
+
+
+
+
+
+
+
+Royer                     Expires 19 June 2027                 [Page 31]
+
+Internet-Draft            CO-OP Authentication             December 2026
+
+
+   <Event Name="VariableChanged:Auth.Request.RequestID">
+     <Param Name="Value" Type="UInt32"/>
+     <Param Name="Instance" Type="UInt64"/>
+   </Event>
+
+   <Task Name="HandleSignIn" AutoStart="true">
+     <Loop>
+       <Wait EventRef="VariableChanged:Auth.Request.RequestID"/>
+       <Call CallableRef="CheckCredential">
+         <Param Name="ClientID" Value="${EventArg:Instance}"/>
+         <Param Name="RequestID" Value="${EventArg:Value}"/>
+       </Call>
+     </Loop>
+   </Task>
+
+   <Callable Name="SendAuthReply">
+     <Param Name="RequestID" Type="UInt32"/>
+     <Param Name="State" Type="Auth.AuthState"/>
+     <Param Name="Data" Type="String" Default=""/>
+     <Param Name="Identity" Type="String" Default=""/>
+     <Param Name="Reason" Type="String" Default=""/>
+     <Param Name="URL" Type="String" Default=""/>
+     <Begin/>
+     <Set VarRef="Auth.Reply.State" Value="${State}"/>
+     <Set VarRef="Auth.Reply.Data" Value="${Data}"/>
+     <Set VarRef="Auth.Reply.Identity" Value="${Identity}"/>
+     <Set VarRef="Auth.Reply.Reason" Value="${Reason}"/>
+     <Set VarRef="Auth.Reply.URL" Value="${URL}"/>
+     <Set VarRef="Auth.Reply.RequestID" Value="${RequestID}"/>
+     <Commit/>
+   </Callable>
+
+   CheckCredential reads Auth.Request[${ClientID}].Method and Data,
+   checks them, and calls SendAuthReply.
+
+39.6.  Client: watch for notices
+
+   The client acts on each notice from the server:
+
+
+
+
+
+
+
+
+
+
+
+
+
+Royer                     Expires 19 June 2027                 [Page 32]
+
+Internet-Draft            CO-OP Authentication             December 2026
+
+
+   <Event Name="VariableChanged:Auth.Notice.Number">
+     <Param Name="Value" Type="UInt32"/>
+   </Event>
+
+   <Task Name="WatchNotices" AutoStart="true">
+     <Loop>
+       <Wait EventRef="VariableChanged:Auth.Notice.Number"/>
+       <If VarRef="Auth.Notice.Kind" Op="=Reauthenticate">
+         <Then>
+           <Call CallableRef="ChooseMethod"/>
+         </Then>
+       </If>
+       <If VarRef="Auth.Notice.Kind" Op="=CertificateUpdate">
+         <Then>
+           <Call CallableRef="RenewCertificate">
+             <Param Name="URL" Value="${Auth.Notice.URL}"/>
+           </Call>
+         </Then>
+       </If>
+       <If VarRef="Auth.Notice.Kind" Op="=SessionEnded">
+         <Then>
+           <Call CallableRef="AuthFailed">
+             <Param Name="Reason" Value="${Auth.Notice.Reason}"/>
+             <Param Name="URL" Value="${Auth.Notice.URL}"/>
+           </Call>
+         </Then>
+       </If>
+     </Loop>
+   </Task>
+
+40.  Security Considerations
+
+   Methods that transmit a reusable password are not used.  TLS 1.3 or
+   later is required for transport protection.  Certificate validation,
+   revocation checking, audience restriction, replay protection, and
+   identity-change handling are normative requirements of this
+   specification.
+
+   The rule in Section 37 that a session has only one client and one
+   server is what keeps a client's token or SCRAM messages from being
+   seen by another participant.
+
+   A server that issues certificates is a certificate authority.  Anyone
+   who obtains its signing key can impersonate any of its clients.  The
+   signing key MUST NOT be the key of the server's own TLS certificate,
+   and SHOULD be kept where a compromise of the application server does
+   not expose it.
+
+
+
+
+Royer                     Expires 19 June 2027                 [Page 33]
+
+Internet-Draft            CO-OP Authentication             December 2026
+
+
+   A server that issues certificates to clients that are not
+   authenticated lets anyone create participant identities.  It SHOULD
+   limit how many it issues, for example for each network address, and
+   MUST NOT treat such a certificate as proof of anything more than that
+   this is the same participant as before.
+
+   A server SHOULD limit the rate of failed authentication attempts, for
+   each participant identity and for each network address, to slow the
+   guessing of passwords.
+
+41.  IANA Considerations
+
+   This document does not require any IANA actions at this time.
+
+42.  References
+
+42.1.  Normative References
+
+   [I-D.royer-coop]
+              Royer, D., "Internet Coordination Protocol (CO-OP)", Work
+              in Progress, Internet-Draft, draft-royer-coop-00, 2026,
+              <https://datatracker.ietf.org/doc/html/draft-royer-coop-
+              00>.
+
+   [I-D.royer-coop-fdl]
+              Royer, D., "Internet Coordination Protocol (CO-OP) Flow
+              Definition Language", Work in Progress, Internet-Draft,
+              draft-royer-coop-fdl-00, 2026,
+              <https://datatracker.ietf.org/doc/html/draft-royer-coop-
+              fdl-00>.
+
+   [RFC2119]  Bradner, S., "Key words for use in RFCs to Indicate
+              Requirement Levels", BCP 14, RFC 2119, March 1997,
+              <https://www.rfc-editor.org/rfc/rfc2119>.
+
+   [RFC2986]  Nystrom, M. and B. Kaliski, "PKCS #10: Certification
+              Request Syntax Specification Version 1.7", RFC 2986,
+              November 2000, <https://www.rfc-editor.org/rfc/rfc2986>.
+
+   [RFC7468]  Josefsson, S. and S. Leonard, "Textual Encodings of PKIX,
+              PKCS, and CMS Structures", RFC 7468, April 2015,
+              <https://www.rfc-editor.org/rfc/rfc7468>.
+
+   [RFC8174]  Leiba, B., "Ambiguity of Uppercase vs Lowercase in RFC
+              2119 Key Words", BCP 14, RFC 8174, May 2017,
+              <https://www.rfc-editor.org/rfc/rfc8174>.
+
+
+
+
+
+Royer                     Expires 19 June 2027                 [Page 34]
+
+Internet-Draft            CO-OP Authentication             December 2026
+
+
+   [RFC9001]  Thomson, M. and S. Turner, "Using TLS to Secure QUIC",
+              RFC 9001, May 2021,
+              <https://www.rfc-editor.org/rfc/rfc9001>.
+
+   [RFC9266]  Whited, S., "Channel Bindings for TLS 1.3", RFC 9266, July
+              2022, <https://www.rfc-editor.org/rfc/rfc9266>.
+
+   [RFC9325]  Sheffer, Y., Saint-Andre, P., and T. Fossati,
+              "Recommendations for Secure Use of Transport Layer
+              Security (TLS) and Datagram Transport Layer Security
+              (DTLS)", BCP 195, RFC 9325, November 2022,
+              <https://www.rfc-editor.org/rfc/rfc9325>.
+
+   [RFC8446]  Rescorla, E., "The Transport Layer Security (TLS) Protocol
+              Version 1.3", RFC 8446, August 2018,
+              <https://www.rfc-editor.org/rfc/rfc8446>.
+
+   [RFC8705]  Campbell, B., Bradley, J., Sakimura, N., and T.
+              Lodderstedt, "OAuth 2.0 Mutual-TLS Client Authentication
+              and Certificate-Bound Access Tokens", RFC 8705, February
+              2020, <https://www.rfc-editor.org/rfc/rfc8705>.
+
+   [RFC6749]  Hardt, D., "The OAuth 2.0 Authorization Framework",
+              RFC 6749, October 2012,
+              <https://www.rfc-editor.org/rfc/rfc6749>.
+
+   [RFC9700]  Lodderstedt, T., Bradley, J., Labunets, A., and D. Fett,
+              "Best Current Practice for OAuth 2.0 Security", BCP 240,
+              RFC 9700, January 2025,
+              <https://www.rfc-editor.org/rfc/rfc9700>.
+
+   [RFC5802]  Newman, C., Menon-Sen, A., Melnikov, A., and N. Williams,
+              "Salted Challenge Response Authentication Mechanism
+              (SCRAM) SASL and GSS-API Mechanisms", RFC 5802, July 2010,
+              <https://www.rfc-editor.org/rfc/rfc5802>.
+
+   [RFC7677]  Hansen, T., "SCRAM-SHA-256 and SCRAM-SHA-256-PLUS Simple
+              Authentication and Security Layer (SASL) Mechanisms",
+              RFC 7677, November 2015,
+              <https://www.rfc-editor.org/rfc/rfc7677>.
+
+   [RFC5280]  Cooper, D., Santesson, S., Farrell, S., Boeyen, S.,
+              Housley, R., and W. Polk, "Internet X.509 Public Key
+              Infrastructure Certificate and Certificate Revocation List
+              (CRL) Profile", RFC 5280, May 2008,
+              <https://www.rfc-editor.org/rfc/rfc5280>.
+
+
+
+
+
+Royer                     Expires 19 June 2027                 [Page 35]
+
+Internet-Draft            CO-OP Authentication             December 2026
+
+
+   [RFC6960]  Santesson, S., Myers, M., Ankney, R., Malpani, A.,
+              Galperin, S., and C. Adams, "X.509 Internet Public Key
+              Infrastructure Online Certificate Status Protocol - OCSP",
+              RFC 6960, June 2013,
+              <https://www.rfc-editor.org/rfc/rfc6960>.
+
+42.2.  Informative References
+
+   [I-D.royer-coop-msg]
+              Royer, D., "Internet Coordination Protocol (CO-OP)
+              Messaging", Work in Progress, Internet-Draft, draft-royer-
+              coop-msg-00, 2026, <https://datatracker.ietf.org/doc/html/
+              draft-royer-coop-msg-00>.
+
+Author's Address
+
+   Doug Royer
+   RiverExplorer LLC
+   Email: DouglasRoyer@gmail.com
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Royer                     Expires 19 June 2027                 [Page 36]

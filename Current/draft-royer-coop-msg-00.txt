@@ -1,0 +1,1512 @@
+
+
+
+
+Independent Submission                                          D. Royer
+Internet-Draft                                         RiverExplorer LLC
+Intended status: Standards Track                        16 December 2026
+Expires: 19 June 2027
+
+
+            Internet Coordination Protocol (CO-OP) Messaging
+                        draft-royer-coop-msg-00
+
+Abstract
+
+   This specification defines a messaging system that uses the Internet
+   Coordination Protocol (CO-OP) as its transport.  It lists the
+   features required to submit a message and to fetch messages, derived
+   from the operations commonly performed by widely deployed clients.
+   The system is presented as a complete messaging service; it does not
+   describe itself as a replacement for any existing protocol.
+
+Status of This Memo
+
+   This Internet-Draft is submitted in full conformance with the
+   provisions of BCP 78 and BCP 79.
+
+   Internet-Drafts are working documents of the Internet Engineering
+   Task Force (IETF).  Note that other groups may also distribute
+   working documents as Internet-Drafts.  The list of current Internet-
+   Drafts is at https://datatracker.ietf.org/drafts/current/.
+
+   Internet-Drafts are draft documents valid for a maximum of six months
+   and may be updated, replaced, or obsoleted by other documents at any
+   time.  It is inappropriate to use Internet-Drafts as reference
+   material or to cite them other than as "work in progress."
+
+   This Internet-Draft will expire on 19 June 2027.
+
+Copyright Notice
+
+   Copyright (c) 2026 IETF Trust and the persons identified as the
+   document authors.  All rights reserved.
+
+   This document is subject to BCP 78 and the IETF Trust's Legal
+   Provisions Relating to IETF Documents (https://trustee.ietf.org/
+   license-info) in effect on the date of publication of this document.
+   Please review these documents carefully, as they describe your rights
+   and restrictions with respect to this document.  Code Components
+   extracted from this document must include Revised BSD License text as
+   described in Section 4.e of the Trust Legal Provisions and are
+   provided without warranty as described in the Revised BSD License.
+
+
+
+Royer                     Expires 19 June 2027                  [Page 1]
+
+Internet-Draft               CO-OP Messaging               December 2026
+
+
+Table of Contents
+
+   1.  Introduction  . . . . . . . . . . . . . . . . . . . . . . . .   3
+   2.  Terminology and Conventions . . . . . . . . . . . . . . . . .   3
+   3.  Participants  . . . . . . . . . . . . . . . . . . . . . . . .   4
+   4.  Presence  . . . . . . . . . . . . . . . . . . . . . . . . . .   4
+   5.  Contact Information . . . . . . . . . . . . . . . . . . . . .   4
+   6.  Notifications . . . . . . . . . . . . . . . . . . . . . . . .   4
+   7.  Chat  . . . . . . . . . . . . . . . . . . . . . . . . . . . .   5
+   8.  Feature Mapping from Existing Specifications  . . . . . . . .   5
+   9.  Session . . . . . . . . . . . . . . . . . . . . . . . . . . .   6
+   10. Record Definitions  . . . . . . . . . . . . . . . . . . . . .   7
+     10.1.  Requests and results . . . . . . . . . . . . . . . . . .   8
+   11. Submission  . . . . . . . . . . . . . . . . . . . . . . . . .   9
+     11.1.  Msg.Submission . . . . . . . . . . . . . . . . . . . . .   9
+     11.2.  Msg.SubmitResult . . . . . . . . . . . . . . . . . . . .  10
+     11.3.  Example: submit a message  . . . . . . . . . . . . . . .  11
+   12. Authenticated Submission  . . . . . . . . . . . . . . . . . .  13
+   13. Envelope Sender . . . . . . . . . . . . . . . . . . . . . . .  13
+   14. Recipients  . . . . . . . . . . . . . . . . . . . . . . . . .  14
+   15. Message Content Transfer  . . . . . . . . . . . . . . . . . .  14
+   16. Responsibility Handoff  . . . . . . . . . . . . . . . . . . .  14
+   17. Size Declaration  . . . . . . . . . . . . . . . . . . . . . .  14
+   18. Separation of Submission and Relay  . . . . . . . . . . . . .  14
+   19. Fetch . . . . . . . . . . . . . . . . . . . . . . . . . . . .  14
+     19.1.  Msg.FetchRequest . . . . . . . . . . . . . . . . . . . .  14
+     19.2.  Msg.FetchResult  . . . . . . . . . . . . . . . . . . . .  15
+     19.3.  Example: list a store  . . . . . . . . . . . . . . . . .  16
+     19.4.  Example: get a message . . . . . . . . . . . . . . . . .  18
+   20. Store Selection . . . . . . . . . . . . . . . . . . . . . . .  18
+   21. Message Listing . . . . . . . . . . . . . . . . . . . . . . .  19
+   22. Partial Retrieval . . . . . . . . . . . . . . . . . . . . . .  19
+   23. Full Retrieval  . . . . . . . . . . . . . . . . . . . . . . .  19
+   24. Stable Identifiers  . . . . . . . . . . . . . . . . . . . . .  19
+   25. Change Notification . . . . . . . . . . . . . . . . . . . . .  19
+   26. Delete After Retrieval  . . . . . . . . . . . . . . . . . . .  19
+   27. Message Address . . . . . . . . . . . . . . . . . . . . . . .  19
+   28. Time Coordination . . . . . . . . . . . . . . . . . . . . . .  20
+   29. Goals . . . . . . . . . . . . . . . . . . . . . . . . . . . .  20
+   30. Submission Model  . . . . . . . . . . . . . . . . . . . . . .  20
+   31. Features Required to Submit a Message . . . . . . . . . . . .  21
+   32. Features Required to Fetch Messages . . . . . . . . . . . . .  22
+   33. Out of Scope for This Version . . . . . . . . . . . . . . . .  23
+   34. Message Notifications . . . . . . . . . . . . . . . . . . . .  24
+     34.1.  Targets for messaging  . . . . . . . . . . . . . . . . .  24
+     34.2.  Example: watch a store . . . . . . . . . . . . . . . . .  24
+     34.3.  Example: watch one message . . . . . . . . . . . . . . .  25
+   35. Security Considerations . . . . . . . . . . . . . . . . . . .  25
+
+
+
+Royer                     Expires 19 June 2027                  [Page 2]
+
+Internet-Draft               CO-OP Messaging               December 2026
+
+
+   36. IANA Considerations . . . . . . . . . . . . . . . . . . . . .  26
+   37. Normative References  . . . . . . . . . . . . . . . . . . . .  26
+   Author's Address  . . . . . . . . . . . . . . . . . . . . . . . .  27
+
+1.  Introduction
+
+   This specification defines a messaging system.  Participants submit
+   messages and fetch messages using the Internet Coordination Protocol
+   (CO-OP) [I-D.royer-coop] as the sole transport.  Message objects are
+   carried in shared Records, declared in the Flow Definition Language
+   (FDL) [I-D.royer-coop-fdl].  A participant sets the variables of a
+   Record, and CO-OP synchronizes them to the other participant, encoded
+   in CBOR.
+
+   The feature set in this version is limited to the operations required
+   to submit a message and to fetch messages.  Later versions may add
+   store management, search, and other capabilities.  The system is a
+   messaging service; this document does not frame it as a substitute
+   for any other protocol.
+
+2.  Terminology and Conventions
+
+   The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+   "SHOULD", "SHOULD NOT", "RECOMMENDED", "MAY", and "OPTIONAL" in this
+   specification are to be interpreted as described in BCP 14 [RFC2119]
+   [RFC8174] when, and only when, they appear in all capitals, as shown
+   here.
+
+   The terms Record, Event, Task, and Callable are used as defined in
+   [I-D.royer-coop-fdl].
+
+   Client: in a session, the participant that submits and fetches
+   messages.
+
+   Server: in a session, the participant that accepts submissions and
+   holds the stores that are fetched from.
+
+   Message: a single unit of user content that is submitted by one
+   participant and may be fetched by one or more participants.
+
+   Message store (or store): a named collection of messages belonging to
+   a participant or a group.
+
+   Submit: the act of introducing a new message into the system so that
+   it becomes available for fetch by the intended recipients.
+
+   Fetch: the act of retrieving one or more messages (or portions of
+   messages) from a store.
+
+
+
+Royer                     Expires 19 June 2027                  [Page 3]
+
+Internet-Draft               CO-OP Messaging               December 2026
+
+
+3.  Participants
+
+   A participant is a person, bot, or application.  A participant MAY
+   take part in every aspect of the messaging system: submitting
+   messages, fetching messages, publishing presence, publishing contact
+   information, and exchanging chat.  There is no separate role that is
+   limited to chat alone.  Client and server describe what a participant
+   does in one session: the same participant can be a client in one
+   session and a server in another.
+
+4.  Presence
+
+   Each participant MAY publish an online status.  The status is
+   associated with the participant (or with a specific account of the
+   participant).  A participant controls the visibility of their own
+   status.  Other participants see the status only to the extent the
+   publishing participant has allowed.
+
+   The exact status values and the subscription mechanism will be
+   defined in a later revision.  This version only requires that a
+   participant can set a status and can control who is permitted to
+   observe it.
+
+5.  Contact Information
+
+   A participant MAY publish contact information.  Contact information
+   consists of:
+
+   *  A vCard [RFC6350] (and its JSContact [RFC9553] representation).
+
+   *  Online contact details (for example, the identifiers or endpoints
+      at which the participant can be reached for messaging or chat).
+
+   The participant controls the visibility of each element of their
+   contact information.  A requester receives only the subset the
+   participant has chosen to disclose to that requester.  The precise
+   visibility rules and the mapping between vCard and JSContact will be
+   specified in a later revision.
+
+6.  Notifications
+
+   A client learns of new and changed messages through the notification
+   mechanism defined in [I-D.royer-coop-notify].  See Section 34.
+
+
+
+
+
+
+
+
+Royer                     Expires 19 June 2027                  [Page 4]
+
+Internet-Draft               CO-OP Messaging               December 2026
+
+
+7.  Chat
+
+   Chat is a real-time or near-real-time exchange of messages among one
+   or more participants.  A chat message MAY contain MIME content
+   [RFC2045].  The content may be text, one or more body parts, or any
+   other MIME type the participants agree to exchange.
+
+   Chat messages are submitted and fetched using the same Records as
+   other messages.  The distinction between a chat message and a stored
+   message is a matter of presentation and lifetime; both are message
+   objects in this specification.  Detailed chat semantics (threading,
+   typing indicators, read receipts, and so on) are left for a later
+   revision.
+
+8.  Feature Mapping from Existing Specifications
+
+   The following table lists requirements from RFC 5321, RFC 6409, and
+   related specifications that are commonly implemented by messaging
+   clients.  For each requirement the table indicates whether this
+   specification provides an equivalent.
+
+      +========+========================+===========+===============+
+      | Source | Requirement            | Level     | In this       |
+      |        |                        |           | specification |
+      +========+========================+===========+===============+
+      | RFC    | Authenticated          | MUST (via | Yes           |
+      | 5321   | submission             | RFC 6409) |               |
+      +--------+------------------------+-----------+---------------+
+      | RFC    | Envelope sender        | MUST      | Yes           |
+      | 5321   | (reverse path)         |           |               |
+      +--------+------------------------+-----------+---------------+
+      | RFC    | One or more recipients | MUST      | Yes           |
+      | 5321   |                        |           |               |
+      +--------+------------------------+-----------+---------------+
+      | RFC    | Message content        | MUST      | Yes           |
+      | 5321   | transfer               |           |               |
+      +--------+------------------------+-----------+---------------+
+      | RFC    | Responsibility handoff | MUST      | Yes           |
+      | 5321   | on success             |           |               |
+      +--------+------------------------+-----------+---------------+
+      | RFC    | Size declaration       | SHOULD    | No (sent with |
+      | 5321   | before content         |           | the content)  |
+      +--------+------------------------+-----------+---------------+
+      | RFC    | Separate submission    | MUST      | Yes           |
+      | 6409   | from relay             |           |               |
+      +--------+------------------------+-----------+---------------+
+      | RFC    | Reject unauthenticated | MUST      | Yes           |
+      | 6409   | submission             |           |               |
+
+
+
+Royer                     Expires 19 June 2027                  [Page 5]
+
+Internet-Draft               CO-OP Messaging               December 2026
+
+
+      +--------+------------------------+-----------+---------------+
+      | IMAP   | Select mailbox by name | MUST      | Yes (store)   |
+      +--------+------------------------+-----------+---------------+
+      | IMAP   | List message           | MUST      | Yes           |
+      |        | identifiers            |           |               |
+      +--------+------------------------+-----------+---------------+
+      | IMAP   | Partial fetch (headers | MUST      | Yes           |
+      |        | or body part)          |           |               |
+      +--------+------------------------+-----------+---------------+
+      | IMAP   | Full message fetch     | MUST      | Yes           |
+      +--------+------------------------+-----------+---------------+
+      | IMAP   | Stable message         | MUST      | Yes           |
+      |        | identifiers            |           |               |
+      +--------+------------------------+-----------+---------------+
+      | IMAP   | Change notification    | SHOULD    | Yes           |
+      |        | without full poll      |           |               |
+      +--------+------------------------+-----------+---------------+
+      | POP    | Retrieve complete      | MUST      | Yes           |
+      |        | message                |           |               |
+      +--------+------------------------+-----------+---------------+
+      | POP    | Delete after retrieval | MAY       | Yes           |
+      |        |                        |           | (optional)    |
+      +--------+------------------------+-----------+---------------+
+
+                                  Table 1
+
+9.  Session
+
+   CO-OP sends a shared change to every participant in a session.
+   Messages are private, so the Records in this specification MUST be
+   used only in a session that has exactly two participants: one client
+   and one server.  The server is the host of that session.  The server
+   MUST NOT admit a third participant to it.
+
+   A server that serves several clients has a separate session, with its
+   own copy of these Records, for each of them.  A message for several
+   recipients is submitted once, to the server, which makes it available
+   to each recipient.
+
+   The Records of this specification and those of
+   [I-D.royer-coop-notify] and [I-D.royer-coop-auth] MAY be used in the
+   same session.
+
+   RequestID starts at 0 in each session and has no meaning outside it.
+   Message identifiers remain the same in every session.
+
+
+
+
+
+
+Royer                     Expires 19 June 2027                  [Page 6]
+
+Internet-Draft               CO-OP Messaging               December 2026
+
+
+10.  Record Definitions
+
+   Events are local: an Event never crosses the network, as defined in
+   [I-D.royer-coop-fdl].  What crosses the network is a change to a
+   shared Record.  When a change arrives, the receiver's own Flow
+   implementation fires a VariableChanged Event, and a Task waiting for
+   it runs.
+
+   Messaging uses four shared Records.  Each is set by one side and read
+   by the other:
+
+         +==================+========+==========================+
+         | Record           | Set by | Purpose                  |
+         +==================+========+==========================+
+         | Msg.Submission   | Client | Submits a message.       |
+         +------------------+--------+--------------------------+
+         | Msg.SubmitResult | Server | Says whether the         |
+         |                  |        | submission was accepted. |
+         +------------------+--------+--------------------------+
+         | Msg.FetchRequest | Client | Lists, gets, or deletes  |
+         |                  |        | messages.                |
+         +------------------+--------+--------------------------+
+         | Msg.FetchResult  | Server | Answers the fetch        |
+         |                  |        | request.                 |
+         +------------------+--------+--------------------------+
+
+                                 Table 2
+
+   Both participants use these declarations, with these exact names and
+   types:
+
+   <Namespace Name="Msg">
+
+     <!-- Set by the client -->
+     <Record Name="Submission" Authority="Client" DefaultCare="100">
+       <V Name="Sender" Type="String"/>
+       <V Name="Recipients" Type="String" MaxSize="100"/>
+       <V Name="Size" Type="UInt32"/>
+       <V Name="Content" Type="Blob" MaxSize="50000000"/>
+       <V Name="RequestID" Type="UInt32" Default="0"
+          BroadcastOnChange="true"/>
+     </Record>
+
+     <!-- Set by the server -->
+     <Record Name="SubmitResult" Authority="Host" DefaultCare="100">
+       <V Name="Success" Type="Bool" Default="false"/>
+       <V Name="MessageID" Type="String"/>
+       <V Name="Reason" Type="String"/>
+
+
+
+Royer                     Expires 19 June 2027                  [Page 7]
+
+Internet-Draft               CO-OP Messaging               December 2026
+
+
+       <V Name="RequestID" Type="UInt32" Default="0"/>
+     </Record>
+
+     <Enum Name="FetchAction" Type="UInt8">
+       <Member Name="ListMessages" Value="0"/>
+       <Member Name="GetMessage" Value="1"/>
+       <Member Name="DeleteMessage" Value="2"/>
+     </Enum>
+
+     <!-- Set by the client -->
+     <Record Name="FetchRequest" Authority="Client" DefaultCare="100">
+       <V Name="Action" Type="FetchAction" Default="ListMessages"/>
+       <V Name="Store" Type="String"/>
+       <V Name="MessageID" Type="String"/>
+       <V Name="HeadersOnly" Type="Bool" Default="false"/>
+       <V Name="Cursor" Type="String"/>
+       <V Name="RequestID" Type="UInt32" Default="0"
+          BroadcastOnChange="true"/>
+     </Record>
+
+     <!-- Set by the server -->
+     <Record Name="FetchResult" Authority="Host" DefaultCare="100">
+       <V Name="Success" Type="Bool" Default="false"/>
+       <V Name="Identifiers" Type="String" MaxSize="1000"/>
+       <V Name="More" Type="Bool" Default="false"/>
+       <V Name="Cursor" Type="String"/>
+       <V Name="Content" Type="Blob" MaxSize="50000000"/>
+       <V Name="Reason" Type="String"/>
+       <V Name="RequestID" Type="UInt32" Default="0"/>
+     </Record>
+
+   </Namespace>
+
+10.1.  Requests and results
+
+   Msg.Submission and Msg.FetchRequest are requests.  Msg.SubmitResult
+   and Msg.FetchResult are their results.  The same rules apply to both
+   pairs:
+
+   *  The client MUST set every variable the request uses, and add 1 to
+      RequestID, between one Begin and Commit, so that the server
+      receives the request as one set.  Because RequestID changes each
+      time, the server sees a new request even when it repeats the one
+      before.
+
+
+
+
+
+
+
+Royer                     Expires 19 June 2027                  [Page 8]
+
+Internet-Draft               CO-OP Messaging               December 2026
+
+
+   *  The server MUST answer every request.  It MUST set every variable
+      of the result between one Begin and Commit, with RequestID the
+      same as in the request, and MUST clear those that the result does
+      not use.
+
+   *  The client MUST ignore a result whose RequestID is not that of the
+      request it is waiting on.
+
+   *  The client MUST NOT make another request with the same Record
+      until the result has arrived or the client has stopped waiting for
+      it.  A submission and a fetch MAY be in progress at the same time.
+
+11.  Submission
+
+   A client submits a message by setting Msg.Submission.  The server
+   answers by setting Msg.SubmitResult.
+
+11.1.  Msg.Submission
+
+   Set by the client to submit a message.
+
+     +============+========+========================================+
+     | Variable   | Type   | Meaning                                |
+     +============+========+========================================+
+     | Sender     | String | The message address of the submitter,  |
+     |            |        | as defined in Section 27.  Maximum 256 |
+     |            |        | octets.                                |
+     +------------+--------+----------------------------------------+
+     | Recipients | String | One to 100 message addresses.  The     |
+     |            | array  | array MUST NOT be empty.               |
+     +------------+--------+----------------------------------------+
+     | Size       | UInt32 | The length of Content in octets.       |
+     |            |        | Maximum 50,000,000 (50 MB).            |
+     +------------+--------+----------------------------------------+
+     | Content    | Blob   | The complete message in RFC 5322       |
+     |            |        | format, including headers and body.    |
+     |            |        | MIME parts follow RFC 2045.  Signed or |
+     |            |        | encrypted S/MIME (RFC 8551) and PGP/   |
+     |            |        | MIME (RFC 3156) messages are carried   |
+     |            |        | as ordinary MIME content; the system   |
+     |            |        | does not inspect or modify them.  MUST |
+     |            |        | be exactly Size octets long.           |
+     +------------+--------+----------------------------------------+
+     | RequestID  | UInt32 | Identifies the submission, as defined  |
+     |            |        | in Section 10.1.                       |
+     +------------+--------+----------------------------------------+
+
+                                 Table 3
+
+
+
+Royer                     Expires 19 June 2027                  [Page 9]
+
+Internet-Draft               CO-OP Messaging               December 2026
+
+
+   The Record still holds the previous message when the client starts a
+   new one.  The client MUST remove the previous recipients before it
+   adds the new ones, so that the new message is not sent to them.
+
+   When a submission arrives, the server MUST:
+
+   1.  Verify that Sender is a valid message address and that the
+       authenticated participant is authorized to use it.
+
+   2.  Verify that there is at least one recipient, that each is a valid
+       message address, and that delivery to each can be attempted.
+
+   3.  Verify that Size matches the length of Content and does not
+       exceed the limit.
+
+   4.  Accept or reject the entire submission.  Partial acceptance is
+       not permitted.
+
+   5.  On acceptance, generate a unique message identifier.
+
+   6.  Set Msg.SubmitResult.
+
+11.2.  Msg.SubmitResult
+
+   Set by the server to report the result of a submission.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Royer                     Expires 19 June 2027                 [Page 10]
+
+Internet-Draft               CO-OP Messaging               December 2026
+
+
+   +===========+========+==============================================+
+   | Variable  | Type   | Meaning                                      |
+   +===========+========+==============================================+
+   | Success   | Bool   | True if the message was accepted,            |
+   |           |        | false if it was rejected.                    |
+   +-----------+--------+----------------------------------------------+
+   | MessageID | String | On success, the message identifier, 1        |
+   |           |        | to 128 octets.  It remains constant          |
+   |           |        | for the life of the message.  The            |
+   |           |        | format is application-defined but            |
+   |           |        | MUST be unique within the receiving          |
+   |           |        | system.  Otherwise empty.                    |
+   +-----------+--------+----------------------------------------------+
+   | Reason    | String | On failure, one of: "unauthorized",          |
+   |           |        | "invalid-sender", "invalid-                  |
+   |           |        | recipient", "size-mismatch", "too-           |
+   |           |        | large", "rejected".  Maximum 256             |
+   |           |        | octets.  Otherwise empty.                    |
+   +-----------+--------+----------------------------------------------+
+   | RequestID | UInt32 | The RequestID of the submission being        |
+   |           |        | answered.                                    |
+   +-----------+--------+----------------------------------------------+
+
+                                  Table 4
+
+   If no result arrives, the client does not know whether the message
+   was accepted.  Submitting it again can deliver it twice.
+
+11.3.  Example: submit a message
+
+   In the examples in this specification, NoAnswer, SubmissionAccepted,
+   RequestRefused, ProcessSubmission, ShowMessage, and OpenMessage are
+   Callables that the application provides.
+
+   On the client, the application starts this Task with a message and
+   its size in octets.  The Task waits for the result that has the same
+   RequestID:
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Royer                     Expires 19 June 2027                 [Page 11]
+
+Internet-Draft               CO-OP Messaging               December 2026
+
+
+   <Task Name="SubmitMessage">
+     <Param Name="Body" Type="Blob"/>
+     <Param Name="BodySize" Type="UInt32"/>
+     <Begin/>
+     <Set VarRef="Msg.Submission.Sender" Value="alice@example.com"/>
+
+     <!-- Remove the recipients of the message before this one -->
+     <Set VarRef="Msg.Submission.Recipients" Remove="true"/>
+     <Append VarRef="Msg.Submission.Recipients"
+             Value="bob@example.com"/>
+     <Append VarRef="Msg.Submission.Recipients"
+             Value="carol@example.com"/>
+
+     <Set VarRef="Msg.Submission.Size" Value="${BodySize}"/>
+     <Set VarRef="Msg.Submission.Content" Value="${Body}"/>
+     <Set VarRef="Msg.Submission.RequestID" Value="++"/>
+     <Commit/>
+
+     <Wait VarRef="Msg.SubmitResult.RequestID"
+           Op="=${Msg.Submission.RequestID}" Timeout="60">
+       <OnTimeout>
+         <Call CallableRef="NoAnswer"/>
+         <Return/>
+       </OnTimeout>
+     </Wait>
+
+     <If VarRef="Msg.SubmitResult.Success" Op="=true">
+       <Then>
+         <Call CallableRef="SubmissionAccepted">
+           <Param Name="MessageID"
+                  Value="${Msg.SubmitResult.MessageID}"/>
+         </Call>
+       </Then>
+       <Else>
+         <Call CallableRef="RequestRefused">
+           <Param Name="Reason" Value="${Msg.SubmitResult.Reason}"/>
+         </Call>
+       </Else>
+     </If>
+   </Task>
+
+   On the server, the arriving RequestID fires a local Event.  Its
+   Instance is the client-id of the client:
+
+
+
+
+
+
+
+
+Royer                     Expires 19 June 2027                 [Page 12]
+
+Internet-Draft               CO-OP Messaging               December 2026
+
+
+   <Event Name="VariableChanged:Msg.Submission.RequestID">
+     <Param Name="Value" Type="UInt32"/>
+     <Param Name="Instance" Type="UInt64"/>
+   </Event>
+
+   <Task Name="HandleSubmissions" AutoStart="true">
+     <Loop>
+       <Wait EventRef="VariableChanged:Msg.Submission.RequestID"/>
+       <Call CallableRef="ProcessSubmission">
+         <Param Name="ClientID" Value="${EventArg:Instance}"/>
+         <Param Name="RequestID" Value="${EventArg:Value}"/>
+       </Call>
+     </Loop>
+   </Task>
+
+   ProcessSubmission reads the rest of the submission, such as
+   Msg.Submission[${ClientID}].Sender, decides whether to accept it, and
+   calls SendSubmitResult:
+
+   <Callable Name="SendSubmitResult">
+     <Param Name="RequestID" Type="UInt32"/>
+     <Param Name="Success" Type="Bool"/>
+     <Param Name="MessageID" Type="String" Default=""/>
+     <Param Name="Reason" Type="String" Default=""/>
+     <Begin/>
+     <Set VarRef="Msg.SubmitResult.Success" Value="${Success}"/>
+     <Set VarRef="Msg.SubmitResult.MessageID" Value="${MessageID}"/>
+     <Set VarRef="Msg.SubmitResult.Reason" Value="${Reason}"/>
+     <Set VarRef="Msg.SubmitResult.RequestID" Value="${RequestID}"/>
+     <Commit/>
+   </Callable>
+
+12.  Authenticated Submission
+
+   A participant MUST be authenticated before a message is accepted for
+   submission.  Authentication is performed as defined in
+   [I-D.royer-coop-auth].  An unauthenticated submission request MUST be
+   rejected.
+
+13.  Envelope Sender
+
+   The submitter MUST supply the identity that is responsible for the
+   message (the reverse path).  This identity is the Sender variable of
+   Msg.Submission.  The receiving system uses it for failure reports and
+   for authorization checks.
+
+
+
+
+
+
+Royer                     Expires 19 June 2027                 [Page 13]
+
+Internet-Draft               CO-OP Messaging               December 2026
+
+
+14.  Recipients
+
+   The submitter MUST supply one or more recipient identities.  Each
+   recipient is an identity that can be resolved to a participant or to
+   a store.  The receiving system validates that it can attempt delivery
+   to each recipient before accepting the message.
+
+15.  Message Content Transfer
+
+   The full message content (headers and body, including any MIME parts)
+   MUST be transferred as part of the submission.  The content is the
+   Content variable of Msg.Submission.  Partial content is not accepted
+   for submission.
+
+16.  Responsibility Handoff
+
+   When the receiving system returns success, it MUST accept
+   responsibility for either delivering the message or reporting
+   failure.  The success response includes a stable message identifier
+   that the submitter can use for later correlation.
+
+17.  Size Declaration
+
+   The submitter MUST declare the size of the message in the Size
+   variable of Msg.Submission.  It arrives in the same set as the
+   content, so it lets the receiving system check that the content is
+   complete; it does not avoid the transfer of a message that is too
+   large.
+
+18.  Separation of Submission and Relay
+
+   Participant submission is distinct from any relay function.  A
+   submission is accepted only from an authenticated participant and is
+   subject to that participant's authorization.  Relay between systems,
+   if performed, is a separate operation and is not exposed as a
+   participant submission.
+
+19.  Fetch
+
+   A client lists, gets, and deletes messages by setting
+   Msg.FetchRequest.  The server answers by setting Msg.FetchResult.
+   The rules in Section 10.1 apply.
+
+19.1.  Msg.FetchRequest
+
+   Set by the client.  Action says what is wanted:
+
+   *  ListMessages: the identifiers of the messages in a store.
+
+
+
+Royer                     Expires 19 June 2027                 [Page 14]
+
+Internet-Draft               CO-OP Messaging               December 2026
+
+
+   *  GetMessage: one message.
+
+   *  DeleteMessage: remove one message from a store.
+
+    +=============+=============+====================================+
+    | Variable    | Type        | Meaning                            |
+    +=============+=============+====================================+
+    | Action      | FetchAction | ListMessages, GetMessage, or       |
+    |             |             | DeleteMessage.                     |
+    +-------------+-------------+------------------------------------+
+    | Store       | String      | The store name, 1 to 64 octets.    |
+    |             |             | MUST be a store the participant is |
+    |             |             | authorized to access.              |
+    +-------------+-------------+------------------------------------+
+    | MessageID   | String      | The identifier of the message to   |
+    |             |             | get or delete, 1 to 128 octets.    |
+    |             |             | Not used by ListMessages.          |
+    +-------------+-------------+------------------------------------+
+    | HeadersOnly | Bool        | True to get the headers only,      |
+    |             |             | false to get the full message.     |
+    |             |             | Used only by GetMessage.           |
+    +-------------+-------------+------------------------------------+
+    | Cursor      | String      | Empty to list from the start.  To  |
+    |             |             | continue a listing, the Cursor     |
+    |             |             | from the previous Msg.FetchResult. |
+    |             |             | Used only by ListMessages.         |
+    +-------------+-------------+------------------------------------+
+    | RequestID   | UInt32      | Identifies the request.            |
+    +-------------+-------------+------------------------------------+
+
+                                 Table 5
+
+   The server MUST ignore a variable that the Action does not use.
+
+19.2.  Msg.FetchResult
+
+   Set by the server to answer a fetch request.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Royer                     Expires 19 June 2027                 [Page 15]
+
+Internet-Draft               CO-OP Messaging               December 2026
+
+
+    +=============+========+=========================================+
+    | Variable    | Type   | Meaning                                 |
+    +=============+========+=========================================+
+    | Success     | Bool   | True if the request succeeded.          |
+    +-------------+--------+-----------------------------------------+
+    | Identifiers | String | For ListMessages, the message           |
+    |             | array  | identifiers, 1 to 128 octets each.      |
+    |             |        | Maximum 1000 in one result.  Empty if   |
+    |             |        | the store has no messages.              |
+    +-------------+--------+-----------------------------------------+
+    | More        | Bool   | For ListMessages, true if there are     |
+    |             |        | more identifiers after these.           |
+    +-------------+--------+-----------------------------------------+
+    | Cursor      | String | When More is true, an opaque token, 1   |
+    |             |        | to 128 octets, that the client puts in  |
+    |             |        | its next request to get the identifiers |
+    |             |        | that follow.  Otherwise empty.          |
+    +-------------+--------+-----------------------------------------+
+    | Content     | Blob   | For GetMessage, the headers only if     |
+    |             |        | HeadersOnly was true; otherwise the     |
+    |             |        | full RFC 5322 message.  Maximum         |
+    |             |        | 50,000,000 octets.                      |
+    +-------------+--------+-----------------------------------------+
+    | Reason      | String | On failure, one of: "not-found",        |
+    |             |        | "unauthorized", "invalid-store".        |
+    |             |        | Maximum 256 octets.  Otherwise empty.   |
+    +-------------+--------+-----------------------------------------+
+    | RequestID   | UInt32 | The RequestID of the request being      |
+    |             |        | answered.                               |
+    +-------------+--------+-----------------------------------------+
+
+                                 Table 6
+
+   For DeleteMessage, when Success is true the message has been removed
+   from the store.
+
+19.3.  Example: list a store
+
+   The client asks for the identifiers in the store named "inbox", and
+   keeps asking while More is true:
+
+
+
+
+
+
+
+
+
+
+
+Royer                     Expires 19 June 2027                 [Page 16]
+
+Internet-Draft               CO-OP Messaging               December 2026
+
+
+   <V Name="NextCursor" Type="String" Default=""/>
+
+   <Task Name="ListInbox" AutoStart="true">
+     <Set VarRef="NextCursor" Value=""/>
+     <Loop>
+       <Begin/>
+       <Set VarRef="Msg.FetchRequest.Action" Value="ListMessages"/>
+       <Set VarRef="Msg.FetchRequest.Store" Value="inbox"/>
+       <Set VarRef="Msg.FetchRequest.Cursor" Value="${NextCursor}"/>
+       <Set VarRef="Msg.FetchRequest.RequestID" Value="++"/>
+       <Commit/>
+
+       <Wait VarRef="Msg.FetchResult.RequestID"
+             Op="=${Msg.FetchRequest.RequestID}" Timeout="60">
+         <OnTimeout>
+           <Call CallableRef="NoAnswer"/>
+           <Return/>
+         </OnTimeout>
+       </Wait>
+
+       <If VarRef="Msg.FetchResult.Success" Op="=false">
+         <Then>
+           <Call CallableRef="RequestRefused">
+             <Param Name="Reason" Value="${Msg.FetchResult.Reason}"/>
+           </Call>
+           <Return/>
+         </Then>
+       </If>
+
+       <ForEach VarRef="Msg.FetchResult.Identifiers" Index="I">
+         <Call CallableRef="ShowMessage">
+           <Param Name="MessageID"
+                  Value="${Msg.FetchResult.Identifiers[${I}]}"/>
+         </Call>
+       </ForEach>
+
+       <If VarRef="Msg.FetchResult.More" Op="=false">
+         <Then>
+           <Return/>
+         </Then>
+       </If>
+       <Set VarRef="NextCursor" Value="${Msg.FetchResult.Cursor}"/>
+     </Loop>
+   </Task>
+
+
+
+
+
+
+
+Royer                     Expires 19 June 2027                 [Page 17]
+
+Internet-Draft               CO-OP Messaging               December 2026
+
+
+19.4.  Example: get a message
+
+   The application starts this Task with the identifier of the message
+   it wants.  Deleting a message is the same, with the Action
+   DeleteMessage:
+
+   <Task Name="GetMessage">
+     <Param Name="MessageID" Type="String"/>
+     <Begin/>
+     <Set VarRef="Msg.FetchRequest.Action" Value="GetMessage"/>
+     <Set VarRef="Msg.FetchRequest.Store" Value="inbox"/>
+     <Set VarRef="Msg.FetchRequest.MessageID" Value="${MessageID}"/>
+     <Set VarRef="Msg.FetchRequest.HeadersOnly" Value="false"/>
+     <Set VarRef="Msg.FetchRequest.RequestID" Value="++"/>
+     <Commit/>
+
+     <Wait VarRef="Msg.FetchResult.RequestID"
+           Op="=${Msg.FetchRequest.RequestID}" Timeout="60">
+       <OnTimeout>
+         <Call CallableRef="NoAnswer"/>
+         <Return/>
+       </OnTimeout>
+     </Wait>
+
+     <If VarRef="Msg.FetchResult.Success" Op="=true">
+       <Then>
+         <Call CallableRef="OpenMessage">
+           <Param Name="Content" Value="${Msg.FetchResult.Content}"/>
+         </Call>
+       </Then>
+       <Else>
+         <Call CallableRef="RequestRefused">
+           <Param Name="Reason" Value="${Msg.FetchResult.Reason}"/>
+         </Call>
+       </Else>
+     </If>
+   </Task>
+
+   The server answers fetch requests in the same way as submissions: a
+   Task waits for VariableChanged:Msg.FetchRequest.RequestID, and the
+   application sets Msg.FetchResult.
+
+20.  Store Selection
+
+   A participant MUST be able to select a message store by name.  The
+   store name is an identifier that resolves to a collection of messages
+   the participant is authorized to access.
+
+
+
+
+Royer                     Expires 19 June 2027                 [Page 18]
+
+Internet-Draft               CO-OP Messaging               December 2026
+
+
+21.  Message Listing
+
+   A participant MUST be able to obtain the set of message identifiers
+   present in a selected store.  The listing MAY be filtered by the
+   participant (for example, only unseen messages).  The identifiers are
+   stable.
+
+22.  Partial Retrieval
+
+   A participant MUST be able to retrieve selected portions of a message
+   without transferring the entire message.  Portions include the header
+   section and individual MIME body parts.  The request identifies the
+   message and the desired portions.
+
+23.  Full Retrieval
+
+   A participant MUST be able to retrieve the complete message,
+   including all headers and body parts.
+
+24.  Stable Identifiers
+
+   Every message MUST have an identifier that remains constant across
+   sessions.  A participant that has already retrieved a message MAY use
+   the identifier to avoid retrieving it again.
+
+25.  Change Notification
+
+   A participant SHOULD be able to learn of new or changed messages
+   without polling the entire store.  This is provided by the
+   notification mechanism defined in the companion notification
+   specification: the participant registers interest in the store and
+   receives a notification when it changes.  See Section 34.
+
+26.  Delete After Retrieval
+
+   A participant MAY request that a message be deleted from the store
+   after it has been successfully retrieved.  The delete is optional and
+   is performed only when the participant explicitly requests it.
+
+27.  Message Address
+
+   A message address is a CBOR text string (major type 3).  The format
+   of a message address is the same as the format of an email address
+   defined in RFC 5321 and RFC 5322: a local part and a domain part
+   separated by "@".
+
+
+
+
+
+
+Royer                     Expires 19 June 2027                 [Page 19]
+
+Internet-Draft               CO-OP Messaging               December 2026
+
+
+   Compatible applications MAY use message addresses that are not valid
+   email addresses.  Compatible applications MAY define their own
+   application domains for this purpose.  An application domain MUST NOT
+   be the same as any domain that is valid for ordinary email delivery.
+
+   The domain part MUST be known to the receiving peer that accepts the
+   address for delivery.  Intermediate relay systems, if any, are not
+   required to recognize the domain; they forward the address unchanged.
+
+   When comparing two message addresses for equality or for
+   authorization, the comparison MUST be performed without regard to the
+   case of the characters.  The original case of every character in a
+   stored or transmitted address MUST NOT be altered.  An implementation
+   MUST preserve the case exactly as it was supplied by the submitter or
+   as it is stored.
+
+28.  Time Coordination
+
+   Message timestamps and timed delivery rely on the time coordination
+   mechanism defined in the CO-OP core specification [I-D.royer-coop].
+   Participants SHOULD keep system clocks synchronized with NTP.  When
+   interpreting timestamps from a peer, an implementation SHOULD use the
+   offset computed for that peer as described in the core specification.
+
+29.  Goals
+
+   This version of the specification has two goals:
+
+   *  Enable a participant to submit a message to one or more
+      recipients.
+
+   *  Enable a participant to fetch messages from a store, including
+      partial retrieval of message content.
+
+   All other messaging operations are out of scope for this version.
+
+30.  Submission Model
+
+   Message submission follows the functional model established by RFC
+   5321 [RFC5321] and the separation of submission from relay defined in
+   RFC 6409 [RFC6409].  In this specification the concepts are expressed
+   as messaging operations; the original command names are not used on
+   the wire.
+
+   *  A submission begins with an authenticated participant.
+
+   *  The participant supplies the responsible sender identity (the
+      reverse path).
+
+
+
+Royer                     Expires 19 June 2027                 [Page 20]
+
+Internet-Draft               CO-OP Messaging               December 2026
+
+
+   *  The participant supplies one or more recipient identities.
+
+   *  The participant transfers the message content.
+
+   *  On success the receiving system accepts responsibility for
+      delivery or for reporting failure, and returns a stable message
+      identifier.
+
+   Peer-to-peer messaging is supported.  A participant MAY submit a
+   message directly to another participant when both are reachable,
+   without requiring an intermediate store.  The participant that
+   receives the submission is the server of that session.  When a direct
+   path is not available, the message is submitted to a store for later
+   fetch by the recipient.
+
+   Relay between messaging systems, if required, is a separate function
+   and is outside the scope of participant submission.
+
+31.  Features Required to Submit a Message
+
+   The following features are required to submit a message.  They are
+   derived from the operations performed by widely used clients when
+   handing a message to a submission service.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Royer                     Expires 19 June 2027                 [Page 21]
+
+Internet-Draft               CO-OP Messaging               December 2026
+
+
+      +================+============================================+
+      | Feature        | Description                                |
+      +================+============================================+
+      | Authentication | The submitter MUST be authenticated before |
+      |                | a message is accepted.                     |
+      +----------------+--------------------------------------------+
+      | Envelope       | The identity that is responsible for the   |
+      | sender         | message MUST be supplied.                  |
+      +----------------+--------------------------------------------+
+      | Recipients     | One or more recipient identities MUST be   |
+      |                | supplied.                                  |
+      +----------------+--------------------------------------------+
+      | Message        | The full message (headers and body) MUST   |
+      | content        | be transferred.                            |
+      +----------------+--------------------------------------------+
+      | Size           | The size of the message MUST be declared   |
+      | declaration    | with the content so the receiver can check |
+      |                | that the content is complete.              |
+      +----------------+--------------------------------------------+
+      | Secure         | The submission path MUST be protected      |
+      | transport      | against eavesdropping and tampering.       |
+      +----------------+--------------------------------------------+
+      | Submission     | The submitter MUST receive a clear success |
+      | result         | or failure indication, including a stable  |
+      |                | identifier for the accepted message.       |
+      +----------------+--------------------------------------------+
+
+                                  Table 7
+
+32.  Features Required to Fetch Messages
+
+   The following features are required to fetch messages.  They are
+   derived from the operations performed by widely used clients when
+   retrieving messages from a store.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Royer                     Expires 19 June 2027                 [Page 22]
+
+Internet-Draft               CO-OP Messaging               December 2026
+
+
+       +================+==========================================+
+       | Feature        | Description                              |
+       +================+==========================================+
+       | Authentication | The fetcher MUST be authenticated and    |
+       |                | authorized for the store.                |
+       +----------------+------------------------------------------+
+       | Store          | The fetcher MUST be able to select a     |
+       | selection      | store by name.                           |
+       +----------------+------------------------------------------+
+       | Message        | The fetcher MUST be able to obtain the   |
+       | listing        | set of message identifiers present in    |
+       |                | the store.                               |
+       +----------------+------------------------------------------+
+       | Partial        | The fetcher MUST be able to retrieve     |
+       | retrieval      | only selected portions of a message (for |
+       |                | example headers, or a single body part)  |
+       |                | without transferring the entire message. |
+       +----------------+------------------------------------------+
+       | Full retrieval | The fetcher MUST be able to retrieve the |
+       |                | complete message.                        |
+       +----------------+------------------------------------------+
+       | Stable         | Each message MUST have an identifier     |
+       | identifiers    | that remains stable across sessions so   |
+       |                | that a client can avoid re-fetching      |
+       |                | content it already holds.                |
+       +----------------+------------------------------------------+
+       | Change         | The fetcher MUST be able to learn that   |
+       | notification   | new messages have arrived or that        |
+       |                | existing messages have changed, without  |
+       |                | polling the entire store.                |
+       +----------------+------------------------------------------+
+       | Secure         | The fetch path MUST be protected against |
+       | transport      | eavesdropping and tampering.             |
+       +----------------+------------------------------------------+
+
+                                  Table 8
+
+33.  Out of Scope for This Version
+
+   The following are explicitly out of scope for this version and will
+   be addressed in later revisions if needed:
+
+   *  Folder creation, deletion, and renaming
+
+   *  Server-side search and sort
+
+   *  Message flags and keywords beyond a minimal seen/unseen state
+
+
+
+
+Royer                     Expires 19 June 2027                 [Page 23]
+
+Internet-Draft               CO-OP Messaging               December 2026
+
+
+   *  Message move and copy between stores
+
+   *  Shared store access control lists
+
+   *  Delivery status notifications
+
+34.  Message Notifications
+
+   Message notifications use the mechanism defined in the notification
+   specification [I-D.royer-coop-notify].  A client registers interest
+   in a message store or in a specific message, and the server sets
+   Notify.Notice when messages arrive or change.
+
+34.1.  Targets for messaging
+
+   The following target forms are used:
+
+         +===============+======================================+
+         | Target        | Meaning                              |
+         +===============+======================================+
+         | store:inbox   | Any change in the store named inbox. |
+         +---------------+--------------------------------------+
+         | msg:abc123    | Changes to the single message whose  |
+         |               | identifier is abc123.                |
+         +---------------+--------------------------------------+
+         | Msg.Submitted | Every successful message submission. |
+         +---------------+--------------------------------------+
+
+                                 Table 9
+
+34.2.  Example: watch a store
+
+   This example shows a client that wants to be told whenever something
+   changes in the store named "inbox".
+
+   Step 1.  The client registers interest.  The Target "store:inbox"
+   names the store.  The Mode Push means the server sends notifications
+   without being asked:
+
+   <Task Name="RegisterInbox" AutoStart="true">
+     <Begin/>
+     <Set VarRef="Notify.Request.Action" Value="Register"/>
+     <Set VarRef="Notify.Request.Target" Value="store:inbox"/>
+     <Set VarRef="Notify.Request.Mode" Value="Push"/>
+     <Set VarRef="Notify.Request.RequestID" Value="++"/>
+     <Commit/>
+   </Task>
+
+
+
+
+Royer                     Expires 19 June 2027                 [Page 24]
+
+Internet-Draft               CO-OP Messaging               December 2026
+
+
+   Step 2.  The server sets Notify.Reply.  If Accepted is true, the
+   registration is active.  If it is false, Reason explains why it was
+   refused.
+
+   Step 3.  Later, a new message arrives in the inbox.  The server sets
+   Notify.Notice:
+
+   *  Target is "store:inbox".
+
+   *  Change is "created".
+
+   *  Body is the identifier of the new message.
+
+   Step 4.  The client reads the message identifier from Body, sets
+   Notify.Received to say it has handled the notification, and gets the
+   message with Msg.FetchRequest.
+
+34.3.  Example: watch one message
+
+   This example shows a client that wants to know when a specific
+   message changes (for example, when a delivery receipt is recorded).
+
+   Step 1.  The client sets Notify.Request with Action Register, Target
+   "msg:abc123", and Mode Both.  Both means the server sends
+   notifications as changes happen, and the client can also poll.
+
+   Step 2.  The server sets Notify.Reply.
+
+   Step 3.  When the message changes, the server sets Notify.Notice with
+   Target "msg:abc123" and Change "status" or "updated".
+
+   Step 4.  If the client was offline, the server sends the
+   notifications it missed in the next session.  The client can also ask
+   for them by setting Notify.Request with Action Poll, Target
+   "msg:abc123", and Since set to the Timestamp of the last notification
+   it saw.
+
+35.  Security Considerations
+
+   Authentication and authorization are required for both submit and
+   fetch.  CO-OP does not authenticate participants; the client is
+   authenticated as defined in [I-D.royer-coop-auth].  A server MUST
+   know the authenticated identity of the client before it accepts a
+   request.
+
+   Every participant in a session receives its shared Records.  The rule
+   in Section 9 that a session has only one client and one server is
+   what keeps one client's messages from being seen by another.
+
+
+
+Royer                     Expires 19 June 2027                 [Page 25]
+
+Internet-Draft               CO-OP Messaging               December 2026
+
+
+   The transport MUST provide confidentiality and integrity.
+   Applications MUST NOT send message content over an unprotected
+   channel.
+
+36.  IANA Considerations
+
+   This specification does not require any IANA actions at this time.
+
+37.  Normative References
+
+   [I-D.royer-coop]
+              Royer, D., "Internet Coordination Protocol (CO-OP)", Work
+              in Progress, Internet-Draft, draft-royer-coop-00, 2026,
+              <https://datatracker.ietf.org/doc/html/draft-royer-coop-
+              00>.
+
+   [I-D.royer-coop-auth]
+              Royer, D., "Internet Coordination Protocol (CO-OP)
+              Authentication", Work in Progress, Internet-Draft, draft-
+              royer-coop-auth-00, 2026,
+              <https://datatracker.ietf.org/doc/html/draft-royer-coop-
+              auth-00>.
+
+   [I-D.royer-coop-fdl]
+              Royer, D., "Internet Coordination Protocol (CO-OP) Flow
+              Definition Language", Work in Progress, Internet-Draft,
+              draft-royer-coop-fdl-00, 2026,
+              <https://datatracker.ietf.org/doc/html/draft-royer-coop-
+              fdl-00>.
+
+   [I-D.royer-coop-notify]
+              Royer, D., "Internet Coordination Protocol (CO-OP)
+              Notifications", Work in Progress, Internet-Draft, draft-
+              royer-coop-notify-00, 2026,
+              <https://datatracker.ietf.org/doc/html/draft-royer-coop-
+              notify-00>.
+
+   [RFC2119]  Bradner, S., "Key words for use in RFCs to Indicate
+              Requirement Levels", BCP 14, RFC 2119, March 1997,
+              <https://www.rfc-editor.org/rfc/rfc2119>.
+
+   [RFC8174]  Leiba, B., "Ambiguity of Uppercase vs Lowercase in RFC
+              2119 Key Words", BCP 14, RFC 8174, May 2017,
+              <https://www.rfc-editor.org/rfc/rfc8174>.
+
+   [RFC5321]  Klensin, J., "Simple Mail Transfer Protocol", RFC 5321,
+              October 2008, <https://www.rfc-editor.org/rfc/rfc5321>.
+
+
+
+
+Royer                     Expires 19 June 2027                 [Page 26]
+
+Internet-Draft               CO-OP Messaging               December 2026
+
+
+   [RFC6409]  Gellens, R. and J. Klensin, "Message Submission for Mail",
+              RFC 6409, November 2011,
+              <https://www.rfc-editor.org/rfc/rfc6409>.
+
+   [RFC6350]  Perreault, S., "vCard Format Specification", RFC 6350,
+              August 2011, <https://www.rfc-editor.org/rfc/rfc6350>.
+
+   [RFC9553]  Stepanek, R. and M. Loffredo, "JSContact: A JSON
+              Representation of Contact Data", RFC 9553, May 2024,
+              <https://www.rfc-editor.org/rfc/rfc9553>.
+
+   [RFC2045]  Freed, N. and N. Borenstein, "Multipurpose Internet Mail
+              Extensions (MIME) Part One: Format of Internet Message
+              Bodies", RFC 2045, November 1996,
+              <https://www.rfc-editor.org/rfc/rfc2045>.
+
+Author's Address
+
+   Doug Royer
+   RiverExplorer LLC
+   Email: DouglasRoyer@gmail.com
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Royer                     Expires 19 June 2027                 [Page 27]

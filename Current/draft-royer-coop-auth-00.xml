@@ -1,0 +1,959 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rfc xmlns:xi="http://www.w3.org/2001/XInclude" category="std" docName="draft-royer-coop-auth-00" ipr="trust200902" submissionType="IETF">
+  <front>
+    <title abbrev="CO-OP Authentication">Internet Coordination Protocol (CO-OP) Authentication</title>
+    <seriesInfo name="Internet-Draft" value="draft-royer-coop-auth-00"/>
+    <author fullname="Doug Royer" initials="D." surname="Royer">
+      <organization>RiverExplorer LLC</organization>
+      <address>
+        <email>DouglasRoyer@gmail.com</email>
+      </address>
+    </author>
+    <date year="2026"/>
+    <area>art</area>
+    <workgroup>Independent Submission</workgroup>
+    <keyword>CO-OP</keyword>
+    <keyword>authentication</keyword>
+    <abstract>
+      <t>This specification defines how a client authenticates to a server in the Internet Coordination Protocol (CO-OP). A client can use a certificate, an OAuth 2.0 access token, or a password with SCRAM. A server can issue certificates to its own clients, such as the players of a game. Certificates are checked by the transport; the other methods, and the issuing of certificates, use shared Records.</t>
+    </abstract>
+  </front>
+  <middle>
+    <section title="Introduction">
+      <t>CO-OP <xref target="I-D.royer-coop"/> does not authenticate participants. This specification defines how an application does so: the methods, the shared Records that carry them, and the rules for certificates, tokens, sessions, and errors.</t>
+      <t>A client is authenticated in one of two places:</t>
+      <ul>
+        <li>In the transport. The client presents a certificate while the connection is being set up. The server knows who the client is before the CO-OP session starts.</li>
+        <li>In the session. The client presents an access token, or proves that it knows a password, by setting shared Records declared in the Flow Definition Language (FDL) <xref target="I-D.royer-coop-fdl"/>. Until the server accepts it, the client can do nothing else.</li>
+      </ul>
+      <t>A server can also issue certificates to its clients, as defined in <xref target="Issuing"/>. A game server, for example, can give each player a certificate the first time the player connects. The player then uses it for every later connection.</t>
+    </section>
+
+    <section title="Terminology and Conventions">
+      <t>The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT", "RECOMMENDED", "NOT RECOMMENDED", "MAY", and "OPTIONAL" in this specification are to be interpreted as described in BCP 14 <xref target="RFC2119"/> <xref target="RFC8174"/> when, and only when, they appear in all capitals, as shown here.</t>
+      <t>The terms Record, Event, Task, and Callable are used as defined in <xref target="I-D.royer-coop-fdl"/>.</t>
+      <t>Client: the participant that is being authenticated.</t>
+      <t>Server: the participant that authenticates the client. It is the host of the session.</t>
+      <t>Participant identity: the lasting name of a person, device, or application, the same in every session. It is not the participant identifier, or client-id, that CO-OP assigns for one session.</t>
+    </section>
+
+    <section title="Goals">
+      <ul>
+        <li>Support strong authentication suitable for both human users and automated applications.</li>
+        <li>Prefer methods that do not transmit reusable secrets.</li>
+        <li>Align with current IETF best practices.</li>
+        <li>Allow an application to choose among a small set of well-understood methods.</li>
+      </ul>
+    </section>
+
+    <section title="Mandatory Method">
+      <t>Implementations MUST support mutual TLS with client certificates. This method is the interoperability baseline: any conforming client that holds a certificate the server trusts can authenticate to that server.</t>
+      <t>Implementations MAY additionally support OAuth 2.0 / OpenID Connect and SCRAM. A server MUST include mutual TLS in the list of methods it offers.</t>
+      <t>A server MAY issue the certificates itself, as defined in <xref target="Issuing"/>, so that a client does not have to obtain one elsewhere.</t>
+    </section>
+
+    <section title="Recommended Methods">
+      <t>The following methods are recommended for inclusion.</t>
+      <table>
+        <thead>
+          <tr>
+            <th>Method</th>
+            <th>Basis</th>
+            <th>Notes</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>Mutual TLS (client certificates)</td><td><xref target="RFC8446"/>, <xref target="RFC8705"/></td><td>Strong, widely implemented, suitable for applications and devices. Certificate identifies the participant.</td></tr>
+          <tr><td>OAuth 2.0 / OpenID Connect</td><td><xref target="RFC6749"/>, <xref target="RFC9700"/></td><td>Delegation and token-based authentication for users and applications. Follow <xref target="RFC9700"/> best practices.</td></tr>
+          <tr><td>SCRAM</td><td><xref target="RFC5802"/>, <xref target="RFC7677"/></td><td>Password-based challenge-response that avoids sending the password. Suitable when a shared secret is required.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section title="Methods Considered and Rejected">
+      <table>
+        <thead>
+          <tr>
+            <th>Method</th>
+            <th>Reason for rejection</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>PLAIN / cleartext password</td><td>Reusable secret is exposed if the transport is compromised. Discouraged by current practice except over strongly protected channels, and even then weaker than challenge-response or certificate methods.</td></tr>
+          <tr><td>DIGEST-MD5</td><td>Obsolete (RFC 6331). Known weaknesses.</td></tr>
+          <tr><td>CRAM-MD5</td><td>Limited use; weaker than SCRAM and does not provide channel binding.</td></tr>
+          <tr><td>OAuth implicit grant</td><td>Deprecated by RFC 9700. Tokens appear in URLs and browser history.</td></tr>
+          <tr><td>OAuth resource-owner password credentials</td><td>Prohibited by RFC 9700. Requires the client to handle the user's password.</td></tr>
+          <tr><td>Basic authentication</td><td>Cleartext credentials. No advantage over PLAIN and widely regarded as legacy.</td></tr>
+          <tr><td>DPoP-bound access tokens</td><td>A DPoP proof is bound to an HTTP method and URI, which CO-OP does not have. Access tokens bound to a client certificate are used instead.</td></tr>
+          <tr><td>Anonymous / unauthenticated</td><td>Insufficient for any operation that requires accountability.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section title="Best-Practice Guidance">
+      <t>Implementations SHOULD follow the guidance in these specifications:</t>
+      <ul>
+        <li><xref target="RFC9700"/> (OAuth 2.0 Security Best Current Practice) — use authorization code with PKCE, avoid implicit and password grants, prefer sender-constrained tokens.</li>
+        <li><xref target="RFC8446"/> (TLS 1.3) — use TLS 1.3 or later for transport protection.</li>
+        <li><xref target="RFC8705"/> (OAuth Mutual-TLS) — when using certificates with OAuth, bind tokens to the client certificate.</li>
+        <li><xref target="RFC9325"/> (Secure Use of TLS and DTLS) — follow its recommendations for TLS configuration.</li>
+      </ul>
+      <t>Passwords, if used at all, SHOULD be used only with a challenge-response mechanism such as SCRAM.</t>
+      <t>All authentication MUST take place over a transport protected by TLS 1.3 or later, such as QUIC. The client MUST validate the server's certificate before it sends a token, a SCRAM message, or a certificate signing request.</t>
+    </section>
+
+    <section title="Certificate Authentication">
+      <t>Mutual TLS with client certificates is a primary method. The client presents an X.509 certificate during the TLS handshake (<xref target="RFC8446"/>). The server validates the certificate against its trust anchors and extracts the participant identity from the certificate. Proof of possession of the corresponding private key is provided by the TLS CertificateVerify message.</t>
+      <t>The certificate profile is defined in <xref target="Profile"/>, identity extraction in <xref target="Extraction"/>, and revocation checking in <xref target="Revocation"/>.</t>
+    </section>
+
+    <section title="Mutual TLS Process">
+      <t>Mutual TLS takes place while the transport connection is being set up, whether the transport is QUIC or TLS over TCP:</t>
+      <ol>
+        <li>The client opens a connection to the server.</li>
+        <li>During the TLS handshake, the server sends its own certificate and asks for the client's with a CertificateRequest.</li>
+        <li>The client validates the server's certificate.</li>
+        <li>The client sends its certificate and a CertificateVerify, which proves that it holds the private key. A client with no certificate sends an empty one.</li>
+        <li>The server validates the client's certificate chain against its trusted CAs, confirms that the certificate is within its validity period, checks its revocation status, and verifies the CertificateVerify signature.</li>
+        <li>The server extracts the participant identity from the certificate.</li>
+        <li>If every check succeeds, the client is authenticated. The server sets SignedIn to true in Auth.Offer (<xref target="Offer"/>) before the client joins the CO-OP session. If any check fails, the server MUST close the connection.</li>
+      </ol>
+      <t>If the client sent an empty certificate, the server MAY let the CO-OP session start so that the client can use another method, or can request a certificate as defined in <xref target="Issuing"/>. Otherwise it closes the connection.</t>
+      <t>The server MUST take the identity only from the certificate that TLS verified. It MUST NOT rely on a certificate name or fingerprint that the client states in any other way.</t>
+      <t>QUIC does not allow a server to ask for a client certificate after the handshake <xref target="RFC9001"/>. A client that wants to authenticate with a certificate, or with a different one, therefore opens a new connection.</t>
+    </section>
+
+    <section title="OAuth 2.0 / OpenID Connect Process">
+      <t>OAuth 2.0 or OpenID Connect authentication proceeds as follows:</t>
+      <ol>
+        <li>The client discovers the authorization server endpoints (via a well-known configuration or prior configuration).</li>
+        <li>The client generates a PKCE code verifier and its corresponding code challenge.</li>
+        <li>The client redirects the user (or, for an application client, performs a back-channel request) to the authorization endpoint with the client identifier, requested scopes, redirect URI, code challenge, and state.</li>
+        <li>The user authenticates to the authorization server and consents to the requested scopes (this step may be skipped for a pre-authorized application client).</li>
+        <li>The authorization server redirects back to the client with an authorization code.</li>
+        <li>The client sends the authorization code and the PKCE code verifier to the token endpoint.</li>
+        <li>The authorization server validates the code and verifier, then returns an access token (and optionally a refresh token and an ID token).</li>
+        <li>The client connects to the CO-OP server and sets Auth.Request (<xref target="Request"/>) with the access token.</li>
+        <li>The CO-OP server validates the token: it checks the signature against the authorization server's keys, verifies the issuer, audience, and expiry, and, if the token is bound to a client certificate <xref target="RFC8705"/>, checks that the client used that certificate for this connection.</li>
+        <li>If the token is valid, the server extracts the participant identity from the token claims (for example the "sub" claim) and sets Auth.Reply with State Accepted.</li>
+        <li>If any validation step fails, the server sets Auth.Reply with State Refused and a Reason, which the client can use to decide whether to obtain a fresh token.</li>
+      </ol>
+      <t>When the access token nears expiry, the client uses the refresh token (if issued) to obtain a new access token from the authorization server. The CO-OP server does not issue or refresh tokens; it only validates them.</t>
+    </section>
+
+    <section title="SCRAM Process">
+      <t>SCRAM messages are carried in the Data variable of Auth.Request and Auth.Reply. Each is sent whole, as the exact text defined in <xref target="RFC5802"/>, because the proofs are computed over that text. The exchange takes two requests and two replies:</t>
+      <ol>
+        <li>The client sets Auth.Request with the client-first message, which contains the username and a randomly generated client nonce.</li>
+        <li>The server looks up the stored credentials for the username. If the username is unknown, the server SHOULD still continue, with a fake salt that is the same each time for that username, to avoid disclosing which usernames exist.</li>
+        <li>The server sets Auth.Reply with State Continue and the server-first message, which contains the combined nonce, the salt, and the iteration count.</li>
+        <li>The client checks that the combined nonce begins with its own nonce, computes its proof from the password, and sets Auth.Request with the client-final message.</li>
+        <li>The server verifies the proof. If it is valid, the server sets Auth.Reply with State Accepted and the server-final message. If not, it sets State Refused.</li>
+        <li>The client verifies the server signature in the server-final message. If it does not match, the client MUST end the session and MUST NOT treat itself as authenticated.</li>
+      </ol>
+      <t>The password is never transmitted. The methods are scram-sha-256 and scram-sha-256-plus <xref target="RFC7677"/>. With scram-sha-256-plus, the exchange is tied to the TLS connection by channel binding, and cannot be relayed over a different one. The channel binding type is tls-exporter <xref target="RFC9266"/>. A server that offers scram-sha-256 SHOULD also offer scram-sha-256-plus, and a client that supports both MUST use scram-sha-256-plus when it is offered.</t>
+      <t>After a failure, the client MUST NOT retry with the same nonce.</t>
+    </section>
+
+    <section title="Peer-to-Peer Certificate Validation">
+      <t>When two clients communicate directly (peer-to-peer), the one that hosts the session acts as the server, and each client MUST validate the other client's certificate before accepting authenticated traffic. Validation follows the same rules used for server certificates: the certificate chain MUST terminate at a trusted CA, the certificate MUST be within its validity period, and the certificate MUST NOT be revoked.</t>
+      <t>The source of trust depends on the application:</t>
+      <ul>
+        <li>Built-in chain: the application ships with one or more trusted root or intermediate certificates. Each peer validates the other's certificate against this local set. When a server issues the certificates of its own clients (<xref target="Issuing"/>), that set holds the server's CA certificate.</li>
+        <li>Server-assisted: the application requires each peer to verify the other's certificate with a trusted server (for example by sending the certificate or its fingerprint to the server and receiving a validation result). This mode is used when the set of trusted certificates changes frequently or when online revocation status is required.</li>
+      </ul>
+      <t>An application MUST specify which mode it uses. A peer MUST reject a connection if the other peer's certificate cannot be validated by the chosen method.</t>
+
+      <section title="Updating Certificate Trust Chains">
+        <t>Clients MAY update their certificate trust chains. A generally accepted procedure is:</t>
+        <ol>
+          <li>The client obtains a new trust chain (root or intermediate certificates) from a source the application designates as authoritative. The source MAY be the application server, a well-known configuration endpoint, or a signed update package.</li>
+          <li>The client verifies the authenticity of the new chain. Verification MAY use a signature from an already-trusted key, a certificate pinning check, or an out-of-band confirmation.</li>
+          <li>The client installs the new chain, replacing or supplementing the previous chain according to the application rules.</li>
+          <li>The client discards any previously cached validation results that depended on the old chain.</li>
+          <li>Subsequent peer validations use the updated chain.</li>
+        </ol>
+        <t>An application SHOULD provide a way for a client to learn that a trust-chain update is available (for example by a version check against the server). Automatic installation of a new chain is permitted only when the application has been configured to allow it; otherwise the client MUST obtain user confirmation before installing the update.</t>
+      </section>
+    </section>
+
+    <section title="Certificate Authorities">
+      <t>Each application designates one or more certificate authorities (CAs) that it trusts. A trusted CA MAY be:</t>
+      <ul>
+        <li>Application-specific: operated by or for the application itself.</li>
+        <li>External: an independent CA that the application has explicitly approved.</li>
+      </ul>
+      <t>An application server MAY act as a CA and issue certificates itself, as defined in <xref target="Issuing"/>. Alternatively, the application MAY require that all certificates be issued by one or more external trusted CAs. In either case, a certificate MUST be rejected if it was not issued by a CA the application has designated as trusted.</t>
+      <t>When the trusted CA is external, the server may not know the precise steps a user must follow to obtain a replacement certificate. In that situation the URL in Auth.Reply or Auth.Notice MUST provide the user with as much practical guidance as possible. Examples include a link to the CA's renewal page, written instructions, or a support contact.</t>
+    </section>
+
+    <section title="Issuing Certificates" anchor="Issuing">
+      <t>A server that acts as a CA issues certificates to its clients. This is how, for example, a game server gives each player a certificate without the player having to obtain one.</t>
+      <ol>
+        <li>The client generates a key pair. The private key MUST NOT leave the client: it is never sent to the server, and the server MUST NOT ask for it.</li>
+        <li>The client makes a certificate signing request <xref target="RFC2986"/> with its public key, signs it with its private key, and sets Auth.CertificateRequest (<xref target="CertificateRequest"/>).</li>
+        <li>The server verifies the signature on the signing request, which proves that the client holds the private key, and decides whether to issue a certificate.</li>
+        <li>The server chooses the participant identity and puts it in the subjectAltName. It MUST NOT copy a name or any other value from the signing request without checking that the client is entitled to it.</li>
+        <li>The server signs the certificate and sets Auth.CertificateReply (<xref target="CertificateReply"/>) with it.</li>
+        <li>The client checks that the certificate holds its own public key, and stores the certificate and the private key.</li>
+        <li>The client opens a new connection and authenticates with the certificate.</li>
+      </ol>
+      <t>Which identity the server puts in the certificate depends on who is asking:</t>
+      <ul>
+        <li>A client that is already authenticated, by any method, gets a certificate for the same participant identity. This is also how a client renews a certificate, or gets one for another device. Each device SHOULD have its own key pair and certificate.</li>
+        <li>A client that is not authenticated MAY be given a certificate for a new participant identity, if the application allows it. This is how a new player can start without an account elsewhere. The server MUST NOT give such a client a certificate for an identity that already exists.</li>
+      </ul>
+      <t>A certificate issued this way MUST follow the profile in <xref target="Profile"/>. The server SHOULD give it a limited validity period, and MUST keep what it needs to revoke it.</t>
+      <t>Receiving a certificate does not authenticate the session it was received in. A client that was not authenticated before remains so until it connects again with the certificate.</t>
+      <t>A client with a certificate from the server can join sessions with many participants, such as a game, because the transport authenticates it before it joins.</t>
+    </section>
+
+    <section title="Certificate Profile" anchor="Profile">
+      <t>Client certificates used for mutual TLS MUST be X.509 v3 certificates <xref target="RFC5280"/>. The certificate MUST contain a subjectAltName extension with at least one name form that the application can map to a participant identity (for example a uniformResourceIdentifier or rfc822Name). The key usage extension, if present, MUST include digitalSignature. Extended key usage, if present, SHOULD include clientAuth.</t>
+      <t>The certificate MUST chain to a CA that the application has designated as trusted. Self-signed certificates are permitted only when the application has explicitly configured that certificate (or its public key) as trusted.</t>
+    </section>
+
+    <section title="Identity Extraction" anchor="Extraction">
+      <t>The server extracts the participant identity from the authentication credential as follows:</t>
+      <ul>
+        <li>Mutual TLS: the identity is taken from the certificate subjectAltName. If multiple names are present, the application defines which name form has priority. If no usable name is present, authentication fails with reason "unknown-identity".</li>
+        <li>OAuth: the identity is taken from the "sub" claim. If the claim is absent, authentication fails with reason "unknown-identity".</li>
+        <li>SCRAM: the identity is the username supplied in the client-first message, once the proof has been verified and the application has applied its mapping rules.</li>
+      </ul>
+      <t>The extracted value is then mapped to a CO-OP participant identity by the application. The mapping MUST be deterministic: the same credential always produces the same participant identity.</t>
+    </section>
+
+    <section title="Revocation Checking" anchor="Revocation">
+      <t>Before accepting a certificate the server MUST check its revocation status. Acceptable methods are:</t>
+      <ul>
+        <li>OCSP <xref target="RFC6960"/> stapling or direct query.</li>
+        <li>CRL <xref target="RFC5280"/> retrieval and checking.</li>
+        <li>A locally maintained revocation list that the application updates by its own means.</li>
+      </ul>
+      <t>If the revocation status cannot be determined and the application policy requires a definitive answer, the server MUST reject the certificate with reason "revoked" or "invalid". If the application policy permits it, the server MAY accept the certificate and log the inability to check revocation.</t>
+    </section>
+
+    <section title="Certificate Update and Rejection">
+      <t>A certificate can expire or be revoked while a session that used it is still in progress. The server tells the client by setting Auth.Notice (<xref target="Notice"/>).</t>
+      <t>Before the certificate expires, the server SHOULD set Auth.Notice with Kind CertificateUpdate, in time for the client to get a new one. If the server issues certificates, the client requests the new one as defined in <xref target="Issuing"/>. Otherwise the URL says how to get it.</t>
+      <t>When the certificate has expired or has been revoked, the server MUST end the session. It SHOULD first set Auth.Notice with Kind SessionEnded and Reason "expired" or "revoked".</t>
+      <t>A new certificate MUST be issued by a certificate authority that the application trusts. The client uses it the next time it opens a connection.</t>
+      <t>Whether an update proceeds automatically or requires user interaction is determined by the application. An application MAY complete a certificate update without user interaction when it has been configured to do so; otherwise it MUST present the update or rejection to the user and wait for confirmation before proceeding.</t>
+    </section>
+
+    <section title="Identity Binding">
+      <t>Each authentication method produces a raw identifier (a certificate subject or subjectAltName, an OAuth "sub" claim, or a SCRAM username). The application maps this raw identifier to a stable CO-OP participant identity. The mapping rules are application-specific, but the result MUST be a single participant identity that remains constant across sessions for the same underlying principal.</t>
+      <t>If the same human or application holds multiple certificates or tokens, the application decides whether they map to one participant identity or to several. Once the mapping is established, all CO-OP operations use the participant identity, not the raw authentication identifier.</t>
+    </section>
+
+    <section title="Session Lifetime" anchor="Lifetime">
+      <t>An authenticated session remains valid until one of the following occurs:</t>
+      <ul>
+        <li>The underlying transport connection ends.</li>
+        <li>An idle timeout configured by the application expires.</li>
+        <li>The credential used for authentication expires or is revoked (certificate expiry, token expiry, or password change).</li>
+        <li>The client or server explicitly terminates the session.</li>
+      </ul>
+      <t>When a session ends for any reason other than an explicit logout, the client MUST authenticate again in a new session. The server MUST refuse requests that arrive on a session that is no longer valid.</t>
+    </section>
+
+    <section title="Logout and Session Termination">
+      <t>Either the client or the server MAY terminate an authenticated session. Termination discards all session state, including any cached authorization decisions tied to that session. After termination the client MUST re-authenticate to continue. A clean termination SHOULD be signaled with a GOODBYE, as defined in <xref target="I-D.royer-coop"/>, so the other party can release resources promptly. A server that ends a session SHOULD first set Auth.Notice with Kind SessionEnded.</t>
+    </section>
+
+    <section title="Token and Key Storage">
+      <t>If a client persists an access token, a refresh token, or the private key of a certificate, it MUST protect it at rest using the platform's secure storage facilities. A client SHOULD NOT store any of these in plain text. Refresh tokens, if stored, SHOULD be sender-constrained or rotated as recommended by RFC 9700.</t>
+      <t>An implementation MUST NOT write the Data variable of Auth.Request or Auth.Reply to storage or to a log. The client MUST remove the value of Auth.Request.Data when the exchange ends, whether or not it succeeded, so that a token does not stay in the shared Record.</t>
+    </section>
+
+    <section title="Audience Restriction">
+      <t>An OAuth access token presented to a CO-OP server MUST have an audience ("aud") value that identifies the specific CO-OP server or service. The server MUST reject a token whose audience does not match. A generic or missing audience is not acceptable.</t>
+    </section>
+
+    <section title="Key Rotation">
+      <t>A server MAY rotate its TLS certificate or an authorization server MAY rotate its signing keys. Clients MUST be able to accept a new server certificate that chains to a trusted CA without manual reconfiguration. For authorization-server signing keys, clients SHOULD use the authorization server's published key set and SHOULD refresh that set periodically or on validation failure.</t>
+    </section>
+
+    <section title="Authentication Error Codes" anchor="Reasons">
+      <t>When authentication fails, the server SHOULD give a machine-readable Reason. The minimum set of reasons is:</t>
+      <ul>
+        <li>expired — the certificate or token is past its validity period</li>
+        <li>revoked — the certificate or token has been revoked</li>
+        <li>unknown-identity — the identifier is not recognized</li>
+        <li>bad-audience — the token audience does not match this server</li>
+        <li>clock-skew — the timestamp is outside the acceptable window</li>
+        <li>unsupported-method — the server did not offer the method, or it is not used with Auth.Request</li>
+        <li>not-permitted — the server does not issue a certificate to this client</li>
+        <li>invalid — the credential or signing request failed validation for another reason</li>
+      </ul>
+      <t>The client uses the reason to decide whether to retry, refresh a token, prompt the user, or abandon the attempt.</t>
+    </section>
+
+    <section title="Clock Skew Tolerance">
+      <t>When checking certificate or token expiry, an implementation SHOULD allow a small clock skew (for example five minutes) to accommodate differences between system clocks. The exact tolerance MAY be configured by the application. Timestamps outside the tolerance MUST be treated as expired or not-yet-valid.</t>
+    </section>
+
+    <section title="Authentication versus Authorization">
+      <t>Successful authentication establishes only the participant's identity. Whether that identity is permitted to submit a message, fetch from a store, join a chat, or perform any other operation is an authorization decision made by the application. This specification does not define authorization policy.</t>
+    </section>
+
+    <section title="Step-up Authentication">
+      <t>An application MAY require a stronger authentication method for sensitive operations even if a weaker method was used to establish the session. For example, an application may accept SCRAM for ordinary access but require a certificate before a participant can change contact visibility or transfer ownership.</t>
+      <t>The client authenticates again as described in <xref target="Reauth"/>. When the stronger method is a certificate, that means a new connection. If the step-up fails, the sensitive operation MUST be denied; the existing session MAY continue for non-sensitive operations.</t>
+    </section>
+
+    <section title="Account Recovery">
+      <t>Recovery from a lost certificate, forgotten password, or compromised token is application-specific and is outside the scope of this specification. A participant whose only credential is a certificate cannot prove who they are once it is lost or has expired, and cannot get another for the same participant identity. An application that issues certificates SHOULD therefore offer a second way to authenticate, and SHOULD choose a validity period longer than its clients are likely to stay away. Auth.Reply MAY include a URL that directs the user to the application's recovery process.</t>
+    </section>
+
+
+
+    <section title="Method Negotiation" anchor="Negotiation">
+      <t>The server lists the authentication methods it supports in Auth.Offer, in the order it prefers them. The client selects one method from the list and proceeds with that method. The client MUST NOT use a method the server did not offer.</t>
+      <t>The methods are:</t>
+        <table>
+          <thead><tr><th>Method</th><th>Meaning</th></tr></thead>
+          <tbody>
+            <tr><td>mtls</td><td>A client certificate, presented when the connection is set up.</td></tr>
+            <tr><td>oauth</td><td>An OAuth 2.0 access token.</td></tr>
+            <tr><td>scram-sha-256</td><td>SCRAM without channel binding.</td></tr>
+            <tr><td>scram-sha-256-plus</td><td>SCRAM with channel binding.</td></tr>
+          </tbody>
+        </table>
+    </section>
+
+    <section title="Re-authentication" anchor="Reauth">
+      <t>A client MAY authenticate again during a session, without opening a new connection, by setting Auth.Request. This is useful in these cases:</t>
+      <ul>
+        <li>An OAuth access token is about to expire during a long-lived session and the client presents a fresh token.</li>
+        <li>The application requires a stronger method (step-up) for a sensitive operation.</li>
+        <li>Application policy requires re-authentication after a period of inactivity.</li>
+      </ul>
+      <t>The server MAY ask for it by setting Auth.Notice with Kind Reauthenticate.</t>
+      <t>If the server refuses, the earlier authentication remains valid until it ends for one of the reasons in <xref target="Lifetime"/>.</t>
+      <t>Authenticating with a certificate always needs a new connection.</t>
+    </section>
+
+    <section title="Replay Protection">
+      <t>An exchange SHOULD NOT be replayable on a different session. The TLS CertificateVerify and the SCRAM nonces satisfy this requirement when used as specified.</t>
+      <t>An access token does not: whoever holds a token that is not bound to a certificate can use it. Such a token is protected only by the encryption of the transport, its audience, and its lifetime. Access tokens SHOULD therefore be bound to a client certificate <xref target="RFC8705"/> when the client has one, and SHOULD have a short lifetime.</t>
+    </section>
+
+    <section title="Concurrent Sessions">
+      <t>A participant identity MAY have multiple simultaneous authenticated sessions. An application MAY impose a limit on the number of concurrent sessions for one identity. When the limit is reached, the application MAY reject new sessions or MAY terminate the oldest session.</t>
+    </section>
+
+    <section title="Audit">
+      <t>The server SHOULD record successful and failed authentication attempts, and the certificates it issues. Each record SHOULD include the participant identity (if known), the method used, the result, the Reason for a failure, and a timestamp. It MUST NOT include a token or a SCRAM message.</t>
+      <t>These records stay on the server and are not shared with the client. The format is application-specific.</t>
+    </section>
+
+    <section title="Identity Change Mid-Session">
+      <t>If a re-authentication produces a participant identity that differs from the identity that started the session, the server MUST terminate the session. The client MUST open a new session to continue under the new identity. Silent switching of identity within a session is prohibited because it can mask both legitimate account changes and session injection attacks.</t>
+    </section>
+
+    <section title="Fallback Behavior">
+      <t>If the selected authentication method fails, the client MUST NOT automatically fall back to another method. The failure is reported to the application. The application policy decides whether to attempt a different advertised method or to surface the failure to the user. Automatic fallback can mask downgrade attacks.</t>
+    </section>
+
+    <section title="Session" anchor="Session">
+      <t>CO-OP sends a shared change to every participant in a session. Tokens and other authentication data are private, so the Records in this specification MUST be used only in a session that has exactly two participants: one client and one server. The server is the host of that session. The server MUST NOT admit a third participant to it.</t>
+      <t>Once the client is authenticated, the same session MAY be used for other purposes that need two participants, such as messaging <xref target="I-D.royer-coop-msg"/>.</t>
+      <t>A participant that joins a session with more than two participants, such as a game, MUST already be authenticated by the transport, as described in <xref target="I-D.royer-coop"/>. A certificate, including one issued as described in <xref target="Issuing"/>, does that.</t>
+      <t>Until the client is authenticated, the server MUST NOT act on any request from it except those in Auth.Request and Auth.CertificateRequest, and MUST refuse any other. It MUST NOT set any Record to a value that the client would need to be authenticated to see. It SHOULD end the session if the client does not authenticate within a time the application chooses.</t>
+    </section>
+
+    <section title="Record Definitions" anchor="Records">
+      <t>Events are local: an Event never crosses the network, as defined in <xref target="I-D.royer-coop-fdl"/>. What crosses the network is a change to a shared Record. When a change arrives, the receiver's own Flow implementation fires a VariableChanged Event, and a Task waiting for it runs.</t>
+      <t>Authentication uses six shared Records. Each is set by one side and read by the other:</t>
+        <table>
+          <thead><tr><th>Record</th><th>Set by</th><th>Purpose</th></tr></thead>
+          <tbody>
+            <tr><td>Auth.Offer</td><td>Server</td><td>Lists the methods, and says whether the client is already signed in.</td></tr>
+            <tr><td>Auth.Request</td><td>Client</td><td>Presents a token or a SCRAM message.</td></tr>
+            <tr><td>Auth.Reply</td><td>Server</td><td>Accepts, refuses, or continues.</td></tr>
+            <tr><td>Auth.CertificateRequest</td><td>Client</td><td>Asks the server to issue a certificate.</td></tr>
+            <tr><td>Auth.CertificateReply</td><td>Server</td><td>Holds the new certificate.</td></tr>
+            <tr><td>Auth.Notice</td><td>Server</td><td>Asks the client to act, or says the session is ending.</td></tr>
+          </tbody>
+        </table>
+      <t>Both participants use these declarations, with these exact names and types:</t>
+        <sourcecode type="xml">
+&lt;Namespace Name="Auth"&gt;
+
+  &lt;Enum Name="AuthState" Type="UInt8"&gt;
+    &lt;Member Name="Refused" Value="0"/&gt;
+    &lt;Member Name="Continue" Value="1"/&gt;
+    &lt;Member Name="Accepted" Value="2"/&gt;
+  &lt;/Enum&gt;
+
+  &lt;Enum Name="NoticeKind" Type="UInt8"&gt;
+    &lt;Member Name="Reauthenticate" Value="0"/&gt;
+    &lt;Member Name="CertificateUpdate" Value="1"/&gt;
+    &lt;Member Name="SessionEnded" Value="2"/&gt;
+  &lt;/Enum&gt;
+
+  &lt;!-- Set by the server --&gt;
+  &lt;Record Name="Offer" Authority="Host" DefaultCare="100"&gt;
+    &lt;V Name="Methods" Type="String" MaxSize="10"/&gt;
+    &lt;V Name="IssuesCertificates" Type="Bool" Default="false"/&gt;
+    &lt;V Name="SignedIn" Type="Bool" Default="false"/&gt;
+    &lt;V Name="Identity" Type="String"/&gt;
+  &lt;/Record&gt;
+
+  &lt;!-- Set by the client --&gt;
+  &lt;Record Name="Request" Authority="Client" DefaultCare="100"&gt;
+    &lt;V Name="Method" Type="String"/&gt;
+    &lt;V Name="Data" Type="String"/&gt;
+    &lt;V Name="RequestID" Type="UInt32" Default="0"
+       BroadcastOnChange="true"/&gt;
+  &lt;/Record&gt;
+
+  &lt;!-- Set by the server --&gt;
+  &lt;Record Name="Reply" Authority="Host" DefaultCare="100"&gt;
+    &lt;V Name="State" Type="AuthState" Default="Refused"/&gt;
+    &lt;V Name="Data" Type="String"/&gt;
+    &lt;V Name="Identity" Type="String"/&gt;
+    &lt;V Name="Reason" Type="String"/&gt;
+    &lt;V Name="URL" Type="String"/&gt;
+    &lt;V Name="RequestID" Type="UInt32" Default="0"/&gt;
+  &lt;/Record&gt;
+
+  &lt;!-- Set by the client --&gt;
+  &lt;Record Name="CertificateRequest" Authority="Client"
+          DefaultCare="100"&gt;
+    &lt;V Name="SigningRequest" Type="String"/&gt;
+    &lt;V Name="RequestID" Type="UInt32" Default="0"
+       BroadcastOnChange="true"/&gt;
+  &lt;/Record&gt;
+
+  &lt;!-- Set by the server --&gt;
+  &lt;Record Name="CertificateReply" Authority="Host"
+          DefaultCare="100"&gt;
+    &lt;V Name="Issued" Type="Bool" Default="false"/&gt;
+    &lt;V Name="Certificates" Type="String"/&gt;
+    &lt;V Name="Identity" Type="String"/&gt;
+    &lt;V Name="Reason" Type="String"/&gt;
+    &lt;V Name="URL" Type="String"/&gt;
+    &lt;V Name="RequestID" Type="UInt32" Default="0"/&gt;
+  &lt;/Record&gt;
+
+  &lt;!-- Set by the server --&gt;
+  &lt;Record Name="Notice" Authority="Host" DefaultCare="100"&gt;
+    &lt;V Name="Kind" Type="NoticeKind" Default="Reauthenticate"/&gt;
+    &lt;V Name="Reason" Type="String"/&gt;
+    &lt;V Name="URL" Type="String"/&gt;
+    &lt;V Name="Number" Type="UInt32" Default="0"
+       BroadcastOnChange="true"/&gt;
+  &lt;/Record&gt;
+
+&lt;/Namespace&gt;
+        </sourcecode>
+
+      <section title="Requests and replies" anchor="Requests">
+        <t>Auth.Request is answered by Auth.Reply, and Auth.CertificateRequest by Auth.CertificateReply. The same rules apply to both pairs:</t>
+      <ul>
+        <li>The client MUST set every variable of the request, and add 1 to RequestID, between one Begin and Commit, so that the server receives the request as one set.</li>
+        <li>The server MUST answer every request. It MUST set every variable of the reply between one Begin and Commit, with RequestID the same as in the request, and MUST clear those that the reply does not use.</li>
+        <li>The client MUST ignore a reply whose RequestID is not that of the request it is waiting on.</li>
+        <li>The client MUST NOT make another request with the same Record until the reply has arrived or the client has stopped waiting for it.</li>
+      </ul>
+        <t>RequestID and Number start at 0 in each session and have no meaning outside it.</t>
+      </section>
+
+      <section title="Auth.Offer" anchor="Offer">
+        <t>Set by the server. The server MUST set every variable before the client joins the session, so that the client receives them when it joins.</t>
+        <table>
+          <thead><tr><th>Variable</th><th>Type</th><th>Meaning</th></tr></thead>
+          <tbody>
+            <tr><td>Methods</td><td>String array</td><td>The methods the server supports, from <xref target="Negotiation"/>, in the order it prefers them. "mtls" MUST be present.</td></tr>
+            <tr><td>IssuesCertificates</td><td>Bool</td><td>True if the server issues certificates, as defined in <xref target="Issuing"/>.</td></tr>
+            <tr><td>SignedIn</td><td>Bool</td><td>True if the client was authenticated by its certificate when the connection was set up.</td></tr>
+            <tr><td>Identity</td><td>String</td><td>When SignedIn is true, the participant identity. Otherwise empty.</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section title="Auth.Request" anchor="Request">
+        <t>Set by the client to authenticate, or to authenticate again.</t>
+        <table>
+          <thead><tr><th>Variable</th><th>Type</th><th>Meaning</th></tr></thead>
+          <tbody>
+            <tr><td>Method</td><td>String</td><td>The method, from <xref target="Negotiation"/>. "mtls" is not used here: the transport does that.</td></tr>
+            <tr><td>Data</td><td>String</td><td>For oauth, the access token. For SCRAM, the client-first or client-final message.</td></tr>
+            <tr><td>RequestID</td><td>UInt32</td><td>Identifies the request, as defined in <xref target="Requests"/>.</td></tr>
+          </tbody>
+        </table>
+        <t>After a reply with State Continue, the server MUST treat the next request as the next step of the same exchange. If it is not a valid next step, the server MUST refuse it, and the exchange is over.</t>
+      </section>
+
+      <section title="Auth.Reply" anchor="Reply">
+        <t>Set by the server to answer Auth.Request.</t>
+        <table>
+          <thead><tr><th>Variable</th><th>Type</th><th>Meaning</th></tr></thead>
+          <tbody>
+            <tr><td>State</td><td>AuthState</td><td>Accepted if the client is now authenticated, Refused if the request failed, Continue if the method needs another step.</td></tr>
+            <tr><td>Data</td><td>String</td><td>For SCRAM, the server-first or server-final message. Otherwise empty.</td></tr>
+            <tr><td>Identity</td><td>String</td><td>When State is Accepted, the participant identity. Otherwise empty.</td></tr>
+            <tr><td>Reason</td><td>String</td><td>When State is Refused, a reason from <xref target="Reasons"/>. Otherwise empty.</td></tr>
+            <tr><td>URL</td><td>String</td><td>Optional. An address where the user can resolve the problem.</td></tr>
+            <tr><td>RequestID</td><td>UInt32</td><td>The RequestID of the request being answered.</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section title="Auth.CertificateRequest" anchor="CertificateRequest">
+        <t>Set by the client to ask the server to issue a certificate. The client MUST NOT set it unless IssuesCertificates is true in Auth.Offer.</t>
+        <table>
+          <thead><tr><th>Variable</th><th>Type</th><th>Meaning</th></tr></thead>
+          <tbody>
+            <tr><td>SigningRequest</td><td>String</td><td>A certificate signing request <xref target="RFC2986"/>, in the textual encoding of <xref target="RFC7468"/>. It MUST NOT be accompanied by the private key.</td></tr>
+            <tr><td>RequestID</td><td>UInt32</td><td>Identifies the request, as defined in <xref target="Requests"/>.</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section title="Auth.CertificateReply" anchor="CertificateReply">
+        <t>Set by the server to answer Auth.CertificateRequest.</t>
+        <table>
+          <thead><tr><th>Variable</th><th>Type</th><th>Meaning</th></tr></thead>
+          <tbody>
+            <tr><td>Issued</td><td>Bool</td><td>True if the server issued a certificate.</td></tr>
+            <tr><td>Certificates</td><td>String</td><td>When Issued is true, the new certificate, followed by any intermediate certificates, in the textual encoding of <xref target="RFC7468"/>. Otherwise empty.</td></tr>
+            <tr><td>Identity</td><td>String</td><td>When Issued is true, the participant identity in the certificate. Otherwise empty.</td></tr>
+            <tr><td>Reason</td><td>String</td><td>When Issued is false, a reason from <xref target="Reasons"/>. Otherwise empty.</td></tr>
+            <tr><td>URL</td><td>String</td><td>Optional. An address where the user can resolve the problem.</td></tr>
+            <tr><td>RequestID</td><td>UInt32</td><td>The RequestID of the request being answered.</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section title="Auth.Notice" anchor="Notice">
+        <t>Set by the server when the client has to do something, or when the session is ending. The server MUST set every variable, and add 1 to Number, between one Begin and Commit.</t>
+        <table>
+          <thead><tr><th>Variable</th><th>Type</th><th>Meaning</th></tr></thead>
+          <tbody>
+            <tr><td>Kind</td><td>NoticeKind</td><td>Reauthenticate: the client is to authenticate again. CertificateUpdate: the client is to get a new certificate. SessionEnded: the server is about to end the session.</td></tr>
+            <tr><td>Reason</td><td>String</td><td>A reason from <xref target="Reasons"/>, or empty.</td></tr>
+            <tr><td>URL</td><td>String</td><td>Optional. An address where the user can resolve the problem.</td></tr>
+            <tr><td>Number</td><td>UInt32</td><td>Identifies the notice. The server adds 1 to it for each one.</td></tr>
+          </tbody>
+        </table>
+        <t>Only the latest notice matters: a newer one replaces one that the client has not yet acted on.</t>
+      </section>
+    </section>
+
+    <section title="Examples" anchor="Examples">
+      <t>In these examples, AuthSucceeded, AuthFailed, NoAnswer, ChooseMethod, SaveCertificateAndReconnect, RenewCertificate, ProcessSigningRequest, and CheckCredential are Callables that the application provides.</t>
+
+      <section title="Client: start">
+        <t>When the client joins, Auth.Offer says whether its certificate has already signed it in. If not, the application chooses what to do:</t>
+        <sourcecode type="xml">
+&lt;Task Name="Start" AutoStart="true"&gt;
+  &lt;Wait VarRef="Auth.Offer.Methods.Count" Op="&gt;=1"/&gt;
+  &lt;If VarRef="Auth.Offer.SignedIn" Op="=true"&gt;
+    &lt;Then&gt;
+      &lt;Call CallableRef="AuthSucceeded"&gt;
+        &lt;Param Name="Identity" Value="${Auth.Offer.Identity}"/&gt;
+      &lt;/Call&gt;
+    &lt;/Then&gt;
+    &lt;Else&gt;
+      &lt;Call CallableRef="ChooseMethod"/&gt;
+    &lt;/Else&gt;
+  &lt;/If&gt;
+&lt;/Task&gt;
+        </sourcecode>
+      </section>
+
+      <section title="Client: get a certificate">
+        <t>The application generates a key pair and a signing request, and starts this Task with the signing request:</t>
+        <sourcecode type="xml">
+&lt;Task Name="GetCertificate"&gt;
+  &lt;Param Name="SigningRequest" Type="String"/&gt;
+  &lt;Begin/&gt;
+  &lt;Set VarRef="Auth.CertificateRequest.SigningRequest"
+       Value="${SigningRequest}"/&gt;
+  &lt;Set VarRef="Auth.CertificateRequest.RequestID" Value="++"/&gt;
+  &lt;Commit/&gt;
+
+  &lt;Wait VarRef="Auth.CertificateReply.RequestID"
+        Op="=${Auth.CertificateRequest.RequestID}" Timeout="30"&gt;
+    &lt;OnTimeout&gt;
+      &lt;Call CallableRef="NoAnswer"/&gt;
+      &lt;Return/&gt;
+    &lt;/OnTimeout&gt;
+  &lt;/Wait&gt;
+
+  &lt;If VarRef="Auth.CertificateReply.Issued" Op="=true"&gt;
+    &lt;Then&gt;
+      &lt;Call CallableRef="SaveCertificateAndReconnect"&gt;
+        &lt;Param Name="Certificates"
+               Value="${Auth.CertificateReply.Certificates}"/&gt;
+      &lt;/Call&gt;
+    &lt;/Then&gt;
+    &lt;Else&gt;
+      &lt;Call CallableRef="AuthFailed"&gt;
+        &lt;Param Name="Reason"
+               Value="${Auth.CertificateReply.Reason}"/&gt;
+        &lt;Param Name="URL" Value="${Auth.CertificateReply.URL}"/&gt;
+      &lt;/Call&gt;
+    &lt;/Else&gt;
+  &lt;/If&gt;
+&lt;/Task&gt;
+        </sourcecode>
+      </section>
+
+      <section title="Server: issue a certificate">
+        <t>The arriving RequestID fires a local Event on the server. Its Instance is the client-id of the client:</t>
+        <sourcecode type="xml">
+&lt;Event Name="VariableChanged:Auth.CertificateRequest.RequestID"&gt;
+  &lt;Param Name="Value" Type="UInt32"/&gt;
+  &lt;Param Name="Instance" Type="UInt64"/&gt;
+&lt;/Event&gt;
+
+&lt;Task Name="HandleCertificateRequests" AutoStart="true"&gt;
+  &lt;Loop&gt;
+    &lt;Wait
+      EventRef="VariableChanged:Auth.CertificateRequest.RequestID"/&gt;
+    &lt;Call CallableRef="ProcessSigningRequest"&gt;
+      &lt;Param Name="ClientID" Value="${EventArg:Instance}"/&gt;
+      &lt;Param Name="RequestID" Value="${EventArg:Value}"/&gt;
+    &lt;/Call&gt;
+  &lt;/Loop&gt;
+&lt;/Task&gt;
+
+&lt;Callable Name="SendCertificateReply"&gt;
+  &lt;Param Name="RequestID" Type="UInt32"/&gt;
+  &lt;Param Name="Issued" Type="Bool"/&gt;
+  &lt;Param Name="Certificates" Type="String" Default=""/&gt;
+  &lt;Param Name="Identity" Type="String" Default=""/&gt;
+  &lt;Param Name="Reason" Type="String" Default=""/&gt;
+  &lt;Param Name="URL" Type="String" Default=""/&gt;
+  &lt;Begin/&gt;
+  &lt;Set VarRef="Auth.CertificateReply.Issued" Value="${Issued}"/&gt;
+  &lt;Set VarRef="Auth.CertificateReply.Certificates"
+       Value="${Certificates}"/&gt;
+  &lt;Set VarRef="Auth.CertificateReply.Identity"
+       Value="${Identity}"/&gt;
+  &lt;Set VarRef="Auth.CertificateReply.Reason" Value="${Reason}"/&gt;
+  &lt;Set VarRef="Auth.CertificateReply.URL" Value="${URL}"/&gt;
+  &lt;Set VarRef="Auth.CertificateReply.RequestID"
+       Value="${RequestID}"/&gt;
+  &lt;Commit/&gt;
+&lt;/Callable&gt;
+        </sourcecode>
+        <t>ProcessSigningRequest reads Auth.CertificateRequest[${ClientID}].SigningRequest, checks it, issues the certificate or decides not to, and calls SendCertificateReply.</t>
+      </section>
+
+      <section title="Client: sign in with a token">
+        <t>The application obtains an access token and starts this Task with it:</t>
+        <sourcecode type="xml">
+&lt;Task Name="SignInWithToken"&gt;
+  &lt;Param Name="Token" Type="String"/&gt;
+  &lt;Begin/&gt;
+  &lt;Set VarRef="Auth.Request.Method" Value="oauth"/&gt;
+  &lt;Set VarRef="Auth.Request.Data" Value="${Token}"/&gt;
+  &lt;Set VarRef="Auth.Request.RequestID" Value="++"/&gt;
+  &lt;Commit/&gt;
+
+  &lt;Wait VarRef="Auth.Reply.RequestID"
+        Op="=${Auth.Request.RequestID}" Timeout="30"&gt;
+    &lt;OnTimeout&gt;
+      &lt;Set VarRef="Auth.Request.Data" Remove="true"/&gt;
+      &lt;Call CallableRef="NoAnswer"/&gt;
+      &lt;Return/&gt;
+    &lt;/OnTimeout&gt;
+  &lt;/Wait&gt;
+
+  &lt;!-- Do not leave the token in the shared Record --&gt;
+  &lt;Set VarRef="Auth.Request.Data" Remove="true"/&gt;
+
+  &lt;If VarRef="Auth.Reply.State" Op="=Accepted"&gt;
+    &lt;Then&gt;
+      &lt;Call CallableRef="AuthSucceeded"&gt;
+        &lt;Param Name="Identity" Value="${Auth.Reply.Identity}"/&gt;
+      &lt;/Call&gt;
+    &lt;/Then&gt;
+    &lt;Else&gt;
+      &lt;Call CallableRef="AuthFailed"&gt;
+        &lt;Param Name="Reason" Value="${Auth.Reply.Reason}"/&gt;
+        &lt;Param Name="URL" Value="${Auth.Reply.URL}"/&gt;
+      &lt;/Call&gt;
+    &lt;/Else&gt;
+  &lt;/If&gt;
+&lt;/Task&gt;
+        </sourcecode>
+      </section>
+
+      <section title="Server: check a token or SCRAM message">
+        <t>The server handles Auth.Request in the same way:</t>
+        <sourcecode type="xml">
+&lt;Event Name="VariableChanged:Auth.Request.RequestID"&gt;
+  &lt;Param Name="Value" Type="UInt32"/&gt;
+  &lt;Param Name="Instance" Type="UInt64"/&gt;
+&lt;/Event&gt;
+
+&lt;Task Name="HandleSignIn" AutoStart="true"&gt;
+  &lt;Loop&gt;
+    &lt;Wait EventRef="VariableChanged:Auth.Request.RequestID"/&gt;
+    &lt;Call CallableRef="CheckCredential"&gt;
+      &lt;Param Name="ClientID" Value="${EventArg:Instance}"/&gt;
+      &lt;Param Name="RequestID" Value="${EventArg:Value}"/&gt;
+    &lt;/Call&gt;
+  &lt;/Loop&gt;
+&lt;/Task&gt;
+
+&lt;Callable Name="SendAuthReply"&gt;
+  &lt;Param Name="RequestID" Type="UInt32"/&gt;
+  &lt;Param Name="State" Type="Auth.AuthState"/&gt;
+  &lt;Param Name="Data" Type="String" Default=""/&gt;
+  &lt;Param Name="Identity" Type="String" Default=""/&gt;
+  &lt;Param Name="Reason" Type="String" Default=""/&gt;
+  &lt;Param Name="URL" Type="String" Default=""/&gt;
+  &lt;Begin/&gt;
+  &lt;Set VarRef="Auth.Reply.State" Value="${State}"/&gt;
+  &lt;Set VarRef="Auth.Reply.Data" Value="${Data}"/&gt;
+  &lt;Set VarRef="Auth.Reply.Identity" Value="${Identity}"/&gt;
+  &lt;Set VarRef="Auth.Reply.Reason" Value="${Reason}"/&gt;
+  &lt;Set VarRef="Auth.Reply.URL" Value="${URL}"/&gt;
+  &lt;Set VarRef="Auth.Reply.RequestID" Value="${RequestID}"/&gt;
+  &lt;Commit/&gt;
+&lt;/Callable&gt;
+        </sourcecode>
+        <t>CheckCredential reads Auth.Request[${ClientID}].Method and Data, checks them, and calls SendAuthReply.</t>
+      </section>
+
+      <section title="Client: watch for notices">
+        <t>The client acts on each notice from the server:</t>
+        <sourcecode type="xml">
+&lt;Event Name="VariableChanged:Auth.Notice.Number"&gt;
+  &lt;Param Name="Value" Type="UInt32"/&gt;
+&lt;/Event&gt;
+
+&lt;Task Name="WatchNotices" AutoStart="true"&gt;
+  &lt;Loop&gt;
+    &lt;Wait EventRef="VariableChanged:Auth.Notice.Number"/&gt;
+    &lt;If VarRef="Auth.Notice.Kind" Op="=Reauthenticate"&gt;
+      &lt;Then&gt;
+        &lt;Call CallableRef="ChooseMethod"/&gt;
+      &lt;/Then&gt;
+    &lt;/If&gt;
+    &lt;If VarRef="Auth.Notice.Kind" Op="=CertificateUpdate"&gt;
+      &lt;Then&gt;
+        &lt;Call CallableRef="RenewCertificate"&gt;
+          &lt;Param Name="URL" Value="${Auth.Notice.URL}"/&gt;
+        &lt;/Call&gt;
+      &lt;/Then&gt;
+    &lt;/If&gt;
+    &lt;If VarRef="Auth.Notice.Kind" Op="=SessionEnded"&gt;
+      &lt;Then&gt;
+        &lt;Call CallableRef="AuthFailed"&gt;
+          &lt;Param Name="Reason" Value="${Auth.Notice.Reason}"/&gt;
+          &lt;Param Name="URL" Value="${Auth.Notice.URL}"/&gt;
+        &lt;/Call&gt;
+      &lt;/Then&gt;
+    &lt;/If&gt;
+  &lt;/Loop&gt;
+&lt;/Task&gt;
+        </sourcecode>
+      </section>
+    </section>
+
+    <section title="Security Considerations">
+      <t>Methods that transmit a reusable password are not used. TLS 1.3 or later is required for transport protection. Certificate validation, revocation checking, audience restriction, replay protection, and identity-change handling are normative requirements of this specification.</t>
+      <t>The rule in <xref target="Session"/> that a session has only one client and one server is what keeps a client's token or SCRAM messages from being seen by another participant.</t>
+      <t>A server that issues certificates is a certificate authority. Anyone who obtains its signing key can impersonate any of its clients. The signing key MUST NOT be the key of the server's own TLS certificate, and SHOULD be kept where a compromise of the application server does not expose it.</t>
+      <t>A server that issues certificates to clients that are not authenticated lets anyone create participant identities. It SHOULD limit how many it issues, for example for each network address, and MUST NOT treat such a certificate as proof of anything more than that this is the same participant as before.</t>
+      <t>A server SHOULD limit the rate of failed authentication attempts, for each participant identity and for each network address, to slow the guessing of passwords.</t>
+    </section>
+
+    <section title="IANA Considerations">
+      <t>This document does not require any IANA actions at this time.</t>
+    </section>
+  </middle>
+  <back>
+    <references title="Normative References">
+      <reference anchor="I-D.royer-coop">
+        <front>
+          <title>Internet Coordination Protocol (CO-OP)</title>
+          <author fullname="Doug Royer" initials="D." surname="Royer">
+            <organization>RiverExplorer LLC</organization>
+          </author>
+          <date year="2026"/>
+        </front>
+        <seriesInfo name="Internet-Draft" value="draft-royer-coop-00"/>
+      </reference>
+      <reference anchor="I-D.royer-coop-fdl">
+        <front>
+          <title>Internet Coordination Protocol (CO-OP) Flow Definition Language</title>
+          <author fullname="Doug Royer" initials="D." surname="Royer">
+            <organization>RiverExplorer LLC</organization>
+          </author>
+          <date year="2026"/>
+        </front>
+        <seriesInfo name="Internet-Draft" value="draft-royer-coop-fdl-00"/>
+      </reference>
+      <reference anchor="RFC2119">
+        <front>
+          <title>Key words for use in RFCs to Indicate Requirement Levels</title>
+          <author fullname="S. Bradner" initials="S." surname="Bradner"/>
+          <date month="March" year="1997"/>
+        </front>
+        <seriesInfo name="BCP" value="14"/>
+        <seriesInfo name="RFC" value="2119"/>
+      </reference>
+      <reference anchor="RFC2986">
+        <front>
+          <title>PKCS #10: Certification Request Syntax Specification Version 1.7</title>
+          <author fullname="M. Nystrom" initials="M." surname="Nystrom"/>
+          <author fullname="B. Kaliski" initials="B." surname="Kaliski"/>
+          <date month="November" year="2000"/>
+        </front>
+        <seriesInfo name="RFC" value="2986"/>
+      </reference>
+      <reference anchor="RFC7468">
+        <front>
+          <title>Textual Encodings of PKIX, PKCS, and CMS Structures</title>
+          <author fullname="S. Josefsson" initials="S." surname="Josefsson"/>
+          <author fullname="S. Leonard" initials="S." surname="Leonard"/>
+          <date month="April" year="2015"/>
+        </front>
+        <seriesInfo name="RFC" value="7468"/>
+      </reference>
+      <reference anchor="RFC8174">
+        <front>
+          <title>Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words</title>
+          <author fullname="B. Leiba" initials="B." surname="Leiba"/>
+          <date month="May" year="2017"/>
+        </front>
+        <seriesInfo name="BCP" value="14"/>
+        <seriesInfo name="RFC" value="8174"/>
+      </reference>
+      <reference anchor="RFC9001">
+        <front>
+          <title>Using TLS to Secure QUIC</title>
+          <author fullname="M. Thomson" initials="M." surname="Thomson"/>
+          <author fullname="S. Turner" initials="S." surname="Turner"/>
+          <date month="May" year="2021"/>
+        </front>
+        <seriesInfo name="RFC" value="9001"/>
+      </reference>
+      <reference anchor="RFC9266">
+        <front>
+          <title>Channel Bindings for TLS 1.3</title>
+          <author fullname="S. Whited" initials="S." surname="Whited"/>
+          <date month="July" year="2022"/>
+        </front>
+        <seriesInfo name="RFC" value="9266"/>
+      </reference>
+      <reference anchor="RFC9325">
+        <front>
+          <title>Recommendations for Secure Use of Transport Layer Security (TLS) and Datagram Transport Layer Security (DTLS)</title>
+          <author fullname="Y. Sheffer" initials="Y." surname="Sheffer"/>
+          <author fullname="P. Saint-Andre" initials="P." surname="Saint-Andre"/>
+          <author fullname="T. Fossati" initials="T." surname="Fossati"/>
+          <date month="November" year="2022"/>
+        </front>
+        <seriesInfo name="BCP" value="195"/>
+        <seriesInfo name="RFC" value="9325"/>
+      </reference>
+      <reference anchor="RFC8446">
+        <front>
+          <title>The Transport Layer Security (TLS) Protocol Version 1.3</title>
+          <author fullname="E. Rescorla" initials="E." surname="Rescorla"/>
+          <date month="August" year="2018"/>
+        </front>
+        <seriesInfo name="RFC" value="8446"/>
+      </reference>
+      <reference anchor="RFC8705">
+        <front>
+          <title>OAuth 2.0 Mutual-TLS Client Authentication and Certificate-Bound Access Tokens</title>
+          <author fullname="B. Campbell" initials="B." surname="Campbell"/>
+          <author fullname="J. Bradley" initials="J." surname="Bradley"/>
+          <author fullname="N. Sakimura" initials="N." surname="Sakimura"/>
+          <author fullname="T. Lodderstedt" initials="T." surname="Lodderstedt"/>
+          <date month="February" year="2020"/>
+        </front>
+        <seriesInfo name="RFC" value="8705"/>
+      </reference>
+      <reference anchor="RFC6749">
+        <front>
+          <title>The OAuth 2.0 Authorization Framework</title>
+          <author fullname="D. Hardt" initials="D." surname="Hardt"/>
+          <date month="October" year="2012"/>
+        </front>
+        <seriesInfo name="RFC" value="6749"/>
+      </reference>
+      <reference anchor="RFC9700">
+        <front>
+          <title>Best Current Practice for OAuth 2.0 Security</title>
+          <author fullname="T. Lodderstedt" initials="T." surname="Lodderstedt"/>
+          <author fullname="J. Bradley" initials="J." surname="Bradley"/>
+          <author fullname="A. Labunets" initials="A." surname="Labunets"/>
+          <author fullname="D. Fett" initials="D." surname="Fett"/>
+          <date month="January" year="2025"/>
+        </front>
+        <seriesInfo name="BCP" value="240"/>
+        <seriesInfo name="RFC" value="9700"/>
+      </reference>
+      <reference anchor="RFC5802">
+        <front>
+          <title>Salted Challenge Response Authentication Mechanism (SCRAM) SASL and GSS-API Mechanisms</title>
+          <author fullname="C. Newman" initials="C." surname="Newman"/>
+          <author fullname="A. Menon-Sen" initials="A." surname="Menon-Sen"/>
+          <author fullname="A. Melnikov" initials="A." surname="Melnikov"/>
+          <author fullname="N. Williams" initials="N." surname="Williams"/>
+          <date month="July" year="2010"/>
+        </front>
+        <seriesInfo name="RFC" value="5802"/>
+      </reference>
+      <reference anchor="RFC7677">
+        <front>
+          <title>SCRAM-SHA-256 and SCRAM-SHA-256-PLUS Simple Authentication and Security Layer (SASL) Mechanisms</title>
+          <author fullname="T. Hansen" initials="T." surname="Hansen"/>
+          <date month="November" year="2015"/>
+        </front>
+        <seriesInfo name="RFC" value="7677"/>
+      </reference>
+      <reference anchor="RFC5280">
+        <front>
+          <title>Internet X.509 Public Key Infrastructure Certificate and Certificate Revocation List (CRL) Profile</title>
+          <author fullname="D. Cooper" initials="D." surname="Cooper"/>
+          <author fullname="S. Santesson" initials="S." surname="Santesson"/>
+          <author fullname="S. Farrell" initials="S." surname="Farrell"/>
+          <author fullname="S. Boeyen" initials="S." surname="Boeyen"/>
+          <author fullname="R. Housley" initials="R." surname="Housley"/>
+          <author fullname="W. Polk" initials="W." surname="Polk"/>
+          <date month="May" year="2008"/>
+        </front>
+        <seriesInfo name="RFC" value="5280"/>
+      </reference>
+      <reference anchor="RFC6960">
+        <front>
+          <title>X.509 Internet Public Key Infrastructure Online Certificate Status Protocol - OCSP</title>
+          <author fullname="S. Santesson" initials="S." surname="Santesson"/>
+          <author fullname="M. Myers" initials="M." surname="Myers"/>
+          <author fullname="R. Ankney" initials="R." surname="Ankney"/>
+          <author fullname="A. Malpani" initials="A." surname="Malpani"/>
+          <author fullname="S. Galperin" initials="S." surname="Galperin"/>
+          <author fullname="C. Adams" initials="C." surname="Adams"/>
+          <date month="June" year="2013"/>
+        </front>
+        <seriesInfo name="RFC" value="6960"/>
+      </reference>
+    </references>
+    <references title="Informative References">
+      <reference anchor="I-D.royer-coop-msg">
+        <front>
+          <title>Internet Coordination Protocol (CO-OP) Messaging</title>
+          <author fullname="Doug Royer" initials="D." surname="Royer">
+            <organization>RiverExplorer LLC</organization>
+          </author>
+          <date year="2026"/>
+        </front>
+        <seriesInfo name="Internet-Draft" value="draft-royer-coop-msg-00"/>
+      </reference>
+    </references>
+  </back>
+</rfc>
