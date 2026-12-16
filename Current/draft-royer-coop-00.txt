@@ -101,11 +101,11 @@ Table of Contents
      9.2.  Compatible and incompatible changes . . . . . . . . . . .  24
    10. Time Coordination . . . . . . . . . . . . . . . . . . . . . .  25
    11. Wire Protocol . . . . . . . . . . . . . . . . . . . . . . . .  26
-     11.1.  Sessions . . . . . . . . . . . . . . . . . . . . . . . .  26
-     11.2.  Common packet header . . . . . . . . . . . . . . . . . .  26
-     11.3.  The Coop record  . . . . . . . . . . . . . . . . . . . .  27
-     11.4.  The command Enum . . . . . . . . . . . . . . . . . . . .  30
-     11.5.  Wire Encodings of Data Types . . . . . . . . . . . . . .  31
+     11.1.  Sessions . . . . . . . . . . . . . . . . . . . . . . . .  27
+     11.2.  Common packet header . . . . . . . . . . . . . . . . . .  27
+     11.3.  The Coop record  . . . . . . . . . . . . . . . . . . . .  28
+     11.4.  The command Enum . . . . . . . . . . . . . . . . . . . .  31
+     11.5.  Wire Encodings of Data Types . . . . . . . . . . . . . .  32
 
 
 
@@ -114,51 +114,51 @@ Royer                     Expires 15 June 2027                  [Page 2]
 Internet-Draft                    CO-OP                    December 2026
 
 
-       11.5.1.  Arrays . . . . . . . . . . . . . . . . . . . . . . .  31
-       11.5.2.  Bits . . . . . . . . . . . . . . . . . . . . . . . .  32
-       11.5.3.  Blob . . . . . . . . . . . . . . . . . . . . . . . .  33
-       11.5.4.  Bool . . . . . . . . . . . . . . . . . . . . . . . .  33
-       11.5.5.  Char . . . . . . . . . . . . . . . . . . . . . . . .  34
-       11.5.6.  Color  . . . . . . . . . . . . . . . . . . . . . . .  35
-       11.5.7.  Date . . . . . . . . . . . . . . . . . . . . . . . .  36
-       11.5.8.  DateTime . . . . . . . . . . . . . . . . . . . . . .  36
-       11.5.9.  Duration . . . . . . . . . . . . . . . . . . . . . .  37
-       11.5.10. EulerD (Degree)  . . . . . . . . . . . . . . . . . .  38
-       11.5.11. EulerR (Radian)  . . . . . . . . . . . . . . . . . .  39
-       11.5.12. Floating-point numbers . . . . . . . . . . . . . . .  40
-       11.5.13. Integers . . . . . . . . . . . . . . . . . . . . . .  42
-       11.5.14. Quaternion . . . . . . . . . . . . . . . . . . . . .  43
-       11.5.15. Mime . . . . . . . . . . . . . . . . . . . . . . . .  45
-       11.5.16. String . . . . . . . . . . . . . . . . . . . . . . .  45
-       11.5.17. Time . . . . . . . . . . . . . . . . . . . . . . . .  45
-       11.5.18. Transform  . . . . . . . . . . . . . . . . . . . . .  46
-       11.5.19. Vector2D . . . . . . . . . . . . . . . . . . . . . .  48
-       11.5.20. Vector3D . . . . . . . . . . . . . . . . . . . . . .  49
-     11.6.  HELLO  . . . . . . . . . . . . . . . . . . . . . . . . .  50
-     11.7.  GOODBYE  . . . . . . . . . . . . . . . . . . . . . . . .  51
-     11.8.  JOINED . . . . . . . . . . . . . . . . . . . . . . . . .  52
-     11.9.  Ownership  . . . . . . . . . . . . . . . . . . . . . . .  53
-       11.9.1.  GIVEOWNERSHIP  . . . . . . . . . . . . . . . . . . .  53
-       11.9.2.  OWNERSHIPDENIED  . . . . . . . . . . . . . . . . . .  53
-       11.9.3.  OWNERSHIPGRANTED . . . . . . . . . . . . . . . . . .  54
-       11.9.4.  REQUESTOWNERSHIP . . . . . . . . . . . . . . . . . .  55
-       11.9.5.  WHOISTHEOWNER  . . . . . . . . . . . . . . . . . . .  55
-     11.10. PING . . . . . . . . . . . . . . . . . . . . . . . . . .  56
-     11.11. Stream data  . . . . . . . . . . . . . . . . . . . . . .  57
-     11.12. STREAMCONTROL  . . . . . . . . . . . . . . . . . . . . .  57
-     11.13. STREAMEND  . . . . . . . . . . . . . . . . . . . . . . .  60
-     11.14. SYNC . . . . . . . . . . . . . . . . . . . . . . . . . .  63
-     11.15. TIEREPORT  . . . . . . . . . . . . . . . . . . . . . . .  63
-     11.16. TRANSFERHOST . . . . . . . . . . . . . . . . . . . . . .  65
-   12. Security Considerations . . . . . . . . . . . . . . . . . . .  66
-   13. IANA Considerations . . . . . . . . . . . . . . . . . . . . .  67
-   14. References  . . . . . . . . . . . . . . . . . . . . . . . . .  67
-     14.1.  Normative References . . . . . . . . . . . . . . . . . .  67
-     14.2.  Informative References . . . . . . . . . . . . . . . . .  68
-   Appendix A.  A Worked Example (Informative, Non-Normative)  . . .  68
-   Appendix B.  Open Questions . . . . . . . . . . . . . . . . . . .  69
-   Index . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .  69
-   Author's Address  . . . . . . . . . . . . . . . . . . . . . . . .  70
+       11.5.1.  Arrays . . . . . . . . . . . . . . . . . . . . . . .  32
+       11.5.2.  Bits . . . . . . . . . . . . . . . . . . . . . . . .  33
+       11.5.3.  Blob . . . . . . . . . . . . . . . . . . . . . . . .  34
+       11.5.4.  Bool . . . . . . . . . . . . . . . . . . . . . . . .  34
+       11.5.5.  Char . . . . . . . . . . . . . . . . . . . . . . . .  35
+       11.5.6.  Color  . . . . . . . . . . . . . . . . . . . . . . .  36
+       11.5.7.  Date . . . . . . . . . . . . . . . . . . . . . . . .  37
+       11.5.8.  DateTime . . . . . . . . . . . . . . . . . . . . . .  37
+       11.5.9.  Duration . . . . . . . . . . . . . . . . . . . . . .  38
+       11.5.10. EulerD (Degree)  . . . . . . . . . . . . . . . . . .  39
+       11.5.11. EulerR (Radian)  . . . . . . . . . . . . . . . . . .  40
+       11.5.12. Floating-point numbers . . . . . . . . . . . . . . .  41
+       11.5.13. Integers . . . . . . . . . . . . . . . . . . . . . .  43
+       11.5.14. Quaternion . . . . . . . . . . . . . . . . . . . . .  44
+       11.5.15. Mime . . . . . . . . . . . . . . . . . . . . . . . .  46
+       11.5.16. String . . . . . . . . . . . . . . . . . . . . . . .  46
+       11.5.17. Time . . . . . . . . . . . . . . . . . . . . . . . .  46
+       11.5.18. Transform  . . . . . . . . . . . . . . . . . . . . .  47
+       11.5.19. Vector2D . . . . . . . . . . . . . . . . . . . . . .  49
+       11.5.20. Vector3D . . . . . . . . . . . . . . . . . . . . . .  50
+     11.6.  HELLO  . . . . . . . . . . . . . . . . . . . . . . . . .  51
+     11.7.  GOODBYE  . . . . . . . . . . . . . . . . . . . . . . . .  52
+     11.8.  JOINED . . . . . . . . . . . . . . . . . . . . . . . . .  53
+     11.9.  Ownership  . . . . . . . . . . . . . . . . . . . . . . .  54
+       11.9.1.  GIVEOWNERSHIP  . . . . . . . . . . . . . . . . . . .  54
+       11.9.2.  OWNERSHIPDENIED  . . . . . . . . . . . . . . . . . .  54
+       11.9.3.  OWNERSHIPGRANTED . . . . . . . . . . . . . . . . . .  55
+       11.9.4.  REQUESTOWNERSHIP . . . . . . . . . . . . . . . . . .  56
+       11.9.5.  WHOISTHEOWNER  . . . . . . . . . . . . . . . . . . .  56
+     11.10. PING . . . . . . . . . . . . . . . . . . . . . . . . . .  57
+     11.11. Stream data  . . . . . . . . . . . . . . . . . . . . . .  58
+     11.12. STREAMCONTROL  . . . . . . . . . . . . . . . . . . . . .  58
+     11.13. STREAMEND  . . . . . . . . . . . . . . . . . . . . . . .  61
+     11.14. SYNC . . . . . . . . . . . . . . . . . . . . . . . . . .  64
+     11.15. TIEREPORT  . . . . . . . . . . . . . . . . . . . . . . .  64
+     11.16. TRANSFERHOST . . . . . . . . . . . . . . . . . . . . . .  66
+   12. Security Considerations . . . . . . . . . . . . . . . . . . .  67
+   13. IANA Considerations . . . . . . . . . . . . . . . . . . . . .  68
+   14. References  . . . . . . . . . . . . . . . . . . . . . . . . .  68
+     14.1.  Normative References . . . . . . . . . . . . . . . . . .  68
+     14.2.  Informative References . . . . . . . . . . . . . . . . .  69
+   Appendix A.  A Worked Example (Informative, Non-Normative)  . . .  70
+   Appendix B.  Open Questions . . . . . . . . . . . . . . . . . . .  70
+   Index . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .  71
+   Author's Address  . . . . . . . . . . . . . . . . . . . . . . . .  72
 
 
 
@@ -1368,30 +1368,30 @@ Internet-Draft                    CO-OP                    December 2026
 10.  Time Coordination
 
    Participants SHOULD keep their system clocks synchronized using NTP
-   or an equivalent mechanism.  When two participants need to coordinate
-   timed events, either participant MAY send a TimeSync Flow event
-   containing its current UTC time.
+   or an equivalent mechanism.  Participants that need to coordinate
+   timed events more closely share their current time in the TimeSync
+   record.  An application that uses it MUST declare it with this name
+   and these types, in the Flow Definition Language [FDL]:
 
-   The receiver compares the received UTC time with its own UTC time and
-   computes an offset.  The offset is used locally when interpreting
-   future timed events from that peer.  The offset is not written back
-   to the sender and does not alter either participant's system clock.
+   <Record Name="TimeSync" Authority="Client" DefaultCare="100">
+     <V Name="UTC" Type="DateTime" BroadcastOnChange="true"/>
+   </Record>
 
-   A TimeSync event contains a single parameter:
+   TimeSync is a Client record, so each participant has its own
+   instance, which only it sets and every other participant receives.
+   UTC is the time, in UTC, at which the participant set it.
 
-        +===========+================+============================+
-        | Parameter |   CBOR type    | Description                |
-        +===========+================+============================+
-        | utc       | CO-OP DateTime | Sender's current UTC time. |
-        +-----------+----------------+----------------------------+
+   A participant that shares its time SHOULD set UTC after it joins the
+   session, when another participant joins, and periodically after that.
+   It MUST read its clock immediately before it sets UTC, and MUST NOT
+   hold the change to send it later as part of a set.
 
-                        Table 1: TimeSync Parameters
-
-   Implementations SHOULD refresh the offset periodically or when a
-   timed event appears inconsistent.  An offset larger than an
-   application-defined threshold SHOULD be logged and MAY cause the
-   application to warn the user.
-
+   When a change to another participant's UTC arrives, the receiver
+   subtracts its own current UTC time from the received value.  The
+   result is the offset for that participant.  To convert a time
+   received from that participant to its own clock, the receiver
+   subtracts the offset.  The offset is used only locally.  It is not
+   sent back, and does not alter either participant's system clock.
 
 
 
@@ -1402,12 +1402,61 @@ Royer                     Expires 15 June 2027                 [Page 25]
 Internet-Draft                    CO-OP                    December 2026
 
 
+   The change takes time to arrive, so the computed offset is too low by
+   that amount.  An application that needs a closer result has to allow
+   for the network delay.
+
+   The first value that a participant receives from another, when that
+   participant's instance is created, can be old: in a join snapshot
+   (Section 7) it is the time of the last change, not of the join.  The
+   receiver MUST NOT compute an offset from it, and waits for the next
+   change.
+
+   For example, each participant runs this Flow.  ComputeOffset is a
+   Callable that the application provides; it ignores the first value
+   from each participant:
+
+   <!-- Call this each time the current time is to be shared -->
+   <Callable Name="SendTime">
+     <Set VarRef="TimeSync.UTC" Value="now"/>
+   </Callable>
+
+   <Event Name="VariableChanged:TimeSync.UTC">
+     <Param Name="Value" Type="DateTime"/>
+     <Param Name="Instance" Type="UInt64"/>
+   </Event>
+
+   <Task Name="ReceiveTime" AutoStart="true">
+     <Loop>
+       <Wait EventRef="VariableChanged:TimeSync.UTC"/>
+       <If VarRef="EventArg:Instance" Op="!=${Flow.Session.Self}">
+         <Then>
+           <Call CallableRef="ComputeOffset">
+             <Param Name="ClientID" Value="${EventArg:Instance}"/>
+             <Param Name="UTC" Value="${EventArg:Value}"/>
+           </Call>
+         </Then>
+       </If>
+     </Loop>
+   </Task>
+
+   Implementations SHOULD refresh the offset each time a change arrives.
+   An offset larger than an application-defined threshold SHOULD be
+   logged and MAY cause the application to warn the user.
+
 11.  Wire Protocol
 
    This section gives the wire layout of each CO-OP packet.
 
    Each packet is shown as a header followed by a payload.  The header
    contains the variables that identify and route the packets.
+
+
+
+Royer                     Expires 15 June 2027                 [Page 26]
+
+Internet-Draft                    CO-OP                    December 2026
+
 
 11.1.  Sessions
 
@@ -1418,6 +1467,13 @@ Internet-Draft                    CO-OP                    December 2026
    each assigned participant identifier to the provider’s identity for
    that member, and MUST NOT accept a participant identifier that does
    not match the provider identity of the sender.
+
+   The provider's identity for a member can be no more than the
+   connection it arrived on.  In a session that has exactly two
+   participants, the host's application MAY then identify the other
+   participant itself, using shared records, as defined in
+   [I-D.royer-coop-auth].  This does not change the binding of the
+   participant identifier.
 
    Once the session starts, the host or light-host sends a HELLO packet
    to the new participant and the session starts being active.  While in
@@ -1453,7 +1509,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 15 June 2027                 [Page 26]
+Royer                     Expires 15 June 2027                 [Page 27]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -1509,7 +1565,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 15 June 2027                 [Page 27]
+Royer                     Expires 15 June 2027                 [Page 28]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -1565,7 +1621,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 15 June 2027                 [Page 28]
+Royer                     Expires 15 June 2027                 [Page 29]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -1621,7 +1677,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 15 June 2027                 [Page 29]
+Royer                     Expires 15 June 2027                 [Page 30]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -1661,7 +1717,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 11.4.  The command Enum
 
-   COOP-Commands (Table 2) defines the CO-OP commands and their wire
+   COOP-Commands (Table 1) defines the CO-OP commands and their wire
    value.
 
    The CO-OP commands are in the Coop namespace.  They carry no Host,
@@ -1677,7 +1733,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 15 June 2027                 [Page 30]
+Royer                     Expires 15 June 2027                 [Page 31]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -1714,7 +1770,7 @@ Internet-Draft                    CO-OP                    December 2026
             | 13         | STREAMCONTROL    | Section 11.12  |
             +------------+------------------+----------------+
 
-                         Table 2: CO-OP Commands
+                         Table 1: CO-OP Commands
 
    Applications may have their own commands defined by the application
    specification.  Application specific commands must be transferred in
@@ -1733,7 +1789,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 15 June 2027                 [Page 31]
+Royer                     Expires 15 June 2027                 [Page 32]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -1789,7 +1845,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 15 June 2027                 [Page 32]
+Royer                     Expires 15 June 2027                 [Page 33]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -1845,7 +1901,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 15 June 2027                 [Page 33]
+Royer                     Expires 15 June 2027                 [Page 34]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -1901,7 +1957,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 15 June 2027                 [Page 34]
+Royer                     Expires 15 June 2027                 [Page 35]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -1924,7 +1980,7 @@ Internet-Draft                    CO-OP                    December 2026
    |          | 0xF4 |        |                                       |
    +----------+------+--------+---------------------------------------+
 
-                 Table 3: UTF-8 Leading Octet - Reference
+                 Table 2: UTF-8 Leading Octet - Reference
 
    Continuation octets are always 10xxxxxx, and a receiver MUST validate
    them, and MUST reject overlong forms, UTF-16 surrogates, and values
@@ -1957,7 +2013,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 15 June 2027                 [Page 35]
+Royer                     Expires 15 June 2027                 [Page 36]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -2013,7 +2069,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 15 June 2027                 [Page 36]
+Royer                     Expires 15 June 2027                 [Page 37]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -2069,7 +2125,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 15 June 2027                 [Page 37]
+Royer                     Expires 15 June 2027                 [Page 38]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -2125,7 +2181,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 15 June 2027                 [Page 38]
+Royer                     Expires 15 June 2027                 [Page 39]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -2181,7 +2237,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 15 June 2027                 [Page 39]
+Royer                     Expires 15 June 2027                 [Page 40]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -2223,7 +2279,7 @@ Internet-Draft                    CO-OP                    December 2026
              | Float128 | 0x7FFF8000000000000000000000000000 |
              +----------+------------------------------------+
 
-                           Table 4: Float - qNaN
+                           Table 3: Float - qNaN
 
 
 
@@ -2237,7 +2293,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 15 June 2027                 [Page 40]
+Royer                     Expires 15 June 2027                 [Page 41]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -2254,7 +2310,7 @@ Internet-Draft                    CO-OP                    December 2026
              | Float128 | 0x7FFF0000000000000000000000000001 |
              +----------+------------------------------------+
 
-                           Table 5: Float - sNaN
+                           Table 4: Float - sNaN
 
    The canonical qNaN has all exponent bits set, the most significant
    fraction bit set, and all other bits clear.  The canonical sNaN has
@@ -2293,7 +2349,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 15 June 2027                 [Page 41]
+Royer                     Expires 15 June 2027                 [Page 42]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -2349,7 +2405,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 15 June 2027                 [Page 42]
+Royer                     Expires 15 June 2027                 [Page 43]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -2405,7 +2461,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 15 June 2027                 [Page 43]
+Royer                     Expires 15 June 2027                 [Page 44]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -2461,7 +2517,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 15 June 2027                 [Page 44]
+Royer                     Expires 15 June 2027                 [Page 45]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -2517,7 +2573,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 15 June 2027                 [Page 45]
+Royer                     Expires 15 June 2027                 [Page 46]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -2573,7 +2629,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 15 June 2027                 [Page 46]
+Royer                     Expires 15 June 2027                 [Page 47]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -2629,7 +2685,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 15 June 2027                 [Page 47]
+Royer                     Expires 15 June 2027                 [Page 48]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -2685,7 +2741,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 15 June 2027                 [Page 48]
+Royer                     Expires 15 June 2027                 [Page 49]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -2741,7 +2797,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 15 June 2027                 [Page 49]
+Royer                     Expires 15 June 2027                 [Page 50]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -2797,7 +2853,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 15 June 2027                 [Page 50]
+Royer                     Expires 15 June 2027                 [Page 51]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -2853,7 +2909,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 15 June 2027                 [Page 51]
+Royer                     Expires 15 June 2027                 [Page 52]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -2909,7 +2965,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 15 June 2027                 [Page 52]
+Royer                     Expires 15 June 2027                 [Page 53]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -2965,7 +3021,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 15 June 2027                 [Page 53]
+Royer                     Expires 15 June 2027                 [Page 54]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -3021,7 +3077,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 15 June 2027                 [Page 54]
+Royer                     Expires 15 June 2027                 [Page 55]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -3077,7 +3133,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 15 June 2027                 [Page 55]
+Royer                     Expires 15 June 2027                 [Page 56]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -3133,7 +3189,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 15 June 2027                 [Page 56]
+Royer                     Expires 15 June 2027                 [Page 57]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -3189,7 +3245,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 15 June 2027                 [Page 57]
+Royer                     Expires 15 June 2027                 [Page 58]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -3245,7 +3301,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 15 June 2027                 [Page 58]
+Royer                     Expires 15 June 2027                 [Page 59]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -3255,7 +3311,7 @@ Internet-Draft                    CO-OP                    December 2026
    layout, with Client ID 0.
 
    The Operation is an unsigned integer, a value from the Operation Enum
-   in Table 6.
+   in Table 5.
 
    +=======+=============+=============================================+
    | Value |  Operation  | Meaning                                     |
@@ -3275,7 +3331,7 @@ Internet-Draft                    CO-OP                    December 2026
    |       |             | unread queued records.                      |
    +-------+-------------+---------------------------------------------+
 
-                   Table 6: STREAMCONTROL Operation Enum
+                   Table 5: STREAMCONTROL Operation Enum
 
    GOTOLIVE is an explicit exception to the Care 100 rule that every
    record is consumed in order, with no skipping.
@@ -3301,7 +3357,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 15 June 2027                 [Page 59]
+Royer                     Expires 15 June 2027                 [Page 60]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -3357,7 +3413,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 15 June 2027                 [Page 60]
+Royer                     Expires 15 June 2027                 [Page 61]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -3407,13 +3463,13 @@ Internet-Draft                    CO-OP                    December 2026
    layout, with Client ID 0.
 
    The Reason is an unsigned integer, a value from the Reason Enum in
-   Table 7.
+   Table 6.
 
 
 
 
 
-Royer                     Expires 15 June 2027                 [Page 61]
+Royer                     Expires 15 June 2027                 [Page 62]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -3448,7 +3504,7 @@ Internet-Draft                    CO-OP                    December 2026
    |       |            |      | now, with no draining.                |
    +-------+------------+------+---------------------------------------+
 
-                       Table 7: STREAMEND Reason Enum
+                       Table 6: STREAMEND Reason Enum
 
    A reader's STREAMEND always carries REQUESTED, because a reader's
    STREAMEND can only mean a request to end early.  A writer's STREAMEND
@@ -3469,7 +3525,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 15 June 2027                 [Page 62]
+Royer                     Expires 15 June 2027                 [Page 63]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -3525,7 +3581,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 15 June 2027                 [Page 63]
+Royer                     Expires 15 June 2027                 [Page 64]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -3581,7 +3637,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 15 June 2027                 [Page 64]
+Royer                     Expires 15 June 2027                 [Page 65]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -3637,7 +3693,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 15 June 2027                 [Page 65]
+Royer                     Expires 15 June 2027                 [Page 66]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -3665,7 +3721,9 @@ Internet-Draft                    CO-OP                    December 2026
    transport session provider, and the host or light-host binds each
    participant identifier to the provider's identity for that
    participant, as defined in Section 11.1.  An implementation MUST NOT
-   accept a participant identifier that does not match that binding.
+   accept a participant identifier that does not match that binding.  An
+   application can identify a participant further as defined in
+   [I-D.royer-coop-auth].
 
    Ties occur only between two clients that do not own the record, and
    the owner reports them, as defined in Section 5.3.3.  A record that
@@ -3691,9 +3749,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-
-
-Royer                     Expires 15 June 2027                 [Page 66]
+Royer                     Expires 15 June 2027                 [Page 67]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -3749,7 +3805,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 15 June 2027                 [Page 67]
+Royer                     Expires 15 June 2027                 [Page 68]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -3787,10 +3843,28 @@ Internet-Draft                    CO-OP                    December 2026
               runs over a transport: transport sessions, addressing and
               locators, and NAT traversal.
 
+   [I-D.royer-coop-auth]
+              Royer, D., "Internet Coordination Protocol (CO-OP)
+              Authentication", Work in Progress, Internet-Draft, draft-
+              royer-coop-auth-00, December 2026,
+              <https://datatracker.ietf.org/doc/html/draft-royer-coop-
+              auth-00>.  Work in progress.  Defines how an application
+              authenticates a participant: certificates, access tokens,
+              SCRAM, and the issuing of certificates.
+
    [RFC8126]  Cotton, M., Leiba, B., and T. Narten, "Guidelines for
               Writing an IANA Considerations Section in RFCs", BCP 26,
               RFC 8126, DOI 10.17487/RFC8126, June 2017,
               <https://www.rfc-editor.org/info/rfc8126>.
+
+
+
+
+
+Royer                     Expires 15 June 2027                 [Page 69]
+
+Internet-Draft                    CO-OP                    December 2026
+
 
 Appendix A.  A Worked Example (Informative, Non-Normative)
 
@@ -3800,15 +3874,6 @@ Appendix A.  A Worked Example (Informative, Non-Normative)
    terms map onto one concrete application domain, so that a reader can
    test the general design against a specific case.  Nothing in this
    appendix constrains an implementation of the normative sections.
-
-
-
-
-
-Royer                     Expires 15 June 2027                 [Page 68]
-
-Internet-Draft                    CO-OP                    December 2026
-
 
    Consider a digital twin of a factory floor, shared by the machines on
    the floor and by several operators' consoles.  In CO-OP terms:
@@ -3848,6 +3913,15 @@ Appendix B.  Open Questions
    1.  The Security section (Section 12).  A fuller security analysis is
        still needed.
 
+
+
+
+
+Royer                     Expires 15 June 2027                 [Page 70]
+
+Internet-Draft                    CO-OP                    December 2026
+
+
 Index
 
    A B C D H L O P R V
@@ -3855,16 +3929,6 @@ Index
       A
 
          Application identity  Section 2
-
-
-
-
-
-
-Royer                     Expires 15 June 2027                 [Page 69]
-
-Internet-Draft                    CO-OP                    December 2026
-
 
       B
 
@@ -3907,6 +3971,13 @@ Internet-Draft                    CO-OP                    December 2026
 
       V
 
+
+
+Royer                     Expires 15 June 2027                 [Page 71]
+
+Internet-Draft                    CO-OP                    December 2026
+
+
          Variable  Section 2
 
 Author's Address
@@ -3917,4 +3988,45 @@ Author's Address
 
 
 
-Royer                     Expires 15 June 2027                 [Page 70]
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Royer                     Expires 15 June 2027                 [Page 72]
