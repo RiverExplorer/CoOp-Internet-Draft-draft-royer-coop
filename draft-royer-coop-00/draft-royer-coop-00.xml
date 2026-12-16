@@ -329,27 +329,44 @@ A participant MUST NOT coordinate with another participant whose application ide
         </section>
         <section anchor="TimeCoordination">
             <name>Time Coordination</name>
-            <t>Participants <bcp14>SHOULD</bcp14> keep their system clocks synchronized using NTP or an equivalent mechanism. When two participants need to coordinate timed events, either participant <bcp14>MAY</bcp14> send a TimeSync Flow event containing its current UTC time.</t>
-            <t>The receiver compares the received UTC time with its own UTC time and computes an offset. The offset is used locally when interpreting future timed events from that peer. The offset is not written back to the sender and does not alter either participant's system clock.</t>
-            <t>A TimeSync event contains a single parameter:</t>
-            <table anchor="TimeSync-Parameters">
-                <name>TimeSync Parameters</name>
-                <thead>
-                    <tr>
-                        <th align="center">Parameter</th>
-                        <th align="center">CBOR type</th>
-                        <th align="left">Description</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td>utc</td>
-                        <td>CO-OP DateTime</td>
-                        <td>Sender's current UTC time.</td>
-                    </tr>
-                </tbody>
-            </table>
-            <t>Implementations <bcp14>SHOULD</bcp14> refresh the offset periodically or when a timed event appears inconsistent. An offset larger than an application-defined threshold <bcp14>SHOULD</bcp14> be logged and <bcp14>MAY</bcp14> cause the application to warn the user.</t>
+            <t>Participants <bcp14>SHOULD</bcp14> keep their system clocks synchronized using NTP or an equivalent mechanism. Participants that need to coordinate timed events more closely share their current time in the TimeSync record. An application that uses it <bcp14>MUST</bcp14> declare it with this name and these types, in the Flow Definition Language <xref target="FDL"/>:</t>
+            <sourcecode type="xml">
+&lt;Record Name="TimeSync" Authority="Client" DefaultCare="100"&gt;
+  &lt;V Name="UTC" Type="DateTime" BroadcastOnChange="true"/&gt;
+&lt;/Record&gt;
+            </sourcecode>
+            <t>TimeSync is a Client record, so each participant has its own instance, which only it sets and every other participant receives. UTC is the time, in UTC, at which the participant set it.</t>
+            <t>A participant that shares its time <bcp14>SHOULD</bcp14> set UTC after it joins the session, when another participant joins, and periodically after that. It <bcp14>MUST</bcp14> read its clock immediately before it sets UTC, and <bcp14>MUST NOT</bcp14> hold the change to send it later as part of a set.</t>
+            <t>When a change to another participant's UTC arrives, the receiver subtracts its own current UTC time from the received value. The result is the offset for that participant. To convert a time received from that participant to its own clock, the receiver subtracts the offset. The offset is used only locally. It is not sent back, and does not alter either participant's system clock.</t>
+            <t>The change takes time to arrive, so the computed offset is too low by that amount. An application that needs a closer result has to allow for the network delay.</t>
+            <t>The first value that a participant receives from another, when that participant's instance is created, can be old: in a join snapshot (<xref target="JoinAndSnapshot"/>) it is the time of the last change, not of the join. The receiver <bcp14>MUST NOT</bcp14> compute an offset from it, and waits for the next change.</t>
+            <t>For example, each participant runs this Flow. ComputeOffset is a Callable that the application provides; it ignores the first value from each participant:</t>
+            <sourcecode type="xml">
+&lt;!-- Call this each time the current time is to be shared --&gt;
+&lt;Callable Name="SendTime"&gt;
+  &lt;Set VarRef="TimeSync.UTC" Value="now"/&gt;
+&lt;/Callable&gt;
+
+&lt;Event Name="VariableChanged:TimeSync.UTC"&gt;
+  &lt;Param Name="Value" Type="DateTime"/&gt;
+  &lt;Param Name="Instance" Type="UInt64"/&gt;
+&lt;/Event&gt;
+
+&lt;Task Name="ReceiveTime" AutoStart="true"&gt;
+  &lt;Loop&gt;
+    &lt;Wait EventRef="VariableChanged:TimeSync.UTC"/&gt;
+    &lt;If VarRef="EventArg:Instance" Op="!=${Flow.Session.Self}"&gt;
+      &lt;Then&gt;
+        &lt;Call CallableRef="ComputeOffset"&gt;
+          &lt;Param Name="ClientID" Value="${EventArg:Instance}"/&gt;
+          &lt;Param Name="UTC" Value="${EventArg:Value}"/&gt;
+        &lt;/Call&gt;
+      &lt;/Then&gt;
+    &lt;/If&gt;
+  &lt;/Loop&gt;
+&lt;/Task&gt;
+            </sourcecode>
+            <t>Implementations <bcp14>SHOULD</bcp14> refresh the offset each time a change arrives. An offset larger than an application-defined threshold <bcp14>SHOULD</bcp14> be logged and <bcp14>MAY</bcp14> cause the application to warn the user.</t>
         </section>
         <!-- Draft-ready section for draft-royer-coop-00.
      Placement: after Versioning and Compatibility, as the new
@@ -369,6 +386,7 @@ A participant MUST NOT coordinate with another participant whose application ide
             <section anchor="wire-protocol-sessions">
                 <name>Sessions</name>
                 <t>A session is started by an external event that informs the participating application that a CO-OP session is starting. CO-OP does not authenticate participants. Authentication is performed by the transport session provider. The host or light-host MUST bind each assigned participant identifier to the provider’s identity for that member, and MUST NOT accept a participant identifier that does not match the provider identity of the sender.</t>
+                <t>The provider's identity for a member can be no more than the connection it arrived on. In a session that has exactly two participants, the host's application <bcp14>MAY</bcp14> then identify the other participant itself, using shared records, as defined in <xref target="I-D.royer-coop-auth"/>. This does not change the binding of the participant identifier.</t>
                 <t>Once the session starts, the host or light-host sends a HELLO packet to the new participant and the session starts being active.
 
 While in a session, if the host or light-host does not respond, and no TRANSFERHOST is received, within an application-defined timeout, the session has ended.</t>
@@ -2892,7 +2910,7 @@ Only the next host or light-host in line sends PING, and only to the host or lig
         </section>
         <section anchor="SecurityConsiderations">
             <name>Security Considerations</name>
-            <t>Synchronization without ownership enforcement would let a participant forge another participant's state. <xref target="OwnershipAndOrdering"/> therefore requires that a participant synchronize only its own per-participant records, and that a host enforce that rule where a host exists. CO-OP does not authenticate participants: authentication is performed by the transport session provider, and the host or light-host binds each participant identifier to the provider's identity for that participant, as defined in <xref target="wire-protocol-sessions"/>. An implementation <bcp14>MUST NOT</bcp14> accept a participant identifier that does not match that binding.</t>
+            <t>Synchronization without ownership enforcement would let a participant forge another participant's state. <xref target="OwnershipAndOrdering"/> therefore requires that a participant synchronize only its own per-participant records, and that a host enforce that rule where a host exists. CO-OP does not authenticate participants: authentication is performed by the transport session provider, and the host or light-host binds each participant identifier to the provider's identity for that participant, as defined in <xref target="wire-protocol-sessions"/>. An implementation <bcp14>MUST NOT</bcp14> accept a participant identifier that does not match that binding. An application can identify a participant further as defined in <xref target="I-D.royer-coop-auth"/>.</t>
             <t>Ties occur only between two clients that do not own the record, and the owner reports them, as defined in <xref target="TieReportsAndDecisions"/>. A record that needs protection against cheating <bcp14>SHOULD</bcp14> be Host owned, so that the trusted host is the owner and reports any tie.</t>
             <t>A participant that receives a dictionary number it does not recognize <bcp14>MUST NOT</bcp14> act on the associated value. Unknown numbers are a compatibility signal, not data to be guessed at.</t>
             <t>Care 0 traffic, because it is unreliable and frequent, is a natural target for spoofing and amplification attacks if it is sent peer-to-peer without authentication. A peer-to-peer deployment <bcp14>MUST</bcp14> consider authentication, rate limiting, and amplification protection for low-care traffic, even though the traffic itself is low value.</t>
@@ -2951,6 +2969,17 @@ Only the next host or light-host in line sends PING, and only to the host or lig
             <references>
                 <name>Informative References</name>
                 <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.8126.xml"/>
+                <reference anchor="I-D.royer-coop-auth">
+                    <front>
+                        <title>Internet Coordination Protocol (CO-OP) Authentication</title>
+                        <author fullname="Doug Royer" initials="D." surname="Royer">
+                            <organization>RiverExplorer LLC</organization>
+                        </author>
+                        <date month="December" year="2026"/>
+                    </front>
+                    <seriesInfo name="Internet-Draft" value="draft-royer-coop-auth-00"/>
+                    <annotation>Work in progress. Defines how an application authenticates a participant: certificates, access tokens, SCRAM, and the issuing of certificates.</annotation>
+                </reference>
                 <reference anchor="I-D.royer-coop-quic">
                     <front>
                         <title>Internet Coordination Protocol (CO-OP) over QUIC</title>

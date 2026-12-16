@@ -15,243 +15,307 @@
     <keyword>CO-OP</keyword>
     <keyword>notifications</keyword>
     <abstract>
-      <t>This specification defines how notifications are delivered in the Internet Coordination Protocol (CO-OP) ecosystem. Notifications are carried as application-to-application chat messages. It provides an overview of registration of interest, active push, and polling.</t>
+      <t>This specification defines how notifications are delivered using the Internet Coordination Protocol (CO-OP). A client registers interest in something, and a server tells it when that thing changes, either as it happens or when the client asks. Requests, replies, and notifications are shared Records, which CO-OP keeps the same on both sides.</t>
     </abstract>
   </front>
   <middle>
     <section title="Introduction">
-      <t>This specification defines the notification mechanism for CO-OP <xref target="I-D.royer-coop"/>. Notifications are delivered as chat messages between application participants, as described in the CO-OP messaging specification <xref target="I-D.royer-coop-msg"/>. No separate notification transport is required.</t>
+      <t>This specification defines the notification mechanism for CO-OP <xref target="I-D.royer-coop"/>. It uses shared Records, declared in the Flow Definition Language (FDL) <xref target="I-D.royer-coop-fdl"/>. A participant sets the variables of a Record, and CO-OP synchronizes them to the other participant. No separate notification transport is required.</t>
+      <t>Other specifications define what can be watched. For example, the CO-OP messaging specification <xref target="I-D.royer-coop-msg"/> defines targets for messages and message stores.</t>
     </section>
 
     <section title="Terminology and Conventions">
       <t>The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT", "RECOMMENDED", "MAY", and "OPTIONAL" in this specification are to be interpreted as described in BCP 14 <xref target="RFC2119"/> <xref target="RFC8174"/> when, and only when, they appear in all capitals, as shown here.</t>
-      <t>Interest: a declaration by a participant that it wishes to receive notifications about a particular object, collection, or event type.</t>
-      <t>Push: active delivery of a notification to an interested participant without that participant having requested the specific item.</t>
-      <t>Poll: a participant-initiated request for any notifications that have accumulated since the previous poll.</t>
+      <t>The terms Record, Event, Task, and Callable are used as defined in <xref target="I-D.royer-coop-fdl"/>.</t>
+      <t>Client: the participant that registers interest and receives notifications.</t>
+      <t>Server: the participant that accepts interest and sends notifications.</t>
+      <t>Interest: a declaration by a client that it wishes to receive notifications about a target.</t>
+      <t>Target: the object, collection, or kind of occurrence that an interest is about.</t>
+      <t>Push: the server sends a notification without the client having asked for that one.</t>
+      <t>Poll: the client asks for the notifications that are outstanding.</t>
     </section>
 
     <section title="Time Coordination">
-      <t>Notification delivery timing relies on the time coordination mechanism defined in the CO-OP core specification <xref target="I-D.royer-coop"/>. Participants SHOULD keep system clocks synchronized with NTP. When interpreting notification timestamps from a peer, an implementation SHOULD use the offset obtained from a TimeSync Flow event as described in the core specification.</t>
+      <t>Notification delivery timing relies on the time coordination mechanism defined in the CO-OP core specification <xref target="I-D.royer-coop"/>. Participants SHOULD keep system clocks synchronized with NTP. When interpreting notification timestamps from a peer, an implementation SHOULD use the offset computed for that peer as described in the core specification.</t>
     </section>
 
     <section title="Overview">
-      <t>A participant registers interest in one or more objects, collections, or event types. When a relevant change occurs, the system produces a notification. The notification is delivered in one of two ways:</t>
+      <t>A client registers interest in one or more targets. When a target changes, the server produces a notification. It reaches the client in one of two ways:</t>
       <ul>
-        <li>Push: the notification is sent as a chat message to the interested participant as soon as the change is known.</li>
-        <li>Poll: the interested participant requests outstanding notifications; the system returns them as chat messages.</li>
+        <li>Push: the server sends the notification as soon as it knows of the change.</li>
+        <li>Poll: the server keeps the notification until the client asks for it.</li>
       </ul>
-      <t>A participant MAY use either or both methods. A participant MAY drop interest at any time; after interest is dropped, no further notifications for that interest are delivered.</t>
+      <t>A client MAY use either or both. A client MAY drop an interest at any time.</t>
+      <t>Everything travels in four shared Records. Each is set by one side and read by the other:</t>
+        <table>
+          <thead><tr><th>Record</th><th>Set by</th><th>Purpose</th></tr></thead>
+          <tbody>
+            <tr><td>Notify.Request</td><td>Client</td><td>Registers or drops an interest, or polls.</td></tr>
+            <tr><td>Notify.Reply</td><td>Server</td><td>Accepts or refuses the request.</td></tr>
+            <tr><td>Notify.Notice</td><td>Server</td><td>One notification.</td></tr>
+            <tr><td>Notify.Received</td><td>Client</td><td>Says which notification the client has handled.</td></tr>
+          </tbody>
+        </table>
+      <t>An Event never crosses the network, as defined in <xref target="I-D.royer-coop-fdl"/>. When a change to one of these Records arrives, the receiver's own Flow implementation fires a VariableChanged Event, and a Task waiting for it runs.</t>
     </section>
 
-    <section title="Registration of Interest">
-      <t>A participant registers interest by sending a chat message that identifies the target (object, collection, or event type) and the desired delivery mode (push, poll, or both). The system confirms the registration. Interest persists until the participant drops it or until an implementation-defined timeout expires.</t>
+    <section title="Session" anchor="Session">
+      <t>CO-OP sends a shared change to every participant in a session. Notifications are private to one client, so the Records in this specification MUST be used only in a session that has exactly two participants: one client and one server. The server is the host of that session. The server MUST NOT admit a third participant to it.</t>
+      <t>A server that serves several clients has a separate session, with its own copy of these Records, for each of them.</t>
+      <t>RequestID and Number start at 0 in each session and have no meaning outside it. An interest belongs to the client, not to the session: it continues in the client's next session until the client drops it or until an implementation-defined timeout expires.</t>
     </section>
 
-    <section title="Notification Content">
-      <t>A notification is a chat message whose MIME content describes the change. At minimum the content identifies the affected object and the nature of the change. The precise schema for notification bodies will be defined in a later revision of this specification.</t>
-    </section>
-
-    <section title="Target">
-      <t>A target identifies what the participant is interested in. It is a text string with one of these forms:</t>
+    <section title="Target" anchor="Target">
+      <t>A target identifies what the client is interested in. It is a text string with one of these forms:</t>
       <ul>
         <li>An object identifier: the stable identity of a single object (for example a message identifier or a calendar event identifier).</li>
         <li>A collection name: the name of a store or other collection (for example a message store name).</li>
-        <li>An event type: a scoped name such as "Auth.Result" or "Msg.Submitted" when the participant wants every occurrence of that Flow event.</li>
+        <li>An occurrence name: a name the application defines for something that happens, such as "Msg.Submitted", when the client wants to know each time it does.</li>
       </ul>
-      <t>The application defines which forms it accepts and how a target string is resolved to an object, collection, or event type. A registration for a target the application does not recognize MUST be rejected with a Notify.Confirm whose accepted value is false.</t>
+      <t>The application defines which forms it accepts and how a target string is resolved. The server MUST refuse a registration for a target it does not recognize.</t>
     </section>
 
-    <section title="Flow Events">
-      <t>Notifications use CO-OP Flow events scoped with the prefix "Notify.". Each event has a fixed payload type known from the event name.</t>
+    <section title="Record Definitions" anchor="Records">
+      <t>Both participants use these declarations, with these exact names and types:</t>
+        <sourcecode type="xml">
+&lt;Namespace Name="Notify"&gt;
 
-      <section title="Notify.Register">
-        <t>Sent by a participant to register interest in a target.</t>
+  &lt;Enum Name="RequestKind" Type="UInt8"&gt;
+    &lt;Member Name="Register" Value="0"/&gt;
+    &lt;Member Name="Drop" Value="1"/&gt;
+    &lt;Member Name="Poll" Value="2"/&gt;
+  &lt;/Enum&gt;
+
+  &lt;Enum Name="DeliveryMode" Type="UInt8"&gt;
+    &lt;Member Name="Push" Value="0"/&gt;
+    &lt;Member Name="Poll" Value="1"/&gt;
+    &lt;Member Name="Both" Value="2"/&gt;
+  &lt;/Enum&gt;
+
+  &lt;!-- Set by the client --&gt;
+  &lt;Record Name="Request" Authority="Client" DefaultCare="100"&gt;
+    &lt;V Name="Action" Type="RequestKind" Default="Register"/&gt;
+    &lt;V Name="Target" Type="String"/&gt;
+    &lt;V Name="Mode" Type="DeliveryMode" Default="Push"/&gt;
+    &lt;V Name="Since" Type="DateTime"/&gt;
+    &lt;V Name="RequestID" Type="UInt32" Default="0"
+       BroadcastOnChange="true"/&gt;
+  &lt;/Record&gt;
+
+  &lt;!-- Set by the server --&gt;
+  &lt;Record Name="Reply" Authority="Host" DefaultCare="100"&gt;
+    &lt;V Name="Accepted" Type="Bool" Default="false"/&gt;
+    &lt;V Name="Reason" Type="String"/&gt;
+    &lt;V Name="RequestID" Type="UInt32" Default="0"/&gt;
+  &lt;/Record&gt;
+
+  &lt;!-- Set by the server --&gt;
+  &lt;Record Name="Notice" Authority="Host" DefaultCare="100"&gt;
+    &lt;V Name="Target" Type="String"/&gt;
+    &lt;V Name="Change" Type="String"/&gt;
+    &lt;V Name="Timestamp" Type="DateTime"/&gt;
+    &lt;V Name="Body" Type="Blob"/&gt;
+    &lt;V Name="Number" Type="UInt32" Default="0"
+       BroadcastOnChange="true"/&gt;
+  &lt;/Record&gt;
+
+  &lt;!-- Set by the client --&gt;
+  &lt;Record Name="Received" Authority="Client" DefaultCare="100"&gt;
+    &lt;V Name="Number" Type="UInt32" Default="0"
+       BroadcastOnChange="true"/&gt;
+  &lt;/Record&gt;
+
+&lt;/Namespace&gt;
+        </sourcecode>
+
+      <section title="Notify.Request" anchor="Request">
+        <t>Set by the client to make a request.</t>
         <table>
-          <thead><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead>
+          <thead><tr><th>Variable</th><th>Meaning</th></tr></thead>
           <tbody>
-            <tr><td>payload</td><td>NotifyRegisterPayload</td><td>The registration request.</td></tr>
+            <tr><td>Action</td><td>Register, Drop, or Poll.</td></tr>
+            <tr><td>Target</td><td>The target, as defined in <xref target="Target"/>.</td></tr>
+            <tr><td>Mode</td><td>How notifications are to be delivered: Push, Poll, or Both. Used only when Action is Register.</td></tr>
+            <tr><td>Since</td><td>Asks for notifications of changes made after this time. Used only when Action is Poll.</td></tr>
+            <tr><td>RequestID</td><td>Identifies the request. The client adds 1 to it for each request.</td></tr>
           </tbody>
         </table>
-        <sourcecode type="xml">
-&lt;Record Name="NotifyRegisterPayload"&gt;
-
-  &lt;V Name="target" Type="String"/&gt;
-
-  &lt;V Name="mode" Type="String"/&gt;
-
-&lt;/Record&gt;
-
-&lt;Event Name="Notify.Register"&gt;
-
-  &lt;Param Name="payload" Type="NotifyRegisterPayload"/&gt;
-
-&lt;/Event&gt;
-        </sourcecode>
-        <t>Wait example:</t>
-        <sourcecode type="xml">
-&lt;Task Name="WaitForRegister" AutoStart="true"&gt;
-
-  &lt;Wait EventRef="Notify.Register"/&gt;
-
-  &lt;If VarRef="payload.mode" Op="==push"&gt;
-
-    &lt;Then&gt;
-
-      &lt;Call CallableRef="EnablePush"&gt;
-
-        &lt;Param Name="Target" Value="${payload.target}"/&gt;
-
-      &lt;/Call&gt;
-
-    &lt;/Then&gt;
-
-  &lt;/If&gt;
-
-&lt;/Task&gt;
-        </sourcecode>
-        <t>The target identifies the object, collection, or event type. The mode is "push", "poll", or "both".</t>
+        <t>The client MUST set every variable that its Action uses, and add 1 to RequestID, between one Begin and Commit, so that the server receives the request as one set. Because RequestID changes each time, the server sees a new request even when it repeats the one before.</t>
+        <t>The client MUST NOT make another request until the reply to this one has arrived or the client has stopped waiting for it.</t>
+        <t>What each Action does:</t>
+        <ul>
+          <li>Register: the server starts producing notifications for the target. Registering a target again replaces its Mode.</li>
+          <li>Drop: the server stops producing notifications for the target, and discards any outstanding ones. After it accepts a Drop, the server MUST NOT send a notification for that target.</li>
+          <li>Poll: the server sends a Notify.Notice for each outstanding notification for the target, oldest first. There may be none.</li>
+        </ul>
       </section>
 
-      <section title="Notify.Drop">
-        <t>Sent by a participant to drop a previously registered interest.</t>
+      <section title="Notify.Reply" anchor="Reply">
+        <t>Set by the server to answer a request.</t>
         <table>
-          <thead><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead>
+          <thead><tr><th>Variable</th><th>Meaning</th></tr></thead>
           <tbody>
-            <tr><td>payload</td><td>NotifyDropPayload</td><td>The drop request.</td></tr>
+            <tr><td>Accepted</td><td>True if the request was accepted, false if it was refused.</td></tr>
+            <tr><td>Reason</td><td>When Accepted is false, why the request was refused. Otherwise empty.</td></tr>
+            <tr><td>RequestID</td><td>The RequestID of the request being answered.</td></tr>
           </tbody>
         </table>
-        <sourcecode type="xml">
-&lt;Record Name="NotifyDropPayload"&gt;
-
-  &lt;V Name="target" Type="String"/&gt;
-
-&lt;/Record&gt;
-
-&lt;Event Name="Notify.Drop"&gt;
-
-  &lt;Param Name="payload" Type="NotifyDropPayload"/&gt;
-
-&lt;/Event&gt;
-        </sourcecode>
-        <t>After a drop is processed, no further notifications for that target are delivered to the participant.</t>
+        <t>The server MUST answer every request, and MUST set all three variables between one Begin and Commit. The client MUST ignore a reply whose RequestID is not that of the request it is waiting on.</t>
       </section>
 
-      <section title="Notify.Push">
-        <t>Sent by the system to deliver a notification to an interested participant.</t>
+      <section title="Notify.Notice" anchor="Notice">
+        <t>Set by the server to deliver one notification.</t>
         <table>
-          <thead><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead>
+          <thead><tr><th>Variable</th><th>Meaning</th></tr></thead>
           <tbody>
-            <tr><td>payload</td><td>NotifyPayload</td><td>The notification.</td></tr>
+            <tr><td>Target</td><td>The target that changed, as the client registered it.</td></tr>
+            <tr><td>Change</td><td>The nature of the change, from <xref target="ChangeValues"/>.</td></tr>
+            <tr><td>Timestamp</td><td>When the change happened.</td></tr>
+            <tr><td>Body</td><td>Optional application-specific content.</td></tr>
+            <tr><td>Number</td><td>Identifies the notification. The server adds 1 to it for each one.</td></tr>
           </tbody>
         </table>
-        <sourcecode type="xml">
-&lt;Record Name="NotifyPayload"&gt;
-
-  &lt;V Name="target" Type="String"/&gt;
-
-  &lt;V Name="change" Type="String"/&gt;
-
-  &lt;V Name="timestamp" Type="DateTime"/&gt;
-
-  &lt;V Name="body" Type="Blob"/&gt;
-
-&lt;/Record&gt;
-
-&lt;Event Name="Notify.Push"&gt;
-
-  &lt;Param Name="payload" Type="NotifyPayload"/&gt;
-
-&lt;/Event&gt;
-        </sourcecode>
-        <t>Wait example:</t>
-        <sourcecode type="xml">
-&lt;Task Name="WaitForPush" AutoStart="true"&gt;
-
-  &lt;Wait EventRef="Notify.Push"/&gt;
-
-  &lt;Call CallableRef="HandleNotification"&gt;
-
-    &lt;Param Name="Target" Value="${payload.target}"/&gt;
-
-    &lt;Param Name="Change" Value="${payload.change}"/&gt;
-
-    &lt;Param Name="Body" Value="${payload.body}"/&gt;
-
-  &lt;/Call&gt;
-
-&lt;/Task&gt;
-        </sourcecode>
-        <t>The change value describes the nature of the change. The defined values are:</t>
-        <table>
+        <table anchor="ChangeValues">
+          <name>Change values</name>
           <thead><tr><th>Value</th><th>Meaning</th></tr></thead>
           <tbody>
-            <tr><td>created</td><td>The target was created.</td></tr>
+            <tr><td>created</td><td>The target, or something in it, was created.</td></tr>
             <tr><td>updated</td><td>The target was modified.</td></tr>
             <tr><td>deleted</td><td>The target was removed.</td></tr>
             <tr><td>status</td><td>A status change that is not a create, update, or delete.</td></tr>
           </tbody>
         </table>
-        <t>An application MAY define additional change values. Receivers that do not recognize a change value MUST treat it as "status".</t>
-        <t>The body is optional application-specific content.</t>
+        <t>An application MAY define additional change values. A client that does not recognize a change value MUST treat it as "status".</t>
+        <t>The server MUST set all five variables between one Begin and Commit. When there is no body, it clears Body.</t>
+        <t>A Notice holds one notification at a time. The server MUST NOT set the next one until the client has set Notify.Received.Number to the Number of this one. It keeps later notifications, in order, until then. One notification therefore never overwrites another, even when many changes happen at once.</t>
       </section>
 
-      <section title="Notify.Poll">
-        <t>Sent by a participant to request outstanding notifications.</t>
-        <table>
-          <thead><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead>
-          <tbody>
-            <tr><td>payload</td><td>NotifyPollPayload</td><td>The poll request.</td></tr>
-          </tbody>
-        </table>
+      <section title="Notify.Received" anchor="Received">
+        <t>Set by the client to say that it has handled a notification. It has one variable, Number: the Number of the Notice the client has handled.</t>
+        <t>If the session ends before the client has done this, the server MUST treat the notification as outstanding. It sends it again in the next session if the interest's Mode is Push or Both, and when polled if the Mode is Poll or Both. A client can therefore receive the same notification twice, and MUST be able to handle that.</t>
+      </section>
+    </section>
+
+    <section title="Examples" anchor="Examples">
+      <t>In these examples, NoAnswer, InterestRefused, HandleRequest, and HandleNotice are Callables that the application provides.</t>
+
+      <section title="Client: register interest">
+        <t>The client asks to be told of every change in a message store, then waits for the reply that has the same RequestID:</t>
         <sourcecode type="xml">
-&lt;Record Name="NotifyPollPayload"&gt;
+&lt;Task Name="RegisterInbox" AutoStart="true"&gt;
+  &lt;Begin/&gt;
+  &lt;Set VarRef="Notify.Request.Action" Value="Register"/&gt;
+  &lt;Set VarRef="Notify.Request.Target" Value="store:inbox"/&gt;
+  &lt;Set VarRef="Notify.Request.Mode" Value="Push"/&gt;
+  &lt;Set VarRef="Notify.Request.RequestID" Value="++"/&gt;
+  &lt;Commit/&gt;
 
-  &lt;V Name="target" Type="String"/&gt;
+  &lt;Wait VarRef="Notify.Reply.RequestID"
+        Op="=${Notify.Request.RequestID}" Timeout="30"&gt;
+    &lt;OnTimeout&gt;
+      &lt;Call CallableRef="NoAnswer"/&gt;
+      &lt;Return/&gt;
+    &lt;/OnTimeout&gt;
+  &lt;/Wait&gt;
 
-  &lt;V Name="since" Type="DateTime"/&gt;
-
-&lt;/Record&gt;
-
-&lt;Event Name="Notify.Poll"&gt;
-
-  &lt;Param Name="payload" Type="NotifyPollPayload"/&gt;
-
-&lt;/Event&gt;
+  &lt;If VarRef="Notify.Reply.Accepted" Op="=false"&gt;
+    &lt;Then&gt;
+      &lt;Call CallableRef="InterestRefused"&gt;
+        &lt;Param Name="Reason" Value="${Notify.Reply.Reason}"/&gt;
+      &lt;/Call&gt;
+    &lt;/Then&gt;
+  &lt;/If&gt;
+&lt;/Task&gt;
         </sourcecode>
-        <t>The system responds with zero or more Notify.Push events for notifications that occurred after the since timestamp for the named target.</t>
       </section>
 
-      <section title="Notify.Confirm">
-        <t>Sent by the system to confirm a registration or drop.</t>
-        <table>
-          <thead><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead>
-          <tbody>
-            <tr><td>payload</td><td>NotifyConfirmPayload</td><td>The confirmation.</td></tr>
-          </tbody>
-        </table>
+      <section title="Server: answer requests">
+        <t>The arriving RequestID fires a local Event on the server. Its Instance is the client-id of the client:</t>
         <sourcecode type="xml">
-&lt;Record Name="NotifyConfirmPayload"&gt;
-
-  &lt;V Name="target" Type="String"/&gt;
-
-  &lt;V Name="accepted" Type="Bool"/&gt;
-
-  &lt;V Name="reason" Type="String"/&gt;
-
-&lt;/Record&gt;
-
-&lt;Event Name="Notify.Confirm"&gt;
-
-  &lt;Param Name="payload" Type="NotifyConfirmPayload"/&gt;
-
+&lt;Event Name="VariableChanged:Notify.Request.RequestID"&gt;
+  &lt;Param Name="Value" Type="UInt32"/&gt;
+  &lt;Param Name="Instance" Type="UInt64"/&gt;
 &lt;/Event&gt;
+
+&lt;Task Name="AnswerRequests" AutoStart="true"&gt;
+  &lt;Loop&gt;
+    &lt;Wait EventRef="VariableChanged:Notify.Request.RequestID"/&gt;
+    &lt;Call CallableRef="HandleRequest"&gt;
+      &lt;Param Name="ClientID" Value="${EventArg:Instance}"/&gt;
+      &lt;Param Name="RequestID" Value="${EventArg:Value}"/&gt;
+    &lt;/Call&gt;
+  &lt;/Loop&gt;
+&lt;/Task&gt;
         </sourcecode>
-        <t>If accepted is false, reason explains why the registration or drop was rejected.</t>
+        <t>HandleRequest reads the rest of the request, such as Notify.Request[${ClientID}].Target, decides whether to accept it, and calls SendReply:</t>
+        <sourcecode type="xml">
+&lt;Callable Name="SendReply"&gt;
+  &lt;Param Name="RequestID" Type="UInt32"/&gt;
+  &lt;Param Name="Accepted" Type="Bool"/&gt;
+  &lt;Param Name="Reason" Type="String" Default=""/&gt;
+  &lt;Begin/&gt;
+  &lt;Set VarRef="Notify.Reply.Accepted" Value="${Accepted}"/&gt;
+  &lt;Set VarRef="Notify.Reply.Reason" Value="${Reason}"/&gt;
+  &lt;Set VarRef="Notify.Reply.RequestID" Value="${RequestID}"/&gt;
+  &lt;Commit/&gt;
+&lt;/Callable&gt;
+        </sourcecode>
+      </section>
+
+      <section title="Server: send a notification">
+        <t>The application calls SendNotice for each notification. It returns when the client has handled the notification, and the application calls it again only then:</t>
+        <sourcecode type="xml">
+&lt;Event Name="VariableChanged:Notify.Received.Number"&gt;
+  &lt;Param Name="Value" Type="UInt32"/&gt;
+  &lt;Param Name="Instance" Type="UInt64"/&gt;
+&lt;/Event&gt;
+
+&lt;Callable Name="SendNotice"&gt;
+  &lt;Param Name="Target" Type="String"/&gt;
+  &lt;Param Name="Change" Type="String"/&gt;
+  &lt;Param Name="Timestamp" Type="DateTime"/&gt;
+  &lt;Param Name="Body" Type="Blob"/&gt;
+  &lt;Begin/&gt;
+  &lt;Set VarRef="Notify.Notice.Target" Value="${Target}"/&gt;
+  &lt;Set VarRef="Notify.Notice.Change" Value="${Change}"/&gt;
+  &lt;Set VarRef="Notify.Notice.Timestamp" Value="${Timestamp}"/&gt;
+  &lt;Set VarRef="Notify.Notice.Body" Value="${Body}"/&gt;
+  &lt;Set VarRef="Notify.Notice.Number" Value="++"/&gt;
+  &lt;Commit/&gt;
+  &lt;Wait EventRef="VariableChanged:Notify.Received.Number"/&gt;
+&lt;/Callable&gt;
+        </sourcecode>
+      </section>
+
+      <section title="Client: receive notifications">
+        <t>The client handles each notification, then says so, which lets the server send the next one:</t>
+        <sourcecode type="xml">
+&lt;Event Name="VariableChanged:Notify.Notice.Number"&gt;
+  &lt;Param Name="Value" Type="UInt32"/&gt;
+&lt;/Event&gt;
+
+&lt;Task Name="ReceiveNotices" AutoStart="true"&gt;
+  &lt;Loop&gt;
+    &lt;Wait EventRef="VariableChanged:Notify.Notice.Number"/&gt;
+    &lt;Call CallableRef="HandleNotice"&gt;
+      &lt;Param Name="Target" Value="${Notify.Notice.Target}"/&gt;
+      &lt;Param Name="Change" Value="${Notify.Notice.Change}"/&gt;
+      &lt;Param Name="Timestamp" Value="${Notify.Notice.Timestamp}"/&gt;
+      &lt;Param Name="Body" Value="${Notify.Notice.Body}"/&gt;
+    &lt;/Call&gt;
+    &lt;Set VarRef="Notify.Received.Number"
+         Value="${Notify.Notice.Number}"/&gt;
+  &lt;/Loop&gt;
+&lt;/Task&gt;
+        </sourcecode>
       </section>
     </section>
 
     <section title="Security Considerations">
-      <t>Interest registration and notification delivery require authentication and authorization. A participant MUST only receive notifications for objects it is permitted to observe. The CO-OP transport provides confidentiality and integrity for all notification messages.</t>
+      <t>CO-OP does not authenticate participants; the client is authenticated as defined in <xref target="I-D.royer-coop-auth"/>. A server MUST know the authenticated identity of the client before it accepts a request, and MUST refuse a registration or poll for a target that client is not permitted to observe. If the client later loses that permission, the server MUST stop sending notifications for the target.</t>
+      <t>Every participant in a session receives its shared Records. The rule in <xref target="Session"/> that a session has only one client and one server is what keeps one client's interests and notifications from being seen by another.</t>
+      <t>The transport MUST provide confidentiality and integrity.</t>
+      <t>A client that registers many targets, or that never sets Notify.Received, causes the server to store notifications. A server SHOULD limit the number of interests and outstanding notifications it holds for each client. When it discards notifications because of such a limit, it SHOULD discard the oldest first.</t>
     </section>
 
     <section title="IANA Considerations">
@@ -270,15 +334,25 @@
         </front>
         <seriesInfo name="Internet-Draft" value="draft-royer-coop-00"/>
       </reference>
-      <reference anchor="I-D.royer-coop-msg">
+      <reference anchor="I-D.royer-coop-auth">
         <front>
-          <title>Internet Coordination Protocol (CO-OP) Messaging</title>
+          <title>Internet Coordination Protocol (CO-OP) Authentication</title>
           <author fullname="Doug Royer" initials="D." surname="Royer">
             <organization>RiverExplorer LLC</organization>
           </author>
           <date year="2026"/>
         </front>
-        <seriesInfo name="Internet-Draft" value="draft-royer-coop-msg-00"/>
+        <seriesInfo name="Internet-Draft" value="draft-royer-coop-auth-00"/>
+      </reference>
+      <reference anchor="I-D.royer-coop-fdl">
+        <front>
+          <title>Internet Coordination Protocol (CO-OP) Flow Definition Language</title>
+          <author fullname="Doug Royer" initials="D." surname="Royer">
+            <organization>RiverExplorer LLC</organization>
+          </author>
+          <date year="2026"/>
+        </front>
+        <seriesInfo name="Internet-Draft" value="draft-royer-coop-fdl-00"/>
       </reference>
       <reference anchor="RFC2119">
         <front>
@@ -297,6 +371,18 @@
         </front>
         <seriesInfo name="BCP" value="14"/>
         <seriesInfo name="RFC" value="8174"/>
+      </reference>
+    </references>
+    <references title="Informative References">
+      <reference anchor="I-D.royer-coop-msg">
+        <front>
+          <title>Internet Coordination Protocol (CO-OP) Messaging</title>
+          <author fullname="Doug Royer" initials="D." surname="Royer">
+            <organization>RiverExplorer LLC</organization>
+          </author>
+          <date year="2026"/>
+        </front>
+        <seriesInfo name="Internet-Draft" value="draft-royer-coop-msg-00"/>
       </reference>
     </references>
   </back>
