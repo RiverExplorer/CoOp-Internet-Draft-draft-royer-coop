@@ -814,6 +814,7 @@ MaxInclusive="31" Default="1"/&gt;
             </section>
             <section anchor="DateTime">
                 <name>DateTime</name>
+                <t>The value for a DateTime is a date and a time, or the word 'now', which is the current date and time, in UTC.</t>
                 <t>A DateTime, in UTC, has these fields, in this order:</t>
                 <ul>
                     <li>Year - with negative numbers for B.C.</li>
@@ -841,6 +842,13 @@ MaxInclusive="31" Default="1"/&gt;
 
 &lt;V Name="Now" Type="DateTime"/&gt;
 </sourcecode>
+                <t>The word now is replaced by the time on the clock when it is used: when the statement runs, for the Value of a Set or a Param, and when the variable gets its default, for a Default. The variable then holds an ordinary date and time, which does not change as time passes. The word has the same meaning for a <xref target="Time">Time</xref>.</t>
+                <sourcecode>
+&lt;V Name="StartedAt" Type="DateTime"/&gt;
+
+&lt;Set VarRef="StartedAt" Value="now"/&gt;
+</sourcecode>
+                <t>In a test, now is the time when the test is made. A Wait with a condition is tested again only when a variable it names changes, not because time has passed; to wait for a time, see <xref target="Statements-WaitTime"/>.</t>
                 <table>
                     <name>Type="DateTime" - Valid Attributes</name>
                     <thead>
@@ -3212,7 +3220,7 @@ Housekeeping needs no special Authority: Coop itself does what it needs, and cod
 &lt;Set VarRef="PickCount" Value="++"/&gt;</sourcecode>
                 <t>Value is one of:</t>
                 <ul>
-                    <li>A literal, written in the form the variable's type uses for a Default, such as 72.5, true, or an Enum member name.</li>
+                    <li>A literal, written in the form the variable's type uses for a Default, such as 72.5, true, an Enum member name, or now for a Time or a DateTime.</li>
                     <li>A ${Name} reference, which copies the value of a variable, a Param, or an EventArg (<xref target="Event-Waiting"/>).</li>
                     <li>Text with one or more ${Name} references in it, for a String variable. Each reference is replaced by its value, written as text, and the text between them is kept as written. A reference to a variable that holds no value is replaced by nothing. To write the characters ${ themselves, write $${.</li>
                     <li>++ or --, which adds 1 to, or subtracts 1 from, an integer or floating-point variable.</li>
