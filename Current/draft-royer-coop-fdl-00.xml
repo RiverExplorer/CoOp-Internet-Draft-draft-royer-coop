@@ -2844,13 +2844,14 @@ Housekeeping needs no special Authority: Coop itself does what it needs, and cod
                         </tr>
                     </tbody>
                 </table>
-                <t>Flow code and application code read and write a synchronized variable exactly as they would a local one. There is no send statement: the Flow implementation sends a change when it is made, as its Care allows.</t>
+                <t>Flow code and application code read and write a synchronized variable exactly as they would a local one. There is no send statement: the Flow implementation sends a change when it is made, as its Care allows, unless the change is held in a set between Begin and Commit (<xref target="Statements-BeginCommitAbort"/>).</t>
                 <t>A write by the authority is the new value. It takes effect at once on the authority, and is sent to every other participant.</t>
                 <t>A write by any other participant is a proposal. The participant's own copy changes at once, and the change is sent to the authority. If the authority accepts it, the new value is sent to every participant. If the authority rejects it, the authority's value is sent back to the participant that proposed the change, and replaces its copy. How the authority decides is application policy.</t>
             </section>
             <section anchor="sync-events">
                 <name>Sync and Events</name>
                 <t>A VariableChanged Event (<xref target="event"/>) for a synchronized variable fires only when the value comes from the authority: on the authority when it writes, and on every other participant when the authority's value arrives. A proposal does not fire it, on the participant that proposed it or on any other. Flow code that waits for a VariableChanged Event therefore sees only values every participant agrees on.</t>
+                <t>When a set sent at Commit (<xref target="Statements-BeginCommitAbort"/>) arrives, the whole set applies first, and then VariableChanged fires for each variable that changed, in packet order. A handler reacting to one variable and reading the others sees the complete new set.</t>
                 <t>For a NoSync variable, every write is local and the participant is its own authority, so every change fires the Event, when BroadcastOnChange="true".</t>
             </section>
         </section>
@@ -3178,6 +3179,22 @@ Housekeeping needs no special Authority: Coop itself does what it needs, and cod
                 <sourcecode>&lt;Set VarRef="Nickname" Remove="true"/&gt;</sourcecode>
                 <t>Only a variable with NonNull="false" can be removed. Remove="true" on any other variable, including a Bool, or together with a Value, is a compiler error. After the Remove, an IsDefined test on the variable is false (<xref target="Conditions-Test"/>).</t>
                 <t>A Set on a Param changes only the Callable's or Task's own copy (<xref target="Callable-Params"/>). A Set on a synchronized variable is a write as defined in <xref target="sync-authority"/>: on the authority it is the new value, and on any other participant it is a proposal. A Set that changes a variable with BroadcastOnChange="true" can fire a VariableChanged Event, as defined in <xref target="sync-events"/>. EventArg values cannot be Set; a Set whose VarRef is an EventArg is a compiler error.</t>
+            </section>
+            <section anchor="Statements-BeginCommitAbort">
+                <name>Begin, Commit, and Abort</name>
+                <t>A &lt;<iref item="Begin" subitem="Statements"/>Begin&gt; statement starts building a set of synchronized changes that other participants must not observe half updated. A &lt;<iref item="Commit" subitem="Statements"/>Commit&gt; statement completes the set and sends it. An &lt;<iref item="Abort" subitem="Statements"/>Abort&gt; statement abandons the set. None of the three has attributes or children other than a Description:</t>
+                <sourcecode>&lt;Begin/&gt;
+&lt;Set VarRef="DoorState" Value="Open"/&gt;
+&lt;Set VarRef="DoorLight" Value="Green"/&gt;
+&lt;Commit/&gt;</sourcecode>
+                <t>Without a Begin, a Set on a synchronized variable is sent when it is made, as its Care allows (<xref target="sync-authority"/>). Inside a Begin, every synchronized record this participant is the authority for that a Set touches is held: the value changes at once on this participant, and a VariableChanged Event fires as usual (<xref target="sync-events"/>), but nothing is sent for a held record until the Commit. Records the set does not touch are sent as usual.</t>
+                <t>Commit sends the whole set as one packet. Other participants apply the set together, never part of it, and then fire VariableChanged for each variable that changed, in packet order. A variable whose value ends where it started is not sent. A Commit whose set changed nothing sends nothing.</t>
+                <t>The Care that governs the packet is the highest Care among the values in the set. A Care 0 value in a set with a Care 100 value is sent with the Care 100 treatment, this once.</t>
+                <t>Begin statements nest by counting. A Callable that does its own Begin and Commit works inside an outer Begin without knowing the caller bracketed: only the outermost Commit sends. Abort does not count: it abandons the whole set, however deeply nested.</t>
+                <t>Abort releases the hold and sends nothing as a set. It does not undo the values: they stand, and the records are then sent as usual, carrying the cumulative change. Only the atomicity of the set is given up. A Task that ends with a set still open abandons it the same way.</t>
+                <t>Another Task that Sets a held record joins the set: the Set is accepted, the Task continues, and the change is sent with the set at Commit. If both Tasks Set the same variable, the last Set is the value sent; VariableChanged fired for both writes on this participant.</t>
+                <t>Only records this participant is the authority for can be held. A set spanning records owned by two participants cannot be made atomic with Begin and Commit.</t>
+                <t>A Commit or Abort with no Begin open is a run-time error (<xref target="Statements-Errors"/>): Error fires and nothing changes.</t>
             </section>
             <section anchor="Statements-Expressions">
                 <name>Expressions</name>
