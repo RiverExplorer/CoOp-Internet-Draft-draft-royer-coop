@@ -65,7 +65,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 Table of Contents
 
    1.  Introduction  . . . . . . . . . . . . . . . . . . . . . . . .   6
-   2.  Terminology and Conventions . . . . . . . . . . . . . . . . .   6
+   2.  Terminology and Conventions . . . . . . . . . . . . . . . . .   7
    3.  Broadcast . . . . . . . . . . . . . . . . . . . . . . . . . .   8
    4.  Callable  . . . . . . . . . . . . . . . . . . . . . . . . . .   9
      4.1.  Using Parameters and Variables  . . . . . . . . . . . . .  10
@@ -194,30 +194,30 @@ Internet-Draft                  CO-OP FDL                  December 2026
      17.4.  Including files  . . . . . . . . . . . . . . . . . . . . 109
      17.5.  Requiring a library  . . . . . . . . . . . . . . . . . . 110
      17.6.  Loading application resources  . . . . . . . . . . . . . 112
-   18. Application interface . . . . . . . . . . . . . . . . . . . . 113
-     18.1.  Operations . . . . . . . . . . . . . . . . . . . . . . . 113
-     18.2.  Native Callables . . . . . . . . . . . . . . . . . . . . 114
-     18.3.  Rules for the application  . . . . . . . . . . . . . . . 114
-   19. The Math library  . . . . . . . . . . . . . . . . . . . . . . 115
-     19.1.  Library functions  . . . . . . . . . . . . . . . . . . . 115
-     19.2.  Functions  . . . . . . . . . . . . . . . . . . . . . . . 116
-   20. The Media library . . . . . . . . . . . . . . . . . . . . . . 117
-     20.1.  Media  . . . . . . . . . . . . . . . . . . . . . . . . . 118
-     20.2.  Callables  . . . . . . . . . . . . . . . . . . . . . . . 118
-     20.3.  The Finished Event . . . . . . . . . . . . . . . . . . . 120
-   21. The Interaction library . . . . . . . . . . . . . . . . . . . 120
-     21.1.  Objects and registering  . . . . . . . . . . . . . . . . 121
-     21.2.  The Events . . . . . . . . . . . . . . . . . . . . . . . 122
-     21.3.  Waiting for one pair . . . . . . . . . . . . . . . . . . 122
-   22. The Speech library  . . . . . . . . . . . . . . . . . . . . . 123
-     22.1.  Providers  . . . . . . . . . . . . . . . . . . . . . . . 123
-     22.2.  Setting up a provider  . . . . . . . . . . . . . . . . . 124
-     22.3.  Speaking . . . . . . . . . . . . . . . . . . . . . . . . 126
-     22.4.  Listening  . . . . . . . . . . . . . . . . . . . . . . . 127
-     22.5.  Events and errors  . . . . . . . . . . . . . . . . . . . 128
-   23. The UI library  . . . . . . . . . . . . . . . . . . . . . . . 128
-     23.1.  Message boxes  . . . . . . . . . . . . . . . . . . . . . 129
-     23.2.  Panels . . . . . . . . . . . . . . . . . . . . . . . . . 129
+     17.7.  Loading resources over the Internet  . . . . . . . . . . 113
+       17.7.1.  Base . . . . . . . . . . . . . . . . . . . . . . . . 114
+       17.7.2.  Naming a resource to download  . . . . . . . . . . . 115
+       17.7.3.  The catalog  . . . . . . . . . . . . . . . . . . . . 115
+       17.7.4.  LoadGroup and prefetching  . . . . . . . . . . . . . 116
+       17.7.5.  When the resource is needed  . . . . . . . . . . . . 116
+       17.7.6.  Downloading, stopping, and resuming  . . . . . . . . 117
+   18. Application interface . . . . . . . . . . . . . . . . . . . . 118
+     18.1.  Operations . . . . . . . . . . . . . . . . . . . . . . . 118
+     18.2.  Native Callables . . . . . . . . . . . . . . . . . . . . 119
+     18.3.  Rules for the application  . . . . . . . . . . . . . . . 120
+   19. The Math library  . . . . . . . . . . . . . . . . . . . . . . 120
+     19.1.  Library functions  . . . . . . . . . . . . . . . . . . . 120
+     19.2.  Functions  . . . . . . . . . . . . . . . . . . . . . . . 121
+   20. The Media library . . . . . . . . . . . . . . . . . . . . . . 122
+     20.1.  Media  . . . . . . . . . . . . . . . . . . . . . . . . . 123
+     20.2.  Callables  . . . . . . . . . . . . . . . . . . . . . . . 123
+     20.3.  The Finished Event . . . . . . . . . . . . . . . . . . . 125
+   21. The Interaction library . . . . . . . . . . . . . . . . . . . 125
+     21.1.  Objects and registering  . . . . . . . . . . . . . . . . 126
+     21.2.  The Events . . . . . . . . . . . . . . . . . . . . . . . 127
+     21.3.  Waiting for one pair . . . . . . . . . . . . . . . . . . 127
+   22. The Speech library  . . . . . . . . . . . . . . . . . . . . . 128
+     22.1.  Providers  . . . . . . . . . . . . . . . . . . . . . . . 128
 
 
 
@@ -226,54 +226,54 @@ Royer                     Expires 15 June 2027                  [Page 4]
 Internet-Draft                  CO-OP FDL                  December 2026
 
 
-     23.3.  Asking for typed text  . . . . . . . . . . . . . . . . . 130
-     23.4.  Events . . . . . . . . . . . . . . . . . . . . . . . . . 131
-   24. The Look library  . . . . . . . . . . . . . . . . . . . . . . 131
-     24.1.  Objects and materials  . . . . . . . . . . . . . . . . . 132
-     24.2.  Callables  . . . . . . . . . . . . . . . . . . . . . . . 132
-     24.3.  The Faded Event and errors . . . . . . . . . . . . . . . 134
-     24.4.  Look changes are local . . . . . . . . . . . . . . . . . 134
-   25. The Proximity library . . . . . . . . . . . . . . . . . . . . 134
-     25.1.  Shapes, distances, and units . . . . . . . . . . . . . . 135
-     25.2.  Functions  . . . . . . . . . . . . . . . . . . . . . . . 136
-     25.3.  Watching two objects . . . . . . . . . . . . . . . . . . 136
-     25.4.  Thresholds . . . . . . . . . . . . . . . . . . . . . . . 137
-     25.5.  Velocity . . . . . . . . . . . . . . . . . . . . . . . . 138
-     25.6.  Events . . . . . . . . . . . . . . . . . . . . . . . . . 138
-     25.7.  Watches are local  . . . . . . . . . . . . . . . . . . . 139
-     25.8.  Errors . . . . . . . . . . . . . . . . . . . . . . . . . 139
-   26. The Place library . . . . . . . . . . . . . . . . . . . . . . 139
-     26.1.  Setting where an object is . . . . . . . . . . . . . . . 140
-     26.2.  Keeping a variable in step with an object  . . . . . . . 141
-     26.3.  Place changes are local  . . . . . . . . . . . . . . . . 142
-     26.4.  Errors . . . . . . . . . . . . . . . . . . . . . . . . . 142
-   27. The Physics library . . . . . . . . . . . . . . . . . . . . . 142
-     27.1.  Units  . . . . . . . . . . . . . . . . . . . . . . . . . 143
-     27.2.  Pushing and spinning . . . . . . . . . . . . . . . . . . 143
-     27.3.  Controlling an object  . . . . . . . . . . . . . . . . . 144
-     27.4.  Reading velocity . . . . . . . . . . . . . . . . . . . . 144
-     27.5.  Physics and Place together . . . . . . . . . . . . . . . 145
-     27.6.  Hits . . . . . . . . . . . . . . . . . . . . . . . . . . 145
-     27.7.  Physics is local . . . . . . . . . . . . . . . . . . . . 145
-     27.8.  Errors . . . . . . . . . . . . . . . . . . . . . . . . . 145
-   28. The Voice library . . . . . . . . . . . . . . . . . . . . . . 146
-     28.1.  Channels . . . . . . . . . . . . . . . . . . . . . . . . 146
-     28.2.  Talking and listening  . . . . . . . . . . . . . . . . . 147
-     28.3.  Events . . . . . . . . . . . . . . . . . . . . . . . . . 148
-     28.4.  How voice is carried . . . . . . . . . . . . . . . . . . 148
-     28.5.  Privacy  . . . . . . . . . . . . . . . . . . . . . . . . 148
-     28.6.  Errors . . . . . . . . . . . . . . . . . . . . . . . . . 149
-   29. Built-in System definitions . . . . . . . . . . . . . . . . . 149
-     29.1.  The definitions  . . . . . . . . . . . . . . . . . . . . 149
-     29.2.  Operating system and engine  . . . . . . . . . . . . . . 151
-     29.3.  Devices  . . . . . . . . . . . . . . . . . . . . . . . . 151
-     29.4.  DeviceConnected and DeviceDisconnected . . . . . . . . . 152
-     29.5.  Testing whether devices are connected  . . . . . . . . . 152
-   30. Security Considerations . . . . . . . . . . . . . . . . . . . 152
-   31. IANA Considerations . . . . . . . . . . . . . . . . . . . . . 153
-   32. References  . . . . . . . . . . . . . . . . . . . . . . . . . 153
-     32.1.  Normative References . . . . . . . . . . . . . . . . . . 153
-     32.2.  Informative References . . . . . . . . . . . . . . . . . 154
+     22.2.  Setting up a provider  . . . . . . . . . . . . . . . . . 129
+     22.3.  Speaking . . . . . . . . . . . . . . . . . . . . . . . . 131
+     22.4.  Listening  . . . . . . . . . . . . . . . . . . . . . . . 132
+     22.5.  Events and errors  . . . . . . . . . . . . . . . . . . . 133
+   23. The UI library  . . . . . . . . . . . . . . . . . . . . . . . 133
+     23.1.  Message boxes  . . . . . . . . . . . . . . . . . . . . . 134
+     23.2.  Panels . . . . . . . . . . . . . . . . . . . . . . . . . 134
+     23.3.  Asking for typed text  . . . . . . . . . . . . . . . . . 135
+     23.4.  Events . . . . . . . . . . . . . . . . . . . . . . . . . 136
+   24. The Look library  . . . . . . . . . . . . . . . . . . . . . . 136
+     24.1.  Objects and materials  . . . . . . . . . . . . . . . . . 137
+     24.2.  Callables  . . . . . . . . . . . . . . . . . . . . . . . 137
+     24.3.  The Faded Event and errors . . . . . . . . . . . . . . . 139
+     24.4.  Look changes are local . . . . . . . . . . . . . . . . . 139
+   25. The Proximity library . . . . . . . . . . . . . . . . . . . . 139
+     25.1.  Shapes, distances, and units . . . . . . . . . . . . . . 140
+     25.2.  Functions  . . . . . . . . . . . . . . . . . . . . . . . 141
+     25.3.  Watching two objects . . . . . . . . . . . . . . . . . . 141
+     25.4.  Thresholds . . . . . . . . . . . . . . . . . . . . . . . 142
+     25.5.  Velocity . . . . . . . . . . . . . . . . . . . . . . . . 143
+     25.6.  Events . . . . . . . . . . . . . . . . . . . . . . . . . 143
+     25.7.  Watches are local  . . . . . . . . . . . . . . . . . . . 144
+     25.8.  Errors . . . . . . . . . . . . . . . . . . . . . . . . . 144
+   26. The Place library . . . . . . . . . . . . . . . . . . . . . . 144
+     26.1.  Setting where an object is . . . . . . . . . . . . . . . 145
+     26.2.  Keeping a variable in step with an object  . . . . . . . 146
+     26.3.  Place changes are local  . . . . . . . . . . . . . . . . 147
+     26.4.  Errors . . . . . . . . . . . . . . . . . . . . . . . . . 147
+   27. The Physics library . . . . . . . . . . . . . . . . . . . . . 147
+     27.1.  Units  . . . . . . . . . . . . . . . . . . . . . . . . . 148
+     27.2.  Pushing and spinning . . . . . . . . . . . . . . . . . . 148
+     27.3.  Controlling an object  . . . . . . . . . . . . . . . . . 149
+     27.4.  Reading velocity . . . . . . . . . . . . . . . . . . . . 149
+     27.5.  Physics and Place together . . . . . . . . . . . . . . . 150
+     27.6.  Hits . . . . . . . . . . . . . . . . . . . . . . . . . . 150
+     27.7.  Physics is local . . . . . . . . . . . . . . . . . . . . 150
+     27.8.  Errors . . . . . . . . . . . . . . . . . . . . . . . . . 150
+   28. The Voice library . . . . . . . . . . . . . . . . . . . . . . 151
+     28.1.  Channels . . . . . . . . . . . . . . . . . . . . . . . . 151
+     28.2.  Talking and listening  . . . . . . . . . . . . . . . . . 152
+     28.3.  Events . . . . . . . . . . . . . . . . . . . . . . . . . 153
+     28.4.  How voice is carried . . . . . . . . . . . . . . . . . . 153
+     28.5.  Privacy  . . . . . . . . . . . . . . . . . . . . . . . . 153
+     28.6.  Errors . . . . . . . . . . . . . . . . . . . . . . . . . 154
+   29. Built-in System definitions . . . . . . . . . . . . . . . . . 154
+     29.1.  The definitions  . . . . . . . . . . . . . . . . . . . . 154
+     29.2.  Operating system and engine  . . . . . . . . . . . . . . 156
+     29.3.  Devices  . . . . . . . . . . . . . . . . . . . . . . . . 156
 
 
 
@@ -282,12 +282,19 @@ Royer                     Expires 15 June 2027                  [Page 5]
 Internet-Draft                  CO-OP FDL                  December 2026
 
 
-   Appendix A.  Example C binding  . . . . . . . . . . . . . . . . . 155
-     A.1.  Values  . . . . . . . . . . . . . . . . . . . . . . . . . 155
-     A.2.  Functions . . . . . . . . . . . . . . . . . . . . . . . . 155
-     A.3.  Native Callables and library functions  . . . . . . . . . 157
-   Index . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 157
-   Author's Address  . . . . . . . . . . . . . . . . . . . . . . . . 165
+     29.4.  DeviceConnected and DeviceDisconnected . . . . . . . . . 157
+     29.5.  Testing whether devices are connected  . . . . . . . . . 157
+   30. Security Considerations . . . . . . . . . . . . . . . . . . . 157
+   31. IANA Considerations . . . . . . . . . . . . . . . . . . . . . 159
+   32. References  . . . . . . . . . . . . . . . . . . . . . . . . . 159
+     32.1.  Normative References . . . . . . . . . . . . . . . . . . 159
+     32.2.  Informative References . . . . . . . . . . . . . . . . . 160
+   Appendix A.  Example C binding  . . . . . . . . . . . . . . . . . 161
+     A.1.  Values  . . . . . . . . . . . . . . . . . . . . . . . . . 161
+     A.2.  Functions . . . . . . . . . . . . . . . . . . . . . . . . 161
+     A.3.  Native Callables and library functions  . . . . . . . . . 163
+   Index . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 163
+   Author's Address  . . . . . . . . . . . . . . . . . . . . . . . . 172
 
 1.  Introduction
 
@@ -323,13 +330,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
    invoked.  The implementation can watch and wait for these events, and
    perform the tasks that are needed by the application.
 
-2.  Terminology and Conventions
-
-   The key words *MUST*, *MUST NOT*, *REQUIRED*, *SHALL*, *SHALL NOT*,
-   *SHOULD*, *SHOULD NOT*, *RECOMMENDED*, *NOT RECOMMENDED*, *MAY*, and
-   *OPTIONAL* in this document are to be interpreted as described in BCP
-   14 [RFC2119] [RFC8174] when, and only when, they appear in all
-   capitals, as shown here.
 
 
 
@@ -337,6 +337,14 @@ Royer                     Expires 15 June 2027                  [Page 6]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
+
+2.  Terminology and Conventions
+
+   The key words *MUST*, *MUST NOT*, *REQUIRED*, *SHALL*, *SHALL NOT*,
+   *SHOULD*, *SHOULD NOT*, *RECOMMENDED*, *NOT RECOMMENDED*, *MAY*, and
+   *OPTIONAL* in this document are to be interpreted as described in BCP
+   14 [RFC2119] [RFC8174] when, and only when, they appear in all
+   capitals, as shown here.
 
    Data Dictionary  A mapping of names to identifiers (Dictid).
 
@@ -377,14 +385,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
        type CO-OP [CO-OP] and Flow use, predefined data dictionaries,
        and bit masks that describe what data is included in the packet.
 
-   Flow uses a dynamic content, data dictionary, and what is included
-   bit mask called the Presence Mask.  Each object that can be shared is
-   assigned a unique protocol identifier.  This identifiers is an
-   unsigned integer.  The data dictionary maps the variable to its id.
-
-
-
-
 
 
 
@@ -393,6 +393,11 @@ Royer                     Expires 15 June 2027                  [Page 7]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
+
+   Flow uses a dynamic content, data dictionary, and what is included
+   bit mask called the Presence Mask.  Each object that can be shared is
+   assigned a unique protocol identifier.  This identifiers is an
+   unsigned integer.  The data dictionary maps the variable to its id.
 
 3.  Broadcast
 
@@ -436,11 +441,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
    The implementer could have written this <Task>.  A Task is a special
    subroutine does some specific task.
-
-
-
-
-
 
 
 
@@ -3206,40 +3206,40 @@ Internet-Draft                  CO-OP FDL                  December 2026
    DeviceDisconnected, which report devices, and ParticipantJoined and
    ParticipantLeft, which report participants.
 
-    +================================+=================+==============+
-    | Event name                     | Params          | Defined in   |
-    +================================+=================+==============+
-    | VariableChanged:{VariableName} | Value, Instance | Section 3    |
-    +--------------------------------+-----------------+--------------+
-    | StreamConnected:{StreamName}   | none            | Section 11.4 |
-    +--------------------------------+-----------------+--------------+
-    | StreamEnded:{StreamName}       | Reason          | Section 11.4 |
-    +--------------------------------+-----------------+--------------+
-    | Error                          | Kind, Message,  | Section 15.7 |
-    |                                | Task, Target    |              |
-    +--------------------------------+-----------------+--------------+
-    | DeviceConnected                | Kind, Instance, | Section 29.4 |
-    |                                | Name            |              |
-    +--------------------------------+-----------------+--------------+
-    | DeviceDisconnected             | Kind, Instance, | Section 29.4 |
-    |                                | Name, Reason    |              |
-    +--------------------------------+-----------------+--------------+
-    | ParticipantJoined              | ID              | Section 16.5 |
-    +--------------------------------+-----------------+--------------+
-    | ParticipantLeft                | ID              | Section 16.5 |
-    +--------------------------------+-----------------+--------------+
-    | Loaded:{LoadableName}          | none            | Section 17.6 |
-    +--------------------------------+-----------------+--------------+
-    | Unloaded:{LoadableName}        | none            | Section 17.6 |
-    +--------------------------------+-----------------+--------------+
+   +=================================+=================+==============+
+   | Event name                      | Params          | Defined in   |
+   +=================================+=================+==============+
+   | VariableChanged:{VariableName}  | Value, Instance | Section 3    |
+   +---------------------------------+-----------------+--------------+
+   | StreamConnected:{StreamName}    | none            | Section 11.4 |
+   +---------------------------------+-----------------+--------------+
+   | StreamEnded:{StreamName}        | Reason          | Section 11.4 |
+   +---------------------------------+-----------------+--------------+
+   | Error                           | Kind, Message,  | Section 15.7 |
+   |                                 | Task, Target    |              |
+   +---------------------------------+-----------------+--------------+
+   | DeviceConnected                 | Kind, Instance, | Section 29.4 |
+   |                                 | Name            |              |
+   +---------------------------------+-----------------+--------------+
+   | DeviceDisconnected              | Kind, Instance, | Section 29.4 |
+   |                                 | Name, Reason    |              |
+   +---------------------------------+-----------------+--------------+
+   | ParticipantJoined               | ID              | Section 16.5 |
+   +---------------------------------+-----------------+--------------+
+   | ParticipantLeft                 | ID              | Section 16.5 |
+   +---------------------------------+-----------------+--------------+
+   | Loaded:{LoadableName}           | none            | Section 17.6 |
+   +---------------------------------+-----------------+--------------+
+   | Unloaded:{LoadableName}         | none            | Section 17.6 |
+   +---------------------------------+-----------------+--------------+
+   | Downloaded:{LoadableName}       | none            | Section      |
+   |                                 |                 | 17.7.5       |
+   +---------------------------------+-----------------+--------------+
+   | DownloadProgress:{LoadableName} | Received, Total | Section      |
+   |                                 |                 | 17.7.5       |
+   +---------------------------------+-----------------+--------------+
 
-             Table 28: Events fired by the Flow implementation
-
-   The {VariableName} or {StreamName} part is the name of the variable
-   or Stream as it would be referenced from the declaring file, in any
-   of the forms of Table 26, for example VariableChanged:Temperature, or
-   VariableChanged:RiverStudio.World.DevicePos for a variable in another
-   namespace.
+            Table 28: Events fired by the Flow implementation
 
 
 
@@ -3249,6 +3249,12 @@ Royer                     Expires 15 June 2027                 [Page 58]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
+
+   The {VariableName} or {StreamName} part is the name of the variable
+   or Stream as it would be referenced from the declaring file, in any
+   of the forms of Table 26, for example VariableChanged:Temperature, or
+   VariableChanged:RiverStudio.World.DevicePos for a variable in another
+   namespace.
 
 8.3.  Firing an Event
 
@@ -3290,12 +3296,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
    A Task waits for an Event with a <Wait> statement that names the
    Event with EventRef.  The Task does nothing until the Event fires,
    then continues with the next statement:
-
-
-
-
-
-
 
 
 
@@ -5636,6 +5636,10 @@ Internet-Draft                  CO-OP FDL                  December 2026
        <Member Name="NoImplementation" Value="5"/>
        <!-- The application fired an undeclared or wrong Event -->
        <Member Name="BadEvent" Value="6"/>
+       <!-- A resource could not be downloaded -->
+       <Member Name="DownloadFailed" Value="7"/>
+       <!-- A download did not match its catalog -->
+       <Member Name="IntegrityFailed" Value="8"/>
    </Enum>
 
    Later versions of this document, and optional libraries, can add
@@ -5647,10 +5651,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
    handle errors in native code, with no Flow handler.  When no Task is
    waiting for Error, the error is not kept, as for any Event.
 
-   A value that does not fit its target is caught as early as it can be.
-   When the value is a literal, written in the file, and it does not fit
-   the type, the declared range, or the sizes of its target, that is a
-
 
 
 Royer                     Expires 15 June 2027                [Page 101]
@@ -5658,6 +5658,9 @@ Royer                     Expires 15 June 2027                [Page 101]
 Internet-Draft                  CO-OP FDL                  December 2026
 
 
+   A value that does not fit its target is caught as early as it can be.
+   When the value is a literal, written in the file, and it does not fit
+   the type, the declared range, or the sizes of its target, that is a
    compiler error: a Default outside its range, and a Set whose Value is
    a literal outside the range of the variable it sets, do not compile.
    When the value is computed while Flow is running, so that only
@@ -5700,9 +5703,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
    <Set VarRef="Waypoints[2]" Value="Dock"/>
    <Set VarRef="Choice" Value="${Waypoints[${N}]}"/>
    <If VarRef="Bins[${I}].Count" Op="==0">...</If>
-
-
-
 
 
 
@@ -6228,11 +6228,15 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
    An application has resources that Flow code may need to ask for, such
    as a map, a set of images, or a large data file.  A <Loadable>
-   element, in a Global or Local part, declares one by Name.  Its Path
-   attribute is passed to the application as written; what it means is
-   up to the application:
+   element, in a Global or Local part or in a LoadGroup
+   (Section 17.7.4), declares one by Name.  Its Path attribute is passed
+   to the application as written; what it means is up to the
+   application:
 
    <Loadable Name="Warehouse" Path="Maps/Warehouse"/>
+
+   A Loadable can instead name a resource to download over the Internet,
+   by starting its Path with a Base, as defined in Section 17.7.
 
    A <Load> statement asks the application to load a Loadable, and an
    <Unload> statement asks it to release one.  LoadRef names the
@@ -6262,10 +6266,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
    Loaded:{Name}, and when an unload is done, Unloaded:{Name}, for
    example Loaded:Warehouse.  A Task that used Wait="false" can wait for
    these instead.  Loading a Loadable that is already loaded, or
-   unloading one that is not loaded, does nothing and still fires the
-   Event.  If the application cannot load or unload it, the Flow
-   implementation fires an Error Event with Kind LoadFailed.
-
 
 
 
@@ -6274,10 +6274,285 @@ Royer                     Expires 15 June 2027                [Page 112]
 Internet-Draft                  CO-OP FDL                  December 2026
 
 
+   unloading one that is not loaded, does nothing and still fires the
+   Event.  If the application cannot load or unload it, the Flow
+   implementation fires an Error Event with Kind LoadFailed.
+
    Loading a resource does not load a Flow file.  Flow files are loaded
    by the application, as described in Section 17.2; a resource such as
    a map can come with its own Flow file, which the application then
    loads.
+
+17.7.  Loading resources over the Internet
+
+   A resource does not have to ship with the application.  Levels,
+   models, sounds, and other content can be published on a web server or
+   a content delivery network and downloaded while the application runs,
+   so that the application ships small and new content can be published
+   without a new build of the application.
+
+   Game engines do not download single asset files.  An engine's build
+   packs its cooked assets into downloadable containers, such as asset
+   bundles or IoStore containers, and writes a catalog that says which
+   container holds each asset, and what each container depends on.  The
+   Flow implementation uses that catalog: a Flow file names the assets
+   it needs by the paths the engine knows them by, and the Flow
+   implementation works out which containers to download.
+
+   Three things work together:
+
+   *  A <Base> gives, for each engine, the URL that the containers and
+      the catalog are under (Section 17.7.1).
+
+   *  A Loadable whose Path starts with a Base names an asset to
+      download (Section 17.7.2).
+
+   *  A <LoadGroup> holds the Loadables that belong together, such as
+      one level or scene, and starts downloading them as soon as its
+      part of the Flow file is loaded (Section 17.7.4).
+
+   <Base Name="BaseURL00" Engine="Unreal"
+       Url="https://AdventureHUB.RiverExplorerCDN.com/unreal"
+       Catalog="Manifest.txt"/>
+   <Base Name="BaseURL00" Engine="Unity"
+       Url="https://AdventureHUB.RiverExplorerCDN.com/unity"
+       Catalog="catalog.json"/>
+
+   <LoadGroup Name="CaveLevel">
+       <Loadable Name="CaveMap" Path="${BaseURL00}/Maps/Cave"/>
+       <Loadable Name="DoorSound" Path="${BaseURL00}/Audio/DoorCreak"/>
+   </LoadGroup>
+
+
+
+Royer                     Expires 15 June 2027                [Page 113]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
+17.7.1.  Base
+
+   A <Base> element, in a Global or Local part, declares a read-only
+   String variable that holds the URL a set of downloadable resources is
+   under.  Its value depends on the engine the application is running
+   in, so that one Flow file can name the same resources for every
+   engine it supports.
+
+       +===========+===============================================+
+       | Attribute | Description                                   |
+       +===========+===============================================+
+       | Name      | The name of the variable.  Required.          |
+       +-----------+-----------------------------------------------+
+       | Engine    | A member of EngineKind (Section 29.2), such   |
+       |           | as Unreal or Unity.  This entry applies when  |
+       |           | Flow.System.Engine has that value.  Optional: |
+       |           | an entry with no Engine applies when no entry |
+       |           | of the same Name names the running engine.    |
+       +-----------+-----------------------------------------------+
+       | Url       | The value of the variable: an absolute URI    |
+       |           | [RFC3986] with the https scheme [RFC9110].    |
+       |           | Required.                                     |
+       +-----------+-----------------------------------------------+
+       | Catalog   | The location of the engine's catalog, as a    |
+       |           | URI reference resolved against Url, as        |
+       |           | defined in [RFC3986].  Required.              |
+       +-----------+-----------------------------------------------+
+
+                         Table 45: Base attributes
+
+   The name of a Base is chosen by the author of the Flow file, as for
+   any variable, and a Flow file can declare as many as it needs, for
+   example BaseURL00 and BaseURL01 for resources on two servers.
+   Several Base elements can share a Name, one for each engine; two with
+   the same Name and the same Engine, or two with the same Name and no
+   Engine, are a compiler error.  A Base name MUST NOT be the same as
+   any other name visible in the file, as for any variable.  A Set of a
+   Base, or a Base written in a Record, is a compiler error.
+
+   When no entry of a Base applies to the running engine, the Base has
+   no value.  Loading a Loadable that uses it fires an Error Event
+   (Section 15.7) with Kind NoValue.
+
+   A Url that is not an absolute https URI, or that carries user
+   information (a user name or password before the host), is a compiler
+   error.  Credentials do not belong in a Flow file; an application that
+   needs to authenticate to the server does so through the application
+   interface (Section 18).
+
+
+
+Royer                     Expires 15 June 2027                [Page 114]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
+17.7.2.  Naming a resource to download
+
+   A Loadable names a resource to download when its Path starts with a
+   reference to a Base, written as ${Name}. The rest of the Path, after
+   the reference, is the asset's path as the engine and its catalog know
+   it.  The reference saves writing the server's URL again in every
+   Loadable, and lets the same Loadable work in every engine that has an
+   entry for the Base:
+
+   <Loadable Name="CaveMap" Path="${BaseURL00}/Maps/Cave"/>
+
+   A Base is the only variable a Path can refer to, and only at its
+   start; any other ${} in a Path is a compiler error.  A Path that does
+   not start with a Base reference names a resource the application
+   already has, as in Section 17.6.
+
+   Load, Unload, and the Loaded and Unloaded Events work for a
+   downloaded resource as for any other (Section 17.6), with one step
+   first: the Flow implementation makes sure the containers that hold
+   the asset are downloaded, and then asks the application to load the
+   asset, giving it the asset's path and the location of the downloaded
+   containers.  The application does not need network code of its own.
+
+17.7.3.  The catalog
+
+   The catalog is written by the engine's build, in the engine's own
+   format, for example the content catalog of Unity Addressables, or the
+   manifest or container table of contents of Unreal.  This document
+   does not define its format.  The Flow implementation uses it to find,
+   for an asset path:
+
+   *  the container or containers that hold the asset, and the
+      containers they depend on;
+
+   *  where each container is, relative to the Base's Url; and
+
+   *  the size, and the digest or checksum, of each container, when the
+      catalog gives them.
+
+   The Flow implementation downloads a Base's catalog before the first
+   container under that Base, and keeps it under HTTP caching [RFC9111],
+   checking it with the server at least once in each session so that
+   newly published content is found.  An asset path the catalog does not
+   list fires an Error Event with Kind LoadFailed when it is loaded.
+
+   When the catalog gives a size or a digest for a container, the Flow
+   implementation MUST check the downloaded container against it.  A
+   container that does not match is discarded, is never given to the
+
+
+
+Royer                     Expires 15 June 2027                [Page 115]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
+   application, and fires an Error Event with Kind IntegrityFailed.  The
+   author of the Flow file never writes these values: the engine's build
+   computes them when it writes the catalog.
+
+17.7.4.  LoadGroup and prefetching
+
+   A <LoadGroup> element, in a Global or Local part, holds Loadables
+   that belong together, such as the resources for one level or scene.
+   The Loadables in it are ordinary Loadables, named by LoadRef as any
+   other.  A LoadGroup has two attributes: Name, which is required, and
+   Prefetch, a boolean whose default is true.
+
+   When the part that declares a LoadGroup comes into scope
+   (Section 17.2), and Prefetch is true, the Flow implementation starts
+   downloading the containers for the Loadables in it, in the
+   background, without loading them into the application.  Most of the
+   time the resources of a level are needed, and downloading them early
+   means they are ready when they are.  A LoadGroup with
+   Prefetch="false" is not prefetched; its Loadables are downloaded when
+   they are loaded.
+
+   Prefetching MUST NOT disturb the running application.  A Flow
+   implementation runs only a small number of downloads at once, at a
+   priority below the application's own work, and SHOULD let the
+   application set that number through the application interface
+   (Section 18).  The order is the order of the LoadGroups in the file,
+   and of the Loadables in each LoadGroup.
+
+17.7.5.  When the resource is needed
+
+   A resource is needed when a Load names it, or when the engine asks
+   the Flow implementation for it through the application interface
+   (Section 18), for example from the engine's own asset loading.  Then:
+
+   *  If its containers are already downloaded, the Flow implementation
+      returns them at once.
+
+   *  If they are being downloaded, the Flow implementation moves them
+      ahead of any prefetching, finishes them, and then returns them.
+
+   *  If they are not being downloaded, the Flow implementation starts
+      them at once, ahead of any prefetching.
+
+   A resource that is needed is downloaded even when its LoadGroup has
+   Prefetch="false", and even when it is in no LoadGroup.  The same
+   container is never downloaded twice at once: a second request for it
+   waits for the first.
+
+
+
+
+Royer                     Expires 15 June 2027                [Page 116]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
+   When all the containers for a Loadable are downloaded, the Flow
+   implementation fires Downloaded:{Name}. While they download, it fires
+   DownloadProgress:{Name}, with two UInt64 parameters: Received, the
+   number of octets received so far for that Loadable, and Total, the
+   number expected, or 0 when neither the catalog nor the server gives
+   it.  DownloadProgress is fired at least once when the download starts
+   and once when it ends; how often in between is up to the Flow
+   implementation.
+
+   A download that fails, for example because the server cannot be
+   reached or does not return the container, fires an Error Event with
+   Kind DownloadFailed, and no Downloaded or Loaded Event is fired for
+   that Loadable.  A later request tries again.
+
+17.7.6.  Downloading, stopping, and resuming
+
+   Containers are downloaded with HTTP GET [RFC9110].  A redirect is
+   followed only to another https URI.  Downloaded containers are kept
+   in a cache, so that they are not downloaded again in a later session;
+   the application interface says where the cache is and how large it
+   can be (Section 18).
+
+   When a Local part goes out of scope, because the application loads
+   another one or unloads it, downloads still running only for Loadables
+   of that part stop.  A download that a Loadable of the new part, or of
+   a Global part, also needs keeps running.
+
+   The octets of a stopped download are not discarded.  The Flow
+   implementation keeps them as a partial download, apart from complete
+   containers, so that a partial download is never given to the
+   application as if it were complete.  With it, the Flow implementation
+   keeps the validator the server gave for the container: its entity
+   tag, or, when it has none, its last modification time.  When the
+   container is requested again, the Flow implementation resumes the
+   download with a Range request for the octets it does not have,
+   carrying that validator in If-Range, as defined in [RFC9110]:
+
+   *  If the server answers with the missing range, the Flow
+      implementation adds it to the partial download, and the container
+      is complete.
+
+   *  If the server answers with the whole container, because the
+      container has changed since the partial download was made, the
+      Flow implementation replaces the partial download with it.
+
+   A partial download with no validator cannot be resumed safely, and is
+   discarded.  A Flow implementation MAY also discard partial downloads
+   that are old, or that do not fit in the space the cache is allowed.
+
+
+
+Royer                     Expires 15 June 2027                [Page 117]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
 
 18.  Application interface
 
@@ -6292,63 +6567,84 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
    The application interface MUST provide these operations:
 
-       +===========+===============================================+
-       | Operation | What it does                                  |
-       +===========+===============================================+
-       | Create,   | Start and end a Flow instance.  Destroying it |
-       | Destroy   | takes every Global and Local part out of      |
-       |           | scope (Section 17.2).                         |
-       +-----------+-----------------------------------------------+
-       | Load file | Load a Flow file, bringing its Global part    |
-       |           | and its Local part into scope, and replacing  |
-       |           | the Local part in scope, as defined in        |
-       |           | Section 17.2.                                 |
-       +-----------+-----------------------------------------------+
-       | Unload    | Take a Global part, or the Local part, out of |
-       |           | scope.                                        |
-       +-----------+-----------------------------------------------+
-       | Step      | Advance the Flow clock by a given number of   |
-       |           | seconds, and fire the Events that are queued  |
-       |           | (Section 8.5, Section 15.4).                  |
-       +-----------+-----------------------------------------------+
-       | Fire      | Fire an Event, by name, with values for its   |
-       | Event     | declared parameters (Section 8.3).  The Event |
-       |           | is queued and fires at the next Step.         |
-       +-----------+-----------------------------------------------+
-       | Receive   | Receive every Event that fires, with its name |
-       | Events    | and parameter values, either by registering a |
-       |           | function that is called for each Event or by  |
-       |           | asking for the Events fired since the last    |
-       |           | request.  Both forms MAY be provided.         |
-       +-----------+-----------------------------------------------+
-       | Provide a | Supply the native function for a Callable     |
+    +===========+====================================================+
+    | Operation | What it does                                       |
+    +===========+====================================================+
+    | Create,   | Start and end a Flow instance.  Destroying it      |
+    | Destroy   | takes every Global and Local part out of scope     |
+    |           | (Section 17.2).                                    |
+    +-----------+----------------------------------------------------+
+    | Load file | Load a Flow file, bringing its Global part and its |
+    |           | Local part into scope, and replacing the Local     |
+    |           | part in scope, as defined in Section 17.2.         |
+    +-----------+----------------------------------------------------+
+    | Unload    | Take a Global part, or the Local part, out of      |
+    |           | scope.                                             |
+    +-----------+----------------------------------------------------+
+    | Step      | Advance the Flow clock by a given number of        |
+    |           | seconds, and fire the Events that are queued       |
+    |           | (Section 8.5, Section 15.4).                       |
+    +-----------+----------------------------------------------------+
+    | Fire      | Fire an Event, by name, with values for its        |
+    | Event     | declared parameters (Section 8.3).  The Event is   |
+    |           | queued and fires at the next Step.                 |
+    +-----------+----------------------------------------------------+
+    | Receive   | Receive every Event that fires, with its name and  |
+    | Events    | parameter values, either by registering a function |
+    |           | that is called for each Event or by asking for the |
+    |           | Events fired since the last request.  Both forms   |
+    |           | MAY be provided.                                   |
+    +-----------+----------------------------------------------------+
+    | Provide a | Supply the native function for a Callable that has |
+    | native    | no body (Section 18.2).                            |
+    | Callable  |                                                    |
+    +-----------+----------------------------------------------------+
+    | Get, Set  | Read a variable, and give a variable a new value,  |
+    |           | by name, as a Set statement would (Section 15.1).  |
+    +-----------+----------------------------------------------------+
 
 
 
-Royer                     Expires 15 June 2027                [Page 113]
+Royer                     Expires 15 June 2027                [Page 118]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
 
-       | native    | that has no body (Section 18.2).              |
-       | Callable  |                                               |
-       +-----------+-----------------------------------------------+
-       | Get, Set  | Read a variable, and give a variable a new    |
-       |           | value, by name, as a Set statement would      |
-       |           | (Section 15.1).                               |
-       +-----------+-----------------------------------------------+
-       | Provide   | Supply the functions that load and release    |
-       | Load and  | the application's resources for Load and      |
-       | Unload    | Unload statements, and report when each is    |
-       |           | done or has failed (Section 17.6).            |
-       +-----------+-----------------------------------------------+
-       | Provide   | Tell the Flow implementation where to keep    |
-       | storage   | the values of variables with Persist="true",  |
-       |           | or supply functions that save and restore     |
-       |           | them.                                         |
-       +-----------+-----------------------------------------------+
+    | Provide   | Supply the functions that load and release the     |
+    | Load and  | application's resources for Load and Unload        |
+    | Unload    | statements, and report when each is done or has    |
+    |           | failed (Section 17.6).                             |
+    +-----------+----------------------------------------------------+
+    | Provide a | Tell the Flow implementation where to keep         |
+    | download  | downloaded containers and partial downloads        |
+    | cache     | (Section 17.7.6), and optionally how much space    |
+    |           | they may use.  A Flow implementation MAY remove    |
+    |           | cached containers that are not loaded to stay      |
+    |           | within that space.                                 |
+    +-----------+----------------------------------------------------+
+    | Provide   | Optional.  Supply HTTP header fields, such as      |
+    | request   | Authorization, to add to the download requests for |
+    | headers   | a given host (Section 17.7.6), so that credentials |
+    |           | stay out of Flow files.                            |
+    +-----------+----------------------------------------------------+
+    | Set       | Set how many downloads the Flow implementation     |
+    | download  | runs at once while prefetching (Section 17.7.4).   |
+    | limits    |                                                    |
+    +-----------+----------------------------------------------------+
+    | Request a | Ask for the downloaded containers of a resource,   |
+    | resource  | by Loadable Name or by asset path, and be told     |
+    |           | when they are ready, as defined in Section 17.7.5. |
+    |           | This is how an engine's own asset loading, for     |
+    |           | example a resource provider for Unity Addressables |
+    |           | or an on-demand content installer for Unreal, gets |
+    |           | its containers from the Flow implementation.       |
+    +-----------+----------------------------------------------------+
+    | Provide   | Tell the Flow implementation where to keep the     |
+    | storage   | values of variables with Persist="true", or supply |
+    |           | functions that save and restore them.              |
+    +-----------+----------------------------------------------------+
 
-                 Table 45: Application interface operations
+                Table 46: Application interface operations
 
 18.2.  Native Callables
 
@@ -6363,6 +6659,13 @@ Internet-Draft                  CO-OP FDL                  December 2026
    language, as defined in Section 4.1.  It runs on the Task that called
    it, which waits until it returns.
 
+
+
+Royer                     Expires 15 June 2027                [Page 119]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
    If a Callable with no body is called and no native function has been
    provided for it, the Call does nothing, and the Flow implementation
    fires an Error Event with Kind NoImplementation (Section 15.7).
@@ -6374,17 +6677,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
    participant, which is the new value only when this participant is the
    authority, and a proposal otherwise (Section 12.2).  It can fire a
    VariableChanged Event (Section 12.3).
-
-
-
-
-
-
-
-Royer                     Expires 15 June 2027                [Page 114]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
 
    An Event fired by the application MUST be declared in a Global or
    Local part in scope, and its parameter values MUST fit their declared
@@ -6420,6 +6712,16 @@ Internet-Draft                  CO-OP FDL                  December 2026
    no body: its native code implements it, as for a Callable with no
    body (Section 18.2).
 
+
+
+
+
+
+Royer                     Expires 15 June 2027                [Page 120]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
    <Function Name="sqrt" Type="Float64">
        <Param Name="X" Type="Float64"/>
    </Function>
@@ -6433,14 +6735,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
    declared; an argument that does not fit its Param's Type, or the
    wrong number of arguments, is a compiler error.  An integer argument
    for a floating-point Param is converted.
-
-
-
-
-Royer                     Expires 15 June 2027                [Page 115]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
 
    An argument outside the range a function accepts, such as a negative
    number for sqrt, is a run-time error with Kind OutOfRange
@@ -6476,6 +6770,14 @@ Internet-Draft                  CO-OP FDL                  December 2026
         |                | than x                                 |
         +----------------+----------------------------------------+
         | ceil(x)        | the smallest whole number not less     |
+
+
+
+Royer                     Expires 15 June 2027                [Page 121]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
         |                | than x                                 |
         +----------------+----------------------------------------+
         | round(x)       | the nearest whole number to x, with    |
@@ -6490,14 +6792,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
         | clamp(x, low,  | x, limited to the range low to high;   |
         | high)          | low MUST NOT be greater than high      |
         +----------------+----------------------------------------+
-
-
-
-Royer                     Expires 15 June 2027                [Page 116]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
-
         | lerp(a, b, t)  | a + (b - a) * t, the value a fraction  |
         |                | t of the way from a to b               |
         +----------------+----------------------------------------+
@@ -6519,7 +6813,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
         | radians(x)     | or from degrees to radians             |
         +----------------+----------------------------------------+
 
-                       Table 46: Flow.Math functions
+                       Table 47: Flow.Math functions
 
    Results follow IEEE 754 binary64 arithmetic [IEEE754].  A result that
    is too large for a Float64, or a floating-point result for an integer
@@ -6531,6 +6825,14 @@ Internet-Draft                  CO-OP FDL                  December 2026
    for playing sound, video, and haptic feedback, such as a controller's
    vibration.  It is made of Callables with no body (Section 18.2) and
    one Event; it adds no new elements to the language.
+
+
+
+
+Royer                     Expires 15 June 2027                [Page 122]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
 
    <Flow>
        <Require Library="Flow.Media" As="Media"/>
@@ -6546,13 +6848,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
            </Task>
        </Local>
    </Flow>
-
-
-
-Royer                     Expires 15 June 2027                [Page 117]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
 
 20.1.  Media
 
@@ -6590,22 +6885,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-Royer                     Expires 15 June 2027                [Page 118]
+Royer                     Expires 15 June 2027                [Page 123]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -6656,12 +6936,12 @@ Internet-Draft                  CO-OP FDL                  December 2026
     |            | false      |                                       |
     +------------+------------+---------------------------------------+
 
-                       Table 47: Flow.Media Callables
+                       Table 48: Flow.Media Callables
 
 
 
 
-Royer                     Expires 15 June 2027                [Page 119]
+Royer                     Expires 15 June 2027                [Page 124]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -6717,7 +6997,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 15 June 2027                [Page 120]
+Royer                     Expires 15 June 2027                [Page 125]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -6760,7 +7040,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
     |            |        | Object.                                  |
     +------------+--------+------------------------------------------+
 
-                   Table 48: Flow.Interaction Callables
+                   Table 49: Flow.Interaction Callables
 
    Registering an Object that is already registered, or unregistering
    one that is not, does nothing.  A registration made by code in a
@@ -6773,7 +7053,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 15 June 2027                [Page 121]
+Royer                     Expires 15 June 2027                [Page 126]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -6804,7 +7084,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
     |                            |          | button, or a mouse.     |
     +----------------------------+----------+-------------------------+
 
-                     Table 49: Flow.Interaction Events
+                     Table 50: Flow.Interaction Events
 
    A and B, and Object and Source, are object names.  AID and BID, and
    ObjectID, are the Object IDs (Section 10.1.10) of A, B, and Object,
@@ -6829,7 +7109,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 15 June 2027                [Page 122]
+Royer                     Expires 15 June 2027                [Page 127]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -6885,7 +7165,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 15 June 2027                [Page 123]
+Royer                     Expires 15 June 2027                [Page 128]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -6911,7 +7191,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
    |                |        | "" for none.                            |
    +----------------+--------+-----------------------------------------+
 
-                      Table 50: Flow.Speech variables
+                      Table 51: Flow.Speech variables
 
    When Flow starts, the library chooses a provider from Ready for each
    of SayProvider and ListenProvider, if any is there; which one is up
@@ -6941,7 +7221,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 15 June 2027                [Page 124]
+Royer                     Expires 15 June 2027                [Page 129]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -6987,7 +7267,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
    |             |           | ignored.                                |
    +-------------+-----------+-----------------------------------------+
 
-                   Table 51: Flow.Speech setup Callables
+                   Table 52: Flow.Speech setup Callables
 
    SetupDone has the Params Provider and Ok.  Ok is true when the
    provider is now in Ready, and false when the form was cancelled or
@@ -6997,7 +7277,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 15 June 2027                [Page 125]
+Royer                     Expires 15 June 2027                [Page 130]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -7034,7 +7314,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
     |            |             | drops any speech waiting its turn.  |
     +------------+-------------+-------------------------------------+
 
-                 Table 52: Flow.Speech speaking Callables
+                 Table 53: Flow.Speech speaking Callables
 
    Speech takes its turn with foreground media, as Play does with
    Background false (Section 20): a Say waits for speech and other
@@ -7053,7 +7333,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 15 June 2027                [Page 126]
+Royer                     Expires 15 June 2027                [Page 131]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -7079,7 +7359,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
    |               |            | heard is still reported.             |
    +---------------+------------+--------------------------------------+
 
-                 Table 53: Flow.Speech listening Callables
+                 Table 54: Flow.Speech listening Callables
 
    Mode is one of:
 
@@ -7109,7 +7389,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 15 June 2027                [Page 127]
+Royer                     Expires 15 June 2027                [Page 132]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -7132,7 +7412,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
      |                       | Ok         | finished.                |
      +-----------------------+------------+--------------------------+
 
-                        Table 54: Flow.Speech Events
+                        Table 55: Flow.Speech Events
 
    Say or Listen with no provider in use, or with a provider that
    refuses its token or cannot be reached, fires Error with Kind
@@ -7165,7 +7445,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 15 June 2027                [Page 128]
+Royer                     Expires 15 June 2027                [Page 133]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -7190,7 +7470,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
    |          |          | with Button "".                             |
    +----------+----------+---------------------------------------------+
 
-                  Table 55: Flow.UI message box Callables
+                  Table 56: Flow.UI message box Callables
 
    Answered has the Params Id, as given to Ask, and Button, the label of
    the button pressed, or "" when the box closed without one.  Id lets a
@@ -7221,7 +7501,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 15 June 2027                [Page 129]
+Royer                     Expires 15 June 2027                [Page 134]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -7234,7 +7514,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
     | ClearText | Panel       | Empties Panel.                        |
     +-----------+-------------+---------------------------------------+
 
-                     Table 56: Flow.UI panel Callables
+                     Table 57: Flow.UI panel Callables
 
    A Panel name the application does not have fires Error with Kind
    NoValue.  For example, live dictation (Section 22.4) can be shown as
@@ -7265,7 +7545,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
      |          |          | typed is hidden as it is typed.        |
      +----------+----------+----------------------------------------+
 
-                  Table 57: Flow.UI text entry Callable
+                  Table 58: Flow.UI text entry Callable
 
    Entered has the Params Id, as given to AskText; Ok, true when the
    text was accepted and false when cancelled; and Text, what was typed,
@@ -7277,7 +7557,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 15 June 2027                [Page 130]
+Royer                     Expires 15 June 2027                [Page 135]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -7310,7 +7590,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
        |                  |              | accepted or cancelled. |
        +------------------+--------------+------------------------+
 
-                         Table 58: Flow.UI Events
+                         Table 59: Flow.UI Events
 
 24.  The Look library
 
@@ -7333,7 +7613,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 15 June 2027                [Page 131]
+Royer                     Expires 15 June 2027                [Page 136]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -7389,7 +7669,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 15 June 2027                [Page 132]
+Royer                     Expires 15 June 2027                [Page 137]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -7439,13 +7719,13 @@ Internet-Draft                  CO-OP FDL                  December 2026
     |               |               | to the application.            |
     +---------------+---------------+--------------------------------+
 
-                      Table 59: Flow.Look Callables
+                      Table 60: Flow.Look Callables
 
 
 
 
 
-Royer                     Expires 15 June 2027                [Page 133]
+Royer                     Expires 15 June 2027                [Page 138]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -7501,7 +7781,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 15 June 2027                [Page 134]
+Royer                     Expires 15 June 2027                [Page 139]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -7557,7 +7837,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 15 June 2027                [Page 135]
+Royer                     Expires 15 June 2027                [Page 140]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -7600,7 +7880,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
     |                         | will touch.                           |
     +-------------------------+---------------------------------------+
 
-                     Table 60: Flow.Proximity Functions
+                     Table 61: Flow.Proximity Functions
 
    <Set VarRef="Gap"
      Value="Proximity.Distance(${Arm.Tip}, 0.02, ${Part.Pos}, 0.05)"/>
@@ -7613,7 +7893,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 15 June 2027                [Page 136]
+Royer                     Expires 15 June 2027                [Page 141]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -7628,7 +7908,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
     | Unwatch  | Id                                                   |
     +----------+------------------------------------------------------+
 
-                     Table 61: Flow.Proximity Callables
+                     Table 62: Flow.Proximity Callables
 
    Id names the watch; its Events carry it, and Unwatch stops it.  A
    Watch with the Id of a watch already running replaces that watch.  A
@@ -7669,7 +7949,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 15 June 2027                [Page 137]
+Royer                     Expires 15 June 2027                [Page 142]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -7725,7 +8005,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 15 June 2027                [Page 138]
+Royer                     Expires 15 June 2027                [Page 143]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -7734,7 +8014,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
     | Flow.Proximity.Separated   | The objects stop touching.         |
     +----------------------------+------------------------------------+
 
-                      Table 62: Flow.Proximity Events
+                      Table 63: Flow.Proximity Events
 
    Every Event has the Params Id, the watch's Id; Distance, the distance
    now; Rate, the rate now; and TimeToClosest, the seconds until the
@@ -7781,7 +8061,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 15 June 2027                [Page 139]
+Royer                     Expires 15 June 2027                [Page 144]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -7816,7 +8096,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
     |              | Wait = false; Ease = "Linear"   | only.         |
     +--------------+---------------------------------+---------------+
 
-                  Table 63: Flow.Place setting Callables
+                  Table 64: Flow.Place setting Callables
 
    With Seconds 0, the change is made at once.  With Seconds more than
    0, the object moves smoothly from where it is to the value given,
@@ -7837,7 +8117,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 15 June 2027                [Page 140]
+Royer                     Expires 15 June 2027                [Page 145]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -7876,7 +8156,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
        | Unbind   | Object; VarRef = ""                           |
        +----------+-----------------------------------------------+
 
-                  Table 64: Flow.Place binding Callables
+                  Table 65: Flow.Place binding Callables
 
    VarRef is the name of a variable, written as a String, such as
    "Arm.Pose".  A Transform variable is bound to the object's position,
@@ -7893,7 +8173,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 15 June 2027                [Page 141]
+Royer                     Expires 15 June 2027                [Page 146]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -7949,7 +8229,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 15 June 2027                [Page 142]
+Royer                     Expires 15 June 2027                [Page 147]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -7991,7 +8271,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
     |          | Space = "World"          | Vector3D, with its size. |
     +----------+--------------------------+--------------------------+
 
-                 Table 65: Flow.Physics pushing Callables
+                 Table 66: Flow.Physics pushing Callables
 
    Mode is one of:
 
@@ -8005,7 +8285,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 15 June 2027                [Page 143]
+Royer                     Expires 15 June 2027                [Page 148]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -8044,7 +8324,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
    |              | "World"         | each axis, both Vector3Ds.      |
    +--------------+-----------------+---------------------------------+
 
-                 Table 66: Flow.Physics control Callables
+                 Table 67: Flow.Physics control Callables
 
 27.4.  Reading velocity
 
@@ -8056,12 +8336,12 @@ Internet-Draft                  CO-OP FDL                  December 2026
        | UnbindVelocity | Object                                  |
        +----------------+-----------------------------------------+
 
-                Table 67: Flow.Physics velocity Callables
+                Table 68: Flow.Physics velocity Callables
 
 
 
 
-Royer                     Expires 15 June 2027                [Page 144]
+Royer                     Expires 15 June 2027                [Page 149]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -8117,7 +8397,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 15 June 2027                [Page 145]
+Royer                     Expires 15 June 2027                [Page 150]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -8167,13 +8447,13 @@ Internet-Draft                  CO-OP FDL                  December 2026
    |          |              | nothing.                               |
    +----------+--------------+----------------------------------------+
 
-                  Table 68: Flow.Voice channel Callables
+                  Table 69: Flow.Voice channel Callables
 
 
 
 
 
-Royer                     Expires 15 June 2027                [Page 146]
+Royer                     Expires 15 June 2027                [Page 151]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -8218,7 +8498,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
    |             |              | without a place.                    |
    +-------------+--------------+-------------------------------------+
 
-           Table 69: Flow.Voice talking and listening Callables
+           Table 70: Flow.Voice talking and listening Callables
 
 
 
@@ -8229,7 +8509,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 15 June 2027                [Page 147]
+Royer                     Expires 15 June 2027                [Page 152]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -8255,7 +8535,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
     |                     | Channel      | speaking.                 |
     +---------------------+--------------+---------------------------+
 
-                       Table 70: Flow.Voice Events
+                       Table 71: Flow.Voice Events
 
    Whether a participant is speaking is decided by the sender, from the
    sound of its microphone, and is not fired for short pauses between
@@ -8285,7 +8565,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 15 June 2027                [Page 148]
+Royer                     Expires 15 June 2027                [Page 153]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -8341,7 +8621,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 15 June 2027                [Page 149]
+Royer                     Expires 15 June 2027                [Page 154]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -8397,7 +8677,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 15 June 2027                [Page 150]
+Royer                     Expires 15 June 2027                [Page 155]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -8453,7 +8733,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 15 June 2027                [Page 151]
+Royer                     Expires 15 June 2027                [Page 156]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -8509,15 +8789,15 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 15 June 2027                [Page 152]
+Royer                     Expires 15 June 2027                [Page 157]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
 
-   The FDL itself defines no network behavior, so it introduces no
-   network security considerations of its own.  The security properties
-   of synchronization, ownership, and participant identity for the
-   records a FDL file declares are defined in [CO-OP].
+   Apart from downloading resources (Section 17.7), the FDL defines no
+   network behavior.  The security properties of synchronization,
+   ownership, and participant identity for the records a FDL file
+   declares are defined in [CO-OP].
 
    Secrets, such as the access tokens that commercial providers of
    optional libraries require, need care.  A Secret variable
@@ -8532,6 +8812,47 @@ Internet-Draft                  CO-OP FDL                  December 2026
    program can be recovered by a determined user of that program.  A
    developer who compiles a token into a program SHOULD use a token
    whose use can be limited and that can be revoked.
+
+   Downloading resources (Section 17.7) makes the application fetch
+   catalogs and containers from a server over the Internet.  Only https
+   is allowed, including after redirects, so that the server is
+   authenticated and the octets are protected in transit.  This protects
+   them only as far as the server is trusted: anyone who can change the
+   files on the server, or on a content delivery network in front of it,
+   can change what every user downloads.  The sizes and digests in the
+   engine's catalog let the Flow implementation refuse a container that
+   does not match the catalog it came with, and refuse a cached
+   container that has been changed on the device, but they come from the
+   same server as the containers, so they protect against damage and
+   mistakes rather than against someone who controls that server.
+
+   A downloaded container is data for the engine, and is parsed by the
+   engine's own loaders.  Those loaders SHOULD treat downloaded data as
+   untrusted input.  A downloaded resource is never loaded as a Flow
+   file by the Flow implementation; an application that loads a Flow
+   file that came with a downloaded resource (Section 17.6) is loading
+   code from the network.
+
+   A resumed download carries the validator of the partial download in
+   If-Range (Section 17.7.6), so that octets of two different versions
+   of a container are never joined into one.  A partial download is kept
+   apart from complete containers and is never given to the engine.
+
+   Downloading a resource tells the server, and any network observer
+   that can see the host name, that this device is using that resource,
+   and when.  Prefetching downloads the resources of a part when the
+   part is loaded, whether or not they are then used.  Credentials for a
+
+
+
+Royer                     Expires 15 June 2027                [Page 158]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
+   server are given through the application interface (Section 18),
+   never in a Base, so that they are not in the Flow file, in source
+   control, or in logs.
 
    Live voice (Section 28) carries what people say.  The Voice library
    sends a microphone only after a Join, and sends nothing while muted,
@@ -8559,17 +8880,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
               IEEESTD.2019.8766229", July 2019,
               <https://ieeexplore.ieee.org/document/8766229>.
 
-
-
-
-
-
-
-Royer                     Expires 15 June 2027                [Page 153]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
-
    [RFC2045]  Freed, N. and N. Borenstein, "Multipurpose Internet Mail
               Extensions (MIME) Part One: Format of Internet Message
               Bodies", RFC 2045, DOI 10.17487/RFC2045, November 1996,
@@ -8585,11 +8895,27 @@ Internet-Draft                  CO-OP FDL                  December 2026
               DOI 10.17487/RFC2119, March 1997,
               <https://www.rfc-editor.org/info/rfc2119>.
 
+
+
+
+
+
+
+Royer                     Expires 15 June 2027                [Page 159]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
    [RFC2183]  Troost, R., Dorner, S., and K. Moore, Ed., "Communicating
               Presentation Information in Internet Messages: The
               Content-Disposition Header Field", RFC 2183,
               DOI 10.17487/RFC2183, August 1997,
               <https://www.rfc-editor.org/info/rfc2183>.
+
+   [RFC3986]  Berners-Lee, T., Fielding, R., and L. Masinter, "Uniform
+              Resource Identifier (URI): Generic Syntax", STD 66,
+              RFC 3986, DOI 10.17487/RFC3986, January 2005,
+              <https://www.rfc-editor.org/info/rfc3986>.
 
    [RFC6716]  Valin, JM., Vos, K., and T. Terriberry, "Definition of the
               Opus Audio Codec", RFC 6716, DOI 10.17487/RFC6716,
@@ -8598,6 +8924,16 @@ Internet-Draft                  CO-OP FDL                  December 2026
    [RFC8174]  Leiba, B., "Ambiguity of Uppercase vs Lowercase in RFC
               2119 Key Words", BCP 14, RFC 8174, DOI 10.17487/RFC8174,
               May 2017, <https://www.rfc-editor.org/info/rfc8174>.
+
+   [RFC9110]  Fielding, R., Ed., Nottingham, M., Ed., and J. Reschke,
+              Ed., "HTTP Semantics", STD 97, RFC 9110,
+              DOI 10.17487/RFC9110, June 2022,
+              <https://www.rfc-editor.org/info/rfc9110>.
+
+   [RFC9111]  Fielding, R., Ed., Nottingham, M., Ed., and J. Reschke,
+              Ed., "HTTP Caching", STD 98, RFC 9111,
+              DOI 10.17487/RFC9111, June 2022,
+              <https://www.rfc-editor.org/info/rfc9111>.
 
 32.2.  Informative References
 
@@ -8621,7 +8957,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 15 June 2027                [Page 154]
+Royer                     Expires 15 June 2027                [Page 160]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -8665,23 +9001,6 @@ A.2.  Functions
    Each operation is one function.  Functions that can fail return 0 on
    success and a negative number on failure.
 
-
-
-
-
-
-
-
-
-
-
-
-
-Royer                     Expires 15 June 2027                [Page 155]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
-
    typedef struct Flow Flow;   /* one Flow instance */
 
    /* Create, Destroy */
@@ -8691,6 +9010,14 @@ Internet-Draft                  CO-OP FDL                  December 2026
    /* Load file, Unload */
    int   Flow_LoadFile(Flow *flow, const char *path);
    int   Flow_UnloadGlobal(Flow *flow, const char *path);
+
+
+
+Royer                     Expires 15 June 2027                [Page 161]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
    int   Flow_UnloadLocal(Flow *flow);
 
    /* Step */
@@ -8726,17 +9053,37 @@ Internet-Draft                  CO-OP FDL                  December 2026
    void  Flow_LoadDone(Flow *flow, const char *name, int unload,
                        int succeeded);
 
-   /* Provide storage, for Persist="true" values */
-   int   Flow_SetStoragePath(Flow *flow, const char *directory);
+   /* Provide a download cache, for downloaded containers;
+    * max_bytes of 0 means no limit */
+   int   Flow_SetCachePath(Flow *flow, const char *directory,
+                           uint64_t max_bytes);
+
+   /* Provide request headers, for downloads from a host */
+   int   Flow_SetRequestHeader(Flow *flow, const char *host,
+                               const char *field, const char *value);
+
+   /* Set download limits, for prefetching */
+   int   Flow_SetDownloadLimit(Flow *flow, unsigned parallel);
+
+   /* Request a resource, by Loadable Name or asset path; done
 
 
 
-
-
-Royer                     Expires 15 June 2027                [Page 156]
+Royer                     Expires 15 June 2027                [Page 162]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
+
+    * is called with the local location of each container, or
+    * with count 0 and an ErrorKind when the request failed. */
+   typedef void (*Flow_ResourceFn)(void *user, const char *name,
+                                   const char *const *paths,
+                                   size_t count, int error_kind);
+   int   Flow_RequestResource(Flow *flow, const char *name,
+                              Flow_ResourceFn done, void *user);
+
+   /* Provide storage, for Persist="true" values */
+   int   Flow_SetStoragePath(Flow *flow, const char *directory);
 
 A.3.  Native Callables and library functions
 
@@ -8775,6 +9122,14 @@ Index
             Statements  Section 15.2, Paragraph 1
          And
             Conditions  Section 14.4, Paragraph 1
+
+
+
+Royer                     Expires 15 June 2027                [Page 163]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
          Append
             Indexing  Section 16.2, Paragraph 2
          AutoStart
@@ -8782,18 +9137,12 @@ Index
 
       B
 
+         Base
+            Files  Section 17.7.1, Paragraph 1
          Begin
             Statements  Section 15.2, Paragraph 1
          Break
             Statements  Section 15.6, Paragraph 2
-
-
-
-Royer                     Expires 15 June 2027                [Page 157]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
-
          Broadcast
             Broadcast  Section 3, Paragraph 1
             Event  Section 8.3, Paragraph 2, Item 3
@@ -8830,6 +9179,13 @@ Internet-Draft                  CO-OP FDL                  December 2026
          Commit
             Statements  Section 15.2, Paragraph 1
 
+
+
+Royer                     Expires 15 June 2027                [Page 164]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
       D
 
          Data Dictionary
@@ -8842,14 +9198,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
             DateTime  Table 8
             Duration  Table 9
             Floating Point  Table 16
-
-
-
-Royer                     Expires 15 June 2027                [Page 158]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
-
             Integers  Table 18
             String  Table 20
             Time  Table 21
@@ -8886,6 +9234,14 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
          Error
             Statements  Section 15.7, Paragraph 1
+
+
+
+Royer                     Expires 15 June 2027                [Page 165]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
          Event
             Broadcast  Section 3, Paragraph 1
             Event  Section 8, Paragraph 1
@@ -8898,13 +9254,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
             Indexing  Section 16.6, Paragraph 1
          Function
             Math  Section 19.1, Paragraph 1
-
-
-
-Royer                     Expires 15 June 2027                [Page 159]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
 
       G
 
@@ -8921,9 +9270,11 @@ Internet-Draft                  CO-OP FDL                  December 2026
       L
 
          Load
-            Files  Section 17.6, Paragraph 3
+            Files  Section 17.6, Paragraph 4
          Loadable
             Files  Section 17.6, Paragraph 1
+         LoadGroup
+            Files  Section 17.7.4, Paragraph 1
          Local
             Files  Table 43
          Loop
@@ -8939,6 +9290,14 @@ Internet-Draft                  CO-OP FDL                  December 2026
             Duration  Table 9
             Floating Point  Table 16
             Integers  Table 18
+
+
+
+Royer                     Expires 15 June 2027                [Page 166]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
             String  Table 20
             Time  Table 21
             Typedef  Table 23
@@ -8954,14 +9313,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
             Time  Table 21
             Typedef  Table 23
          MaxSize
-
-
-
-Royer                     Expires 15 June 2027                [Page 160]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
-
             Bits  Table 3
             Blob  Table 4
             Bool  Table 5
@@ -8995,6 +9346,14 @@ Internet-Draft                  CO-OP FDL                  December 2026
             Duration  Table 9
             Floating Point  Table 16; Table 18; Table 20
             Time  Table 21
+
+
+
+Royer                     Expires 15 June 2027                [Page 167]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
             Typedef  Table 23
          MinSize
             Bits  Table 3
@@ -9010,13 +9369,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
             Typedef  Table 23
 
       N
-
-
-
-Royer                     Expires 15 June 2027                [Page 161]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
 
          Name
             Bits  Table 3
@@ -9050,6 +9402,14 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
          OnTimeout
             Statements  Section 15.5, Paragraph 1
+
+
+
+Royer                     Expires 15 June 2027                [Page 168]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
          Optional
             Bits  Table 3
             Blob  Table 4
@@ -9063,16 +9423,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
             Time  Table 21
          Or
             Conditions  Section 14.4, Paragraph 1
-
-
-
-
-
-
-Royer                     Expires 15 June 2027                [Page 162]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
 
       P
 
@@ -9108,6 +9458,14 @@ Internet-Draft                  CO-OP FDL                  December 2026
             Floating Point  Table 16
             Integers  Table 18
             String  Table 20
+
+
+
+Royer                     Expires 15 June 2027                [Page 169]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
             Time  Table 21
 
       R
@@ -9122,13 +9480,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
             Task  Section 13.4, Paragraph 1
          Return
             Statements  Section 15.6, Paragraph 1
-
-
-
-Royer                     Expires 15 June 2027                [Page 163]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
 
       S
 
@@ -9163,6 +9514,14 @@ Internet-Draft                  CO-OP FDL                  December 2026
             Duration  Table 9
             Floating Point  Table 16
             Integers  Table 18
+
+
+
+Royer                     Expires 15 June 2027                [Page 170]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
             String  Table 20
             Sync  Section 12, Paragraph 1
             Time  Table 21
@@ -9176,20 +9535,10 @@ Internet-Draft                  CO-OP FDL                  December 2026
          Type
             Typedef  Table 23
 
-
-
-
-
-
-Royer                     Expires 15 June 2027                [Page 164]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
-
       U
 
          Unload
-            Files  Section 17.6, Paragraph 3
+            Files  Section 17.6, Paragraph 4
 
       V
 
@@ -9222,6 +9571,13 @@ Internet-Draft                  CO-OP FDL                  December 2026
             Time  Table 21
             Typedef  Table 23
 
+
+
+Royer                     Expires 15 June 2027                [Page 171]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
       X
 
          XOr
@@ -9237,4 +9593,40 @@ Author's Address
 
 
 
-Royer                     Expires 15 June 2027                [Page 165]
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Royer                     Expires 15 June 2027                [Page 172]
