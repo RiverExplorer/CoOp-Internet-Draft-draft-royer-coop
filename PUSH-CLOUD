@@ -1,0 +1,24 @@
+#!/bin/tcsh -f
+set verbose
+
+set DRYRUN = ""
+set DRYRUN = "--dry-run"
+
+# The cloudfare CDN sub-name
+#
+set BUCKET = coop
+
+cp draft*/* Current
+cp PUSH-CLOUD Current
+
+# Magic - copy up
+#
+~/bin/rclone.exe sync Current "r2:${BUCKET}" -v --stats 10s --transfers 16 --s3-upload-concurrency 16 --s3-chunk-size 100M --s3-disable-checksum --fast-list --delete-during ${DRYRUN}
+
+# Make sure we see it before it goes away ..
+#
+echo "Press Enter to finish ..."
+set tmp = $<
+
+exit 0
+
