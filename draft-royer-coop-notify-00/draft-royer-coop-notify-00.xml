@@ -1,0 +1,303 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rfc xmlns:xi="http://www.w3.org/2001/XInclude" category="std" docName="draft-royer-coop-notify-00" ipr="trust200902" submissionType="IETF">
+  <front>
+    <title abbrev="CO-OP Notifications">Internet Coordination Protocol (CO-OP) Notifications</title>
+    <seriesInfo name="Internet-Draft" value="draft-royer-coop-notify-00"/>
+    <author fullname="Doug Royer" initials="D." surname="Royer">
+      <organization>RiverExplorer LLC</organization>
+      <address>
+        <email>DouglasRoyer@gmail.com</email>
+      </address>
+    </author>
+    <date year="2026"/>
+    <area>art</area>
+    <workgroup>Independent Submission</workgroup>
+    <keyword>CO-OP</keyword>
+    <keyword>notifications</keyword>
+    <abstract>
+      <t>This specification defines how notifications are delivered in the Internet Coordination Protocol (CO-OP) ecosystem. Notifications are carried as application-to-application chat messages. It provides an overview of registration of interest, active push, and polling.</t>
+    </abstract>
+  </front>
+  <middle>
+    <section title="Introduction">
+      <t>This specification defines the notification mechanism for CO-OP <xref target="I-D.royer-coop"/>. Notifications are delivered as chat messages between application participants, as described in the CO-OP messaging specification <xref target="I-D.royer-coop-msg"/>. No separate notification transport is required.</t>
+    </section>
+
+    <section title="Terminology and Conventions">
+      <t>The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT", "RECOMMENDED", "MAY", and "OPTIONAL" in this specification are to be interpreted as described in BCP 14 <xref target="RFC2119"/> <xref target="RFC8174"/> when, and only when, they appear in all capitals, as shown here.</t>
+      <t>Interest: a declaration by a participant that it wishes to receive notifications about a particular object, collection, or event type.</t>
+      <t>Push: active delivery of a notification to an interested participant without that participant having requested the specific item.</t>
+      <t>Poll: a participant-initiated request for any notifications that have accumulated since the previous poll.</t>
+    </section>
+
+    <section title="Time Coordination">
+      <t>Notification delivery timing relies on the time coordination mechanism defined in the CO-OP core specification <xref target="I-D.royer-coop"/>. Participants SHOULD keep system clocks synchronized with NTP. When interpreting notification timestamps from a peer, an implementation SHOULD use the offset obtained from a TimeSync Flow event as described in the core specification.</t>
+    </section>
+
+    <section title="Overview">
+      <t>A participant registers interest in one or more objects, collections, or event types. When a relevant change occurs, the system produces a notification. The notification is delivered in one of two ways:</t>
+      <ul>
+        <li>Push: the notification is sent as a chat message to the interested participant as soon as the change is known.</li>
+        <li>Poll: the interested participant requests outstanding notifications; the system returns them as chat messages.</li>
+      </ul>
+      <t>A participant MAY use either or both methods. A participant MAY drop interest at any time; after interest is dropped, no further notifications for that interest are delivered.</t>
+    </section>
+
+    <section title="Registration of Interest">
+      <t>A participant registers interest by sending a chat message that identifies the target (object, collection, or event type) and the desired delivery mode (push, poll, or both). The system confirms the registration. Interest persists until the participant drops it or until an implementation-defined timeout expires.</t>
+    </section>
+
+    <section title="Notification Content">
+      <t>A notification is a chat message whose MIME content describes the change. At minimum the content identifies the affected object and the nature of the change. The precise schema for notification bodies will be defined in a later revision of this specification.</t>
+    </section>
+
+    <section title="Target">
+      <t>A target identifies what the participant is interested in. It is a text string with one of these forms:</t>
+      <ul>
+        <li>An object identifier: the stable identity of a single object (for example a message identifier or a calendar event identifier).</li>
+        <li>A collection name: the name of a store or other collection (for example a message store name).</li>
+        <li>An event type: a scoped name such as "Auth.Result" or "Msg.Submitted" when the participant wants every occurrence of that Flow event.</li>
+      </ul>
+      <t>The application defines which forms it accepts and how a target string is resolved to an object, collection, or event type. A registration for a target the application does not recognize MUST be rejected with a Notify.Confirm whose accepted value is false.</t>
+    </section>
+
+    <section title="Flow Events">
+      <t>Notifications use CO-OP Flow events scoped with the prefix "Notify.". Each event has a fixed payload type known from the event name.</t>
+
+      <section title="Notify.Register">
+        <t>Sent by a participant to register interest in a target.</t>
+        <table>
+          <thead><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead>
+          <tbody>
+            <tr><td>payload</td><td>NotifyRegisterPayload</td><td>The registration request.</td></tr>
+          </tbody>
+        </table>
+        <sourcecode type="xml">
+&lt;Record Name="NotifyRegisterPayload"&gt;
+
+  &lt;V Name="target" Type="String"/&gt;
+
+  &lt;V Name="mode" Type="String"/&gt;
+
+&lt;/Record&gt;
+
+&lt;Event Name="Notify.Register"&gt;
+
+  &lt;Param Name="payload" Type="NotifyRegisterPayload"/&gt;
+
+&lt;/Event&gt;
+        </sourcecode>
+        <t>Wait example:</t>
+        <sourcecode type="xml">
+&lt;Task Name="WaitForRegister" AutoStart="true"&gt;
+
+  &lt;Wait EventRef="Notify.Register"/&gt;
+
+  &lt;If VarRef="payload.mode" Op="==push"&gt;
+
+    &lt;Then&gt;
+
+      &lt;Call CallableRef="EnablePush"&gt;
+
+        &lt;Param Name="Target" Value="${payload.target}"/&gt;
+
+      &lt;/Call&gt;
+
+    &lt;/Then&gt;
+
+  &lt;/If&gt;
+
+&lt;/Task&gt;
+        </sourcecode>
+        <t>The target identifies the object, collection, or event type. The mode is "push", "poll", or "both".</t>
+      </section>
+
+      <section title="Notify.Drop">
+        <t>Sent by a participant to drop a previously registered interest.</t>
+        <table>
+          <thead><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead>
+          <tbody>
+            <tr><td>payload</td><td>NotifyDropPayload</td><td>The drop request.</td></tr>
+          </tbody>
+        </table>
+        <sourcecode type="xml">
+&lt;Record Name="NotifyDropPayload"&gt;
+
+  &lt;V Name="target" Type="String"/&gt;
+
+&lt;/Record&gt;
+
+&lt;Event Name="Notify.Drop"&gt;
+
+  &lt;Param Name="payload" Type="NotifyDropPayload"/&gt;
+
+&lt;/Event&gt;
+        </sourcecode>
+        <t>After a drop is processed, no further notifications for that target are delivered to the participant.</t>
+      </section>
+
+      <section title="Notify.Push">
+        <t>Sent by the system to deliver a notification to an interested participant.</t>
+        <table>
+          <thead><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead>
+          <tbody>
+            <tr><td>payload</td><td>NotifyPayload</td><td>The notification.</td></tr>
+          </tbody>
+        </table>
+        <sourcecode type="xml">
+&lt;Record Name="NotifyPayload"&gt;
+
+  &lt;V Name="target" Type="String"/&gt;
+
+  &lt;V Name="change" Type="String"/&gt;
+
+  &lt;V Name="timestamp" Type="DateTime"/&gt;
+
+  &lt;V Name="body" Type="Blob"/&gt;
+
+&lt;/Record&gt;
+
+&lt;Event Name="Notify.Push"&gt;
+
+  &lt;Param Name="payload" Type="NotifyPayload"/&gt;
+
+&lt;/Event&gt;
+        </sourcecode>
+        <t>Wait example:</t>
+        <sourcecode type="xml">
+&lt;Task Name="WaitForPush" AutoStart="true"&gt;
+
+  &lt;Wait EventRef="Notify.Push"/&gt;
+
+  &lt;Call CallableRef="HandleNotification"&gt;
+
+    &lt;Param Name="Target" Value="${payload.target}"/&gt;
+
+    &lt;Param Name="Change" Value="${payload.change}"/&gt;
+
+    &lt;Param Name="Body" Value="${payload.body}"/&gt;
+
+  &lt;/Call&gt;
+
+&lt;/Task&gt;
+        </sourcecode>
+        <t>The change value describes the nature of the change. The defined values are:</t>
+        <table>
+          <thead><tr><th>Value</th><th>Meaning</th></tr></thead>
+          <tbody>
+            <tr><td>created</td><td>The target was created.</td></tr>
+            <tr><td>updated</td><td>The target was modified.</td></tr>
+            <tr><td>deleted</td><td>The target was removed.</td></tr>
+            <tr><td>status</td><td>A status change that is not a create, update, or delete.</td></tr>
+          </tbody>
+        </table>
+        <t>An application MAY define additional change values. Receivers that do not recognize a change value MUST treat it as "status".</t>
+        <t>The body is optional application-specific content.</t>
+      </section>
+
+      <section title="Notify.Poll">
+        <t>Sent by a participant to request outstanding notifications.</t>
+        <table>
+          <thead><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead>
+          <tbody>
+            <tr><td>payload</td><td>NotifyPollPayload</td><td>The poll request.</td></tr>
+          </tbody>
+        </table>
+        <sourcecode type="xml">
+&lt;Record Name="NotifyPollPayload"&gt;
+
+  &lt;V Name="target" Type="String"/&gt;
+
+  &lt;V Name="since" Type="DateTime"/&gt;
+
+&lt;/Record&gt;
+
+&lt;Event Name="Notify.Poll"&gt;
+
+  &lt;Param Name="payload" Type="NotifyPollPayload"/&gt;
+
+&lt;/Event&gt;
+        </sourcecode>
+        <t>The system responds with zero or more Notify.Push events for notifications that occurred after the since timestamp for the named target.</t>
+      </section>
+
+      <section title="Notify.Confirm">
+        <t>Sent by the system to confirm a registration or drop.</t>
+        <table>
+          <thead><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead>
+          <tbody>
+            <tr><td>payload</td><td>NotifyConfirmPayload</td><td>The confirmation.</td></tr>
+          </tbody>
+        </table>
+        <sourcecode type="xml">
+&lt;Record Name="NotifyConfirmPayload"&gt;
+
+  &lt;V Name="target" Type="String"/&gt;
+
+  &lt;V Name="accepted" Type="Bool"/&gt;
+
+  &lt;V Name="reason" Type="String"/&gt;
+
+&lt;/Record&gt;
+
+&lt;Event Name="Notify.Confirm"&gt;
+
+  &lt;Param Name="payload" Type="NotifyConfirmPayload"/&gt;
+
+&lt;/Event&gt;
+        </sourcecode>
+        <t>If accepted is false, reason explains why the registration or drop was rejected.</t>
+      </section>
+    </section>
+
+    <section title="Security Considerations">
+      <t>Interest registration and notification delivery require authentication and authorization. A participant MUST only receive notifications for objects it is permitted to observe. The CO-OP transport provides confidentiality and integrity for all notification messages.</t>
+    </section>
+
+    <section title="IANA Considerations">
+      <t>This specification does not require any IANA actions at this time.</t>
+    </section>
+  </middle>
+  <back>
+    <references title="Normative References">
+      <reference anchor="I-D.royer-coop">
+        <front>
+          <title>Internet Coordination Protocol (CO-OP)</title>
+          <author fullname="Doug Royer" initials="D." surname="Royer">
+            <organization>RiverExplorer LLC</organization>
+          </author>
+          <date year="2026"/>
+        </front>
+        <seriesInfo name="Internet-Draft" value="draft-royer-coop-00"/>
+      </reference>
+      <reference anchor="I-D.royer-coop-msg">
+        <front>
+          <title>Internet Coordination Protocol (CO-OP) Messaging</title>
+          <author fullname="Doug Royer" initials="D." surname="Royer">
+            <organization>RiverExplorer LLC</organization>
+          </author>
+          <date year="2026"/>
+        </front>
+        <seriesInfo name="Internet-Draft" value="draft-royer-coop-msg-00"/>
+      </reference>
+      <reference anchor="RFC2119">
+        <front>
+          <title>Key words for use in RFCs to Indicate Requirement Levels</title>
+          <author fullname="S. Bradner" initials="S." surname="Bradner"/>
+          <date month="March" year="1997"/>
+        </front>
+        <seriesInfo name="BCP" value="14"/>
+        <seriesInfo name="RFC" value="2119"/>
+      </reference>
+      <reference anchor="RFC8174">
+        <front>
+          <title>Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words</title>
+          <author fullname="B. Leiba" initials="B." surname="Leiba"/>
+          <date month="May" year="2017"/>
+        </front>
+        <seriesInfo name="BCP" value="14"/>
+        <seriesInfo name="RFC" value="8174"/>
+      </reference>
+    </references>
+  </back>
+</rfc>

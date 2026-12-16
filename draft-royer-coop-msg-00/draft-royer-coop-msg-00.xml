@@ -1,0 +1,806 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rfc xmlns:xi="http://www.w3.org/2001/XInclude" category="std" docName="draft-royer-coop-msg-00" ipr="trust200902" submissionType="IETF">
+  <front>
+    <title abbrev="CO-OP Messaging">Internet Coordination Protocol (CO-OP) Messaging</title>
+    <seriesInfo name="Internet-Draft" value="draft-royer-coop-msg-00"/>
+    <author fullname="Doug Royer" initials="D." surname="Royer">
+      <organization>RiverExplorer LLC</organization>
+      <address>
+        <email>DouglasRoyer@gmail.com</email>
+      </address>
+    </author>
+    <date year="2026"/>
+    <area>art</area>
+    <workgroup>Independent Submission</workgroup>
+    <keyword>CO-OP</keyword>
+    <keyword>messaging</keyword>
+    <abstract>
+      <t>This specification defines a messaging system that uses the Internet Coordination Protocol (CO-OP) as its transport. It lists the features required to submit a message and to fetch messages, derived from the operations commonly performed by widely deployed clients. The system is presented as a complete messaging service; it does not describe itself as a replacement for any existing protocol.</t>
+    </abstract>
+  </front>
+  <middle>
+    <section title="Introduction">
+      <t>This specification defines a messaging system. Participants submit messages and fetch messages using the Internet Coordination Protocol (CO-OP) <xref target="I-D.royer-coop"/> as the sole transport. Message objects are carried as CO-OP records encoded in CBOR.</t>
+      <t>The feature set in this version is limited to the operations required to submit a message and to fetch messages. Later versions may add store management, search, and other capabilities. The system is a messaging service; this document does not frame it as a substitute for any other protocol.</t>
+    </section>
+
+    <section title="Terminology and Conventions">
+      <t>The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT", "RECOMMENDED", "MAY", and "OPTIONAL" in this specification are to be interpreted as described in BCP 14 <xref target="RFC2119"/> <xref target="RFC8174"/> when, and only when, they appear in all capitals, as shown here.</t>
+      <t>Message: a single unit of user content that is submitted by one participant and may be fetched by one or more participants.</t>
+      <t>Message store (or store): a named collection of messages belonging to a participant or a group.</t>
+      <t>Submit: the act of introducing a new message into the system so that it becomes available for fetch by the intended recipients.</t>
+      <t>Fetch: the act of retrieving one or more messages (or portions of messages) from a store.</t>
+    </section>
+
+    <section title="Participants">
+      <t>A participant is a person, bot, or application. A participant MAY take part in every aspect of the messaging system: submitting messages, fetching messages, publishing presence, publishing contact information, and exchanging chat. There is no separate role that is limited to chat alone.</t>
+    </section>
+
+    <section title="Presence">
+      <t>Each participant MAY publish an online status. The status is associated with the participant (or with a specific account of the participant). A participant controls the visibility of their own status. Other participants see the status only to the extent the publishing participant has allowed.</t>
+      <t>The exact status values and the subscription mechanism will be defined in a later revision. This version only requires that a participant can set a status and can control who is permitted to observe it.</t>
+    </section>
+
+    <section title="Contact Information">
+      <t>A participant MAY publish contact information. Contact information consists of:</t>
+      <ul>
+        <li>A vCard <xref target="RFC6350"/> (and its JSContact <xref target="RFC9553"/> representation).</li>
+        <li>Online contact details (for example, the identifiers or endpoints at which the participant can be reached for messaging or chat).</li>
+      </ul>
+      <t>The participant controls the visibility of each element of their contact information. A requester receives only the subset the participant has chosen to disclose to that requester. The precise visibility rules and the mapping between vCard and JSContact will be specified in a later revision.</t>
+    </section>
+
+    <section title="Notifications">
+      <t>Notifications are exchanged as chat messages between application participants. An application that wishes to receive notifications joins or is invited to a chat whose purpose is notification delivery. The notification content is carried as a MIME body (or set of body parts) in the chat message. This allows any participant that can send and receive chat to deliver or consume notifications without a separate notification protocol.</t>
+      <t>The companion notification specification defines the registration of interest and the content of notification messages. This specification only requires that notifications travel as application-to-application chat.</t>
+    </section>
+
+    <section title="Chat">
+      <t>Chat is a real-time or near-real-time exchange of messages among one or more participants. A chat message MAY contain MIME content <xref target="RFC2045"/>. The content may be text, one or more body parts, or any other MIME type the participants agree to exchange.</t>
+      <t>Chat messages are submitted and fetched using the same CO-OP transport as other messages. The distinction between a chat message and a stored message is a matter of presentation and lifetime; both are message objects in this specification. Detailed chat semantics (threading, typing indicators, read receipts, and so on) are left for a later revision.</t>
+    </section>
+
+    <section title="Feature Mapping from Existing Specifications">
+      <t>The following table lists requirements from RFC 5321, RFC 6409, and related specifications that are commonly implemented by messaging clients. For each requirement the table indicates whether this specification provides an equivalent.</t>
+      <table>
+        <thead>
+          <tr>
+            <th>Source</th>
+            <th>Requirement</th>
+            <th>Level</th>
+            <th>In this specification</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>RFC 5321</td><td>Authenticated submission</td><td>MUST (via RFC 6409)</td><td>Yes</td></tr>
+          <tr><td>RFC 5321</td><td>Envelope sender (reverse path)</td><td>MUST</td><td>Yes</td></tr>
+          <tr><td>RFC 5321</td><td>One or more recipients</td><td>MUST</td><td>Yes</td></tr>
+          <tr><td>RFC 5321</td><td>Message content transfer</td><td>MUST</td><td>Yes</td></tr>
+          <tr><td>RFC 5321</td><td>Responsibility handoff on success</td><td>MUST</td><td>Yes</td></tr>
+          <tr><td>RFC 5321</td><td>Size declaration before content</td><td>SHOULD</td><td>Yes</td></tr>
+          <tr><td>RFC 6409</td><td>Separate submission from relay</td><td>MUST</td><td>Yes</td></tr>
+          <tr><td>RFC 6409</td><td>Reject unauthenticated submission</td><td>MUST</td><td>Yes</td></tr>
+          <tr><td>IMAP</td><td>Select mailbox by name</td><td>MUST</td><td>Yes (store)</td></tr>
+          <tr><td>IMAP</td><td>List message identifiers</td><td>MUST</td><td>Yes</td></tr>
+          <tr><td>IMAP</td><td>Partial fetch (headers or body part)</td><td>MUST</td><td>Yes</td></tr>
+          <tr><td>IMAP</td><td>Full message fetch</td><td>MUST</td><td>Yes</td></tr>
+          <tr><td>IMAP</td><td>Stable message identifiers</td><td>MUST</td><td>Yes</td></tr>
+          <tr><td>IMAP</td><td>Change notification without full poll</td><td>SHOULD</td><td>Yes</td></tr>
+          <tr><td>POP</td><td>Retrieve complete message</td><td>MUST</td><td>Yes</td></tr>
+          <tr><td>POP</td><td>Delete after retrieval</td><td>MAY</td><td>Yes (optional)</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section title="Submission">
+      <t>A participant submits a message by broadcasting a Msg.Submit event. The event carries a fixed payload type.</t>
+
+      <section title="Msg.Submit">
+        <t>Sent by the participant to submit a message.</t>
+        <table>
+          <thead><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead>
+          <tbody>
+            <tr><td>payload</td><td>MsgSubmitPayload</td><td>The submission.</td></tr>
+          </tbody>
+        </table>
+        <sourcecode type="xml">
+&lt;!-- MsgSubmitPayload: the data sent to submit a message --&gt;
+&lt;Record Name="MsgSubmitPayload"&gt;
+
+  &lt;!-- Message address of the submitter --&gt;
+  &lt;V Name="sender" Type="String"/&gt;
+
+  &lt;V Name="recipients" Type="String" MaxSize="100"/&gt;
+
+  &lt;V Name="size" Type="UInt32"/&gt;
+
+  &lt;V Name="content" Type="Blob"/&gt;
+
+  &lt;V Name="correlation" Type="String"/&gt;
+
+&lt;/Record&gt;
+
+&lt;!-- Msg.Submit: client broadcasts this to submit --&gt;
+&lt;Event Name="Msg.Submit"&gt;
+
+  &lt;Param Name="payload" Type="MsgSubmitPayload"/&gt;
+
+&lt;/Event&gt;
+        </sourcecode>
+        <t>The Record and Event above are declarations. They define the shape of the data. They do not send anything. The client sends a submission by broadcasting Msg.Submit in a Task. The server receives it by waiting for Msg.Submit in its own Task. See the example below for both sides.</t>
+        <t>Field details for MsgSubmitPayload:</t>
+        <table>
+          <thead><tr><th>Field</th><th>Format</th><th>Constraints</th></tr></thead>
+          <tbody>
+            <tr><td>sender</td><td>Message address (local-part@domain)</td><td>MUST be a valid message address as defined in the Message Address section. Maximum 256 octets.</td></tr>
+            <tr><td>recipients</td><td>Array of message addresses</td><td>One to 100 entries. Each entry MUST be a valid message address. The array MUST NOT be empty.</td></tr>
+            <tr><td>size</td><td>Unsigned 32-bit integer</td><td>Exact length of the content field in octets. MUST match the actual content length. Maximum 50,000,000 (50 MB).</td></tr>
+            <tr><td>content</td><td>Raw octets</td><td>The complete message in RFC 5322 format, including headers and body. MIME parts follow RFC 2045. Signed or encrypted S/MIME (RFC 8551) and PGP/MIME (RFC 3156) messages are carried as ordinary MIME content; the system does not inspect or modify them. MUST be exactly size octets long.</td></tr>
+          </tbody>
+        </table>
+        <t>An implementation that receives a Msg.Submit MUST:</t>
+        <ol>
+          <li>Verify the sender is a valid message address and that the authenticated participant is authorized to use it.</li>
+          <li>Verify each recipient is a valid message address and that delivery can be attempted.</li>
+          <li>Verify size matches the content length and does not exceed the limit.</li>
+          <li>Accept or reject the entire submission. Partial acceptance is not permitted.</li>
+          <li>On acceptance, generate a unique message-id and return it in Msg.SubmitResult.</li>
+        </ol>
+      </section>
+
+      <section title="Msg.SubmitResult">
+        <t>Sent by the system to report the result of a submission.</t>
+        <table>
+          <thead><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead>
+          <tbody>
+            <tr><td>payload</td><td>MsgSubmitResultPayload</td><td>The result.</td></tr>
+          </tbody>
+        </table>
+        <sourcecode type="xml">
+&lt;!-- MsgSubmitResultPayload: the server response --&gt;
+&lt;Record Name="MsgSubmitResultPayload"&gt;
+
+  &lt;V Name="success" Type="Bool"/&gt;
+
+  &lt;V Name="message-id" Type="String"/&gt;
+
+  &lt;V Name="reason" Type="String"/&gt;
+
+  &lt;V Name="correlation" Type="String"/&gt;
+
+&lt;/Record&gt;
+
+&lt;!-- Msg.SubmitResult: server broadcasts this with the result --&gt;
+&lt;Event Name="Msg.SubmitResult"&gt;
+
+  &lt;Param Name="payload" Type="MsgSubmitResultPayload"/&gt;
+
+&lt;/Event&gt;
+        </sourcecode>
+        <t>Field details for MsgSubmitResultPayload:</t>
+        <table>
+          <thead><tr><th>Field</th><th>Format</th><th>Constraints</th></tr></thead>
+          <tbody>
+            <tr><td>success</td><td>Boolean</td><td>True if the message was accepted. False if rejected.</td></tr>
+            <tr><td>message-id</td><td>Text string</td><td>Present only on success. A unique identifier, 1 to 128 octets, that remains constant for the life of the message. The format is application-defined but MUST be unique within the receiving system.</td></tr>
+            <tr><td>reason</td><td>Text string</td><td>Present only on failure. One of: "unauthorized", "invalid-sender", "invalid-recipient", "size-mismatch", "too-large", "rejected". Maximum 256 octets.</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+                              <section title="Submission Record">
+        <t>The Submission record is the normative definition of a message submission. An implementation MUST use this record with these exact field names and types. The Sync attribute causes the record to propagate to the peer.</t>
+        <sourcecode type="xml">
+&lt;Record Name="Submission" Sync="Sync"&gt;
+
+  &lt;V Name="sender" Type="String"/&gt;
+
+  &lt;V Name="recipients" Type="String" MaxSize="100"/&gt;
+
+  &lt;V Name="size" Type="UInt32"/&gt;
+
+  &lt;V Name="content" Type="Blob"/&gt;
+
+&lt;/Record&gt;
+        </sourcecode>
+        <t>Field definitions:</t>
+        <table>
+          <thead><tr><th>Field</th><th>Type</th><th>Definition</th></tr></thead>
+          <tbody>
+            <tr><td>sender</td><td>String</td><td>The message address of the submitter. MUST be valid. Maximum 256 octets. The server MUST verify the authenticated participant is authorized to use this address.</td></tr>
+            <tr><td>recipients</td><td>String array</td><td>One to 100 message addresses. Each MUST be valid. Empty array is invalid.</td></tr>
+            <tr><td>size</td><td>UInt32</td><td>Exact length of content in octets. MUST match. Maximum 50,000,000.</td></tr>
+            <tr><td>content</td><td>Blob</td><td>Complete RFC 5322 message. S/MIME and PGP/MIME carried as-is. MUST be exactly size octets.</td></tr>
+            <tr><td>correlation</td><td>String</td><td>Client-generated token, 1 to 64 octets. The server echoes this in SubmitResult so the client can match the result to the submission.</td></tr>
+                      </tbody>
+        </table>
+        <t>Processing rules: the client MUST use Begin and Commit as defined in the FDL. Changes between Begin and Commit are held and sent as one set when Commit executes. This produces a single sync of the complete record. When the Commit sync arrives, the server MUST validate and accept or reject entirely. On acceptance, generate a unique message-id. On rejection, set reason to one of: unauthorized, invalid-sender, invalid-recipient, size-mismatch, too-large, rejected.</t>
+      </section>
+
+            <section title="SubmitResult Record">
+        <t>The SubmitResult record is the normative definition of a submission response. An implementation MUST use this record with these exact field names and types. The server is authoritative for SubmitResult: only the server writes its fields. The client reads the record but MUST NOT modify it. The Sync attribute causes the record to propagate from the server to the client.</t>
+        <sourcecode type="xml">
+&lt;Record Name="SubmitResult" Sync="Sync"&gt;
+
+  &lt;V Name="success" Type="Bool"/&gt;
+
+  &lt;V Name="message-id" Type="String"/&gt;
+
+  &lt;V Name="reason" Type="String"/&gt;
+
+&lt;/Record&gt;
+        </sourcecode>
+        <t>Field definitions:</t>
+        <table>
+          <thead><tr><th>Field</th><th>Type</th><th>Definition</th></tr></thead>
+          <tbody>
+            <tr><td>success</td><td>Bool</td><td>True if accepted. False if rejected.</td></tr>
+            <tr><td>message-id</td><td>String</td><td>Present only on success. Unique identifier, 1 to 128 octets. MUST remain constant.</td></tr>
+            <tr><td>reason</td><td>String</td><td>Present only on failure. One of: unauthorized, invalid-sender, invalid-recipient, size-mismatch, too-large, rejected.</td></tr>
+            <tr><td>correlation</td><td>String</td><td>The correlation value from the Submission. The client uses this to match the result to its submission.</td></tr>
+          </tbody>
+        </table>
+        <t>The server MUST set success and either message-id or reason before the record syncs.</t>
+      </section>
+
+      <section title="Example: submit a message">
+        <t>Events are local. They do not cross the network. What crosses the network is a Record with Sync set, carried in a CO-OP SYNC packet. When the synced Record arrives, the receiver's Flow implementation fires a local VariableChanged event. A Task waiting on that event then runs. The Submission and SubmitResult records are defined above.</t>
+        <t>The submission Record is declared with Sync so that changes propagate:</t>
+        <sourcecode type="xml">
+&lt;Record Name="Submission" Sync="Sync"&gt;
+
+  &lt;V Name="sender" Type="String"/&gt;
+
+  &lt;V Name="recipients" Type="String" MaxSize="100"/&gt;
+
+  &lt;V Name="size" Type="UInt32"/&gt;
+
+  &lt;V Name="content" Type="Blob"/&gt;
+
+&lt;/Record&gt;
+        </sourcecode>
+        <t>Client side. sub is a variable of type Submission. sub.sender is its sender field. The client fills in the fields between Begin and Commit. The Sync attribute causes CO-OP to send the Record to the server:</t>
+        <sourcecode type="xml">
+&lt;Task Name="SubmitMessage" AutoStart="true"&gt;
+
+  &lt;!-- Correlation token to match this submission to its result --&gt;
+  &lt;V Name="myCorrelation" Type="String" Value="req-001"/&gt;
+
+  &lt;!-- Synced variable. Changes propagate to the server --&gt;
+  &lt;V Name="sub" Type="Submission" Sync="Sync"/&gt;
+
+  &lt;Begin/&gt;
+
+  &lt;!-- Set the sender address --&gt;
+  &lt;Set VarRef="sub.sender" Value="alice@example.com"/&gt;
+
+  &lt;!-- Set first recipient --&gt;
+  &lt;Set VarRef="sub.recipients[0]" Value="bob@example.com"/&gt;
+
+  &lt;!-- Set second recipient --&gt;
+  &lt;Set VarRef="sub.recipients[1]" Value="carol@example.com"/&gt;
+
+  &lt;!-- Set the content size in octets --&gt;
+  &lt;Set VarRef="sub.size" Value="1024"/&gt;
+
+  &lt;!-- Correlation token to match this submission to its result --&gt;
+  &lt;Set VarRef="sub.correlation" Value="${myCorrelation}"/&gt;
+
+  &lt;!-- messageBody is a Blob the application filled with the message --&gt;
+  &lt;Set VarRef="sub.content" Value="${messageBody}"/&gt;
+
+  &lt;Commit/&gt;
+
+  &lt;!-- Correlation token to match this submission to its result --&gt;
+  &lt;Wait EventRef="VariableChanged:SubmitResult:${myCorrelation}"/&gt;
+
+  &lt;!-- Check if the submission was accepted --&gt;
+  &lt;If VarRef="SubmitResult.success" Op="==true"&gt;
+
+    &lt;Then&gt;
+
+      &lt;!-- Application Callable for success --&gt;
+      &lt;Call CallableRef="SubmissionAccepted"&gt;
+
+        &lt;Param Name="Id" Value="${SubmitResult.message-id}"/&gt;
+
+      &lt;/Call&gt;
+
+    &lt;/Then&gt;
+
+  &lt;/If&gt;
+
+&lt;/Task&gt;
+        </sourcecode>
+        <t>Each Set on a field fires a VariableChanged event. The server Task waits for VariableChanged:Submission, which fires when the Commit sync arrives:</t>
+        <sourcecode type="xml">
+&lt;Record Name="SubmitResult" Sync="Sync"&gt;
+
+  &lt;V Name="success" Type="Bool"/&gt;
+
+  &lt;V Name="message-id" Type="String"/&gt;
+
+  &lt;V Name="reason" Type="String"/&gt;
+
+&lt;/Record&gt;
+
+&lt;!-- Synced variable. Changes propagate to the server --&gt;
+&lt;V Name="incoming" Type="Submission" Sync="Sync" BroadcastOnChange="true"/&gt;
+
+&lt;Task Name="HandleSubmit" AutoStart="true"&gt;
+
+  &lt;Wait EventRef="VariableChanged:incoming"/&gt;
+
+  &lt;Call CallableRef="ProcessSubmission"&gt;
+
+    &lt;Param Name="Submission" Value="${incoming}"/&gt;
+
+    &lt;Param Name="Result" Value="${SubmitResult}"/&gt;
+
+  &lt;/Call&gt;
+
+&lt;/Task&gt;
+        </sourcecode>
+        <t>A Wait for VariableChanged:SubmitResult wakes for any result. A Wait for VariableChanged:SubmitResult:${correlation} wakes only when the result's correlation field equals the given value. Each Task waits for its own correlation. Results for other correlations go to other waiting Tasks and are not consumed by this one.</t>
+      </section>
+
+    </section>
+
+    <section title="Authenticated Submission">
+      <t>A participant MUST be authenticated before a message is accepted for submission. Authentication is performed by the CO-OP transport. An unauthenticated submission request MUST be rejected.</t>
+    </section>
+
+    <section title="Envelope Sender">
+      <t>The submitter MUST supply the identity that is responsible for the message (the reverse path). This identity is carried as a field in the submission record. The receiving system uses it for failure reports and for authorization checks.</t>
+    </section>
+
+    <section title="Recipients">
+      <t>The submitter MUST supply one or more recipient identities. Each recipient is an identity that can be resolved to a participant or to a store. The receiving system validates that it can attempt delivery to each recipient before accepting the message.</t>
+    </section>
+
+    <section title="Message Content Transfer">
+      <t>The full message content (headers and body, including any MIME parts) MUST be transferred as part of the submission. The content is carried in the CO-OP record. Partial content is not accepted for submission.</t>
+    </section>
+
+    <section title="Responsibility Handoff">
+      <t>When the receiving system returns success, it MUST accept responsibility for either delivering the message or reporting failure. The success response includes a stable message identifier that the submitter can use for later correlation.</t>
+    </section>
+
+    <section title="Size Declaration">
+      <t>The submitter SHOULD declare the size of the message before transferring the content. The receiving system MAY reject the submission immediately if the declared size exceeds its limit, avoiding transfer of the body.</t>
+    </section>
+
+    <section title="Separation of Submission and Relay">
+      <t>Participant submission is distinct from any relay function. A submission is accepted only from an authenticated participant and is subject to that participant's authorization. Relay between systems, if performed, is a separate operation and is not exposed as a participant submission.</t>
+    </section>
+
+    <section title="Fetch">
+      <t>A participant fetches messages by broadcasting a Msg.Fetch event. The event names the store and optionally a specific message identifier.</t>
+
+      <section title="Msg.Fetch">
+        <t>Sent by the participant to request messages.</t>
+        <table>
+          <thead><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead>
+          <tbody>
+            <tr><td>payload</td><td>MsgFetchPayload</td><td>The fetch request.</td></tr>
+          </tbody>
+        </table>
+        <sourcecode type="xml">
+&lt;!-- MsgFetchPayload: request to fetch messages --&gt;
+&lt;Record Name="MsgFetchPayload"&gt;
+
+  &lt;V Name="store" Type="String"/&gt;
+
+  &lt;V Name="message-id" Type="String"/&gt;
+
+  &lt;V Name="partial" Type="Bool"/&gt;
+
+&lt;/Record&gt;
+
+&lt;!-- Msg.Fetch: client broadcasts this to request messages --&gt;
+&lt;Event Name="Msg.Fetch"&gt;
+
+  &lt;Param Name="payload" Type="MsgFetchPayload"/&gt;
+
+&lt;/Event&gt;
+        </sourcecode>
+        <t>Field details for MsgFetchPayload:</t>
+        <table>
+          <thead><tr><th>Field</th><th>Format</th><th>Constraints</th></tr></thead>
+          <tbody>
+            <tr><td>store</td><td>Text string</td><td>The store name. 1 to 64 octets. MUST match a store the participant is authorized to access.</td></tr>
+            <tr><td>message-id</td><td>Text string</td><td>Empty for a listing request. Otherwise the identifier of a single message, 1 to 128 octets.</td></tr>
+            <tr><td>partial</td><td>Boolean</td><td>True to request headers only. False to request full content. Ignored for listing requests.</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section title="Msg.FetchResult">
+        <t>Sent by the system in response to a fetch.</t>
+        <table>
+          <thead><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead>
+          <tbody>
+            <tr><td>payload</td><td>MsgFetchResultPayload</td><td>The result.</td></tr>
+          </tbody>
+        </table>
+        <sourcecode type="xml">
+&lt;!-- MsgFetchResultPayload: the fetch response --&gt;
+&lt;Record Name="MsgFetchResultPayload"&gt;
+
+  &lt;V Name="success" Type="Bool"/&gt;
+
+  &lt;V Name="identifiers" Type="String" MaxSize="1000"/&gt;
+
+  &lt;V Name="content" Type="Blob"/&gt;
+
+  &lt;V Name="reason" Type="String"/&gt;
+
+&lt;/Record&gt;
+
+&lt;!-- Msg.FetchResult: server broadcasts this with the data --&gt;
+&lt;Event Name="Msg.FetchResult"&gt;
+
+  &lt;Param Name="payload" Type="MsgFetchResultPayload"/&gt;
+
+&lt;/Event&gt;
+        </sourcecode>
+        <t>Field details for MsgFetchResultPayload:</t>
+        <table>
+          <thead><tr><th>Field</th><th>Format</th><th>Constraints</th></tr></thead>
+          <tbody>
+            <tr><td>success</td><td>Boolean</td><td>True if the request succeeded.</td></tr>
+            <tr><td>identifiers</td><td>Array of text strings</td><td>Present for a listing request. Each entry is a message-id, 1 to 128 octets. Maximum 1000 entries per response. Empty if the store has no messages.</td></tr>
+            <tr><td>more</td><td>Boolean</td><td>True if additional results exist beyond this response. False if this response completes the result set.</td></tr>
+            <tr><td>cursor</td><td>Text string</td><td>Present when more is true. An opaque token the participant returns in a Msg.FetchContinue to retrieve the next batch. 1 to 128 octets.</td></tr>
+            <tr><td>content</td><td>Raw octets</td><td>Present for a single-message request. Headers only if partial was true; otherwise the full RFC 5322 message. Maximum 50,000,000 octets.</td></tr>
+            <tr><td>reason</td><td>Text string</td><td>Present only on failure. One of: "not-found", "unauthorized", "invalid-store". Maximum 256 octets.</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section title="Msg.FetchContinue">
+        <t>Sent by the participant to retrieve the next batch of results when a previous response had more set to true.</t>
+        <table>
+          <thead><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead>
+          <tbody>
+            <tr><td>payload</td><td>MsgFetchContinuePayload</td><td>The continuation request.</td></tr>
+          </tbody>
+        </table>
+        <sourcecode type="xml">
+&lt;!-- MsgFetchContinuePayload: request the next batch --&gt;
+&lt;Record Name="MsgFetchContinuePayload"&gt;
+
+  &lt;V Name="store" Type="String"/&gt;
+
+  &lt;V Name="cursor" Type="String"/&gt;
+
+&lt;/Record&gt;
+
+&lt;!-- Msg.FetchContinue: client broadcasts this to get more --&gt;
+&lt;Event Name="Msg.FetchContinue"&gt;
+
+  &lt;Param Name="payload" Type="MsgFetchContinuePayload"/&gt;
+
+&lt;/Event&gt;
+        </sourcecode>
+        <t>Field details:</t>
+        <table>
+          <thead><tr><th>Field</th><th>Format</th><th>Constraints</th></tr></thead>
+          <tbody>
+            <tr><td>store</td><td>Text string</td><td>The same store name used in the original request. 1 to 64 octets.</td></tr>
+            <tr><td>cursor</td><td>Text string</td><td>The cursor value from the previous Msg.FetchResult. 1 to 128 octets.</td></tr>
+          </tbody>
+        </table>
+        <t>The system responds with another Msg.FetchResult. If more results remain, more is true and a new cursor is supplied. If this batch completes the set, more is false and cursor is absent.</t>
+      </section>
+
+      <section title="Msg.Delete">
+        <t>Sent by the participant to delete a message after retrieval.</t>
+        <table>
+          <thead><tr><th>Parameter</th><th>Type</th><th>Description</th></tr></thead>
+          <tbody>
+            <tr><td>payload</td><td>MsgDeletePayload</td><td>The delete request.</td></tr>
+          </tbody>
+        </table>
+        <sourcecode type="xml">
+&lt;!-- MsgDeletePayload: request to delete a message --&gt;
+&lt;Record Name="MsgDeletePayload"&gt;
+
+  &lt;V Name="store" Type="String"/&gt;
+
+  &lt;V Name="message-id" Type="String"/&gt;
+
+&lt;/Record&gt;
+
+&lt;!-- Msg.Delete: client broadcasts this to delete --&gt;
+&lt;Event Name="Msg.Delete"&gt;
+
+  &lt;Param Name="payload" Type="MsgDeletePayload"/&gt;
+
+&lt;/Event&gt;
+        </sourcecode>
+        <t>Field details for MsgDeletePayload:</t>
+        <table>
+          <thead><tr><th>Field</th><th>Format</th><th>Constraints</th></tr></thead>
+          <tbody>
+            <tr><td>store</td><td>Text string</td><td>The store name. 1 to 64 octets.</td></tr>
+            <tr><td>message-id</td><td>Text string</td><td>The identifier of the message to delete. 1 to 128 octets. MUST NOT be empty.</td></tr>
+          </tbody>
+        </table>
+        <t>The system responds with Msg.FetchResult. On success, success is true and the message is removed from the store. On failure, reason is "not-found" or "unauthorized".</t>
+      </section>
+    </section>
+
+    <section title="Store Selection">
+      <t>A participant MUST be able to select a message store by name. The store name is an identifier that resolves to a collection of messages the participant is authorized to access.</t>
+    </section>
+
+    <section title="Message Listing">
+      <t>A participant MUST be able to obtain the set of message identifiers present in a selected store. The listing MAY be filtered by the participant (for example, only unseen messages). The identifiers are stable.</t>
+    </section>
+
+    <section title="Partial Retrieval">
+      <t>A participant MUST be able to retrieve selected portions of a message without transferring the entire message. Portions include the header section and individual MIME body parts. The request identifies the message and the desired portions.</t>
+    </section>
+
+    <section title="Full Retrieval">
+      <t>A participant MUST be able to retrieve the complete message, including all headers and body parts.</t>
+    </section>
+
+    <section title="Stable Identifiers">
+      <t>Every message MUST have an identifier that remains constant across sessions. A participant that has already retrieved a message MAY use the identifier to avoid retrieving it again.</t>
+    </section>
+
+    <section title="Change Notification">
+      <t>A participant SHOULD be able to learn of new or changed messages without polling the entire store. This is provided by the notification mechanism defined in the companion notification specification: the participant registers interest in the store and receives notifications as application-to-application chat.</t>
+    </section>
+
+    <section title="Delete After Retrieval">
+      <t>A participant MAY request that a message be deleted from the store after it has been successfully retrieved. The delete is optional and is performed only when the participant explicitly requests it.</t>
+    </section>
+
+    <section title="Message Address">
+      <t>A message address is a CBOR text string (major type 3). The format of a message address is the same as the format of an email address defined in RFC 5321 and RFC 5322: a local part and a domain part separated by "@".</t>
+      <t>Compatible applications MAY use message addresses that are not valid email addresses. Compatible applications MAY define their own application domains for this purpose. An application domain MUST NOT be the same as any domain that is valid for ordinary email delivery.</t>
+      <t>The domain part MUST be known to the receiving peer that accepts the address for delivery. Intermediate relay systems, if any, are not required to recognize the domain; they forward the address unchanged.</t>
+      <t>When comparing two message addresses for equality or for authorization, the comparison MUST be performed without regard to the case of the characters. The original case of every character in a stored or transmitted address MUST NOT be altered. An implementation MUST preserve the case exactly as it was supplied by the submitter or as it is stored.</t>
+    </section>
+
+    <section title="Time Coordination">
+      <t>Message timestamps and timed delivery rely on the time coordination mechanism defined in the CO-OP core specification <xref target="I-D.royer-coop"/>. Participants SHOULD keep system clocks synchronized with NTP. When interpreting timestamps from a peer, an implementation SHOULD use the offset obtained from a TimeSync Flow event as described in the core specification.</t>
+    </section>
+
+    <section title="Goals">
+      <t>This version of the specification has two goals:</t>
+      <ul>
+        <li>Enable a participant to submit a message to one or more recipients.</li>
+        <li>Enable a participant to fetch messages from a store, including partial retrieval of message content.</li>
+      </ul>
+      <t>All other messaging operations are out of scope for this version.</t>
+    </section>
+
+    <section title="Submission Model">
+      <t>Message submission follows the functional model established by RFC 5321 <xref target="RFC5321"/> and the separation of submission from relay defined in RFC 6409 <xref target="RFC6409"/>. In this specification the concepts are expressed as messaging operations; the original command names are not used on the wire.</t>
+      <ul>
+        <li>A submission begins with an authenticated participant.</li>
+        <li>The participant supplies the responsible sender identity (the reverse path).</li>
+        <li>The participant supplies one or more recipient identities.</li>
+        <li>The participant transfers the message content.</li>
+        <li>On success the receiving system accepts responsibility for delivery or for reporting failure, and returns a stable message identifier.</li>
+      </ul>
+      <t>Peer-to-peer messaging is supported. A participant MAY submit a message directly to another participant when both are reachable, without requiring an intermediate store. When a direct path is not available, the message is submitted to a store for later fetch by the recipient.</t>
+      <t>Relay between messaging systems, if required, is a separate function and is outside the scope of participant submission.</t>
+    </section>
+
+    <section title="Features Required to Submit a Message">
+      <t>The following features are required to submit a message. They are derived from the operations performed by widely used clients when handing a message to a submission service.</t>
+      <table>
+        <thead>
+          <tr>
+            <th>Feature</th>
+            <th>Description</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>Authentication</td><td>The submitter MUST be authenticated before a message is accepted.</td></tr>
+          <tr><td>Envelope sender</td><td>The identity that is responsible for the message MUST be supplied.</td></tr>
+          <tr><td>Recipients</td><td>One or more recipient identities MUST be supplied.</td></tr>
+          <tr><td>Message content</td><td>The full message (headers and body) MUST be transferred.</td></tr>
+          <tr><td>Size declaration</td><td>The size of the message MAY be declared before transfer so the receiver can reject oversized messages early.</td></tr>
+          <tr><td>Secure transport</td><td>The submission path MUST be protected against eavesdropping and tampering.</td></tr>
+          <tr><td>Submission result</td><td>The submitter MUST receive a clear success or failure indication, including a stable identifier for the accepted message.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section title="Features Required to Fetch Messages">
+      <t>The following features are required to fetch messages. They are derived from the operations performed by widely used clients when retrieving messages from a store.</t>
+      <table>
+        <thead>
+          <tr>
+            <th>Feature</th>
+            <th>Description</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>Authentication</td><td>The fetcher MUST be authenticated and authorized for the store.</td></tr>
+          <tr><td>Store selection</td><td>The fetcher MUST be able to select a store by name.</td></tr>
+          <tr><td>Message listing</td><td>The fetcher MUST be able to obtain the set of message identifiers present in the store.</td></tr>
+          <tr><td>Partial retrieval</td><td>The fetcher MUST be able to retrieve only selected portions of a message (for example headers, or a single body part) without transferring the entire message.</td></tr>
+          <tr><td>Full retrieval</td><td>The fetcher MUST be able to retrieve the complete message.</td></tr>
+          <tr><td>Stable identifiers</td><td>Each message MUST have an identifier that remains stable across sessions so that a client can avoid re-fetching content it already holds.</td></tr>
+          <tr><td>Change notification</td><td>The fetcher MUST be able to learn that new messages have arrived or that existing messages have changed, without polling the entire store.</td></tr>
+          <tr><td>Secure transport</td><td>The fetch path MUST be protected against eavesdropping and tampering.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section title="Out of Scope for This Version">
+      <t>The following are explicitly out of scope for this version and will be addressed in later revisions if needed:</t>
+      <ul>
+        <li>Folder creation, deletion, and renaming</li>
+        <li>Server-side search and sort</li>
+        <li>Message flags and keywords beyond a minimal seen/unseen state</li>
+        <li>Message move and copy between stores</li>
+        <li>Shared store access control lists</li>
+        <li>Delivery status notifications</li>
+      </ul>
+    </section>
+
+    <section title="Message Notifications">
+      <t>Message notifications use the mechanism defined in the notification specification <xref target="I-D.royer-coop-notify"/>. A participant registers interest in a message store or in a specific message, and receives Notify.Push events when messages arrive or change.</t>
+
+      <section title="Targets for messaging">
+        <t>The following target forms are used:</t>
+        <table>
+          <thead><tr><th>Target</th><th>Meaning</th></tr></thead>
+          <tbody>
+            <tr><td>store:inbox</td><td>Any change in the store named inbox.</td></tr>
+            <tr><td>msg:abc123</td><td>Changes to the single message whose identifier is abc123.</td></tr>
+            <tr><td>Msg.Submitted</td><td>Every successful message submission.</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+            <section title="Example: watch a store">
+        <t>This example shows a participant that wants to be told whenever a new message arrives in the store named "inbox".</t>
+        <t>Step 1. The participant builds a registration and raises it:</t>
+        <sourcecode type="xml">
+&lt;Record Name="NotifyRegisterPayload"&gt;
+
+  &lt;V Name="target" Type="String"/&gt;
+
+  &lt;V Name="mode" Type="String"/&gt;
+
+&lt;/Record&gt;
+
+&lt;Task Name="RegisterInbox" AutoStart="true"&gt;
+
+  &lt;V Name="reg" Type="NotifyRegisterPayload"/&gt;
+
+  &lt;Set VarRef="reg.target" Value="store:inbox"/&gt;
+
+  &lt;Set VarRef="reg.mode" Value="push"/&gt;
+
+  &lt;Broadcast EventRef="Notify.Register"&gt;
+
+    &lt;Param Name="payload" Value="${EventArg:reg}"/&gt;
+
+  &lt;/Broadcast&gt;
+
+&lt;/Task&gt;
+        </sourcecode>
+        <t>This tells the system: "send me a notification every time something changes in the inbox." The target "store:inbox" names the store. The mode "push" means the system will send notifications without the participant asking.</t>
+        <t>Step 2. The system replies with Notify.Confirm. If payload.accepted is true, the registration is active. If false, payload.reason explains why it was rejected.</t>
+        <t>Step 3. Later, a new message arrives in the inbox. The system raises Notify.Push with:</t>
+        <ul>
+          <li>payload.target = "store:inbox"</li>
+          <li>payload.change = "created"</li>
+          <li>payload.body = the identifier of the new message</li>
+        </ul>
+        <t>Step 4. The participant receives the Notify.Push, reads the message identifier from the body, and fetches that message from the store.</t>
+      </section>
+
+      <section title="Example: watch one message">
+        <t>This example shows a participant that wants to know when a specific message changes (for example, when a delivery receipt is recorded).</t>
+        <t>Step 1. The participant raises Notify.Register with payload.target "msg:abc123" and payload.mode "both". "both" means the participant will receive push notifications and can also poll for anything it missed.</t>
+        <t>Step 2. The system confirms with Notify.Confirm.</t>
+        <t>Step 3. When the message status changes, the system raises Notify.Push with payload.target "msg:abc123" and payload.change "status" or "updated".</t>
+        <t>Step 4. If the participant was offline, it can catch up by raising Notify.Poll with payload.target "msg:abc123" and payload.since set to the timestamp of the last notification it saw. The system responds with one Notify.Push for each missed change.</t>
+      </section>
+    </section>
+
+    <section title="Security Considerations">
+      <t>Authentication and authorization are required for both submit and fetch. The CO-OP transport provides confidentiality and integrity. Applications MUST NOT send message content over an unprotected channel.</t>
+    </section>
+
+    <section title="IANA Considerations">
+      <t>This specification does not require any IANA actions at this time.</t>
+    </section>
+  </middle>
+  <back>
+    <references title="Normative References">
+      <reference anchor="I-D.royer-coop">
+        <front>
+          <title>Internet Coordination Protocol (CO-OP)</title>
+          <author fullname="Doug Royer" initials="D." surname="Royer">
+            <organization>RiverExplorer LLC</organization>
+          </author>
+          <date year="2026"/>
+        </front>
+        <seriesInfo name="Internet-Draft" value="draft-royer-coop-00"/>
+      </reference>
+      <reference anchor="I-D.royer-coop-notify">
+        <front>
+          <title>Internet Coordination Protocol (CO-OP) Notifications</title>
+          <author fullname="Doug Royer" initials="D." surname="Royer">
+            <organization>RiverExplorer LLC</organization>
+          </author>
+          <date year="2026"/>
+        </front>
+        <seriesInfo name="Internet-Draft" value="draft-royer-coop-notify-00"/>
+      </reference>
+      <reference anchor="RFC2119">
+        <front>
+          <title>Key words for use in RFCs to Indicate Requirement Levels</title>
+          <author fullname="S. Bradner" initials="S." surname="Bradner"/>
+          <date month="March" year="1997"/>
+        </front>
+        <seriesInfo name="BCP" value="14"/>
+        <seriesInfo name="RFC" value="2119"/>
+      </reference>
+      <reference anchor="RFC8174">
+        <front>
+          <title>Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words</title>
+          <author fullname="B. Leiba" initials="B." surname="Leiba"/>
+          <date month="May" year="2017"/>
+        </front>
+        <seriesInfo name="BCP" value="14"/>
+        <seriesInfo name="RFC" value="8174"/>
+      </reference>
+      <reference anchor="RFC5321">
+        <front>
+          <title>Simple Mail Transfer Protocol</title>
+          <author fullname="J. Klensin" initials="J." surname="Klensin"/>
+          <date month="October" year="2008"/>
+        </front>
+        <seriesInfo name="RFC" value="5321"/>
+      </reference>
+      <reference anchor="RFC6409">
+        <front>
+          <title>Message Submission for Mail</title>
+          <author fullname="R. Gellens" initials="R." surname="Gellens"/>
+          <author fullname="J. Klensin" initials="J." surname="Klensin"/>
+          <date month="November" year="2011"/>
+        </front>
+        <seriesInfo name="RFC" value="6409"/>
+      </reference>
+      <reference anchor="RFC6350">
+        <front>
+          <title>vCard Format Specification</title>
+          <author fullname="S. Perreault" initials="S." surname="Perreault"/>
+          <date month="August" year="2011"/>
+        </front>
+        <seriesInfo name="RFC" value="6350"/>
+      </reference>
+      <reference anchor="RFC9553">
+        <front>
+          <title>JSContact: A JSON Representation of Contact Data</title>
+          <author fullname="R. Stepanek" initials="R." surname="Stepanek"/>
+          <author fullname="M. Loffredo" initials="M." surname="Loffredo"/>
+          <date month="May" year="2024"/>
+        </front>
+        <seriesInfo name="RFC" value="9553"/>
+      </reference>
+      <reference anchor="RFC2045">
+        <front>
+          <title>Multipurpose Internet Mail Extensions (MIME) Part One: Format of Internet Message Bodies</title>
+          <author fullname="N. Freed" initials="N." surname="Freed"/>
+          <author fullname="N. Borenstein" initials="N." surname="Borenstein"/>
+          <date month="November" year="1996"/>
+        </front>
+        <seriesInfo name="RFC" value="2045"/>
+      </reference>
+    </references>
+  </back>
+</rfc>
