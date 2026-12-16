@@ -1237,9 +1237,17 @@ Internet-Draft                  CO-OP FDL                  December 2026
 6.7.  Calendar and time rules
 
    Date, Time, DateTime, and Duration are defined in the sections that
-   follow.  The CO-OP protocol facilitates the transfer Date, DateTime,
-   and Time.  It is based on iCalendar [RFC5545] date time.  Except CO-
-   OP is in binary format.  And always in UTC (also known as Z time).
+   follow.  The CO-OP protocol facilitates the transfer of Date,
+   DateTime, and Time.  They are based on iCalendar [RFC5545] date time,
+   except that CO-OP uses a binary format, and that the value is always
+   in UTC (also known as Z time).
+
+   Every Date, Time, and DateTime value is in UTC: in a variable, in a
+   Param, in a Default, and on the wire.  It MUST NOT be a local time.
+   An application that has a local time MUST convert it to UTC before it
+   sets the value.  Converting a value from UTC to local time, such as
+   to show it to a user, is also done by the application.  A time zone
+   is never part of a value.
 
    The year may be negative; every other field is zero or positive.  The
    wire encoding of Date, Time, DateTime, and Duration is defined in
@@ -1248,8 +1256,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
    Calendar conversion, and leap second handling, are application
    responsibilities, not CO-OP responsibilities.  Participants in the
    same application protocol MUST agree on calendar conversion and leap
-   second and leap year handling.  The application is also responsible
-   for converting any local times to and from UTC.
+   second and leap year handling.
 
 6.8.  Char
 
@@ -1273,13 +1280,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
    from 0.0 to 1.0; in Color8, each component is a UInt8 from 0 to 255.
    A component outside its range, when set by Flow code, fires Error
    with Kind OutOfRange (Section 15.7).
-
-
-
-
-
-
-
 
 
 

@@ -657,9 +657,10 @@ Example of Bool:</t>
             </section>
             <section anchor="DataTimeDuration">
                 <name>Calendar and time rules</name>
-                <t>Date, Time, DateTime, and Duration are defined in the sections that follow. The CO-OP protocol facilitates the transfer Date, DateTime, and Time.  It is based on iCalendar <xref target="RFC5545"/> date time. Except CO-OP is in binary format. And always in  UTC (also known as Z time).</t>
+                <t>Date, Time, DateTime, and Duration are defined in the sections that follow. The CO-OP protocol facilitates the transfer of Date, DateTime, and Time. They are based on iCalendar <xref target="RFC5545"/> date time, except that CO-OP uses a binary format, and that the value is always in UTC (also known as Z time).</t>
+                <t>Every Date, Time, and DateTime value is in UTC: in a variable, in a Param, in a Default, and on the wire. It <bcp14>MUST NOT</bcp14> be a local time. An application that has a local time <bcp14>MUST</bcp14> convert it to UTC before it sets the value. Converting a value from UTC to local time, such as to show it to a user, is also done by the application. A time zone is never part of a value.</t>
                 <t>The year may be negative; every other field is zero or positive. The wire encoding of Date, Time, DateTime, and Duration is defined in <xref target="CO-OP"/>.</t>
-                <t>Calendar conversion, and leap second handling, are application responsibilities, not CO-OP responsibilities. Participants in the same application protocol <bcp14>MUST</bcp14> agree on calendar conversion and leap second and leap year handling. The application is also responsible for converting any local times to and from UTC.</t>
+                <t>Calendar conversion, and leap second handling, are application responsibilities, not CO-OP responsibilities. Participants in the same application protocol <bcp14>MUST</bcp14> agree on calendar conversion and leap second and leap year handling.</t>
             </section>
             <section anchor="Chars">
                 <name>Char</name>

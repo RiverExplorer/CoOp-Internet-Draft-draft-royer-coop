@@ -63,8 +63,8 @@
       <t>Conversion rules (normative):</t>
       <ul>
         <li>Top-level objects are encoded as CBOR maps (Major Type 5). Keys are either stable unsigned integer dictionary identifiers assigned by the FDL or CBOR text strings.</li>
-        <li>Date-time values use the CO-OP DateTime type.</li>
-        <li>Duration values use the CO-OP Duration type.</li>
+        <li>Date-time values use the CO-OP DateTime type, and duration values use the CO-OP Duration type, as defined in <xref target="I-D.royer-coop"/>. Each is encoded as one CBOR array that holds the fields of the type in the order given there: seven integers for a DateTime, and eight for a Duration. The array is needed because each key in a CBOR map has exactly one value.</li>
+        <li>Every date-time value is in UTC, as defined in <xref target="TimesUTC"/>.</li>
         <li>Strings use CBOR text strings (UTF-8).</li>
         <li>Enumerations are encoded as text strings (lowercase) as defined in this specification.</li>
         <li>Arrays use CBOR arrays (Major Type 4).</li>
@@ -75,9 +75,51 @@
       <t>Implementations MUST provide converters between JSCalendar and iCalendar (following <xref target="I-D.ietf-calext-jscalendar-icalendar"/>) and between JSContact and vCard/jCard (following <xref target="RFC9555"/>). These converters operate on the object models before or after the CBOR step. The CBOR representation is an intermediate wire form only.</t>
     </section>
 
+    <section title="Times" anchor="TimesUTC">
+      <t>Every date-time value MUST be sent in UTC. This includes start, due, end, until, recurrenceId, excluded, and included, as well as created and updated. The application converts local times to UTC before it sends them, and converts them from UTC when it needs a local time.</t>
+      <t>Time zones are not sent. The JSCalendar properties timeZone, timeZones, and recurrenceIdTimeZone, and the iCalendar VTIMEZONE component and TZID parameter, have no CBOR representation. An application that makes a JSCalendar or iCalendar object from the CBOR representation writes its times in UTC.</t>
+      <t>Recurrence rules are sent for use with times in UTC, and a receiver MUST apply them in UTC.</t>
+      <t>A recurrence rule keeps the same time in UTC, so its local time changes when daylight saving time begins or ends. When a repeating event must stay at the same local time, the sender MUST NOT send a recurrence rule that continues past such a change. Instead, it converts each occurrence to UTC, using the offset in effect on that date, and sends them as a list: the first occurrence in start, and the others in included. When the event has no last occurrence, the sender lists the occurrences for a period that it chooses, and adds more to included before that period ends.</t>
+      <t>For example, a meeting is held every Tuesday at 10:00 in Los Angeles, where daylight saving time begins on 14 March 2027. The meeting on 9 March is at 18:00 UTC, and the meeting on 16 March is at 17:00 UTC:</t>
+      <sourcecode type="cbor-hex">
+# map(2)
+A2
+# text(5)
+   65
+# "start"
+      7374617274
+# array(7) - DateTime: Year Month Day Hour Minute Second Millisecond
+   87
+# 2027-03-09 18:00:00.000 UTC
+      19 07EB
+      03
+      09
+      12
+      00
+      00
+      00
+# text(8)
+   68
+# "included"
+      696E636C75646564
+# array(1) - one more occurrence
+   81
+# array(7) - DateTime: Year Month Day Hour Minute Second Millisecond
+      87
+# 2027-03-16 17:00:00.000 UTC
+         19 07EB
+         03
+         10
+         11
+         00
+         00
+         00
+      </sourcecode>
+    </section>
+
     <section title="Calendar Records">
       <section title="Calendar Collection">
-        <t>A CalendarCollection record represents a calendar (a container of events). Typical variables include CollectionID, DisplayName, Description, Color, TimeZone, Owner, and SharingPolicy.</t>
+        <t>A CalendarCollection record represents a calendar (a container of events). Typical variables include CollectionID, DisplayName, Description, Color, Owner, and SharingPolicy.</t>
         <t>Ownership: Typically Object-owned or Host-owned for shared calendars.</t>
       </section>
       <section title="Calendar Event">
@@ -243,8 +285,8 @@ A2
       64
 # "name"
          6E616D65
-# text(28) - longer string
-      78 1C
+# text(29) - longer string
+      78 1D
 # "https://meet.example.com/room"
          68747470733A2F2F6D6565742E6578616D706C652E636F6D2F726F6F6D
         </sourcecode>
@@ -494,13 +536,13 @@ SEQUENCE:2
       <section title="start / DTSTART">
         <t>iCalendar object (example):</t>
         <sourcecode type="icalendar">
-DTSTART;TZID=America/Los_Angeles:20261215T100000
+DTSTART:20261215T180000Z
         </sourcecode>
         <t>JSCalendar object (example):</t>
         <sourcecode type="json">
 {
-  "start": "2026-12-15T10:00:00",
-  "timeZone": "America/Los_Angeles"
+  "start": "2026-12-15T18:00:00",
+  "timeZone": "Etc/UTC"
 }
         </sourcecode>
         <t>Mapping table:</t>
@@ -514,31 +556,28 @@ DTSTART;TZID=America/Los_Angeles:20261215T100000
             </tr>
           </thead>
           <tbody>
-            <tr><td>start</td><td>DateTime</td><td>DTSTART value</td><td>mandatory</td></tr>
-            <tr><td>timeZone</td><td>text</td><td>TZID</td><td>omit if absent</td></tr>
+            <tr><td>start</td><td>DateTime</td><td>DTSTART value</td><td>mandatory; in UTC</td></tr>
             <tr><td>valueType</td><td>text</td><td>VALUE</td><td>"date" or "date-time"; omit if absent</td></tr>
           </tbody>
         </table>
         <t>Wire format (CBOR binary, hex):</t>
         <sourcecode type="cbor-hex">
-# map(2) - start + timeZone
-A2
+# map(1) - start
+A1
 # text(5) - key length
    65
 # "start"
       7374617274
-# tag(1) - DateTime tag
-   C1
-# unsigned(32) epoch seconds
-      1A 675E 4A90
-# text(8) - key length
-   68
-# "timeZone"
-      74696D655A6F6E65
-# text(19) - value length
-   73
-# "America/Los_Angeles"
-      416D65726963612F4C6F735F416E67656C6573
+# array(7) - DateTime: Year Month Day Hour Minute Second Millisecond
+   87
+# 2026-12-15 18:00:00.000 UTC
+      19 07EA
+      0C
+      0F
+      12
+      00
+      00
+      00
         </sourcecode>
         <t>Care: 100. (DateTime encoding follows the CO-OP core DateTime type.)</t>
       </section>
@@ -652,10 +691,16 @@ LAST-MODIFIED:20261211T180000Z
         <t>Mapping: CBOR key "updated", type CO-OP DateTime (UTC). Parameters: none.</t>
         <t>Wire format (CBOR binary, hex):</t>
         <sourcecode type="cbor-hex">
-# tag(1) - DateTime tag
-C1
-# unsigned(32) epoch seconds
-   1A 693A 9A20
+# array(7) - DateTime: Year Month Day Hour Minute Second Millisecond
+87
+# 2026-12-11 18:00:00.000 UTC
+   19 07EA
+   0C
+   0B
+   12
+   00
+   00
+   00
         </sourcecode>
         <t>Care: 95.</t>
       </section>
@@ -811,8 +856,8 @@ A1
       64
 # "href"
          68726566
-# text(29)
-      78 1D
+# text(30)
+      78 1E
 # "https://example.com/agenda.pdf"
          68747470733A2F2F6578616D706C652E636F6D2F6167656E64612E706466
 # text(3)
@@ -852,13 +897,13 @@ TRANSP:OPAQUE
       <section title="recurrenceId / RECURRENCE-ID">
         <t>iCalendar object (example):</t>
         <sourcecode type="icalendar">
-RECURRENCE-ID;TZID=America/Los_Angeles:20261215T100000
+RECURRENCE-ID:20261215T180000Z
         </sourcecode>
         <t>JSCalendar object (example):</t>
         <sourcecode type="json">
 {
-  "recurrenceId": "2026-12-15T10:00:00",
-  "recurrenceIdTimeZone": "America/Los_Angeles"
+  "recurrenceId": "2026-12-15T18:00:00",
+  "recurrenceIdTimeZone": "Etc/UTC"
 }
         </sourcecode>
         <t>Mapping table:</t>
@@ -872,29 +917,27 @@ RECURRENCE-ID;TZID=America/Los_Angeles:20261215T100000
             </tr>
           </thead>
           <tbody>
-            <tr><td>recurrenceId</td><td>DateTime</td><td>RECURRENCE-ID</td><td>mandatory for override</td></tr>
-            <tr><td>recurrenceIdTimeZone</td><td>text</td><td>TZID</td><td>omit if absent</td></tr>
+            <tr><td>recurrenceId</td><td>DateTime</td><td>RECURRENCE-ID</td><td>mandatory for override; in UTC</td></tr>
           </tbody>
         </table>
         <t>Wire format (CBOR binary, hex):</t>
         <sourcecode type="cbor-hex">
-# map(2)
-A2
+# map(1)
+A1
 # text(12)
    6C
 # "recurrenceId"
       726563757272656E63654964
-# DateTime (component form)
-   C1
-      1A 675E 4A90
-# text(20)
-   74
-# "recurrenceIdTimeZone"
-      726563757272656E6365496454696D655A6F6E65
-# text(19)
-   73
-# "America/Los_Angeles"
-      416D65726963612F4C6F735F416E67656C6573
+# array(7) - DateTime: Year Month Day Hour Minute Second Millisecond
+   87
+# 2026-12-15 18:00:00.000 UTC
+      19 07EA
+      0C
+      0F
+      12
+      00
+      00
+      00
         </sourcecode>
         <t>Care: 100.</t>
       </section>
@@ -964,7 +1007,7 @@ A1
       </section>
 
       <section title="due / DUE">
-        <t>iCalendar: DUE. JSCalendar: due. CBOR: DateTime. Parameters: TZID, VALUE. Care: 100.</t>
+        <t>iCalendar: DUE. JSCalendar: due. CBOR: DateTime. Parameters: VALUE. Care: 100.</t>
         <t>Wire format follows the same DateTime encoding as start / DTSTART.</t>
       </section>
 
@@ -1008,7 +1051,6 @@ A1
             <tr><td>virtualLocations</td><td>-</td><td>map of VirtualLocation</td></tr>
             <tr><td>locale</td><td>-</td><td>text</td></tr>
             <tr><td>keywords</td><td>-</td><td>map text to bool</td></tr>
-            <tr><td>recurrenceIdTimeZone</td><td>-</td><td>text</td></tr>
             <tr><td>excludedRecurrenceRules</td><td>EXRULE</td><td>array of RecurrenceRule</td></tr>
             <tr><td>recurrenceOverrides</td><td>-</td><td>map</td></tr>
             <tr><td>excluded</td><td>EXDATE</td><td>array of DateTime</td></tr>
@@ -1017,8 +1059,6 @@ A1
             <tr><td>requestStatus</td><td>REQUEST-STATUS</td><td>text</td></tr>
             <tr><td>useDefaultAlerts</td><td>-</td><td>bool</td></tr>
             <tr><td>localizations</td><td>-</td><td>map</td></tr>
-            <tr><td>timeZone</td><td>TZID</td><td>text</td></tr>
-            <tr><td>timeZones</td><td>VTIMEZONE</td><td>map</td></tr>
             <tr><td>end</td><td>DTEND</td><td>DateTime</td></tr>
             <tr><td>priority</td><td>PRIORITY</td><td>unsigned integer</td></tr>
             <tr><td>entries</td><td>-</td><td>array (Group)</td></tr>
@@ -1055,7 +1095,6 @@ A1
             <tr><td>Alert</td><td>Alert</td><td>VALARM</td></tr>
             <tr><td>Link</td><td>Link</td><td>ATTACH / URL</td></tr>
             <tr><td>Relation</td><td>Relation</td><td>RELATED-TO</td></tr>
-            <tr><td>TimeZone</td><td>TimeZone</td><td>VTIMEZONE</td></tr>
           </tbody>
         </table>
       </section>
@@ -1090,7 +1129,6 @@ A1
             <tr><td>categories</td><td>CATEGORIES</td></tr>
             <tr><td>color</td><td>COLOR</td></tr>
             <tr><td>recurrenceId</td><td>RECURRENCE-ID</td></tr>
-            <tr><td>recurrenceIdTimeZone</td><td>-</td></tr>
             <tr><td>recurrenceRules</td><td>RRULE</td></tr>
             <tr><td>excludedRecurrenceRules</td><td>EXRULE</td></tr>
             <tr><td>recurrenceOverrides</td><td>-</td></tr>
@@ -1102,8 +1140,6 @@ A1
             <tr><td>useDefaultAlerts</td><td>-</td></tr>
             <tr><td>alerts</td><td>VALARM</td></tr>
             <tr><td>localizations</td><td>-</td></tr>
-            <tr><td>timeZone</td><td>TZID</td></tr>
-            <tr><td>timeZones</td><td>VTIMEZONE</td></tr>
             <tr><td>start</td><td>DTSTART</td></tr>
             <tr><td>duration</td><td>DURATION</td></tr>
             <tr><td>end</td><td>DTEND</td></tr>
@@ -1150,7 +1186,6 @@ A1
             <tr><td>ROLE</td><td>Participation role</td></tr>
             <tr><td>RSVP</td><td>RSVP expectation</td></tr>
             <tr><td>SENT-BY</td><td>Sent-by address</td></tr>
-            <tr><td>TZID</td><td>Time zone identifier</td></tr>
             <tr><td>VALUE</td><td>Value data type</td></tr>
           </tbody>
         </table>
@@ -1160,7 +1195,7 @@ A1
     </section>
 
     <section title="String References (CBOR Tags 25 and 256)">
-      <t>Large calendars frequently repeat the same strings (time zone identifiers, status values, location names, participant addresses, and others). This specification uses the standard CBOR string reference mechanism (tags 25 and 256) defined at http://cbor.schmorp.de/stringref to share those strings.</t>
+      <t>Large calendars frequently repeat the same strings (status values, location names, participant addresses, and others). This specification uses the standard CBOR string reference mechanism (tags 25 and 256) defined at http://cbor.schmorp.de/stringref to share those strings.</t>
 
       <section title="Mechanism">
         <t>A calendar object (or batch of objects) that benefits from string sharing MUST be wrapped in CBOR tag 256 (stringref-namespace). Inside that namespace:</t>
@@ -1174,23 +1209,24 @@ A1
       </section>
 
       <section title="Wire example">
-        <t>An object that repeats a time zone and a status value:</t>
+        <t>A participant whose email address is repeated in sentBy:</t>
         <sourcecode type="cbor-hex">
 # tag(256) - stringref-namespace
 D9 0100
 # map(2)
    A2
-# text(8) - first occurrence, receives index 0
-      68
-         74696D655A6F6E65
-# "timeZone"
-      73
-         416D65726963612F4C6F735F416E67656C6573
-# "America/Los_Angeles"  (index 1)
-# text(6)
+# text(5) - first occurrence, receives index 0
+      65
+# "email"
+         656D61696C
+# text(17) - first occurrence, receives index 1
+      71
+# "alice@example.com"
+         616C696365406578616D706C652E636F6D
+# text(6) - first occurrence, receives index 2
       66
-         737461747573
-# "status"
+# "sentBy"
+         73656E744279
 # tag(25) - stringref to index 1
       D8 19
          01
@@ -1238,7 +1274,7 @@ PRODID:-//Example//EN
 BEGIN:VEVENT
 UID:event-123@example.com
 DTSTAMP:20261212T190000Z
-DTSTART;TZID=America/Los_Angeles:20261215T100000
+DTSTART:20261215T180000Z
 SUMMARY:Team Sync
 X-VENDOR-PRIORITY:5
 X-VENDOR-CATEGORY;X-VENDOR-SCOPE=engineering:internal
@@ -1251,8 +1287,8 @@ END:VCALENDAR
   "@type": "Event",
   "uid": "event-123@example.com",
   "title": "Team Sync",
-  "start": "2026-12-15T10:00:00",
-  "timeZone": "America/Los_Angeles",
+  "start": "2026-12-15T18:00:00",
+  "timeZone": "Etc/UTC",
   "x-vendor-priority": 5,
   "x-vendor-category": {
     "value": "internal",
@@ -1262,8 +1298,8 @@ END:VCALENDAR
         </sourcecode>
         <t>Complete wire format (CBOR binary, hex) for the VEVENT above. The receiver identifies the object as an Event from the @type field:</t>
         <sourcecode type="cbor-hex">
-# map(6) - Event object
-A6
+# map(5) - Event object
+A5
 # text(5)
    65
 # "@type"
@@ -1292,22 +1328,16 @@ A6
    65
 # "start"
       7374617274
-# CO-OP DateTime (Year Month Day Hour Minute Seconds Milliseconds)
-   19 07EA
-   0C
-   0F
-   0A
-   00
-   00
-   00
-# text(8)
-   68
-# "timeZone"
-      74696D655A6F6E65
-# text(19)
-   73
-# "America/Los_Angeles"
-      416D65726963612F4C6F735F416E67656C6573
+# array(7) - DateTime: Year Month Day Hour Minute Second Millisecond
+   87
+# 2026-12-15 18:00:00.000 UTC
+      19 07EA
+      0C
+      0F
+      12
+      00
+      00
+      00
 # text(10)
    6A
 # "extensions"
@@ -1320,8 +1350,8 @@ A6
          782D76656E646F722D7072696F72697479
 # unsigned(5)
       05
-# text(18)
-      72
+# text(17)
+      71
 # "x-vendor-category"
          782D76656E646F722D63617465676F7279
 # map(2)
@@ -1516,7 +1546,7 @@ A2
 # "href"
    64 68726566
 # "https://ex.com/a.pdf"
-   73 68747470733A2F2F65782E636F6D2F612E706466
+   74 68747470733A2F2F65782E636F6D2F612E706466
         </sourcecode>
       </section>
 
@@ -1536,21 +1566,6 @@ A2
       65 6368696C64
 # true
       F5
-        </sourcecode>
-      </section>
-
-      <section title="TimeZone">
-        <sourcecode type="cbor-hex">
-# map(2)
-A2
-# "@type"
-   65 4074797065
-# "TimeZone"
-   68 54696D655A6F6E65
-# "tzid"
-   64 747A6964
-# "America/Los_Angeles"
-   73 416D65726963612F4C6F735F416E67656C6573
         </sourcecode>
       </section>
     </section>
