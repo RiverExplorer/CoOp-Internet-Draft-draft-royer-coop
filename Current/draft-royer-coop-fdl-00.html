@@ -5561,11 +5561,32 @@ Housekeeping needs no special Authority: Coop itself does what it needs, and cod
 &lt;Record Name="..." Authority="Client"&gt;...&lt;/Record&gt;
 &lt;Record Name="..." Authority="Object"&gt;...&lt;/Record&gt;</pre><a href="#section-10.1.10-3" class="pilcrow">¶</a>
 </div>
-<p id="section-10.1.10-4">An Authority implies Sync. An untagged Record can only be used within a tagged Record; it takes ownership from the enclosing tagged Record, for example Vector3D inside DevicePos.<a href="#section-10.1.10-4" class="pilcrow">¶</a></p>
-<p id="section-10.1.10-5">Instances: all Host records are owned by the host. Client records are per-client records; the Client Authority IS the per-participant marking.<a href="#section-10.1.10-5" class="pilcrow">¶</a></p>
-<p id="section-10.1.10-6">An Object instance is identified by an implied member ID, not developer-written. Objects also need an owner id. The Object ID identifies the object, and never changes; the owner id identifies the current owning client, and changes on transfer. Implied IDs are dynamic. Implied IDs are NOT compiler-assigned Dictids.<a href="#section-10.1.10-6" class="pilcrow">¶</a></p>
-<p id="section-10.1.10-7">The implied ID and owner-id member names are ID and OwnerID. Applications get them by member name ID, and OwnerID.<a href="#section-10.1.10-7" class="pilcrow">¶</a></p>
-<p id="section-10.1.10-8">The application owns Object instances: it creates and destroys them
+<p id="section-10.1.10-4">A Record with an Authority of Host, Client, or Object is shared with the other participants. The Authority says who controls its values.<a href="#section-10.1.10-4" class="pilcrow">¶</a></p>
+<p id="section-10.1.10-5">A Record with no Authority does not say who controls its values. That depends on where it is used:<a href="#section-10.1.10-5" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-10.1.10-6.1">In a variable inside another Record, it has the same Authority as that Record.<a href="#section-10.1.10-6.1" class="pilcrow">¶</a>
+</li>
+            <li class="normal" id="section-10.1.10-6.2">In a variable that is not inside a Record, it is not shared. Each participant has its own copy, and it is never sent.<a href="#section-10.1.10-6.2" class="pilcrow">¶</a>
+</li>
+          </ul>
+<p id="section-10.1.10-7">In this example, the host controls Room.Chairs, and every participant sees the same chairs. MyChairs is different for each participant:<a href="#section-10.1.10-7" class="pilcrow">¶</a></p>
+<div class="sourcecode" id="section-10.1.10-8">
+<pre>&lt;Record Name="Chair"&gt;
+    &lt;V Name="name" Type="String"/&gt;
+&lt;/Record&gt;
+
+&lt;Record Name="Room" Authority="Host"&gt;
+    &lt;V Name="Chairs" Type="Chair" MinSize="0"/&gt;
+&lt;/Record&gt;
+
+&lt;Local&gt;
+    &lt;V Name="MyChairs" Type="Chair" MinSize="0"/&gt;
+&lt;/Local&gt;</pre><a href="#section-10.1.10-8" class="pilcrow">¶</a>
+</div>
+<p id="section-10.1.10-9">Instances: all Host records are owned by the host. Client records are per-client records; the Client Authority IS the per-participant marking.<a href="#section-10.1.10-9" class="pilcrow">¶</a></p>
+<p id="section-10.1.10-10">An Object instance is identified by an implied member ID, not developer-written. Objects also need an owner id. The Object ID identifies the object, and never changes; the owner id identifies the current owning client, and changes on transfer. Implied IDs are dynamic. Implied IDs are NOT compiler-assigned Dictids.<a href="#section-10.1.10-10" class="pilcrow">¶</a></p>
+<p id="section-10.1.10-11">The implied ID and owner-id member names are ID and OwnerID. Applications get them by member name ID, and OwnerID.<a href="#section-10.1.10-11" class="pilcrow">¶</a></p>
+<p id="section-10.1.10-12">The application owns Object instances: it creates and destroys them
                     through the Flow implementation's application interface, and Flow code
                     only names instances that already exist. There is no create or destroy
                     statement. Creation names the Record, the instance key, and, optionally,
@@ -5577,19 +5598,19 @@ Housekeeping needs no special Authority: Coop itself does what it needs, and cod
                     is synchronized as one set when the constructor returns; a bracket
                     opened inside the constructor flattens into it. An empty constructor
                     name means no constructor. If the named Callable does not exist, the
-                    creation is refused whole: no instance is left behind.<a href="#section-10.1.10-8" class="pilcrow">¶</a></p>
-<p id="section-10.1.10-9">Destruction likewise names, optionally, a destructor Callable. The
+                    creation is refused whole: no instance is left behind.<a href="#section-10.1.10-12" class="pilcrow">¶</a></p>
+<p id="section-10.1.10-13">Destruction likewise names, optionally, a destructor Callable. The
                     implementation calls the destructor, with the Param ID, while the
                     instance and its values are still readable, then destroys the instance.
                     An empty destructor name means no destructor. If the named Callable
                     does not exist, the destruction is refused whole and the instance
-                    stands.<a href="#section-10.1.10-9" class="pilcrow">¶</a></p>
-<div class="sourcecode" id="section-10.1.10-10">
+                    stands.<a href="#section-10.1.10-13" class="pilcrow">¶</a></p>
+<div class="sourcecode" id="section-10.1.10-14">
 <pre>&lt;Callable Name="FillRecordA"&gt;
     &lt;Param Name="ID" Type="UInt64"/&gt;
     &lt;Set VarRef="RecordA[${ID}].Request" Value="Buy"/&gt;
     &lt;Set VarRef="RecordA[${ID}].Amount" Value="42.5"/&gt;
-&lt;/Callable&gt;</pre><a href="#section-10.1.10-10" class="pilcrow">¶</a>
+&lt;/Callable&gt;</pre><a href="#section-10.1.10-14" class="pilcrow">¶</a>
 </div>
 </section>
 </div>
@@ -5667,7 +5688,7 @@ Housekeeping needs no special Authority: Coop itself does what it needs, and cod
         </h3>
 <p id="section-10.2-1">At application compile time, each record and each variable in the application's shared state is assigned a unique number. The collection of those numbers is the data dictionary for that application version.<a href="#section-10.2-1" class="pilcrow">¶</a></p>
 <p id="section-10.2-2">The compiler, or other means, will also generate a CO-OP readable dictionary file, that is also human readable. That file is an annotated version of the original record definition file, with the dictionary numbers filled in as annotations. A developer reading it sees the original definition, plus the numbers assigned at compile and publish time, right there in the file, and a later CO-OP compiler importing it reads those annotations and uses those numbers, instead of assigning new numbers to existing variables.<a href="#section-10.2-2" class="pilcrow">¶</a></p>
-<p id="section-10.2-3">The dictionary number goes into the definition file itself, to keep the definition file and the dictionary file together, as in &lt;V Name="Battery" Type="Float32" Care="50" Dictid="12"/&gt;. The first time there are no numbers: the developer writes the definition without Dictid attributes, and the compiler adds the numbers, writing them into the file. Later compiles preserve existing numbers, and assign new larger numbers only to new variables. The same applies to Version Dictids and to Record and Enum Dictids. Uniqueness is global across the whole dictionary, not per record. The same variable in two versions of the same record keeps the same number. Preserving numbers is handled by a comment to the developer, not to delete or change enum values, in all definition files generated by the compiler. An untagged Record gets its own Dictid, as it could be used multiple times.<a href="#section-10.2-3" class="pilcrow">¶</a></p>
+<p id="section-10.2-3">The dictionary number goes into the definition file itself, to keep the definition file and the dictionary file together, as in &lt;V Name="Battery" Type="Float32" Care="50" Dictid="12"/&gt;. The first time there are no numbers: the developer writes the definition without Dictid attributes, and the compiler adds the numbers, writing them into the file. Later compiles preserve existing numbers, and assign new larger numbers only to new variables. The same applies to Version Dictids and to Record and Enum Dictids. Uniqueness is global across the whole dictionary, not per record. The same variable in two versions of the same record keeps the same number. Preserving numbers is handled by a comment to the developer, not to delete or change enum values, in all definition files generated by the compiler. A Record with no Authority gets its own Dictid, as it could be used multiple times.<a href="#section-10.2-3" class="pilcrow">¶</a></p>
 <p id="section-10.2-4">This matters because, on the Internet, new applications may be written that did not exist when the application protocol was designed and first implemented. Such a new application can import the annotated dictionary file, compile it to its own target language, and thereby comply with a protocol that was implemented before that new application was designed, with the same dictionary numbers. Interoperation with the original implementations is defined in <span>[<a href="#CO-OP" class="cite xref">CO-OP</a>]</span>. A new application importing an annotated dictionary file <span class="bcp14">MUST NOT</span> reassign numbers to existing records or variables, and <span class="bcp14">MUST</span> only assign new, larger numbers to new records or variables it adds, if it extends the protocol compatibly.<a href="#section-10.2-4" class="pilcrow">¶</a></p>
 </section>
 </div>
@@ -5818,7 +5839,7 @@ Housekeeping needs no special Authority: Coop itself does what it needs, and cod
        Sync="NoSync"/&gt;
 &lt;/Record&gt;</pre><a href="#section-12.1-4" class="pilcrow">¶</a>
 </div>
-<p id="section-12.1-5">A Record with no Authority can only be used inside a Record that has one (<a href="#Ownership" class="auto internal xref">Section 10.1.10</a>). When it has no DefaultSync of its own, it takes its Sync from the variable that holds it, as defined in <a href="#RecordSync" class="auto internal xref">Section 10.1.4</a>.<a href="#section-12.1-5" class="pilcrow">¶</a></p>
+<p id="section-12.1-5">A Record with no Authority can be used inside another Record, or as the Type of a variable outside any Record (<a href="#Ownership" class="auto internal xref">Section 10.1.10</a>). Inside another Record, when it has no DefaultSync of its own, it takes its Sync from the variable that holds it, as defined in <a href="#RecordSync" class="auto internal xref">Section 10.1.4</a>. Outside any Record it is never synchronized, whatever its DefaultSync or the Sync of its variables.<a href="#section-12.1-5" class="pilcrow">¶</a></p>
 <p id="section-12.1-6">A variable with Sync="NoSync" inside a synchronized Record is an unsynchronized part of that Record. Each participant holds its own value for it, and the Record's other variables are still synchronized. A NoSync variable has no Care; a Care attribute on it is ignored, and the compiler <span class="bcp14">SHOULD</span> warn.<a href="#section-12.1-6" class="pilcrow">¶</a></p>
 <p id="section-12.1-7">A shared variable <span class="bcp14">MUST</span> be in a Record. A variable declared directly in a Namespace, outside any Record, as described in <a href="#RecordIncludesNamespaces" class="auto internal xref">Section 10.1.2</a>, is always unsynchronized: its Sync is NoSync, and Sync="Sync" or Sync="Record" on it is a compiler error. A value that several participants share and write, a global shared value, is declared in a Record with Host or Object Authority.<a href="#section-12.1-7" class="pilcrow">¶</a></p>
 </section>
@@ -6311,6 +6332,8 @@ Housekeeping needs no special Authority: Coop itself does what it needs, and cod
 </li>
           <li class="normal" id="section-15.1-4.5">For an integer or floating-point variable, an arithmetic expression, as defined in <a href="#Statements-Expressions" class="auto internal xref">Section 15.3</a>, such as ${PickCount} + 10.<a href="#section-15.1-4.5" class="pilcrow">¶</a>
 </li>
+          <li class="normal" id="section-15.1-4.6">For a variable that is not a String or a number, a call of one library function whose result has that variable's type, as defined in <a href="#MathLibrary-Function" class="auto internal xref">Section 19.1</a>, such as Place.TransformOf('Chair1') for a Transform.<a href="#section-15.1-4.6" class="pilcrow">¶</a>
+</li>
         </ul>
 <p id="section-15.1-5">The value <span class="bcp14">MUST</span> fit the declared type of the variable. A literal that does not fit, ++, -- or an expression on a variable that is not a number, or text with references for a variable that is not a String, is a compiler error.<a href="#section-15.1-5" class="pilcrow">¶</a></p>
 <p id="section-15.1-6">A Set with Remove="true" removes the variable's value, as defined in <a href="#PresenceMask-States" class="auto internal xref">Section 9.2</a>, and has no Value:<a href="#section-15.1-6" class="pilcrow">¶</a></p>
@@ -6390,7 +6413,7 @@ Housekeeping needs no special Authority: Coop itself does what it needs, and cod
 </div>
 <p id="section-15.3-5">Operators of the same precedence are applied from left to right. When both operands are integers, the result is an integer: / truncates toward zero, and % gives the remainder with the sign of the left operand. When either operand is floating-point, the result is floating-point, and % is not allowed. The result is then converted to the type of the target. A floating-point result for an integer target is a compiler error.<a href="#section-15.3-5" class="pilcrow">¶</a></p>
 <p id="section-15.3-6">Division by zero, or a result that does not fit its target, is a run-time error. A reference to a variable that holds no value, in an expression, is also a run-time error. The statement does not change its target, and the Flow implementation fires an Error Event (<a href="#Statements-Errors" class="auto internal xref">Section 15.7</a>). In a test, a run-time error makes the test false.<a href="#section-15.3-6" class="pilcrow">¶</a></p>
-<p id="section-15.3-7">A reference to a variable that is not a number, or an expression whose target is not a number, is a compiler error. Expressions apply only to single numbers: they are not defined for vectors, Transforms, Euler angles, or Quaternions.<a href="#section-15.3-7" class="pilcrow">¶</a></p>
+<p id="section-15.3-7">A reference to a variable that is not a number, or an expression whose target is not a number, is a compiler error. Expressions apply only to single numbers: they are not defined for vectors, Transforms, Euler angles, or Quaternions. A Set can give such a variable the result of one library function (<a href="#Statements-Set" class="auto internal xref">Section 15.1</a>).<a href="#section-15.3-7" class="pilcrow">¶</a></p>
 <p id="section-15.3-8">The functions min, max, and abs are part of the core language:<a href="#section-15.3-8" class="pilcrow">¶</a></p>
 <span id="name-functions"></span><div id="Statements-Functions">
 <table class="center" id="table-39">
@@ -7318,7 +7341,16 @@ to fit, and never wrapped around: 500 into a variable declared
 &lt;/Function&gt;</pre><a href="#section-19.1-2" class="pilcrow">¶</a>
 </div>
 <p id="section-19.1-3">A library function is called in an expression by its name, qualified with the library's Namespace, as for any name from another namespace (<a href="#element-identifiers-id" class="auto internal xref">Section 7</a>), for example Flow.Math.sqrt(${X}), or by an alias for the Namespace given in the Require, for example Math.sqrt(${X}) after &lt;Require Library="Flow.Math" As="Math"/&gt; (<a href="#Files-Require" class="auto internal xref">Section 17.5</a>). Its arguments are expressions, given in the order the Params are declared; an argument that does not fit its Param's Type, or the wrong number of arguments, is a compiler error. An integer argument for a floating-point Param is converted.<a href="#section-19.1-3" class="pilcrow">¶</a></p>
-<p id="section-19.1-4">An argument outside the range a function accepts, such as a negative number for sqrt, is a run-time error with Kind OutOfRange (<a href="#Statements-Errors" class="auto internal xref">Section 15.7</a>).<a href="#section-19.1-4" class="pilcrow">¶</a></p>
+<p id="section-19.1-4">A function's Type can be one that is not a number, such as Transform64. Such a function cannot be part of an expression. A call of it is the whole Value of a Set, or of an Append, for a variable of that type. The number of bits can differ: a Transform64 result can be given to a Transform32 variable, and is converted.<a href="#section-19.1-4" class="pilcrow">¶</a></p>
+<p id="section-19.1-5">The argument for a String Param is a ${Name} reference to a String, or text in single quotes. The text can have ${Name} references in it, as in a Set of a String (<a href="#Statements-Set" class="auto internal xref">Section 15.1</a>). A single quote in the text is written twice:<a href="#section-19.1-5" class="pilcrow">¶</a></p>
+<div class="sourcecode" id="section-19.1-6">
+<pre>&lt;Set VarRef="T" Value="Place.TransformOf(${ObjectName})"/&gt;
+&lt;Set VarRef="T" Value="Place.TransformOf('Chair1')"/&gt;
+&lt;Set VarRef="T" Value="Place.TransformOf('Chair${Index}')"/&gt;
+&lt;Set VarRef="T" Value="Place.TransformOf('Pilot''s Chair')"/&gt;</pre><a href="#section-19.1-6" class="pilcrow">¶</a>
+</div>
+<p id="section-19.1-7">When a library function fails, the statement that called it does not change its target.<a href="#section-19.1-7" class="pilcrow">¶</a></p>
+<p id="section-19.1-8">An argument outside the range a function accepts, such as a negative number for sqrt, is a run-time error with Kind OutOfRange (<a href="#Statements-Errors" class="auto internal xref">Section 15.7</a>).<a href="#section-19.1-8" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="MathLibrary-Functions">
@@ -8491,7 +8523,7 @@ to fit, and never wrapped around: 500 into a variable declared
       <h2 id="name-the-place-library">
 <a href="#section-26" class="section-number selfRef">26. </a><a href="#name-the-place-library" class="section-name selfRef">The Place library</a>
       </h2>
-<p id="section-26-1">The Place library, Flow.Place, is an optional library (<a href="#Files-Require" class="auto internal xref">Section 17.5</a>) for where the application's objects are: setting their position, rotation, and scale, at once or smoothly over time, and keeping a Flow variable in step with an object. It is made of Callables with no body (<a href="#AppInterface-Native" class="auto internal xref">Section 18.2</a>) and one Event; it adds no new elements to the language. An object is named by a String, the name the application gives it, as in the Interaction library (<a href="#InteractionLibrary" class="auto internal xref">Section 21</a>).<a href="#section-26-1" class="pilcrow">¶</a></p>
+<p id="section-26-1">The Place library, Flow.Place, is an optional library (<a href="#Files-Require" class="auto internal xref">Section 17.5</a>) for where the application's objects are: setting their position, rotation, and scale, at once or smoothly over time, getting them, and keeping a Flow variable in step with an object. It is made of Callables with no body (<a href="#AppInterface-Native" class="auto internal xref">Section 18.2</a>), one Function (<a href="#MathLibrary-Function" class="auto internal xref">Section 19.1</a>), and one Event; it adds no new elements to the language. An object is named by a String, the name the application gives it, as in the Interaction library (<a href="#InteractionLibrary" class="auto internal xref">Section 21</a>).<a href="#section-26-1" class="pilcrow">¶</a></p>
 <p id="section-26-2">Positions, rotations, and scales are those of the Transform type (<a href="#Transforms" class="auto internal xref">Section 6.20</a>): a position is a Vector3D, a rotation is an EulerD, in degrees, and a scale is a Vector3D. They are in the application's world coordinates, unless the application defines otherwise.<a href="#section-26-2" class="pilcrow">¶</a></p>
 <div id="PlaceLibrary-Set">
 <section id="section-26.1">
@@ -8573,12 +8605,12 @@ to fit, and never wrapped around: 500 into a variable declared
         <h3 id="name-keeping-a-variable-in-step-">
 <a href="#section-26.2" class="section-number selfRef">26.2. </a><a href="#name-keeping-a-variable-in-step-" class="section-name selfRef">Keeping a variable in step with an object</a>
         </h3>
-<p id="section-26.2-1">A Callable cannot return a value, so Flow code learns where an object is by binding a variable to it.<a href="#section-26.2-1" class="pilcrow">¶</a></p>
-<span id="name-flowplace-binding-callables"></span><div id="PlaceLibrary-BindTable">
+<p id="section-26.2-1">A Callable cannot return a value, so Flow code learns where an object is through a variable. GetTransform sets the variable once, and Bind keeps it in step with the object.<a href="#section-26.2-1" class="pilcrow">¶</a></p>
+<span id="name-flowplace-getting-and-bindi"></span><div id="PlaceLibrary-BindTable">
 <table class="center" id="table-65">
           <caption>
 <a href="#table-65" class="selfRef">Table 65</a>:
-<a href="#name-flowplace-binding-callables" class="selfRef">Flow.Place binding Callables</a>
+<a href="#name-flowplace-getting-and-bindi" class="selfRef">Flow.Place getting and binding Callables</a>
           </caption>
 <thead>
             <tr>
@@ -8587,6 +8619,10 @@ to fit, and never wrapped around: 500 into a variable declared
             </tr>
           </thead>
           <tbody>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">GetTransform</td>
+              <td class="text-left" rowspan="1" colspan="1">Object; VarRef</td>
+            </tr>
             <tr>
               <td class="text-left" rowspan="1" colspan="1">Bind</td>
               <td class="text-left" rowspan="1" colspan="1">Object; VarRef; Direction = "Read"; Every = 0</td>
@@ -8598,22 +8634,40 @@ to fit, and never wrapped around: 500 into a variable declared
           </tbody>
         </table>
 </div>
-<p id="section-26.2-3">VarRef is the name of a variable, written as a String, such as "Arm.Pose". A Transform variable is bound to the object's position, rotation, and scale; a Vector3D variable is bound to its position only. Direction is one of:<a href="#section-26.2-3" class="pilcrow">¶</a></p>
-<span class="break"></span><dl class="dlParallel" id="section-26.2-4">
-          <dt id="section-26.2-4.1">Read</dt>
-          <dd style="margin-left: 1.5em" id="section-26.2-4.2">The application sets the variable when the object moves, so VariableChanged Events (<a href="#Event-Names" class="auto internal xref">Section 8.2</a>), conditions, and Proximity watches (<a href="#ProximityLibrary" class="auto internal xref">Section 25</a>) follow the object. Every, when more than 0, is the fewest seconds between two updates; with 0, the variable is updated whenever the application reports a change. Flow code <span class="bcp14">SHOULD NOT</span> set a variable bound for Read, because the next update replaces it.<a href="#section-26.2-4.2" class="pilcrow">¶</a>
+<p id="section-26.2-3">GetTransform sets the variable named by VarRef once, to where the object is when it is called, and does not bind it. The variable is set before the next statement runs. As with Bind, a Transform variable is given the object's position, rotation, and scale, and a Vector3D variable is given its position only.<a href="#section-26.2-3" class="pilcrow">¶</a></p>
+<div class="sourcecode" id="section-26.2-4">
+<pre>&lt;Call CallableRef="Place.GetTransform"&gt;
+    &lt;Param Name="Object" Value="${ObjectName}"/&gt;
+    &lt;Param Name="VarRef" Value="T"/&gt;
+&lt;/Call&gt;</pre><a href="#section-26.2-4" class="pilcrow">¶</a>
+</div>
+<p id="section-26.2-5">TransformOf is a Function (<a href="#MathLibrary-Function" class="auto internal xref">Section 19.1</a>) that gets an object's position, rotation, and scale in one Set:<a href="#section-26.2-5" class="pilcrow">¶</a></p>
+<div class="sourcecode" id="section-26.2-6">
+<pre>&lt;Function Name="TransformOf" Type="Transform64"&gt;
+    &lt;Param Name="Object" Type="String"/&gt;
+&lt;/Function&gt;
+...
+&lt;Set VarRef="Chairs[${Index}].PositionIn"
+     Value="Place.TransformOf('NavigatorChair')"/&gt;</pre><a href="#section-26.2-6" class="pilcrow">¶</a>
+</div>
+<p id="section-26.2-7">The result is where the object is when the Set runs, and nothing is bound. It gives a Transform variable the same value GetTransform would, so a Flow implementation can use the application's GetTransform to do it.<a href="#section-26.2-7" class="pilcrow">¶</a></p>
+<p id="section-26.2-8">VarRef is the name of a variable, written as a String, such as "Arm.Pose". A Transform variable is bound to the object's position, rotation, and scale; a Vector3D variable is bound to its position only. Direction is one of:<a href="#section-26.2-8" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-26.2-9">
+          <dt id="section-26.2-9.1">Read</dt>
+          <dd style="margin-left: 1.5em" id="section-26.2-9.2">The application sets the variable when the object moves, so VariableChanged Events (<a href="#Event-Names" class="auto internal xref">Section 8.2</a>), conditions, and Proximity watches (<a href="#ProximityLibrary" class="auto internal xref">Section 25</a>) follow the object. Every, when more than 0, is the fewest seconds between two updates; with 0, the variable is updated whenever the application reports a change. Flow code <span class="bcp14">SHOULD NOT</span> set a variable bound for Read, because the next update replaces it.<a href="#section-26.2-9.2" class="pilcrow">¶</a>
 </dd>
           <dd class="break"></dd>
-<dt id="section-26.2-4.3">Write</dt>
-          <dd style="margin-left: 1.5em" id="section-26.2-4.4">Setting the variable places the object at once, as SetTransform or SetPosition with Seconds 0 would.<a href="#section-26.2-4.4" class="pilcrow">¶</a>
+<dt id="section-26.2-9.3">Write</dt>
+          <dd style="margin-left: 1.5em" id="section-26.2-9.4">Setting the variable places the object at once, as SetTransform or SetPosition with Seconds 0 would.<a href="#section-26.2-9.4" class="pilcrow">¶</a>
 </dd>
           <dd class="break"></dd>
-<dt id="section-26.2-4.5">Both</dt>
-          <dd style="margin-left: 1.5em" id="section-26.2-4.6">Read and Write together.<a href="#section-26.2-4.6" class="pilcrow">¶</a>
+<dt id="section-26.2-9.5">Both</dt>
+          <dd style="margin-left: 1.5em" id="section-26.2-9.6">Read and Write together.<a href="#section-26.2-9.6" class="pilcrow">¶</a>
 </dd>
         <dd class="break"></dd>
 </dl>
-<p id="section-26.2-5">An object can have more than one bound variable. Unbind with a VarRef ends that binding; with VarRef "", it ends every binding of the object. A binding made by code in a &lt;Local&gt; ends when that Local is unloaded (<a href="#Files" class="auto internal xref">Section 17</a>).<a href="#section-26.2-5" class="pilcrow">¶</a></p>
+<p id="section-26.2-10">When a variable is bound for Read or Both, the application sets it at once to where the object is, and then again when the object moves.<a href="#section-26.2-10" class="pilcrow">¶</a></p>
+<p id="section-26.2-11">An object can have more than one bound variable. Unbind with a VarRef ends that binding; with VarRef "", it ends every binding of the object. A binding made by code in a &lt;Local&gt; ends when that Local is unloaded (<a href="#Files" class="auto internal xref">Section 17</a>).<a href="#section-26.2-11" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="PlaceLibrary-Local">
