@@ -270,10 +270,10 @@ Internet-Draft                  CO-OP FDL                  December 2026
      28.4.  How voice is carried . . . . . . . . . . . . . . . . . . 159
      28.5.  Privacy  . . . . . . . . . . . . . . . . . . . . . . . . 159
      28.6.  Errors . . . . . . . . . . . . . . . . . . . . . . . . . 159
-   29. Built-in System definitions . . . . . . . . . . . . . . . . . 159
-     29.1.  The definitions  . . . . . . . . . . . . . . . . . . . . 160
-     29.2.  Operating system and engine  . . . . . . . . . . . . . . 161
-     29.3.  Devices  . . . . . . . . . . . . . . . . . . . . . . . . 162
+   29. The Character library . . . . . . . . . . . . . . . . . . . . 159
+     29.1.  Moving . . . . . . . . . . . . . . . . . . . . . . . . . 160
+     29.2.  Stance, holding, and actions . . . . . . . . . . . . . . 162
+     29.3.  Handedness . . . . . . . . . . . . . . . . . . . . . . . 163
 
 
 
@@ -282,25 +282,34 @@ Royer                     Expires 20 June 2027                  [Page 5]
 Internet-Draft                  CO-OP FDL                  December 2026
 
 
-     29.4.  DeviceConnected and DeviceDisconnected . . . . . . . . . 162
-     29.5.  Testing whether devices are connected  . . . . . . . . . 163
-   30. Security Considerations . . . . . . . . . . . . . . . . . . . 163
-   31. IANA Considerations . . . . . . . . . . . . . . . . . . . . . 165
-   32. References  . . . . . . . . . . . . . . . . . . . . . . . . . 165
-     32.1.  Normative References . . . . . . . . . . . . . . . . . . 165
-     32.2.  Informative References . . . . . . . . . . . . . . . . . 166
-   Appendix A.  The C API as built . . . . . . . . . . . . . . . . . 166
-     A.1.  Runtime and loading . . . . . . . . . . . . . . . . . . . 168
-     A.2.  Downloading resources . . . . . . . . . . . . . . . . . . 174
-     A.3.  Persist storage . . . . . . . . . . . . . . . . . . . . . 180
-     A.4.  Stepping, events, and variables . . . . . . . . . . . . . 181
-     A.5.  Native Callables and libraries  . . . . . . . . . . . . . 186
-     A.6.  Instances and ownership . . . . . . . . . . . . . . . . . 189
-     A.7.  Dictionary  . . . . . . . . . . . . . . . . . . . . . . . 193
-     A.8.  Session information, Secret, and devices  . . . . . . . . 195
-     A.9.  CO-OP session . . . . . . . . . . . . . . . . . . . . . . 197
-   Index . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 205
-   Author's Address  . . . . . . . . . . . . . . . . . . . . . . . . 213
+     29.4.  Pressing buttons . . . . . . . . . . . . . . . . . . . . 163
+     29.5.  Adding animation packs . . . . . . . . . . . . . . . . . 165
+     29.6.  Events . . . . . . . . . . . . . . . . . . . . . . . . . 167
+     29.7.  Characters on every participant  . . . . . . . . . . . . 168
+     29.8.  Errors . . . . . . . . . . . . . . . . . . . . . . . . . 170
+   30. Built-in System definitions . . . . . . . . . . . . . . . . . 170
+     30.1.  The definitions  . . . . . . . . . . . . . . . . . . . . 170
+     30.2.  Operating system and engine  . . . . . . . . . . . . . . 172
+     30.3.  Devices  . . . . . . . . . . . . . . . . . . . . . . . . 173
+     30.4.  DeviceConnected and DeviceDisconnected . . . . . . . . . 173
+     30.5.  Testing whether devices are connected  . . . . . . . . . 174
+   31. Security Considerations . . . . . . . . . . . . . . . . . . . 174
+   32. IANA Considerations . . . . . . . . . . . . . . . . . . . . . 176
+   33. References  . . . . . . . . . . . . . . . . . . . . . . . . . 176
+     33.1.  Normative References . . . . . . . . . . . . . . . . . . 176
+     33.2.  Informative References . . . . . . . . . . . . . . . . . 177
+   Appendix A.  The C API as built . . . . . . . . . . . . . . . . . 177
+     A.1.  Runtime and loading . . . . . . . . . . . . . . . . . . . 179
+     A.2.  Downloading resources . . . . . . . . . . . . . . . . . . 185
+     A.3.  Persist storage . . . . . . . . . . . . . . . . . . . . . 191
+     A.4.  Stepping, events, and variables . . . . . . . . . . . . . 192
+     A.5.  Native Callables and libraries  . . . . . . . . . . . . . 197
+     A.6.  Instances and ownership . . . . . . . . . . . . . . . . . 200
+     A.7.  Dictionary  . . . . . . . . . . . . . . . . . . . . . . . 204
+     A.8.  Session information, Secret, and devices  . . . . . . . . 206
+     A.9.  CO-OP session . . . . . . . . . . . . . . . . . . . . . . 208
+   Index . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 216
+   Author's Address  . . . . . . . . . . . . . . . . . . . . . . . . 224
 
 1.  Introduction
 
@@ -321,15 +330,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
    A record declaration names the record, names each variable, and gives
    each variable a type; variable types are the primitive types of
    Section 6 and nested records.  A FDL compiler reads the definition
-   and generates the record in the application language the developer is
-   using, with the runtime hooks that automatic synchronization
-   requires.  Definition files use the file extension .coop. for example
-   if the output process is set to "C", then "C" code will be generated.
-
-
-
-
-
 
 
 
@@ -337,6 +337,11 @@ Royer                     Expires 20 June 2027                  [Page 6]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
+
+   and generates the record in the application language the developer is
+   using, with the runtime hooks that automatic synchronization
+   requires.  Definition files use the file extension .coop. for example
+   if the output process is set to "C", then "C" code will be generated.
 
    This FDL specification does not describe the wire format or bits on
    the wire.  How the declared records and variables are encoded for
@@ -378,11 +383,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
    Traditionally there are some basic types of protocol definitions
    languages:
 
-   1.  Positional.  The records consist of variables, there type and
-       order are fixed and they are all sent or none is sent.  Pro: Easy
-       to write.  Con: All record data is sent if any of the data is
-       sent.
-
 
 
 
@@ -393,6 +393,11 @@ Royer                     Expires 20 June 2027                  [Page 7]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
+
+   1.  Positional.  The records consist of variables, there type and
+       order are fixed and they are all sent or none is sent.  Pro: Easy
+       to write.  Con: All record data is sent if any of the data is
+       sent.
 
    2.  Self describing; text or binary.  JSON text and XML text object
        contain the object value and its name.  At runtime the code
@@ -435,13 +440,8 @@ Internet-Draft                  CO-OP FDL                  December 2026
        <Param Name="Value" Type="Float16"/>
    </Event>
 
-   Example, if a variable named "Temperature" changes.  The change can
-   come from the local system, or it could have been synchronized from
-   any peer in the session.  The variable (<V>) could have been declared
-   in the same file, another file, or could be part of a synchronized
-   <Record> across the network.
 
-   <V Name="Temperature" Type="Float16" BroadcastOnChange="true".../>
+
 
 
 
@@ -449,6 +449,14 @@ Royer                     Expires 20 June 2027                  [Page 8]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
+
+   Example, if a variable named "Temperature" changes.  The change can
+   come from the local system, or it could have been synchronized from
+   any peer in the session.  The variable (<V>) could have been declared
+   in the same file, another file, or could be part of a synchronized
+   <Record> across the network.
+
+   <V Name="Temperature" Type="Float16" BroadcastOnChange="true".../>
 
    When Temperature changes, an event is fired.  It is only fired after
    the Flow implementation has determined that the variable has the
@@ -491,20 +499,19 @@ Internet-Draft                  CO-OP FDL                  December 2026
    C API call: at runtime, it calls the C function named
    "HandleTempChanged" and passes it the parameter.
 
-   <Callable Name="HandleTempChanged">
-       <Param Name="Value" Type="Float16"/>
-       <!-- No body -->
-   </Callable>
-
-   Here the callable does have a body, so no "C" API will be called:
-
-
 
 
 Royer                     Expires 20 June 2027                  [Page 9]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
+
+   <Callable Name="HandleTempChanged">
+       <Param Name="Value" Type="Float16"/>
+       <!-- No body -->
+   </Callable>
+
+   Here the callable does have a body, so no "C" API will be called:
 
    <Callable Name="HandleTempChanged">
        <Param Name="Value" Type="Float16"/>
@@ -545,13 +552,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
        <Param Name="High" Type="Float16"/>
    </Callable>
 
-   A Call passes the parameters with Param elements that have a Name and
-   a Value.  Parameters are matched by Name, not by position, so they
-   may be written in any order.  Each declared Param without a Default
-   MUST be given exactly once, and one with a Default at most once; a
-   Param that is left out has its Default.  A Call that leaves out a
-   Param without a Default, gives one twice, or gives a Param the
-   Callable does not declare, is a compiler error.
 
 
 
@@ -561,6 +561,14 @@ Royer                     Expires 20 June 2027                 [Page 10]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
+
+   A Call passes the parameters with Param elements that have a Name and
+   a Value.  Parameters are matched by Name, not by position, so they
+   may be written in any order.  Each declared Param without a Default
+   MUST be given exactly once, and one with a Default at most once; a
+   Param that is left out has its Default.  A Call that leaves out a
+   Param without a Default, gives one twice, or gives a Param the
+   Callable does not declare, is a compiler error.
 
    <Call CallableRef="SetTarget">
        <Param Name="High" Value="78.0"/>
@@ -600,14 +608,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
    This Flow process allows for parts of a Record to be transmitted.
    Along with the Record is a Presence Mask.  Using this as the example:
-
-
-
-
-
-
-
-
 
 
 
@@ -3262,10 +3262,10 @@ Internet-Draft                  CO-OP FDL                  December 2026
    | Error                           | Kind, Message,  | Section 15.7 |
    |                                 | Task, Target    |              |
    +---------------------------------+-----------------+--------------+
-   | DeviceConnected                 | Kind, Instance, | Section 29.4 |
+   | DeviceConnected                 | Kind, Instance, | Section 30.4 |
    |                                 | Name            |              |
    +---------------------------------+-----------------+--------------+
-   | DeviceDisconnected              | Kind, Instance, | Section 29.4 |
+   | DeviceDisconnected              | Kind, Instance, | Section 30.4 |
    |                                 | Name, Reason    |              |
    +---------------------------------+-----------------+--------------+
    | ParticipantJoined               | ID              | Section 16.5 |
@@ -6009,7 +6009,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
                         Table 42: Session variables
 
-   They are kept apart from the Flow.System variables (Section 29),
+   They are kept apart from the Flow.System variables (Section 30),
    which describe the machine and do not change during a session.  A
    client-id is defined in [CO-OP].
 
@@ -6567,7 +6567,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
        +===========+===============================================+
        | Name      | The name of the variable.  Required.          |
        +-----------+-----------------------------------------------+
-       | Engine    | A member of EngineKind (Section 29.2), such   |
+       | Engine    | A member of EngineKind (Section 30.2), such   |
        |           | as Unreal or Unity.  This entry applies when  |
        |           | Flow.System.Engine has that value.  Optional: |
        |           | an entry with no Engine applies when no entry |
@@ -7628,7 +7628,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
    | Listen        | Mode =     | Starts recognizing speech, with      |
    |               | "Command"; | the ListenProvider, and returns      |
    |               | Seconds =  | at once.  Source is the Name of a    |
-   |               | 0; Source  | Microphone device (Section 29.3);    |
+   |               | 0; Source  | Microphone device (Section 30.3);    |
    |               | = ""; File | "" is the default microphone.        |
    |               | = ""       | With File, it recognizes that        |
    |               |            | recording instead of a               |
@@ -7879,9 +7879,9 @@ Internet-Draft                  CO-OP FDL                  December 2026
    materials, setting material parameters such as a color or a glow, and
    showing or hiding them, at once or over time.  It is made of
    Callables with no body (Section 18.2) and one Event; it adds no new
-   elements to the language.  It does not lay out screens or animate
-   movement.
-
+   elements to the language.  It does not lay out screens, and it does
+   not animate characters, which the Character library does
+   (Section 29).
 
 
 
@@ -8765,7 +8765,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
    +==========+==============+========================================+
    | Join     | Channel;     | Joins Channel.  Microphone and         |
    |          | Microphone = | Speakers are the Names of a Microphone |
-   |          | ""; Speakers | and a Speakers device (Section 29.3);  |
+   |          | ""; Speakers | and a Speakers device (Section 30.3);  |
    |          | = ""         | "" is the default device.              |
    +----------+--------------+----------------------------------------+
    | Leave    | Channel      | Leaves Channel.  Leaving a channel     |
@@ -8890,14 +8890,14 @@ Internet-Draft                  CO-OP FDL                  December 2026
    negative Volume, or a Mode that is not Open or PushToTalk, fires
    Error with Kind OutOfRange.
 
-29.  Built-in System definitions
+29.  The Character library
 
-   The Flow implementation provides a small set of built-in definitions
-   in the Flow.System namespace, so Flow code can learn what it is
-   running on and what devices are connected, without the developer
-   declaring any of it.  Flow code reads them as it reads its own
-   variables.  They need no <Require> or <Include>: they are always in
-   scope.
+   The Character library, Flow.Character, is an optional library
+   (Section 17.5) for characters: the people, animals, robots, and
+   avatars of the participants that an application animates.  It makes a
+   character walk, run, jump, crouch, hold something, press a button, or
+   do an action such as waving.  It is made of Callables with no body
+   (Section 18.2), Events, and one Record; it adds no new elements to
 
 
 
@@ -8906,15 +8906,621 @@ Royer                     Expires 20 June 2027                [Page 159]
 Internet-Draft                  CO-OP FDL                  December 2026
 
 
+   the language.  A character is named by a String, the name the
+   application gives its object, as in the Interaction library
+   (Section 21).  The same Callables work for a character that the
+   application controls and for a participant's avatar.
+
+   <Flow>
+       <Require Library="Flow.Character" As="Character"/>
+       <Local>
+           <Task Name="Patrol" AutoStart="true">
+               <Call CallableRef="Character.SetHolding">
+                   <Param Name="Object" Value="Guard1"/>
+                   <Param Name="Item" Value="Pistol"/>
+               </Call>
+               <Call CallableRef="Character.Move">
+                   <Param Name="Object" Value="Guard1"/>
+                   <Param Name="Direction" Value="ForwardLeft"/>
+                   <Param Name="Gait" Value="Run"/>
+               </Call>
+           </Task>
+       </Local>
+   </Flow>
+
+   Flow code does not name an animation for every case, such as running
+   forward and to the left with a pistol.  It sets the direction, the
+   gait, the stance, and what the character holds, each on its own, and
+   the application chooses and blends the animations that fit all of
+   them together.  A character that is not moving is idle: the
+   application plays the idle animation for its stance and for what it
+   holds.
+
+29.1.  Moving
+
+   Parameters with a default value can be left out of a Call
+   (Section 4.1).
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Royer                     Expires 20 June 2027                [Page 160]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
+    +==========+====================+=================================+
+    | Callable | Params, with       | What it does                    |
+    |          | defaults           |                                 |
+    +==========+====================+=================================+
+    | Move     | Object; Direction  | Starts Object moving.  It keeps |
+    |          | = "Forward"; Angle | moving until a Stop, or another |
+    |          | = 0; Gait =        | Move or MoveTo.                 |
+    |          | "Walk"; Speed = 0; |                                 |
+    |          | InPlace = false    |                                 |
+    +----------+--------------------+---------------------------------+
+    | MoveTo   | Object; Position;  | Moves Object to Position, a     |
+    |          | Gait = "Walk";     | Vector3D.  The application      |
+    |          | Speed = 0; Near =  | finds the way there, around     |
+    |          | 0; Wait = false    | what is in between, and turns   |
+    |          |                    | Object to face the way it goes. |
+    +----------+--------------------+---------------------------------+
+    | Stop     | Object             | Ends a Move, a MoveTo, or a     |
+    |          |                    | Play of Object, which becomes   |
+    |          |                    | idle.  Stopping a character     |
+    |          |                    | that is doing none of these     |
+    |          |                    | does nothing.                   |
+    +----------+--------------------+---------------------------------+
+    | Jump     | Object; Height =   | Makes Object jump.  If it is    |
+    |          | 0; InPlace =       | moving, it keeps moving while   |
+    |          | false; Wait =      | it is in the air.  With Wait    |
+    |          | false              | true, the Call returns when it  |
+    |          |                    | lands.                          |
+    +----------+--------------------+---------------------------------+
+
+                 Table 72: Flow.Character moving Callables
+
+   Direction is one of Forward, ForwardRight, Right, BackwardRight,
+   Backward, BackwardLeft, Left, and ForwardLeft.  It is relative to the
+   way the character faces: a character that moves Left steps sideways,
+   and keeps facing the same way.  Angle, in degrees, clockwise as seen
+   from above, is added to Direction, for directions between the eight,
+   such as from a thumbstick: Forward with an Angle of 45 is the same as
+   ForwardRight.  To turn the character, use SetRotation of the Place
+   library (Section 26.1); a character that is moving then moves the new
+   way.
+
+   Gait is Walk, Run, Sprint, or a name that an animation pack adds
+   (Section 29.5).  Speed is in the application's distance units per
+   second, and Height and Near are in its distance units.  A Speed of 0
+   is the application's own speed for that character and Gait, and a
+   Height of 0 is its own height for a jump.
+
+
+
+
+
+Royer                     Expires 20 June 2027                [Page 161]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
+   Move, MoveTo, and Jump change where the character is.  With InPlace
+   true, Move and Jump play the animation only, and something else moves
+   the character, such as the headset of the participant whose avatar it
+   is, or a variable bound to its position (Section 26.2).
+
+   MoveTo ends when the character is within Near of Position; with Near
+   0, it ends when the character is as close to Position as the
+   application can place it.  With Wait true, the Call returns when the
+   MoveTo ends or is stopped.
+
+   <Call CallableRef="Character.MoveTo">
+       <Param Name="Object" Value="Guard1"/>
+       <Param Name="Position" Value="4.0, 0.0, 12.5"/>
+       <Param Name="Gait" Value="Walk"/>
+       <Param Name="Wait" Value="true"/>
+   </Call>
+
+29.2.  Stance, holding, and actions
+
+     +============+==========+=======================================+
+     | Callable   | Params,  | What it does                          |
+     |            | with     |                                       |
+     |            | defaults |                                       |
+     +============+==========+=======================================+
+     | SetStance  | Object;  | Sets how Object holds its body, until |
+     |            | Stance   | the next SetStance.                   |
+     +------------+----------+---------------------------------------+
+     | SetHolding | Object;  | Sets what Object moves as if it       |
+     |            | Item     | holds, until the next SetHolding.     |
+     |            |          | Whether the item itself is shown in   |
+     |            |          | its hand is up to the application.    |
+     +------------+----------+---------------------------------------+
+     | Play       | Object;  | Plays Action once.  With Wait true,   |
+     |            | Action;  | the Call returns when the action ends |
+     |            | Wait =   | or is stopped.  A new Play stops one  |
+     |            | false    | that is already playing on Object.    |
+     +------------+----------+---------------------------------------+
+
+       Table 73: Flow.Character stance, holding, and action Callables
+
+   A character starts with the Stance Stand and the Item None.  This
+   document defines these names:
+
+   Stance  Stand, Crouch, Prone, Sit, and Swim.
+
+   Item  None, Pistol, and Rifle.
+
+   Action  Wave, Point, Nod, Fire, and Reload.
+
+
+
+Royer                     Expires 20 June 2027                [Page 162]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
+   An application can have names of its own, such as the Item Lantern,
+   and animation packs can add more (Section 29.5).  An application does
+   not need to have every name defined here.
+
+   Stance, Item, movement, and actions are independent.  A character can
+   crouch, hold a pistol, walk backward, and reload, all at the same
+   time.  Where an action and a movement cannot be shown together, the
+   application decides which is seen.
+
+29.3.  Handedness
+
+        +===============+=========+===============================+
+        | Callable      | Params  | What it does                  |
+        +===============+=========+===============================+
+        | SetHandedness | Object; | Sets the main hand of Object: |
+        |               | Hand    | Right, Left, or Both.  A      |
+        |               |         | character starts with Right.  |
+        +---------------+---------+-------------------------------+
+
+                Table 74: Flow.Character handedness Callable
+
+   The main hand is the one that holds an Item, that does an Action made
+   with one hand, such as Wave, and that presses a button when both
+   hands are as near to it.  With Both, the application chooses the hand
+   each time.  Changing the main hand moves an Item that is held in one
+   hand to the other hand.
+
+   An application or an animation pack can have a left-handed and a
+   right-handed animation for the same name.  Flow code uses the one
+   name, and the application chooses the animation for the main hand.
+   Where there is an animation for one hand only, the application SHOULD
+   mirror it for the other.
+
+29.4.  Pressing buttons
+
+   On a flat screen, a participant clicks a button with a mouse or a
+   touch, and the hands of the avatar do not move.  These Callables move
+   the arm, hand, and index finger as if the finger pressed the button.
+
+
+
+
+
+
+
+
+
+
+
+
+
+Royer                     Expires 20 June 2027                [Page 163]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
+    +=================+=============+=================================+
+    | Callable        | Params,     | What it does                    |
+    |                 | with        |                                 |
+    |                 | defaults    |                                 |
+    +=================+=============+=================================+
+    | SetAutoPress    | Object;     | With Enabled true, Object       |
+    |                 | Enabled =   | presses each button that this   |
+    |                 | true        | participant clicks.  It is on   |
+    |                 |             | for one character at a time:    |
+    |                 |             | turning it on for another turns |
+    |                 |             | it off for the one before.      |
+    +-----------------+-------------+---------------------------------+
+    | Press           | Object;     | Object presses Target, the name |
+    |                 | Target;     | of an application object.  With |
+    |                 | Hand =      | Wait true, the Call returns     |
+    |                 | "Auto";     | when the finger has pulled      |
+    |                 | Wait =      | back, or at once when Target is |
+    |                 | false       | not pressed.                    |
+    +-----------------+-------------+---------------------------------+
+    | SetPressStyle   | Object;     | Sets how Object presses, for    |
+    |                 | Reach = 0;  | every press after it.  Out,     |
+    |                 | Out = 0.1;  | Back, and Linger are in         |
+    |                 | Back = 0.2; | seconds.                        |
+    |                 | Linger =    |                                 |
+    |                 | 0.5         |                                 |
+    +-----------------+-------------+---------------------------------+
+    | SetPressPrivate | Target;     | With Private true, presses of   |
+    |                 | Private =   | Target are not shown to other   |
+    |                 | true        | participants (Section 29.7).    |
+    +-----------------+-------------+---------------------------------+
+
+                Table 75: Flow.Character pressing Callables
+
+   <Call CallableRef="Interaction.Register">
+       <Param Name="Object" Value="Key5"/>
+   </Call>
+   <Call CallableRef="Character.SetAutoPress">
+       <Param Name="Object" Value="MyAvatar"/>
+   </Call>
+
+   SetAutoPress is for the objects registered with the Interaction
+   library (Section 21.1), and follows the clicks that it reports.  The
+   click itself is not delayed: the Clicked Event (Section 21.2) is
+   fired at once, whether or not a finger moves.  The finger goes to the
+   place on the object that was clicked.  For Press, the application
+   chooses the place.  A Press does not click Target, and no Clicked
+   Event is fired for it.
+
+
+
+
+Royer                     Expires 20 June 2027                [Page 164]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
+   A press has these parts:
+
+   1.  The finger moves to the button in Out seconds.  This is quick, so
+       that it does not look late.
+
+   2.  When the finger touches the button, the library fires
+       Flow.Character.Pressed.
+
+   3.  The finger pulls back a little from the button, in Back seconds.
+
+   4.  The finger waits there for Linger seconds.  If there is another
+       press for that hand, the finger goes to it from where it is.  If
+       there is none, the arm goes back to what it was doing.
+
+   So a participant who clicks one key after another on a keypad or a
+   keyboard sees the finger pull back a little and press the next key.
+   When a press comes while that hand is still moving out to a button,
+   the finger goes to the new button at once, so that the hand does not
+   fall behind, and Pressed is not fired for the one it did not reach.
+   The two hands press independently.
+
+   Hand is Auto, Left, or Right.  With Auto, and for SetAutoPress, the
+   hand whose index finger is nearer to the button is used; when they
+   are about as near, it is the main hand (Section 29.3).  A hand that
+   is holding an Item is not used, unless Hand names it.
+
+   Reach is the farthest that the button can be from the tip of the
+   index finger, in the application's distance units.  A Reach of 0 is
+   the application's own distance for that character.  A button that is
+   farther than Reach, or that the arm cannot reach, is not pressed, and
+   this is not an error.  Only the arm, hand, and finger move: a
+   character does not lean, turn, or step to press a button.
+
+   A hand that the participant is moving, with a tracked controller or
+   with hand tracking, is never moved by a press.
+
+29.5.  Adding animation packs
+
+   New animations can be added while the application runs, with no
+   change to this library, to the application, or to Flow code that
+   already works.  An animation pack is an application resource,
+   declared with a Loadable (Section 17.6), so it can ship with the
+   application or be downloaded (Section 17.7).
+
+
+
+
+
+
+
+
+Royer                     Expires 20 June 2027                [Page 165]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
+    +==================+==========+===================================+
+    | Callable         | Params,  | What it does                      |
+    |                  | with     |                                   |
+    |                  | defaults |                                   |
+    +==================+==========+===================================+
+    | AddAnimations    | Pack;    | Adds the animations of Pack, the  |
+    |                  | Object = | Name of a Loadable, to Object, or |
+    |                  | ""; Wait | to every character when Object is |
+    |                  | = false  | "", those created later included. |
+    |                  |          | With Wait true, the Call returns  |
+    |                  |          | when the animations can be used.  |
+    +------------------+----------+-----------------------------------+
+    | RemoveAnimations | Pack;    | Takes them away again.  Object is |
+    |                  | Object = | as it was for AddAnimations.      |
+    |                  | ""       |                                   |
+    +------------------+----------+-----------------------------------+
+
+             Table 76: Flow.Character animation pack Callables
+
+   Adding a Pack that is not loaded loads it first, as a Load with
+   Wait="true" and Activate="false" would.  Adding a Pack that is
+   already added, or removing one that is not, does nothing.  A pack
+   added by code in a <Local> is removed when that Local is unloaded
+   (Section 17).
+
+   <Base Name="Packs" Url="https://cdn.example.com/packs"
+       Catalog="catalog.json"/>
+   <Loadable Name="PiratePack" Path="${Packs}/Pirate"/>
+   ...
+   <Call CallableRef="Character.AddAnimations">
+       <Param Name="Pack" Value="PiratePack"/>
+       <Param Name="Wait" Value="true"/>
+   </Call>
+   <Call CallableRef="Character.SetHolding">
+       <Param Name="Object" Value="Captain"/>
+       <Param Name="Item" Value="Pirate.Cutlass"/>
+   </Call>
+   <Call CallableRef="Character.Play">
+       <Param Name="Object" Value="Captain"/>
+       <Param Name="Action" Value="Pirate.Salute"/>
+   </Call>
+
+   A pack can do two things:
+
+
+
+
+
+
+
+
+Royer                     Expires 20 June 2027                [Page 166]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
+   *  Add new names, for a Gait, a Stance, an Item, or an Action.  So
+      that two packs do not use the same name for different things, a
+      new name SHOULD start with the name of the pack and a period, as
+      in Pirate.Salute.  The name is one String; the period has no
+      meaning to Flow.
+
+   *  Give other animations for a name that is already there, such as a
+      limping Walk.  When more than one pack has the same name, the pack
+      added last is used.  When it is removed, the one before it is used
+      again.
+
+   How a pack says which of its animations goes with which name, and for
+   which kinds of character, is up to the application.  A pack does not
+   need an animation for every combination.  Where there is none, such
+   as for crouching with a Pirate.Cutlass, the application uses the
+   nearest one it has, and this is not an error.
+
+   When a pack is removed, a character that is using a name that only
+   that pack has goes back to the Gait Walk, the Stance Stand, or the
+   Item None, and an Action of that name stops.
+
+29.6.  Events
+
+    +=========================+=========+=============================+
+    | Event                   | Params  | Fired when                  |
+    +=========================+=========+=============================+
+    | Flow.Character.Arrived  | Object, | A MoveTo ends.  Ok is true  |
+    |                         | Ok      | when Object is there, and   |
+    |                         |         | false when it cannot get    |
+    |                         |         | there.  It is not fired for |
+    |                         |         | a MoveTo that is stopped.   |
+    +-------------------------+---------+-----------------------------+
+    | Flow.Character.Jumped   | Object  | Object starts a jump.       |
+    +-------------------------+---------+-----------------------------+
+    | Flow.Character.InAir    | Object  | Object leaves the ground,   |
+    |                         |         | by jumping or by falling.   |
+    +-------------------------+---------+-----------------------------+
+    | Flow.Character.Landed   | Object  | Object is on the ground     |
+    |                         |         | again.                      |
+    +-------------------------+---------+-----------------------------+
+    | Flow.Character.Finished | Object, | An Action reaches its end.  |
+    |                         | Action  | It is not fired for one     |
+    |                         |         | that is stopped.            |
+    +-------------------------+---------+-----------------------------+
+    | Flow.Character.Pressed  | Object, | The finger of Object        |
+    |                         | Target, | touches Target, for a       |
+    |                         | Hand    | press.  Hand is Left or     |
+    |                         |         | Right.                      |
+
+
+
+Royer                     Expires 20 June 2027                [Page 167]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
+    +-------------------------+---------+-----------------------------+
+
+                      Table 77: Flow.Character Events
+
+   Flow code does not put a character in the air or on the ground.  The
+   application knows when that happens, and plays the animation for it.
+   Pressed is the time to play the sound of a button, or to show it
+   pushed in.  It is not fired when no finger reaches the button, so
+   code that must run for every click waits for the Clicked Event
+   instead.  Each Event can also be waited for on one character, with
+   the character's name after a colon, as in Character.Landed:Guard1, in
+   the way defined for the Clicked Event in Section 21.3.
+
+29.7.  Characters on every participant
+
+   These Callables change only this participant's application.  To show
+   a character on every participant, share what it is doing, not its
+   animations.  The library declares a Record for this:
+
+   <Namespace Name="Flow.Character">
+       <Record Name="State">
+           <V Name="Gait" Type="String" Default="Idle"/>
+           <V Name="Angle" Type="Float32" Default="0"/>
+           <V Name="Speed" Type="Float32" Default="0"/>
+           <V Name="Stance" Type="String" Default="Stand"/>
+           <V Name="Item" Type="String" Default="None"/>
+           <V Name="InAir" Type="Bool" Default="false"/>
+           <V Name="Action" Type="String" Default=""/>
+           <V Name="ActionCount" Type="UInt32" Default="0"/>
+           <V Name="Handedness" Type="String" Default="Right"/>
+           <V Name="PressHand" Type="String" Default=""/>
+           <V Name="PressAt" Type="Vector3D32" Default="0, 0, 0"/>
+           <V Name="PressCount" Type="UInt32" Default="0"/>
+       </Record>
+   </Namespace>
+
+   Gait is Idle when the character is not moving.  Angle is the
+   direction it moves, from 0 up to but not including 360 degrees,
+   clockwise from Forward.  Speed is how fast it is moving.  Action is
+   the last Action played, and ActionCount goes up by one each time an
+   Action is played, so that the same Action played twice is seen twice;
+   after its largest value it starts again at 0.  Handedness is the main
+   hand.  PressHand is the hand of the last press, Left or Right,
+   PressAt is the position of the place it pressed, and PressCount goes
+   up by one when each press starts, in the same way as ActionCount.
+
+
+
+
+
+
+Royer                     Expires 20 June 2027                [Page 168]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
+             +==========+====================================+
+             | Callable | Params, with defaults              |
+             +==========+====================================+
+             | Bind     | Object; VarRef; Direction = "Read" |
+             +----------+------------------------------------+
+             | Unbind   | Object                             |
+             +----------+------------------------------------+
+
+                 Table 78: Flow.Character binding Callables
+
+   VarRef is the name of a variable of the type Flow.Character.State,
+   written as a String.  With Direction Read, the application sets the
+   variable at once, and again each time what the character is doing
+   changes.  With Direction Write, the application makes the character
+   do what the variable says, at once and each time it changes, in
+   place, as with InPlace true.  An Action is played when ActionCount
+   changes, and a button is pressed when PressCount changes, not when
+   the Bind starts, so a participant that joins late does not see an old
+   one.  A character has at most one such binding; a new Bind replaces
+   it.  While a character is bound for Write, Move, MoveTo, Stop, Jump,
+   SetStance, SetHolding, SetHandedness, Play, and Press do nothing to
+   it, and SetAutoPress does not move it.  A binding made by code in a
+   <Local> ends when that Local is unloaded (Section 17).
+
+   One participant drives the character, and binds the variable for
+   Read.  Every other participant binds the same variable for Write, to
+   its own copy.  Where the character is, is shared in the same way,
+   with Bind of the Place library (Section 26.3).  In this example, each
+   participant shares its own avatar:
+
+   <Record Name="Avatar" Authority="Client">
+       <V Name="Pose" Type="Transform32"/>
+       <V Name="Doing" Type="Flow.Character.State"/>
+   </Record>
+   ...
+   <Call CallableRef="Place.Bind">
+       <Param Name="Object" Value="MyAvatar"/>
+       <Param Name="VarRef" Value="Avatar.Pose"/>
+   </Call>
+   <Call CallableRef="Character.Bind">
+       <Param Name="Object" Value="MyAvatar"/>
+       <Param Name="VarRef" Value="Avatar.Doing"/>
+   </Call>
+
+   Animation packs are not shared by a Bind.  Each participant adds the
+   packs it needs.  When a variable bound for Write has a name this
+   participant does not have, because it has not added that pack, the
+   character uses the Gait Walk, the Stance Stand, or the Item None in
+
+
+
+Royer                     Expires 20 June 2027                [Page 169]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
+   its place, or does not play the Action, and no Error Event is fired.
+   When the pack is added, the character uses the name at once, except
+   that an Action already missed is not played.  So a participant
+   without a pack still sees the character move.
+
+   Other participants can see which buttons a character presses, and
+   could read a door code or a password from them.  A press of an object
+   set with SetPressPrivate does not change the bound variable, so it is
+   never sent.  Flow code SHOULD use SetPressPrivate for each button of
+   a keypad or keyboard that is used to enter a secret.
+
+29.8.  Errors
+
+   An Object or Target the application does not have, an Object that is
+   not a character, a VarRef that is not a Flow.Character.State
+   variable, or a Gait, Stance, Item, or Action that the character does
+   not have, fires Error with Kind NoValue (Section 15.7), and the Call
+   does nothing.  A negative Speed, Height, Near, Reach, Out, Back, or
+   Linger, or a Direction or Hand that is not one of those defined here,
+   fires Error with Kind OutOfRange, and the Call does nothing.  A Pack
+   that the application cannot load, or that is not an animation pack,
+   fires Error with Kind LoadFailed, and adds nothing.  A Jump of a
+   character that cannot jump then, such as one already in the air, does
+   nothing, and is not an error.
+
+   A Position that a MoveTo cannot reach is not an error; it is reported
+   by the Arrived Event with Ok false.
+
+30.  Built-in System definitions
+
+   The Flow implementation provides a small set of built-in definitions
+   in the Flow.System namespace, so Flow code can learn what it is
+   running on and what devices are connected, without the developer
+   declaring any of it.  Flow code reads them as it reads its own
+   variables.  They need no <Require> or <Include>: they are always in
+   scope.
+
    These definitions are built in, not written by the developer.  The
    compiler adds them to every compile, and they do not appear in the
    developer's definition files.  Namespaces starting with Flow are
    reserved (Table 36), so a developer cannot declare a name that
    collides with them.
 
-29.1.  The definitions
+30.1.  The definitions
 
    The built-in definitions are:
+
+
+
+
+
+Royer                     Expires 20 June 2027                [Page 170]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
 
    <CODE BEGINS> file "Built-in System definitions"
    <Namespace Name="Flow.System">
@@ -8954,14 +9560,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
        <Member Name="Joystick" Value="8" Dictid="1000039"/>
        <Member Name="SteeringWheel" Value="9" Dictid="1000040"/>
        <Member Name="ArcadeStick" Value="10" Dictid="1000041"/>
-
-
-
-Royer                     Expires 20 June 2027                [Page 160]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
-
        <Member Name="Touchscreen" Value="11" Dictid="1000042"/>
        <Member Name="Pen" Value="12" Dictid="1000043"/>
        <Member Name="Microphone" Value="13" Dictid="1000044"/>
@@ -8972,6 +9570,14 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
      <Enum Name="DisconnectReason" Type="UInt8" Dictid="1000050">
        <Member Name="Normal" Value="0" Dictid="1000051"/>
+
+
+
+Royer                     Expires 20 June 2027                [Page 171]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
        <Member Name="Requested" Value="1" Dictid="1000052"/>
        <Member Name="Unexpected" Value="2" Dictid="1000053"/>
      </Enum>
@@ -8998,7 +9604,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
    error, and the application interface (Section 18) MUST refuse to set
    one.
 
-29.2.  Operating system and engine
+30.2.  Operating system and engine
 
    Flow.System.OS is the operating system.  Flow.System.Engine is the
    game engine, or None when Flow is not running inside an engine.  The
@@ -9013,7 +9619,17 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 20 June 2027                [Page 161]
+
+
+
+
+
+
+
+
+
+
+Royer                     Expires 20 June 2027                [Page 172]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -9031,7 +9647,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
    </If>
    <CODE ENDS>
 
-29.3.  Devices
+30.3.  Devices
 
    A device is identified by its Kind, a DeviceKind, and its Instance, a
    UInt8 counting from 0 within that Kind: two gamepads are Gamepad
@@ -9050,7 +9666,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
    modes of another device.  A hand or eye tracker connecting or
    disconnecting fires the same Events as any other device.
 
-29.4.  DeviceConnected and DeviceDisconnected
+30.4.  DeviceConnected and DeviceDisconnected
 
    When a device connects, the Flow implementation fires the Event
    DeviceConnected, with the Params Kind, Instance, and Name of that
@@ -9069,7 +9685,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 20 June 2027                [Page 162]
+Royer                     Expires 20 June 2027                [Page 173]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -9078,9 +9694,9 @@ Internet-Draft                  CO-OP FDL                  December 2026
    each device that is already connected, after all AutoStart Tasks
    (Section 13) have started.  As with any Event, a Task that is not yet
    waiting misses it.  Flow code that needs to know what is connected at
-   startup SHOULD read the connection variables of Section 29.5 instead.
+   startup SHOULD read the connection variables of Section 30.5 instead.
 
-29.5.  Testing whether devices are connected
+30.5.  Testing whether devices are connected
 
    The Flow implementation keeps one read-only UInt8 per device Kind, in
    the Flow.System.Connected namespace, named with the Kind, for example
@@ -9099,10 +9715,10 @@ Internet-Draft                  CO-OP FDL                  December 2026
    <CODE ENDS>
 
    To learn which device connected or disconnected, Flow code waits on
-   DeviceConnected or DeviceDisconnected (Section 29.4) and reads
+   DeviceConnected or DeviceDisconnected (Section 30.4) and reads
    ${EventArg:Instance}.
 
-30.  Security Considerations
+31.  Security Considerations
 
    A FDL definition file is input to a compiler that generates
    application code from it, so a definition file from an untrusted
@@ -9125,7 +9741,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 20 June 2027                [Page 163]
+Royer                     Expires 20 June 2027                [Page 174]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -9169,30 +9785,36 @@ Internet-Draft                  CO-OP FDL                  December 2026
    never in a Base, so that they are not in the Flow file, in source
    control, or in logs.
 
+   A character that presses buttons (Section 29.4) can show other
+   participants a code or a password as it is entered.  SetPressPrivate
+   keeps the presses of a button from being sent, as described in
+   Section 29.7.
+
+
+
+
+
+
+
+
+Royer                     Expires 20 June 2027                [Page 175]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
    Live voice (Section 28) carries what people say.  The Voice library
    sends a microphone only after a Join, and sends nothing while muted,
    so that a person is not heard without choosing to be.  The voice is
    protected on the wire only as far as the transport protects it, as
    defined in [CO-OP].
 
-
-
-
-
-
-
-Royer                     Expires 20 June 2027                [Page 164]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
-
-31.  IANA Considerations
+32.  IANA Considerations
 
    This document makes no request for IANA action.
 
-32.  References
+33.  References
 
-32.1.  Normative References
+33.1.  Normative References
 
    [CO-OP]    Royer, D., "Internet Coordination Protocol (CO-OP)", Work
               in Progress, Internet-Draft, draft-royer-coop-00, November
@@ -9227,20 +9849,19 @@ Internet-Draft                  CO-OP FDL                  December 2026
               DOI 10.17487/RFC2183, August 1997,
               <https://www.rfc-editor.org/info/rfc2183>.
 
+
+
+
+
+Royer                     Expires 20 June 2027                [Page 176]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
    [RFC3986]  Berners-Lee, T., Fielding, R., and L. Masinter, "Uniform
               Resource Identifier (URI): Generic Syntax", STD 66,
               RFC 3986, DOI 10.17487/RFC3986, January 2005,
               <https://www.rfc-editor.org/info/rfc3986>.
-
-
-
-
-
-
-Royer                     Expires 20 June 2027                [Page 165]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
 
    [RFC6716]  Valin, JM., Vos, K., and T. Terriberry, "Definition of the
               Opus Audio Codec", RFC 6716, DOI 10.17487/RFC6716,
@@ -9260,7 +9881,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
               DOI 10.17487/RFC9111, June 2022,
               <https://www.rfc-editor.org/info/rfc9111>.
 
-32.2.  Informative References
+33.2.  Informative References
 
    [RFC3629]  Yergeau, F., "UTF-8, a transformation format of ISO
               10646", STD 63, RFC 3629, DOI 10.17487/RFC3629, November
@@ -9288,12 +9909,7 @@ Appendix A.  The C API as built
 
 
 
-
-
-
-
-
-Royer                     Expires 20 June 2027                [Page 166]
+Royer                     Expires 20 June 2027                [Page 177]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -9349,7 +9965,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 20 June 2027                [Page 167]
+Royer                     Expires 20 June 2027                [Page 178]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -9405,7 +10021,7 @@ A.1.  Runtime and loading
 
 
 
-Royer                     Expires 20 June 2027                [Page 168]
+Royer                     Expires 20 June 2027                [Page 179]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -9461,7 +10077,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 20 June 2027                [Page 169]
+Royer                     Expires 20 June 2027                [Page 180]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -9517,7 +10133,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 20 June 2027                [Page 170]
+Royer                     Expires 20 June 2027                [Page 181]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -9573,7 +10189,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 20 June 2027                [Page 171]
+Royer                     Expires 20 June 2027                [Page 182]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -9629,7 +10245,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 20 June 2027                [Page 172]
+Royer                     Expires 20 June 2027                [Page 183]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -9685,7 +10301,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 20 June 2027                [Page 173]
+Royer                     Expires 20 June 2027                [Page 184]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -9741,7 +10357,7 @@ A.2.  Downloading resources
 
 
 
-Royer                     Expires 20 June 2027                [Page 174]
+Royer                     Expires 20 June 2027                [Page 185]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -9797,7 +10413,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 20 June 2027                [Page 175]
+Royer                     Expires 20 June 2027                [Page 186]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -9853,7 +10469,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 20 June 2027                [Page 176]
+Royer                     Expires 20 June 2027                [Page 187]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -9909,7 +10525,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 20 June 2027                [Page 177]
+Royer                     Expires 20 June 2027                [Page 188]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -9965,7 +10581,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 20 June 2027                [Page 178]
+Royer                     Expires 20 June 2027                [Page 189]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -10021,7 +10637,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 20 June 2027                [Page 179]
+Royer                     Expires 20 June 2027                [Page 190]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -10077,7 +10693,7 @@ A.3.  Persist storage
 
 
 
-Royer                     Expires 20 June 2027                [Page 180]
+Royer                     Expires 20 June 2027                [Page 191]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -10133,7 +10749,7 @@ A.4.  Stepping, events, and variables
 
 
 
-Royer                     Expires 20 June 2027                [Page 181]
+Royer                     Expires 20 June 2027                [Page 192]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -10189,7 +10805,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 20 June 2027                [Page 182]
+Royer                     Expires 20 June 2027                [Page 193]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -10245,7 +10861,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 20 June 2027                [Page 183]
+Royer                     Expires 20 June 2027                [Page 194]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -10301,7 +10917,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 20 June 2027                [Page 184]
+Royer                     Expires 20 June 2027                [Page 195]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -10357,7 +10973,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 20 June 2027                [Page 185]
+Royer                     Expires 20 June 2027                [Page 196]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -10413,7 +11029,7 @@ A.5.  Native Callables and libraries
 
 
 
-Royer                     Expires 20 June 2027                [Page 186]
+Royer                     Expires 20 June 2027                [Page 197]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -10469,7 +11085,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 20 June 2027                [Page 187]
+Royer                     Expires 20 June 2027                [Page 198]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -10525,7 +11141,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 20 June 2027                [Page 188]
+Royer                     Expires 20 June 2027                [Page 199]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -10581,7 +11197,7 @@ A.6.  Instances and ownership
 
 
 
-Royer                     Expires 20 June 2027                [Page 189]
+Royer                     Expires 20 June 2027                [Page 200]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -10637,7 +11253,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 20 June 2027                [Page 190]
+Royer                     Expires 20 June 2027                [Page 201]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -10693,7 +11309,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 20 June 2027                [Page 191]
+Royer                     Expires 20 June 2027                [Page 202]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -10749,7 +11365,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 20 June 2027                [Page 192]
+Royer                     Expires 20 June 2027                [Page 203]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -10805,7 +11421,7 @@ A.7.  Dictionary
 
 
 
-Royer                     Expires 20 June 2027                [Page 193]
+Royer                     Expires 20 June 2027                [Page 204]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -10861,7 +11477,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 20 June 2027                [Page 194]
+Royer                     Expires 20 June 2027                [Page 205]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -10917,7 +11533,7 @@ A.8.  Session information, Secret, and devices
 
 
 
-Royer                     Expires 20 June 2027                [Page 195]
+Royer                     Expires 20 June 2027                [Page 206]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -10973,7 +11589,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 20 June 2027                [Page 196]
+Royer                     Expires 20 June 2027                [Page 207]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -11029,7 +11645,7 @@ A.9.  CO-OP session
 
 
 
-Royer                     Expires 20 June 2027                [Page 197]
+Royer                     Expires 20 June 2027                [Page 208]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -11085,7 +11701,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 20 June 2027                [Page 198]
+Royer                     Expires 20 June 2027                [Page 209]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -11141,7 +11757,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 20 June 2027                [Page 199]
+Royer                     Expires 20 June 2027                [Page 210]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -11197,7 +11813,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 20 June 2027                [Page 200]
+Royer                     Expires 20 June 2027                [Page 211]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -11253,7 +11869,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 20 June 2027                [Page 201]
+Royer                     Expires 20 June 2027                [Page 212]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -11309,7 +11925,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 20 June 2027                [Page 202]
+Royer                     Expires 20 June 2027                [Page 213]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -11365,7 +11981,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 20 June 2027                [Page 203]
+Royer                     Expires 20 June 2027                [Page 214]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -11421,7 +12037,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 20 June 2027                [Page 204]
+Royer                     Expires 20 June 2027                [Page 215]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -11477,7 +12093,7 @@ Index
 
 
 
-Royer                     Expires 20 June 2027                [Page 205]
+Royer                     Expires 20 June 2027                [Page 216]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -11533,7 +12149,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 20 June 2027                [Page 206]
+Royer                     Expires 20 June 2027                [Page 217]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -11589,7 +12205,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 20 June 2027                [Page 207]
+Royer                     Expires 20 June 2027                [Page 218]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -11645,7 +12261,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 20 June 2027                [Page 208]
+Royer                     Expires 20 June 2027                [Page 219]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -11701,7 +12317,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 20 June 2027                [Page 209]
+Royer                     Expires 20 June 2027                [Page 220]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -11757,7 +12373,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 20 June 2027                [Page 210]
+Royer                     Expires 20 June 2027                [Page 221]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -11813,7 +12429,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 20 June 2027                [Page 211]
+Royer                     Expires 20 June 2027                [Page 222]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -11869,7 +12485,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 20 June 2027                [Page 212]
+Royer                     Expires 20 June 2027                [Page 223]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -11925,4 +12541,4 @@ Author's Address
 
 
 
-Royer                     Expires 20 June 2027                [Page 213]
+Royer                     Expires 20 June 2027                [Page 224]
