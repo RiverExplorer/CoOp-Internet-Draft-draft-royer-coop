@@ -258,6 +258,7 @@ This callable has no body, so it is a C API call: at runtime, it calls the C fun
             </table>
             <ul>
                 <li>Mime: a MIME body part, with its headers; see <xref target="Mime"/>.</li>
+                <li>ObjectRef: one of the application's objects, such as a chair or a door; see <xref target="ObjectRef"/>.</li>
                 <li>String: A UTF-8 string.</li>
                 <li>Time: Hour, Minute, Second, Millisecond - in UTC.</li>
                 <li>Quaternion: a rotation with four components; see <xref target="Quaternion"/>.</li>
@@ -1780,6 +1781,33 @@ A Time, in UTC, has these fields, in this order:</t>
                 </table>
                 <t>When no Default is given, the position is 0, 0, 0, the rotation is 0, 0, 0, and the scale is 1, 1, 1.</t>
             </section>
+            <section anchor="ObjectRef">
+                <name>ObjectRef</name>
+                <t>An ObjectRef refers to one object of the application, such as a chair, a door, or a character, in this participant's scene. It is set with the Find Function of the Place library (<xref target="PlaceLibrary-Find"/>), with GetChildren, or from another ObjectRef. It keeps referring to that same object when the object is moved or renamed, and when another object is given the same name.</t>
+                <t>An ObjectRef that refers to no object is empty. An ObjectRef starts empty, and becomes empty when its object is destroyed. It has no Default attribute: the only value that can be written for it is "", which makes it empty, as in &lt;Set VarRef="Seat" Value=""/&gt;.</t>
+                <t>Wherever a Param of a library Callable or Function names an object, such as Object or Target, its value can be a ${Name} reference to an ObjectRef, in place of a name or a path. It then names that one object. An empty ObjectRef there fires Error with Kind NoValue (<xref target="Statements-Errors"/>), as an object the application does not have does.</t>
+                <t>An ObjectRef has these members. They are read-only: a Set of one is a compiler error.</t>
+                <dl>
+                    <dt>Exists</dt>
+                    <dd>A Bool: true when the ObjectRef refers to an object, and false when it is empty.</dd>
+                    <dt>Name</dt>
+                    <dd>A String: the object's name, or "" when the ObjectRef is empty.</dd>
+                    <dt>Path</dt>
+                    <dd>A String: the object's full path, starting with "/" (<xref target="PlaceLibrary-Find"/>), or "" when the ObjectRef is empty.</dd>
+                    <dt>Transform</dt>
+                    <dd>A Transform64: where the object is when the member is read, as Place.TransformOf gives it (<xref target="PlaceLibrary-Bind"/>). Reading it from an empty ObjectRef fires Error with Kind NoValue.</dd>
+                </dl>
+                <sourcecode>&lt;V Name="Seat" Type="ObjectRef"/&gt;
+...
+&lt;Set VarRef="Seat" Value="Place.Find('CaptainChair/SitPoint')"/&gt;
+&lt;If VarRef="Seat.Exists" Op="=true"&gt;
+    &lt;Then&gt;
+        &lt;Set VarRef="T" Value="${Seat.Transform}"/&gt;
+    &lt;/Then&gt;
+&lt;/If&gt;</sourcecode>
+                <t>An ObjectRef refers to an object in this participant's application only, and is never sent. A variable of type ObjectRef, or a Record with one in it, cannot be in a Record with an Authority (<xref target="Ownership"/>); that is a compiler error. To name an object to the other participants, share its Path, a String, and let each participant Find it.</t>
+                <t>An array of ObjectRef holds any number of them, such as the children of an object (<xref target="PlaceLibrary-Find"/>).</t>
+            </section>
             <section anchor="Typedef">
                 <name>Typedef</name>
                 <t>A Typedef gives a name to an existing type, together with attributes that variables of that name start with. The Type attribute names the underlying type, and the other attributes narrow or preset it: a range, sizes, a Default, or Stream. A variable then uses the Typedef name as its Type, and does not have to repeat those attributes.</t>
@@ -2486,6 +2514,10 @@ An empty Enum, with no members, is a compiler error.</t>
                             <tr>
                                 <td>Object</td>
                                 <td><xref target="Ownership"/></td>
+                            </tr>
+                            <tr>
+                                <td>ObjectRef</td>
+                                <td><xref target="ObjectRef"/></td>
                             </tr>
                             <tr>
                                 <td>Optional</td>
@@ -3422,6 +3454,8 @@ Housekeeping needs no special Authority: Coop itself does what it needs, and cod
     &lt;Member Name="DownloadFailed" Value="7"/&gt;
     &lt;!-- A download did not match its catalog --&gt;
     &lt;Member Name="IntegrityFailed" Value="8"/&gt;
+    &lt;!-- An object name or path matches more than one object --&gt;
+    &lt;Member Name="Ambiguous" Value="9"/&gt;
 &lt;/Enum&gt;</sourcecode>
                 <t>Later versions of this document, and optional libraries, can add members to ErrorKind. A handler <bcp14>MUST</bcp14> accept a Kind it does not know.</t>
                 <t>The Task that failed continues with its next statement; the statement that failed has changed nothing. Error is delivered to the application like any other Event (<xref target="Event-Firing"/>), so an application can handle errors in native code, with no Flow handler. When no Task is waiting for Error, the error is not kept, as for any Event.</t>
@@ -4201,7 +4235,7 @@ to fit, and never wrapped around: 500 into a variable declared
 &lt;/Flow&gt;</sourcecode>
             <section anchor="InteractionLibrary-Objects">
                 <name>Objects and registering</name>
-                <t>An object is named by a String, the name the application gives it, as for the Source of the Media library (<xref target="MediaLibrary"/>). The application reports an interaction between two objects only when both of them are registered. This keeps the application from sending Flow reports that no Flow code wants: a busy device can have thousands of contacts a second.</t>
+                <t>An object is named by a String, the name the application gives it, as for the Source of the Media library (<xref target="MediaLibrary"/>), or by its path or an ObjectRef (<xref target="PlaceLibrary-Find"/>). The application reports an interaction between two objects only when both of them are registered. This keeps the application from sending Flow reports that no Flow code wants: a busy device can have thousands of contacts a second.</t>
                 <table anchor="InteractionLibrary-Callables">
                     <name>Flow.Interaction Callables</name>
                     <thead>
@@ -4902,8 +4936,65 @@ to fit, and never wrapped around: 500 into a variable declared
         </section>
         <section anchor="PlaceLibrary">
             <name>The Place library</name>
-            <t>The Place library, Flow.Place, is an optional library (<xref target="Files-Require"/>) for where the application's objects are: setting their position, rotation, and scale, at once or smoothly over time, getting them, and keeping a Flow variable in step with an object. It is made of Callables with no body (<xref target="AppInterface-Native"/>), one Function (<xref target="MathLibrary-Function"/>), and one Event; it adds no new elements to the language. An object is named by a String, the name the application gives it, as in the Interaction library (<xref target="InteractionLibrary"/>).</t>
+            <t>The Place library, Flow.Place, is an optional library (<xref target="Files-Require"/>) for where the application's objects are: setting their position, rotation, and scale, at once or smoothly over time, getting them, keeping a Flow variable in step with an object, and finding an object by its name or its path. It is made of Callables with no body (<xref target="AppInterface-Native"/>), two Functions (<xref target="MathLibrary-Function"/>), and one Event; it adds no new elements to the language. An object is named by a String, the name the application gives it, or its path, or by an ObjectRef (<xref target="PlaceLibrary-Find"/>).</t>
             <t>Positions, rotations, and scales are those of the Transform type (<xref target="Transforms"/>): a position is a Vector3D, a rotation is an EulerD, in degrees, and a scale is a Vector3D. They are in the application's world coordinates, unless the application defines otherwise.</t>
+            <section anchor="PlaceLibrary-Find">
+                <name>Finding an object</name>
+                <t><iref item="Find"/>Find is a Function that gives an <iref item="ObjectRef"/>ObjectRef (<xref target="ObjectRef"/>) to one object, found by its name or by its path:</t>
+                <sourcecode>&lt;Function Name="Find" Type="ObjectRef"&gt;
+    &lt;Param Name="Path" Type="String"/&gt;
+&lt;/Function&gt;</sourcecode>
+                <t>The application's objects are arranged as its scene arranges them: an object can have children, and each child can have children of its own. A path is the names of objects, with "/" between them, each name a child of the one before it. A path is matched against the objects of the scene in this way:</t>
+                <ul>
+                    <li>A path that is one name, such as SitPoint, matches each object with that name, wherever it is.</li>
+                    <li>A path that does not start with "/" matches at any depth: in CaptainChair/SitPoint, CaptainChair can be at the top of the scene or any number of levels below it, and SitPoint is a child of CaptainChair.</li>
+                    <li>A path that starts with "/" starts at the top of the scene: in /Ship2/Bridge/CaptainChair, Ship2 has no parent.</li>
+                    <li>"..." between two names matches any number of levels, none included: CaptainChair/.../SitPoint matches a SitPoint that is a child of CaptainChair, or a grandchild, or further down.</li>
+                    <li>A "/" that is part of a name is written twice, as in Door//Window, for an object named Door/Window. A name cannot be "...".</li>
+                </ul>
+                <t>When exactly one object matches, Find gives an ObjectRef to it. When none matches, Find gives an empty ObjectRef, and no Error is fired, so that Flow code can test the Exists member. When more than one matches, Find gives an empty ObjectRef and fires Error with Kind Ambiguous (<xref target="Statements-Errors"/>): a longer path then names the one wanted. Names and paths are matched with the case of each letter, as identifiers are.</t>
+                <t>The Path argument is text in single quotes or a ${Name} reference to a String, as for any library function (<xref target="MathLibrary-Function"/>), so a path can be built from variables:</t>
+                <sourcecode>&lt;Set VarRef="Seat" Value="Place.Find('SitPoint')"/&gt;
+&lt;Set VarRef="Seat" Value="Place.Find('CaptainChair/SitPoint')"/&gt;
+&lt;Set VarRef="Seat" Value="Place.Find('CaptainChair/.../SitPoint')"/&gt;
+&lt;Set VarRef="Seat" Value="Place.Find('/Ship2/Bridge/CaptainChair')"/&gt;
+&lt;Set VarRef="Seat" 
+    Value="Place.Find('Ship${N}/Bridge/CaptainChair')"/&gt;
+&lt;Set VarRef="Seat" Value="Place.Find(${SeatPath})"/&gt;
+</sourcecode>
+                <t>A path can also be given wherever a Param of a library Callable or Function names an object, such as Object or Target, in place of a name, and it is matched in the same way. A name or path there that matches more than one object fires Error with Kind Ambiguous, and the Call does nothing.</t>
+                <table anchor="PlaceLibrary-FindTable">
+                    <name>Flow.Place children Callable</name>
+                    <thead>
+                        <tr>
+                            <th align="left">Callable</th>
+                            <th align="left">Params, with defaults</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>GetChildren</td>
+                            <td>Object; VarRef; All = false</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <t>GetChildren sets the array named by VarRef, an array of ObjectRef written as a String, to the children of Object, in the order the application's scene keeps them. What the array held before is replaced. With All true, it holds every object below Object, each followed by its own children. An object with no children gives an empty array. When the array cannot hold exactly that many, because of its Size or MaxSize, GetChildren fires Error with Kind OutOfRange, and the array is not changed. The array is set before the next statement runs.</t>
+                <sourcecode>&lt;V Name="Seat" Type="ObjectRef"/&gt;
+&lt;V Name="Kids" Type="ObjectRef" MinSize="0"/&gt;
+...
+&lt;Set VarRef="Seat" Value="Place.Find('CaptainChair')"/&gt;
+&lt;Call CallableRef="Place.GetChildren"&gt;
+    &lt;Param Name="Object" Value="${Seat}"/&gt;
+    &lt;Param Name="VarRef" Value="Kids"/&gt;
+&lt;/Call&gt;
+&lt;ForEach VarRef="Kids" Index="I"&gt;
+    &lt;Call CallableRef="Look.SetVisible"&gt;
+        &lt;Param Name="Object" Value="${Kids[${I}]}"/&gt;
+        &lt;Param Name="Visible" Value="false"/&gt;
+    &lt;/Call&gt;
+&lt;/ForEach&gt;</sourcecode>
+                <t>${Kids.Count} is then the number of children, and ${Kids[0]} is the first.</t>
+            </section>
             <section anchor="PlaceLibrary-Set">
                 <name>Setting where an object is</name>
                 <t>Parameters with a default value can be left out of a Call (<xref target="Callable-Params"/>).</t>
@@ -5026,7 +5117,7 @@ to fit, and never wrapped around: 500 into a variable declared
             </section>
             <section anchor="PlaceLibrary-Errors">
                 <name>Errors</name>
-                <t>An Object the application does not have, or a VarRef that is not a Transform or Vector3D variable, fires Error with Kind NoValue (<xref target="Statements-Errors"/>). A negative Seconds or Every, or a Direction or Ease that is not one of those defined here, fires Error with Kind OutOfRange. How Place and the Physics library work together is defined in <xref target="PhysicsLibrary-Place"/>.</t>
+                <t>An Object the application does not have, an empty ObjectRef, a VarRef that is not a Transform or Vector3D variable, or, for GetChildren, a VarRef that is not an array of ObjectRef, fires Error with Kind NoValue (<xref target="Statements-Errors"/>). A name or path that matches more than one object fires Error with Kind Ambiguous. A negative Seconds or Every, or a Direction or Ease that is not one of those defined here, fires Error with Kind OutOfRange. How Place and the Physics library work together is defined in <xref target="PhysicsLibrary-Place"/>.</t>
             </section>
         </section>
         <section anchor="PhysicsLibrary">
@@ -5337,7 +5428,7 @@ to fit, and never wrapped around: 500 into a variable declared
                         <tr>
                             <td>Stop</td>
                             <td>Object</td>
-                            <td>Ends a Move, a MoveTo, or a Play of Object, which becomes idle. Stopping a character that is doing none of these does nothing.</td>
+                            <td>Ends a Move, a MoveTo, a SitOn that has not yet seated Object, or a Play of Object, which becomes idle. Stopping a character that is doing none of these does nothing.</td>
                         </tr>
                         <tr>
                             <td>Jump</td>
@@ -5397,6 +5488,40 @@ to fit, and never wrapped around: 500 into a variable declared
                 </dl>
                 <t>An application can have names of its own, such as the Item Lantern, and animation packs can add more (<xref target="CharacterLibrary-Packs"/>). An application does not need to have every name defined here.</t>
                 <t>Stance, Item, movement, and actions are independent. A character can crouch, hold a pistol, walk backward, and reload, all at the same time. Where an action and a movement cannot be shown together, the application decides which is seen.</t>
+                <t>To sit on a chair or another seat, use SitOn (<xref target="CharacterLibrary-Sitting"/>).</t>
+            </section>
+            <section anchor="CharacterLibrary-Sitting">
+                <name>Sitting</name>
+                <table anchor="CharacterLibrary-SitTable">
+                    <name>Flow.Character sitting Callables</name>
+                    <thead>
+                        <tr>
+                            <th align="left">Callable</th>
+                            <th align="left">Params, with defaults</th>
+                            <th align="left">What it does</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>SitOn</td>
+                            <td>Object; Target = ""; Position = "0, 0, 0"; Rotation = "0, 0, 0"; Gait = "Walk"; Instant = false; Wait = false</td>
+                            <td>Object goes to a seat, turns, and sits on it. The Stance becomes Sit.</td>
+                        </tr>
+                        <tr>
+                            <td>StandUp</td>
+                            <td>Object; Wait = false</td>
+                            <td>Object stands up. The Stance becomes Stand.</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <t>Target is the name of the object to sit on, such as a chair, a bench, or the seat of a vehicle. The application knows where on it a character sits and which way it faces. When Target is empty, Position, a Vector3D, is the place where the character's hips go, and Rotation, in degrees, is the way it faces when seated.</t>
+                <t>The character goes to the seat as with MoveTo, at Gait, and stops beside it, at the place the application chooses to sit down from. It then turns, and sits down onto the seat. With Instant true, it is put on the seat at once, without walking or turning. With Wait true, the Call returns when the character is seated, or when the SitOn ends without it. When Target moves, as the seat of a vehicle does, the character moves with it until it stands up.</t>
+                <t>StandUp of a character on a seat makes it get up and step off, to the place where it sat down from. StandUp of a character that is not on a seat sets its Stance to Stand, as SetStance does. With Wait true, the Call returns when the character is standing. A Move, MoveTo, Jump, or SetStance of a character on a seat makes it stand up first, as StandUp does. A Stop of a character going to a seat ends the SitOn, and the character becomes idle where it is. SetStance with the Stance Sit makes a character sit where it is, on the ground, not on a seat.</t>
+                <sourcecode>&lt;Call CallableRef="Character.SitOn"&gt;
+    &lt;Param Name="Object" Value="Captain"/&gt;
+    &lt;Param Name="Target" Value="CaptainChair"/&gt;
+    &lt;Param Name="Wait" Value="true"/&gt;
+&lt;/Call&gt;</sourcecode>
             </section>
             <section anchor="CharacterLibrary-Handedness">
                 <name>Handedness</name>
@@ -5542,6 +5667,11 @@ to fit, and never wrapped around: 500 into a variable declared
                             <td>A MoveTo ends. Ok is true when Object is there, and false when it cannot get there. It is not fired for a MoveTo that is stopped.</td>
                         </tr>
                         <tr>
+                            <td>Flow.Character.Seated</td>
+                            <td>Object, Ok</td>
+                            <td>A SitOn ends. Ok is true when Object is on the seat, and false when it cannot get there or Target cannot be sat on. It is not fired for a SitOn that is stopped.</td>
+                        </tr>
+                        <tr>
                             <td>Flow.Character.Jumped</td>
                             <td>Object</td>
                             <td>Object starts a jump.</td>
@@ -5609,7 +5739,7 @@ to fit, and never wrapped around: 500 into a variable declared
                         </tr>
                     </tbody>
                 </table>
-                <t>VarRef is the name of a variable of the type Flow.Character.State, written as a String. With Direction Read, the application sets the variable at once, and again each time what the character is doing changes. With Direction Write, the application makes the character do what the variable says, at once and each time it changes, in place, as with InPlace true. An Action is played when ActionCount changes, and a button is pressed when PressCount changes, not when the Bind starts, so a participant that joins late does not see an old one. A character has at most one such binding; a new Bind replaces it. While a character is bound for Write, Move, MoveTo, Stop, Jump, SetStance, SetHolding, SetHandedness, Play, and Press do nothing to it, and SetAutoPress does not move it. A binding made by code in a &lt;Local&gt; ends when that Local is unloaded (<xref target="Files"/>).</t>
+                <t>VarRef is the name of a variable of the type Flow.Character.State, written as a String. With Direction Read, the application sets the variable at once, and again each time what the character is doing changes. With Direction Write, the application makes the character do what the variable says, at once and each time it changes, in place, as with InPlace true. An Action is played when ActionCount changes, and a button is pressed when PressCount changes, not when the Bind starts, so a participant that joins late does not see an old one. A character has at most one such binding; a new Bind replaces it. While a character is bound for Write, Move, MoveTo, Stop, Jump, SetStance, SitOn, StandUp, SetHolding, SetHandedness, Play, and Press do nothing to it, and SetAutoPress does not move it. A binding made by code in a &lt;Local&gt; ends when that Local is unloaded (<xref target="Files"/>).</t>
                 <t>One participant drives the character, and binds the variable for Read. Every other participant binds the same variable for Write, to its own copy. Where the character is, is shared in the same way, with Bind of the Place library (<xref target="PlaceLibrary-Local"/>). In this example, each participant shares its own avatar:</t>
                 <sourcecode>&lt;Record Name="Avatar" Authority="Client"&gt;
     &lt;V Name="Pose" Type="Transform32"/&gt;
@@ -5630,7 +5760,7 @@ to fit, and never wrapped around: 500 into a variable declared
             <section anchor="CharacterLibrary-Errors">
                 <name>Errors</name>
                 <t>An Object or Target the application does not have, an Object that is not a character, a VarRef that is not a Flow.Character.State variable, or a Gait, Stance, Item, or Action that the character does not have, fires Error with Kind NoValue (<xref target="Statements-Errors"/>), and the Call does nothing. A negative Speed, Height, Near, Reach, Out, Back, or Linger, or a Direction or Hand that is not one of those defined here, fires Error with Kind OutOfRange, and the Call does nothing. A Pack that the application cannot load, or that is not an animation pack, fires Error with Kind LoadFailed, and adds nothing. A Jump of a character that cannot jump then, such as one already in the air, does nothing, and is not an error.</t>
-                <t>A Position that a MoveTo cannot reach is not an error; it is reported by the Arrived Event with Ok false.</t>
+                <t>A Position that a MoveTo cannot reach is not an error; it is reported by the Arrived Event with Ok false. In the same way, a seat that a SitOn cannot reach, or a Target that cannot be sat on, is reported by the Seated Event with Ok false.</t>
             </section>
         </section>
         <section anchor="System">
