@@ -4980,14 +4980,38 @@ to fit, and never wrapped around: 500 into a variable declared
                     </tbody>
                 </table>
                 <t>GetChildren sets the array named by VarRef, an array of ObjectRef written as a String, to the children of Object, in the order the application's scene keeps them. What the array held before is replaced. With All true, it holds every object below Object, each followed by its own children. An object with no children gives an empty array. When the array cannot hold exactly that many, because of its Size or MaxSize, GetChildren fires Error with Kind OutOfRange, and the array is not changed. The array is set before the next statement runs.</t>
-                <sourcecode>&lt;V Name="Seat" Type="ObjectRef"/&gt;
+                <sourcecode>&lt;!--
+  Define a variable named 'Seat',
+  that is if type ObjectRef.
+--&gt;
+&lt;V Name="Seat" Type="ObjectRef"/&gt;
+
+&lt;!--
+  Define a variable sized array 'Kids',
+  each entry is an ObjectRef.
+--&gt;
 &lt;V Name="Kids" Type="ObjectRef" MinSize="0"/&gt;
 ...
 &lt;Set VarRef="Seat" Value="Place.Find('CaptainChair')"/&gt;
+
+&lt;!-- 
+  BEGIN: Get all the child ObjectRef of CaptainChair.
+--&gt;
 &lt;Call CallableRef="Place.GetChildren"&gt;
+&lt;!-- 
+  Fill the 'Kids' variable sized array with the 'Seat' child objects.
+--&gt;
     &lt;Param Name="Object" Value="${Seat}"/&gt;
     &lt;Param Name="VarRef" Value="Kids"/&gt;
 &lt;/Call&gt;
+&lt;!-- 
+  END: Kids now contains one ObjectRef for each child of CaptainChair
+--&gt;
+
+&lt;!--
+  For each entry in the 'Kids' array, 
+  set its visibility to false.
+--&gt;
 &lt;ForEach VarRef="Kids" Index="I"&gt;
     &lt;Call CallableRef="Look.SetVisible"&gt;
         &lt;Param Name="Object" Value="${Kids[${I}]}"/&gt;

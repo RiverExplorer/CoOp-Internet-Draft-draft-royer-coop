@@ -253,15 +253,15 @@ Internet-Draft                  CO-OP FDL                  December 2026
    26. The Place library . . . . . . . . . . . . . . . . . . . . . . 151
      26.1.  Finding an object  . . . . . . . . . . . . . . . . . . . 152
      26.2.  Setting where an object is . . . . . . . . . . . . . . . 154
-     26.3.  Keeping a variable in step with an object  . . . . . . . 155
+     26.3.  Keeping a variable in step with an object  . . . . . . . 156
      26.4.  Place changes are local  . . . . . . . . . . . . . . . . 157
      26.5.  Errors . . . . . . . . . . . . . . . . . . . . . . . . . 158
    27. The Physics library . . . . . . . . . . . . . . . . . . . . . 158
      27.1.  Units  . . . . . . . . . . . . . . . . . . . . . . . . . 158
-     27.2.  Pushing and spinning . . . . . . . . . . . . . . . . . . 158
-     27.3.  Controlling an object  . . . . . . . . . . . . . . . . . 159
+     27.2.  Pushing and spinning . . . . . . . . . . . . . . . . . . 159
+     27.3.  Controlling an object  . . . . . . . . . . . . . . . . . 160
      27.4.  Reading velocity . . . . . . . . . . . . . . . . . . . . 160
-     27.5.  Physics and Place together . . . . . . . . . . . . . . . 160
+     27.5.  Physics and Place together . . . . . . . . . . . . . . . 161
      27.6.  Hits . . . . . . . . . . . . . . . . . . . . . . . . . . 161
      27.7.  Physics is local . . . . . . . . . . . . . . . . . . . . 161
      27.8.  Errors . . . . . . . . . . . . . . . . . . . . . . . . . 161
@@ -8570,14 +8570,38 @@ Royer                     Expires 20 June 2027                [Page 153]
 Internet-Draft                  CO-OP FDL                  December 2026
 
 
+   <!--
+     Define a variable named 'Seat',
+     that is if type ObjectRef.
+   -->
    <V Name="Seat" Type="ObjectRef"/>
+
+   <!--
+     Define a variable sized array 'Kids',
+     each entry is an ObjectRef.
+   -->
    <V Name="Kids" Type="ObjectRef" MinSize="0"/>
    ...
    <Set VarRef="Seat" Value="Place.Find('CaptainChair')"/>
+
+   <!--
+     BEGIN: Get all the child ObjectRef of CaptainChair.
+   -->
    <Call CallableRef="Place.GetChildren">
+   <!--
+     Fill the 'Kids' variable sized array with the 'Seat' child objects.
+   -->
        <Param Name="Object" Value="${Seat}"/>
        <Param Name="VarRef" Value="Kids"/>
    </Call>
+   <!--
+     END: Kids now contains one ObjectRef for each child of CaptainChair
+   -->
+
+   <!--
+     For each entry in the 'Kids' array,
+     set its visibility to false.
+   -->
    <ForEach VarRef="Kids" Index="I">
        <Call CallableRef="Look.SetVisible">
            <Param Name="Object" Value="${Kids[${I}]}"/>
@@ -8592,6 +8616,15 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
    Parameters with a default value can be left out of a Call
    (Section 4.1).
+
+
+
+
+
+Royer                     Expires 20 June 2027                [Page 154]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
 
     +==============+=================================+===============+
     | Callable     | Params, with defaults           | What it       |
@@ -8612,19 +8645,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
     +--------------+---------------------------------+---------------+
 
                   Table 65: Flow.Place setting Callables
-
-
-
-
-
-
-
-
-
-Royer                     Expires 20 June 2027                [Page 154]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
 
    With Seconds 0, the change is made at once.  With Seconds more than
    0, the object moves smoothly from where it is to the value given,
@@ -8654,6 +8674,14 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
    EaseIn  Starts slowly, and speeds up to the end.
 
+
+
+
+Royer                     Expires 20 June 2027                [Page 155]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
    EaseOut  Starts at speed, and slows down to the end.
 
    EaseInOut  Starts slowly, speeds up, and slows down to the end.
@@ -8667,20 +8695,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
    A Callable cannot return a value, so Flow code learns where an object
    is through a variable.  GetTransform sets the variable once, and Bind
    keeps it in step with the object.
-
-
-
-
-
-
-
-
-
-
-Royer                     Expires 20 June 2027                [Page 155]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
 
      +==============+===============================================+
      | Callable     | Params, with defaults                         |
@@ -8715,6 +8729,15 @@ Internet-Draft                  CO-OP FDL                  December 2026
    <Set VarRef="Chairs[${Index}].PositionIn"
         Value="Place.TransformOf('NavigatorChair')"/>
 
+
+
+
+
+Royer                     Expires 20 June 2027                [Page 156]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
    The result is where the object is when the Set runs, and nothing is
    bound.  It gives a Transform variable the same value GetTransform
    would, so a Flow implementation can use the application's
@@ -8726,18 +8749,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
    only.  Direction is one of:
 
    Read  The application sets the variable when the object moves, so
-
-
-
-
-
-
-
-Royer                     Expires 20 June 2027                [Page 156]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
-
       VariableChanged Events (Section 8.2), conditions, and Proximity
       watches (Section 25) follow the object.  Every, when more than 0,
       is the fewest seconds between two updates; with 0, the variable is
@@ -8769,17 +8780,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
    Arm.Pose, and every other participant's model of the robot follows
    it.
 
-   <Record Name="Arm" Authority="Host">
-       <V Name="Pose" Type="Transform32"/>
-   </Record>
-   ...
-   <Call CallableRef="Place.Bind">
-       <Param Name="Object" Value="RobotModel"/>
-       <Param Name="VarRef" Value="Arm.Pose"/>
-       <Param Name="Direction" Value="Write"/>
-   </Call>
-
-
 
 
 
@@ -8793,6 +8793,16 @@ Royer                     Expires 20 June 2027                [Page 157]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
+
+   <Record Name="Arm" Authority="Host">
+       <V Name="Pose" Type="Transform32"/>
+   </Record>
+   ...
+   <Call CallableRef="Place.Bind">
+       <Param Name="Object" Value="RobotModel"/>
+       <Param Name="VarRef" Value="Arm.Pose"/>
+       <Param Name="Direction" Value="Write"/>
+   </Call>
 
 26.5.  Errors
 
@@ -8833,22 +8843,17 @@ Internet-Draft                  CO-OP FDL                  December 2026
    not choose the units; an application MUST use one consistent set
    throughout.
 
-27.2.  Pushing and spinning
-
-   Parameters with a default value can be left out of a Call
-   (Section 4.1).
-
-
-
-
-
-
 
 
 Royer                     Expires 20 June 2027                [Page 158]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
+
+27.2.  Pushing and spinning
+
+   Parameters with a default value can be left out of a Call
+   (Section 4.1).
 
     +==========+==========================+==========================+
     | Callable | Params, with defaults    | What it does             |
@@ -8887,6 +8892,20 @@ Internet-Draft                  CO-OP FDL                  December 2026
    positions relative to the object, so that "forward" is the way the
    object faces.
 
+
+
+
+
+
+
+
+
+
+Royer                     Expires 20 June 2027                [Page 159]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
 27.3.  Controlling an object
 
    +==============+=================+=================================+
@@ -8898,14 +8917,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
    +--------------+-----------------+---------------------------------+
    | SetGravity   | Object; Enabled | Turns gravity on or off for     |
    |              |                 | Object.                         |
-
-
-
-Royer                     Expires 20 June 2027                [Page 159]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
-
    +--------------+-----------------+---------------------------------+
    | SetMass      | Object; Mass    | Sets the mass of Object.        |
    +--------------+-----------------+---------------------------------+
@@ -8938,17 +8949,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
    velocity instead of working one out.  A binding made by code in a
    <Local> ends when that Local is unloaded (Section 17).
 
-27.5.  Physics and Place together
-
-   On an object the physics engine controls, a Place Set with Seconds 0
-   (Section 26.2) moves the object at once, and stops its motion: its
-   velocity and spin become 0.  A Place Set with Seconds more than 0
-   takes the object out of the engine's control while it moves, as
-   SetSimulated false would, and gives it back when the move ends or is
-   stopped.  A variable bound for Write (Section 26.3) to an object the
-   engine controls places it as a Set with Seconds 0 does.
-
-
 
 
 
@@ -8961,6 +8961,16 @@ Royer                     Expires 20 June 2027                [Page 160]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
+
+27.5.  Physics and Place together
+
+   On an object the physics engine controls, a Place Set with Seconds 0
+   (Section 26.2) moves the object at once, and stops its motion: its
+   velocity and spin become 0.  A Place Set with Seconds more than 0
+   takes the object out of the engine's control while it moves, as
+   SetSimulated false would, and gives it back when the move ends or is
+   stopped.  A variable bound for Write (Section 26.3) to an object the
+   engine controls places it as a Set with Seconds 0 does.
 
 27.6.  Hits
 
@@ -8997,16 +9007,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
    adds no new elements to the language.  Underneath, each participant's
    voice is carried by a Stream (Section 11), so the voice itself does
    not go through Flow.
-
-
-
-
-
-
-
-
-
-
 
 
 
