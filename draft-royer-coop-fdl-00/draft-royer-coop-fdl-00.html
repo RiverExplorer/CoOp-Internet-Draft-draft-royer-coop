@@ -1228,7 +1228,7 @@ li > p:last-of-type:only-child {
 </tr></thead>
 <tfoot><tr>
 <td class="left">Royer</td>
-<td class="center">Expires 20 June 2027</td>
+<td class="center">Expires 23 June 2027</td>
 <td class="right">[Page]</td>
 </tr></tfoot>
 </table>
@@ -1241,12 +1241,12 @@ li > p:last-of-type:only-child {
 <dd class="internet-draft">draft-royer-coop-fdl-00</dd>
 <dt class="label-published">Published:</dt>
 <dd class="published">
-<time datetime="2026-12-17" class="published">17 December 2026</time>
+<time datetime="2026-12-20" class="published">20 December 2026</time>
     </dd>
 <dt class="label-intended-status">Intended Status:</dt>
 <dd class="intended-status">Standards Track</dd>
 <dt class="label-expires">Expires:</dt>
-<dd class="expires"><time datetime="2027-06-20">20 June 2027</time></dd>
+<dd class="expires"><time datetime="2027-06-23">23 June 2027</time></dd>
 <dt class="label-authors">Author:</dt>
 <dd class="authors">
 <div class="author">
@@ -1280,7 +1280,7 @@ li > p:last-of-type:only-child {
         time. It is inappropriate to use Internet-Drafts as reference
         material or to cite them other than as "work in progress."<a href="#section-boilerplate.1-3" class="pilcrow">¶</a></p>
 <p id="section-boilerplate.1-4">
-        This Internet-Draft will expire on 20 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
+        This Internet-Draft will expire on 23 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="copyright">
@@ -7554,7 +7554,7 @@ to fit, and never wrapped around: 500 into a variable declared
       <h2 id="name-the-media-library">
 <a href="#section-20" class="section-number selfRef">20. </a><a href="#name-the-media-library" class="section-name selfRef">The Media library</a>
       </h2>
-<p id="section-20-1">The Media library, Flow.Media, is an optional library (<a href="#Files-Require" class="auto internal xref">Section 17.5</a>) for playing sound, video, and haptic feedback, such as a controller's vibration. It is made of Callables with no body (<a href="#AppInterface-Native" class="auto internal xref">Section 18.2</a>) and one Event; it adds no new elements to the language.<a href="#section-20-1" class="pilcrow">¶</a></p>
+<p id="section-20-1">The Media library, Flow.Media, is an optional library (<a href="#Files-Require" class="auto internal xref">Section 17.5</a>) for playing sound, video, and haptic feedback, such as a controller's vibration. It is made of eight Callables with no body (<a href="#AppInterface-Native" class="auto internal xref">Section 18.2</a>), one Function and one Event; it adds no new elements to the language.<a href="#section-20-1" class="pilcrow">¶</a></p>
 <div class="sourcecode" id="section-20-2">
 <pre>&lt;Flow&gt;
     &lt;Require Library="Flow.Media" As="Media"/&gt;
@@ -7639,6 +7639,7 @@ to fit, and never wrapped around: 500 into a variable declared
         </table>
 </div>
 <p id="section-20.2-3">Media and Source are Strings; Volume, Alpha, and Seconds are Float32; Loop, Background, and Wait are Bool. A Volume or Alpha outside 0.0 to 1.0, or a negative Seconds, is an OutOfRange error (<a href="#Statements-Errors" class="auto internal xref">Section 15.7</a>), and the Call does nothing.<a href="#section-20.2-3" class="pilcrow">¶</a></p>
+<p id="section-20.2-4">Flow.Media.<span id="iref-getlength-276" class="iref"></span>GetLength(Media) is a Function that gives the length of Media in seconds as a Float64, for timing; it is the whole Value of a Set, an Append or a Call Param, the Loadable must already be loaded, and unknown, unloaded or looping media is an Error with Kind NoValue and no value given.<a href="#section-20.2-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="MediaLibrary-Finished">
@@ -8619,7 +8620,7 @@ to fit, and never wrapped around: 500 into a variable declared
         <h3 id="name-finding-an-object">
 <a href="#section-26.1" class="section-number selfRef">26.1. </a><a href="#name-finding-an-object" class="section-name selfRef">Finding an object</a>
         </h3>
-<p id="section-26.1-1"><span id="iref-find-276" class="iref"></span>Find is a Function that gives an <span id="iref-objectref-277" class="iref"></span>ObjectRef (<a href="#ObjectRef" class="auto internal xref">Section 6.21</a>) to one object, found by its name or by its path:<a href="#section-26.1-1" class="pilcrow">¶</a></p>
+<p id="section-26.1-1"><span id="iref-find-277" class="iref"></span>Find is a Function that gives an <span id="iref-objectref-278" class="iref"></span>ObjectRef (<a href="#ObjectRef" class="auto internal xref">Section 6.21</a>) to one object, found by its name or by its path:<a href="#section-26.1-1" class="pilcrow">¶</a></p>
 <div class="sourcecode" id="section-26.1-2">
 <pre>&lt;Function Name="Find" Type="ObjectRef"&gt;
     &lt;Param Name="Path" Type="String"/&gt;
@@ -12587,16 +12588,22 @@ int32_t FDL_SessionSetProposalPolicy( FDL_Session *Session,
 <ul class="compact normal ulEmpty">
 <li class="compact normal ulEmpty" id="appendix-B-2.7.2.1">
               <span class="break"></span><dl class="dlCompact dlParallel" id="appendix-B-2.7.2.1.1">
-                <dt id="appendix-B-2.7.2.1.1.1">Global</dt>
-                <dd style="margin-left: 1.5em" id="appendix-B-2.7.2.1.1.2"></dd>
+                <dt id="appendix-B-2.7.2.1.1.1">GetLength</dt>
+                <dd style="margin-left: 1.5em" id="appendix-B-2.7.2.1.1.2">
+                  <p id="appendix-B-2.7.2.1.1.2.1">
+                    <a href="#section-20.2-4" class="auto internal xref">Section 20.2, Paragraph 4</a><a href="#appendix-B-2.7.2.1.1.2.1" class="pilcrow">¶</a></p>
+</dd>
                 <dd class="break"></dd>
-<dt id="appendix-B-2.7.2.1.1.3"></dt>
-                <dd style="margin-left: 1.5em" id="appendix-B-2.7.2.1.1.4">
-                  <span class="break"></span><dl class="dlCompact dlParallel" id="appendix-B-2.7.2.1.1.4.1">
-                    <dt id="appendix-B-2.7.2.1.1.4.1.1">Files</dt>
-                    <dd style="margin-left: 1.5em" id="appendix-B-2.7.2.1.1.4.1.2">
-                      <p id="appendix-B-2.7.2.1.1.4.1.2.1">
-                        <a href="#Files-ScopeTable" class="auto internal xref">Table 43</a><a href="#appendix-B-2.7.2.1.1.4.1.2.1" class="pilcrow">¶</a></p>
+<dt id="appendix-B-2.7.2.1.1.3">Global</dt>
+                <dd style="margin-left: 1.5em" id="appendix-B-2.7.2.1.1.4"></dd>
+                <dd class="break"></dd>
+<dt id="appendix-B-2.7.2.1.1.5"></dt>
+                <dd style="margin-left: 1.5em" id="appendix-B-2.7.2.1.1.6">
+                  <span class="break"></span><dl class="dlCompact dlParallel" id="appendix-B-2.7.2.1.1.6.1">
+                    <dt id="appendix-B-2.7.2.1.1.6.1.1">Files</dt>
+                    <dd style="margin-left: 1.5em" id="appendix-B-2.7.2.1.1.6.1.2">
+                      <p id="appendix-B-2.7.2.1.1.6.1.2.1">
+                        <a href="#Files-ScopeTable" class="auto internal xref">Table 43</a><a href="#appendix-B-2.7.2.1.1.6.1.2.1" class="pilcrow">¶</a></p>
 </dd>
                   <dd class="break"></dd>
 </dl>

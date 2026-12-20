@@ -7,7 +7,7 @@
         <author fullname="Doug Royer" initials="D." surname="Royer">
             <organization>RiverExplorer LLC</organization>
         </author>
-        <date day="17" month="December" year="2026"/>
+        <date day="20" month="December" year="2026"/>
         <area>General</area>
         <keyword>CO-OP</keyword>
         <keyword>Flow Definition Language</keyword>
@@ -4131,7 +4131,7 @@ to fit, and never wrapped around: 500 into a variable declared
         </section>
         <section anchor="MediaLibrary">
             <name>The Media library</name>
-            <t>The Media library, Flow.Media, is an optional library (<xref target="Files-Require"/>) for playing sound, video, and haptic feedback, such as a controller's vibration. It is made of Callables with no body (<xref target="AppInterface-Native"/>) and one Event; it adds no new elements to the language.</t>
+            <t>The Media library, Flow.Media, is an optional library (<xref target="Files-Require"/>) for playing sound, video, and haptic feedback, such as a controller's vibration. It is made of eight Callables with no body (<xref target="AppInterface-Native"/>), one Function and one Event; it adds no new elements to the language.</t>
             <sourcecode>&lt;Flow&gt;
     &lt;Require Library="Flow.Media" As="Media"/&gt;
     &lt;Local&gt;
@@ -4202,6 +4202,7 @@ to fit, and never wrapped around: 500 into a variable declared
                     </tbody>
                 </table>
                 <t>Media and Source are Strings; Volume, Alpha, and Seconds are Float32; Loop, Background, and Wait are Bool. A Volume or Alpha outside 0.0 to 1.0, or a negative Seconds, is an OutOfRange error (<xref target="Statements-Errors"/>), and the Call does nothing.</t>
+                <t>Flow.Media.<iref item="GetLength"/>GetLength(Media) is a Function that gives the length of Media in seconds as a Float64, for timing; it is the whole Value of a Set, an Append or a Call Param, the Loadable must already be loaded, and unknown, unloaded or looping media is an Error with Kind NoValue and no value given.</t>
             </section>
             <section anchor="MediaLibrary-Finished">
                 <name>The Finished Event</name>
@@ -4979,14 +4980,38 @@ to fit, and never wrapped around: 500 into a variable declared
                     </tbody>
                 </table>
                 <t>GetChildren sets the array named by VarRef, an array of ObjectRef written as a String, to the children of Object, in the order the application's scene keeps them. What the array held before is replaced. With All true, it holds every object below Object, each followed by its own children. An object with no children gives an empty array. When the array cannot hold exactly that many, because of its Size or MaxSize, GetChildren fires Error with Kind OutOfRange, and the array is not changed. The array is set before the next statement runs.</t>
-                <sourcecode>&lt;V Name="Seat" Type="ObjectRef"/&gt;
+                <sourcecode>&lt;!--
+  Define a variable named 'Seat',
+  that is if type ObjectRef.
+--&gt;
+&lt;V Name="Seat" Type="ObjectRef"/&gt;
+
+&lt;!--
+  Define a variable sized array 'Kids',
+  each entry is an ObjectRef.
+--&gt;
 &lt;V Name="Kids" Type="ObjectRef" MinSize="0"/&gt;
 ...
 &lt;Set VarRef="Seat" Value="Place.Find('CaptainChair')"/&gt;
+
+&lt;!-- 
+  BEGIN: Get all the child ObjectRef of CaptainChair.
+--&gt;
 &lt;Call CallableRef="Place.GetChildren"&gt;
+&lt;!-- 
+  Fill the 'Kids' variable sized array with the 'Seat' child objects.
+--&gt;
     &lt;Param Name="Object" Value="${Seat}"/&gt;
     &lt;Param Name="VarRef" Value="Kids"/&gt;
 &lt;/Call&gt;
+&lt;!-- 
+  END: Kids now contains one ObjectRef for each child of CaptainChair
+--&gt;
+
+&lt;!--
+  For each entry in the 'Kids' array, 
+  set its visibility to false.
+--&gt;
 &lt;ForEach VarRef="Kids" Index="I"&gt;
     &lt;Call CallableRef="Look.SetVisible"&gt;
         &lt;Param Name="Object" Value="${Kids[${I}]}"/&gt;
