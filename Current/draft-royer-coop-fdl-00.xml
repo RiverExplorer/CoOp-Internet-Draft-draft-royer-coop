@@ -7,7 +7,7 @@
         <author fullname="Doug Royer" initials="D." surname="Royer">
             <organization>RiverExplorer LLC</organization>
         </author>
-        <date day="20" month="December" year="2026"/>
+        <date day="21" month="December" year="2026"/>
         <area>General</area>
         <keyword>CO-OP</keyword>
         <keyword>Flow Definition Language</keyword>
@@ -2016,7 +2016,16 @@ A Time, in UTC, has these fields, in this order:</t>
             <name>Element names (Name)</name>
             <t>Every named FDL element is named with the Name attribute. A name is not an XML ID: it does not have to be unique in the file, only within its scope, and the compiler checks that.</t>
             <ul>
-                <li>Record, Enum, Typedef, Namespace, Callable, Function, Task, and Event names <bcp14>MUST</bcp14> be unique within their namespace.</li>
+                <li>Record, Enum, Typedef, Namespace, Callable, Function,
+                Task, Event, Base, LoadGroup, and Loadable names
+                <bcp14>MUST</bcp14> be unique within their namespace. For a
+                declaration written directly in a Global part, and for one
+                inside an explicit Namespace Global there, that namespace is
+                the reserved Global namespace, so the two spellings share one
+                uniqueness scope (<xref target="Files-GlobalNamespace"/>). For
+                a declaration written directly in a Local part there is no
+                namespace, and its name <bcp14>MUST</bcp14> be unique among the
+                unqualified names of that Local part.</li>
                 <li>V names <bcp14>MUST</bcp14> be unique within their Record, Member names within their Enum, and Param names within their Callable.</li>
             </ul>
             <t>So two namespaces may each have a Record named Person, two Records may each have a variable named Year, and two Callables may each have a Param named Value. A name that is not unique within its scope is a compiler error.</t>
@@ -2035,6 +2044,15 @@ A Time, in UTC, has these fields, in this order:</t>
                         <td>1</td>
                         <td>Year</td>
                         <td>A variable or Param in the current Record or Callable; or a Record, Enum, or other type in the current namespace.</td>
+                    </tr>
+                    <tr>
+                        <td>2</td>
+                        <td>Global.Units</td>
+                        <td>A variable, Record, Enum, or other declaration in the
+                        reserved Global namespace: written directly in a Global
+                        part, or inside an explicit Namespace Global there. Valid
+                        from anywhere a Global part is in scope, and not hidden by
+                        a Local declaration of the same bare spelling.</td>
                     </tr>
                     <tr>
                         <td>2</td>
@@ -2354,6 +2372,25 @@ An empty Enum, with no members, is a compiler error.</t>
                     <sourcecode>&lt;Namespace Name="ItsName"&gt;
  &lt;Namespace Name="subname"&gt;...&lt;/Namespace&gt;&lt;/Namespace&gt;</sourcecode>
                     <t>All namespaces starting with Coop are reserved for CO-OP housekeeping; developers <bcp14>MUST NOT</bcp14> use them for application types. Dictionary numbers are global and unique, and namespaces are name-resolution only. Types from another namespace <bcp14>MUST</bcp14> be written fully qualified, for example "RiverStudio.World.DevicePos". Where "RiverStudio" is the namespace, "World" is the record, and "DevicePos" is the variable in the "World" record.</t>
+                    <t>A Namespace element belongs inside a Global or Local part,
+                    or nested inside another Namespace; it does not belong directly
+                    in the Flow root (<xref target="Files-Root"/>). The part it
+                    sits in decides how long its declarations exist, and its own
+                    name decides their qualified names. One Namespace name is
+                    reserved: Global is the namespace of the Global part itself, so
+                    an explicit Namespace Global written directly inside a Global
+                    part declares into that same namespace, and a Namespace Global
+                    anywhere else, inside a Local part above all, is a compiler
+                    error (<xref target="Files-GlobalNamespace"/>). Every other
+                    Namespace keeps its own name in whichever part it sits: Ship
+                    inside a Global part declares Ship.Name, not Global.Ship.Name,
+                    and Ship inside a Local part declares Ship.Name with Local
+                    lifetime. The Global namespace itself has one entry in the
+                    data dictionary, under the name Global, however many Global
+                    parts and explicit Namespace Global elements declare into it;
+                    an implementation <bcp14>MUST NOT</bcp14> create a second
+                    dictionary entry for it, and need not create the entry at all
+                    when no Global declaration is in scope.</t>
                     <t>A Namespace element can contain a &lt;V&gt; directly, outside any Record, as a namespace-level global, for example:</t>
                     <sourcecode>&lt;V Name="SuperDuperValue" Type="Int8" Sync="NoSync"/&gt;</sourcecode>
                     <t>A namespace-level V gets its own Dictid, and the Namespace, for example Foo, also has its own Dictid, recorded in the dictionary exported, so that future versions reference the same Namespace.</t>
@@ -2365,7 +2402,7 @@ An empty Enum, with no members, is a compiler error.</t>
                     <sourcecode>&lt;Using Namespace="RiverStudio.World" As="World"/&gt;
 ...
 &lt;V Name="Pos" Type="World.DevicePos"/&gt;</sourcecode>
-                    <t>The full name, here RiverStudio.World.DevicePos, still works. An alias applies only in the file whose Using gives it, not in files that include that file. An alias <bcp14>MUST NOT</bcp14> be the same as a Namespace, Record, or other name visible in that file, or as another alias; if it is, that is a compiler error. A Require can give an alias in the same way (<xref target="Files-Require"/>).</t>
+                    <t>The full name, here RiverStudio.World.DevicePos, still works. An alias applies only in the file whose Using gives it, not in files that include that file. An alias <bcp14>MUST NOT</bcp14> be the same as a Namespace, Record, or other name visible in that file, or as another alias; if it is, that is a compiler error. An alias also <bcp14>MUST NOT</bcp14> be Global or Local, which are reserved names (<xref target="Files-GlobalNamespace"/>). A Require can give an alias in the same way (<xref target="Files-Require"/>).</t>
                     <aside>
                         <t>A file that other files Include, and a library's Flow file, <bcp14>SHOULD NOT</bcp14> use As, in a Using or a Require. When such a file is merged into another, names from the other file become visible to it, and one of them can clash with its alias. The clash is reported against a file the author of the including file did not write, and can appear only when an unrelated name is added later. An alias belongs in the file at the top, the one the application loads.</t>
                     </aside>
@@ -2374,6 +2411,14 @@ An empty Enum, with no members, is a compiler error.</t>
                     <name>Identifiers and reserved words</name>
                     <t>Identifiers are letters, digits, and underscores, starting with a letter or underscore, case-sensitive, like C. All identifiers <bcp14>MUST</bcp14> be unique in a namespace; a collision is an error. Member, Enum, and Record names share the same naming rules, and Version identifiers follow those same rules, for example &lt;Version Name="V1"/&gt;.</t>
                     <t>Reserved words matter only as the value of a Name attribute: no Record, variable, Enum, Member, or other element may be named with a reserved word. They are case-sensitive, like other identifiers. The reserved words are the FDL element names, the reserved attribute values, and the CO-OP type names, listed in <xref target="ReservedWords"/>; they <bcp14>MUST NOT</bcp14> be used as identifiers.</t>
+                    <t>Global and Local are reserved beyond their use as element
+                    names. Global is the name of the reserved Global namespace, so
+                    it <bcp14>MUST NOT</bcp14> be the Name of any declaration, any
+                    segment of a Namespace name, or an alias, except for the one
+                    explicit Namespace Global written directly inside a Global
+                    part, which is that namespace itself. Local names no namespace
+                    at all, so no Namespace and no alias may be named Local
+                    (<xref target="Files-GlobalNamespace"/>).</t>
                     <table anchor="ReservedWords">
                         <name>Reserved words</name>
                         <thead>
@@ -3663,21 +3708,58 @@ to fit, and never wrapped around: 500 into a variable declared
             <t>This section defines how a Flow file is laid out, and when the things it declares exist. That second part is the scope of a declaration: a Task is stopped, and a sticky Event is reset, when they go out of scope (<xref target="Tasks-Running"/>, <xref target="Event-Waiting"/>).</t>
             <section anchor="Files-Root">
                 <name>The Flow element</name>
-                <t>The root element of a Flow file is &lt;<iref item="Flow" subitem="Files"/>Flow&gt;. When this file declares the application's &lt;Version&gt; elements, they come before any Record, Namespace, or Enum (<xref target="VersionDirective"/>). It holds, in any order, Include, Require, and Using elements (<xref target="RecordIncludesNamespaces"/>, <xref target="Files-Require"/>), Namespace elements and the declarations a Namespace holds, such as Records and Enums, and at most one &lt;Global&gt; element and at most one &lt;Local&gt; element:</t>
+                <t>The root element of a Flow file is
+                &lt;<iref item="Flow" subitem="Files"/>Flow&gt;. When this file
+                declares the application's &lt;Version&gt; elements, they come
+                before any Record, Namespace, or Enum
+                (<xref target="VersionDirective"/>). It holds, in any order,
+                Include, Require, and Using elements
+                (<xref target="RecordIncludesNamespaces"/>,
+                <xref target="Files-Require"/>), and at most one
+                &lt;Global&gt; element and at most one &lt;Local&gt; element.
+                Namespace elements do not belong directly in the root, and
+                neither do the declarations a Namespace holds: a Namespace
+                belongs inside a Global or Local part, or nested inside another
+                Namespace, and a Record, Enum, Typedef or &lt;V&gt; belongs
+                inside a part or inside a Namespace inside a part. Which part a
+                declaration sits in decides how long it exists; which Namespace
+                it sits in, if any, decides its qualified name
+                (<xref target="Files-GlobalNamespace"/>):</t>
                 <sourcecode>&lt;Flow&gt;
-    &lt;Include File="Thermostat.coop"/&gt;
-    &lt;Global&gt;
-        &lt;V Name="Units" Type="String" Default="F" Sync="NoSync"/&gt;
-        &lt;Task Name="ErrorHandler" AutoStart="true"&gt; ... &lt;/Task&gt;
-    &lt;/Global&gt;
-    &lt;Local&gt;
-        &lt;Record Name="Door" Authority="Object"&gt; ... &lt;/Record&gt;
-        &lt;Event Name="DoorOpened"&gt; ... &lt;/Event&gt;
-        &lt;Task Name="Doorbell" AutoStart="true"&gt; ... &lt;/Task&gt;
-    &lt;/Local&gt;
-&lt;/Flow&gt;</sourcecode>
-                <t>Global and Local hold unsynchronized variables (&lt;V&gt; with Sync="NoSync"), Events, Callables, Tasks, and Records and Enums. A &lt;V&gt; directly in Global or Local is never synchronized (<xref target="sync-values"/>); data that is shared with other participants is declared in a Record, which can itself be in Global or Local.</t>
-                <t> Statements are not allowed directly in Global or Local; they belong in a Task or a Callable. A Task with AutoStart="true" runs statements when its part is loaded.</t>
+                    &lt;Include File="Thermostat.coop"/&gt;
+                    &lt;Global&gt;
+                        &lt;V Name="Units" Type="String" Default="F"
+                           Sync="NoSync"/&gt;
+                        &lt;Task Name="ErrorHandler" AutoStart="true"&gt;
+                            ...
+                        &lt;/Task&gt;
+                    &lt;/Global&gt;
+                    &lt;Local&gt;
+                        &lt;Record Name="Door" Authority="Object"&gt; ...
+                        &lt;/Record&gt;
+                        &lt;Event Name="DoorOpened"&gt; ... &lt;/Event&gt;
+                        &lt;Task Name="Doorbell" AutoStart="true"&gt; ...
+                        &lt;/Task&gt;
+                    &lt;/Local&gt;
+                &lt;/Flow&gt;</sourcecode>
+                <t>Global and Local hold declarations: unsynchronized variables
+                (&lt;V&gt; with Sync="NoSync"), Records, Enums, Typedefs,
+                Events, Callables, Tasks, Bases, LoadGroups, Loadables, and
+                Namespace elements holding Records, Enums, Typedefs, nested
+                Namespaces and &lt;V&gt; elements. Events, Callables and Tasks
+                live in the part itself, outside any Namespace. A &lt;V&gt;
+                directly in Global or Local is never synchronized
+                (<xref target="sync-values"/>); data that is shared with other
+                participants is declared in a Record, which can itself be in
+                Global or Local, directly or inside a Namespace there. A
+                declaration written directly in the Global part is in the
+                reserved Global namespace and is named Global.Name; a
+                declaration written directly in the Local part is unqualified,
+                because Local is not a namespace
+                (<xref target="Files-GlobalNamespace"/>).</t>
+                <t>Statements are not allowed directly in Global or Local; they
+                belong in a Task or a Callable. A Task with AutoStart="true"
+                runs statements when its part is loaded.</t>
             </section>
             <section anchor="Files-Scope">
                 <name>Global and Local</name>
@@ -3709,25 +3791,289 @@ to fit, and never wrapped around: 500 into a variable declared
                 <t>When a Global or Local part goes out of scope, every Task it declares is stopped, every sticky Event it declares is reset, and its variables are discarded; a variable with Persist="true" keeps its value for the next time that part is loaded. Callables it declares can no longer be called.</t>
                 <t>A Record or Enum declared in a Global or Local part is part of the data dictionary like any other, with its own Dictid, and is synchronized while that part is in scope. This lets a part that is loaded later, such as one for a new area or a feature added after the application shipped, bring its own shared data with it. When the part goes out of scope on a participant, that participant stops sending and applying synchronization for those Records, and discards its copies of their instances. A participant that does not have the part in scope ignores synchronization for those Records, as it would for any Record it does not know (<xref target="CO-OP"/>).</t>
             </section>
+            <section anchor="Files-GlobalNamespace">
+                <name>The Global namespace</name>
+                <t>The Global part is a namespace. Its name is Global, and
+                that name is reserved for it. A named declaration written
+                directly in a Global part -- a &lt;V&gt;, &lt;Record&gt;,
+                &lt;Enum&gt;, &lt;Typedef&gt;, &lt;Event&gt;,
+                &lt;Callable&gt;, &lt;Task&gt;, &lt;Base&gt;,
+                &lt;LoadGroup&gt; or &lt;Loadable&gt; whose Name is Name --
+                has the qualified name Global.Name. The Name attribute
+                itself is still written as the bare Name; the qualified
+                name is derived from where the declaration sits, as it is
+                for a declaration inside any other Namespace
+                (<xref target="RecordIncludesNamespaces"/>). Global.Name is
+                the declaration's identity: it is the name the data
+                dictionary holds it under, the name a Persist value is
+                remembered under, and the name the application interface
+                and other participants use for it.</t>
+                <t>An explicit Namespace element named Global, written
+                directly inside a Global part, is that same reserved
+                namespace, not a namespace inside it:</t>
+                <sourcecode>&lt;Global&gt;
+                &lt;V Name="Units" Type="String" Default="F"
+                   Sync="NoSync"/&gt;
+                &lt;Namespace Name="Global"&gt;
+                    &lt;V Name="FirstTime" Type="Bool" Default="true"
+                       Sync="NoSync"/&gt;
+                &lt;/Namespace&gt;
+            &lt;/Global&gt;</sourcecode>
+                <t>Units is Global.Units and FirstTime is
+                Global.FirstTime. Neither is Global.Global.Units or
+                Global.Global.FirstTime; that doubled form
+                <bcp14>MUST NOT</bcp14> be produced and
+                <bcp14>MUST NOT</bcp14> be accepted as a reference to
+                either declaration. Moving a declaration between the two
+                spellings -- directly in the Global part, or inside an
+                explicit Namespace Global in a Global part -- does not
+                change the declaration at all: its qualified name, its
+                Dictid, and its Persist entry are the same before and
+                after the move. More than one explicit Namespace Global
+                may appear, in one Global part or in several; they all
+                declare into the one Global namespace.</t>
+                <t>A Namespace with any other name, written inside a
+                Global part, keeps its own name. It is not prefixed by
+                Global:</t>
+                <sourcecode>&lt;Global&gt;
+                &lt;Namespace Name="Ship"&gt;
+                    &lt;Record Name="Berth" Authority="Host"&gt;
+                        &lt;V Name="Occupied" Type="Bool"
+                           Default="false"/&gt;
+                    &lt;/Record&gt;
+                &lt;/Namespace&gt;
+            &lt;/Global&gt;</sourcecode>
+                <t>The Record is Ship.Berth, never Global.Ship.Berth. The
+                part still decides how long the declaration exists:
+                Ship.Berth comes into scope and goes out of scope with the
+                Global part that declares it, exactly as Global.Units
+                does. The Namespace decides the qualified name; the part
+                decides the lifetime. A nested Namespace extends its own
+                name in the usual way, so a Berth inside a Namespace Cabin
+                inside Ship is Ship.Cabin.Berth, in whichever part the
+                outermost Namespace sits.</t>
+                <t>The Local part is not a namespace and creates none. A
+                named declaration written directly in a Local part is
+                unqualified: a &lt;V Name="Score"&gt; directly in Local is
+                Score, and there is no Local.Score. A reference written
+                Local.Score <bcp14>MUST NOT</bcp14> be resolved to that
+                declaration. A Namespace with another name inside a Local
+                part keeps its own name, as in a Global part, and takes
+                the Local part's lifetime: a Record Oven inside a
+                Namespace Kitchen inside Local is Kitchen.Oven, and it
+                goes out of scope when that Local part is replaced.</t>
+                <t>Global is a reserved name. Except for the one explicit
+                Namespace Global directly inside a Global part, described
+                above, Global <bcp14>MUST NOT</bcp14> be used as the Name
+                of any declaration, as any segment of a Namespace name, or
+                as an alias given by an As attribute. A Namespace named
+                Global inside a Local part, a Namespace named Global
+                nested inside another Namespace, a Namespace whose name
+                begins or ends with Global as a segment, such as
+                Global.Ship or Ship.Global, and a second Namespace Global
+                nested inside an explicit Namespace Global are all
+                compiler errors. Local is reserved in the same way as a
+                name: no Namespace may be named Local, and no alias may be
+                Local, so that the absence of a Local namespace cannot be
+                undone by declaring one. A Using element is neither needed
+                nor permitted for the Global namespace; Global.Name is
+                always available as a spelling, in every part, without
+                one.</t>
+                <t>All Global parts in scope at once share the one Global
+                namespace. They are not separate namespaces that happen to
+                have the same name. The same qualified name declared twice
+                is therefore a duplicate-name compiler error, however the
+                two declarations are spelled and wherever they were
+                written: directly in a Global part and again inside an
+                explicit Namespace Global, in two Global parts in scope at
+                once, or in two files brought together by Include or
+                Require (<xref target="Files-Include"/>,
+                <xref target="Files-Require"/>). When the duplicate
+                arrives by loading a second Global part, the load is
+                refused and the Flow implementation reports the error, as
+                for any duplicate name (<xref target="Files-Names"/>);
+                loading a Global part again under the same UniqueID
+                replaces that part, as the application interface defines,
+                and is not a duplicate. The same rule applies inside any
+                other Namespace: Ship.Berth declared in a Global part and
+                again in a Local part is one duplicate Ship.Berth, even
+                though the two parts have different lifetimes. The same
+                bare spelling in Local and in Global is not a duplicate,
+                because the qualified names differ: Score in Local and
+                Global.Score are two declarations.</t>
+            </section>
+            <section anchor="Files-GlobalNamespaceMigration">
+                <name>Dictionary and Persist names under the Global
+                namespace</name>
+                <t>A declaration's qualified name is its identity in the
+                data dictionary and, for a variable with Persist="true",
+                the name its remembered value is kept under. Naming the
+                Global namespace therefore renames every declaration
+                written directly in a Global part: what an earlier
+                implementation held in the dictionary as the bare Door,
+                and remembered a Persist value for as the bare Units, is
+                now Global.Door and Global.Units. This section defines how
+                that rename is carried out, so that no Dictid and no
+                remembered value is lost or given to the wrong
+                declaration. A declaration already inside an explicit
+                Namespace Global, or inside any other Namespace, already
+                has its qualified name and does not move. A declaration
+                written directly in a Local part stays unqualified and
+                does not move.</t>
+                <t>In the data dictionary, the entry moves; it is not
+                replaced. An implementation or editor that holds a
+                dictionary entry under the bare name of a declaration
+                written directly in a Global part
+                <bcp14>MUST</bcp14> carry that entry, with its Dictid
+                unchanged, to the qualified name Global.Name, and
+                <bcp14>MUST NOT</bcp14> assign a new Dictid merely because
+                the Global prefix was added. The members move with it: a
+                member Open of that Record was Door.Open and is now
+                Global.Door.Open, with its own Dictid unchanged, and an
+                Enum member moves the same way. Because the Dictid is what
+                travels on the wire, a participant whose dictionary still
+                says Door and a participant whose dictionary says
+                Global.Door, with the same Dictid, are speaking of the
+                same Record; the rename alone is not a wire change and
+                does not by itself require a new Version. The old bare
+                entry <bcp14>MUST NOT</bcp14> afterwards be reused for a
+                different declaration: a later Local Door is the
+                unqualified Door, a different declaration from
+                Global.Door, and it <bcp14>MUST</bcp14> get its own entry
+                and its own Dictid.</t>
+                <t>If a dictionary already holds both spellings -- a bare
+                Door from a declaration written directly in a Global part,
+                and a Global.Door from the same declaration written inside
+                an explicit Namespace Global, in an earlier version of the
+                file or in another file -- they are entries for one
+                declaration, and they <bcp14>MUST</bcp14> be merged into
+                the one Global.Door entry. If the two entries carry the
+                same Dictid, the merge is silent. If they carry different
+                Dictids, that is a dictionary conflict: the implementation
+                or editor <bcp14>MUST</bcp14> report it and
+                <bcp14>MUST NOT</bcp14> silently keep one Dictid and
+                discard the other, because participants may already be
+                using either one on the wire. Resolving the conflict, by
+                retiring one Dictid in a new Version, is the developer's
+                decision.</t>
+                <t>Persist values move the same way. The remembered value
+                of a variable with Persist="true" written directly in a
+                Global part is kept under Global.Name. When such a
+                variable is first loaded by an implementation that follows
+                this section, if no value is remembered under Global.Name
+                and a value is remembered under the bare Name from before
+                the rename, the implementation <bcp14>MUST</bcp14> adopt
+                that value as the value of Global.Name, and
+                <bcp14>MUST</bcp14> write it back under Global.Name before
+                the bare entry is retired, so that a failure during the
+                move loses nothing. If a value is already remembered
+                under Global.Name -- because the variable was written
+                inside an explicit Namespace Global, or because the move
+                already happened -- that value is the variable's value,
+                and a leftover bare entry <bcp14>MUST NOT</bcp14> overwrite
+                it. The bare entry is retired only after the value is
+                safely kept under Global.Name, and retiring it
+                <bcp14>MUST NOT</bcp14> delete a value that belongs to a
+                Local variable of the same bare spelling: after the move,
+                a Local Score with Persist="true" is remembered under the
+                unqualified Score and a Global Score under Global.Score,
+                and the two entries are separate. An implementation that
+                cannot tell whether a leftover bare entry belonged to the
+                Global variable or to a Local variable of the same
+                spelling <bcp14>MUST NOT</bcp14> guess: it keeps the entry,
+                uses Global.Name for the Global variable, and reports the
+                leftover entry for the developer to resolve.</t>
+                <t>Nothing else about Persist changes. A variable inside
+                an explicit Namespace Global was already remembered under
+                Global.Name and keeps its entry; a variable inside any
+                other Namespace keeps its Namespace.Name entry; a Local
+                variable keeps its unqualified entry. Moving a declaration
+                between the direct spelling and the explicit Namespace
+                Global spelling, in either direction, moves no dictionary
+                entry and no Persist entry, because the qualified name
+                does not change.</t>
+            </section>
             <section anchor="Files-Names">
                 <name>Finding a name</name>
-                <t>A name used in a Task or Callable, in a ${Name} reference or a VarRef, EventRef, CallableRef, or TaskRef attribute, is looked for in this order:</t>
+                <t>A name used in a Task or Callable, in a ${Name}
+                reference or a VarRef, EventRef, CallableRef, or TaskRef
+                attribute, may be written bare, as Name, or qualified, as
+                Global.Name or Ship.Berth. A qualified name names its
+                Namespace, so it is looked up in that Namespace and
+                nowhere else: Global.Name is the declaration of that name
+                in the Global namespace, whether it was written directly
+                in a Global part or inside an explicit Namespace Global
+                there, and it is found even when the Local part declares
+                the same bare spelling. A name from any other Namespace
+                <bcp14>MUST</bcp14> be written qualified, or with an alias,
+                as defined in <xref target="RecordIncludesNamespaces"/>;
+                being declared in the same part does not make Ship.Berth
+                reachable as bare Berth.</t>
+                <t>A bare name is looked for in this order:</t>
                 <ol>
-                    <li>The Params of the Callable or Task it is in.</li>
-                    <li>The Local part in scope, for code in that Local part.</li>
-                    <li>The Global parts in scope.</li>
-                    <li>The data dictionary: Records, Enums, and Namespaces, as defined in <xref target="element-identifiers-id"/>.</li>
+                    <li>The Params of the Callable or Task it is in, and
+                    any other name scoped to the statement it is in.</li>
+                    <li>The Local part in scope, for code in that Local
+                    part: the unqualified declarations written directly in
+                    it.</li>
+                    <li>The Global namespace: the declarations written
+                    directly in a Global part in scope, and those inside an
+                    explicit Namespace Global there, which are the same
+                    declarations under the same Global.Name.</li>
+                    <li>The data dictionary: Records, Enums, and
+                    Namespaces, as defined in
+                    <xref target="element-identifiers-id"/>.</li>
                 </ol>
-                <t>The first match is used, so a name in Local hides the same name in Global. The compiler <bcp14>SHOULD</bcp14> warn when one name is declared in both. The same name declared in two Global parts in scope at once is an error, which the Flow implementation reports with an Error Event when the second one is loaded (<xref target="Statements-Errors"/>).</t>
-                <t>Code in a Global part sees only Global parts and the data dictionary, never a Local part, because a Global part stays in scope while Local parts come and go. A name used in a Global part that is declared only in a Local part is a compiler error. Code in a Local part can use names from the Global parts.</t>
+                <t>The first match is used, so a name in Local hides the
+                same bare name in Global: with a Score in Local and a
+                Global.Score, bare Score in Local code is the Local Score,
+                and Global.Score still reaches the Global one. The
+                compiler <bcp14>SHOULD</bcp14> warn when one bare spelling
+                is declared in both. The same qualified name declared in
+                two Global parts in scope at once is an error, which the
+                Flow implementation reports with an Error Event when the
+                second one is loaded
+                (<xref target="Statements-Errors"/>).</t>
+                <t>Code in a Global part sees only the Global namespace,
+                the other Namespaces declared in Global parts in scope,
+                and the data dictionary, never a Local part, because a
+                Global part stays in scope while Local parts come and go.
+                A bare name used in a Global part is therefore looked up
+                in the Global namespace only, after its Params; a name
+                declared only in a Local part is a compiler error there.
+                Code in a Local part can use names from the Global
+                namespace, bare or as Global.Name.</t>
+                <t>The same lookup applies to a Type name and to the
+                variable named by a VariableChanged: Event. A Type written
+                bare is looked up first in the Namespace the declaration
+                sits in, if any, and then in the Local part and the Global
+                namespace in the order above; a Type in another Namespace
+                is written qualified, as Ship.Berth or Global.Door. The
+                canonical name of the change Event for a Global variable
+                is VariableChanged:Global.Name, and for a Local variable
+                VariableChanged:Name; the bare form after the colon is
+                looked up in the Local part first and then in the Global
+                namespace, as any other bare name is.</t>
             </section>
             <section anchor="Files-Include">
                 <name>Including files</name>
                 <t>An included file is a Flow file like any other: its root is a &lt;Flow&gt; element, and it can have its own &lt;Global&gt;, its own &lt;Local&gt;, both, or neither, as well as Records, Enums, and Namespaces. When it is included, its parts merge with the including file's parts, as if they were written there:</t>
                 <ul>
-                    <li>Its Global part becomes part of the including file's Global part.</li>
-                    <li>Its Local part becomes part of the including file's Local part.</li>
-                    <li>Its Records, Enums, and Namespaces, wherever they are in it, are added to the data dictionary, and keep the scope they have in the included file: a Record in its Local part is in the including file's Local part.</li>
+                    <li>Its Global part becomes part of the including file's
+                    Global part, and its direct declarations join the one
+                    Global namespace, as Global.Name, whether they were
+                    written directly in its Global part or inside an explicit
+                    Namespace Global there.</li>
+                    <li>Its Local part becomes part of the including file's
+                    Local part, and its direct declarations stay unqualified.</li>
+                    <li>Its Records, Enums, Typedefs, and Namespaces keep the
+                    qualified names and the part scope they have in the
+                    included file: a Record in its Local part is in the
+                    including file's Local part, a Record inside a Namespace
+                    Ship in either part is Ship.Name with that part's
+                    lifetime, and a Namespace Global in its Local part is a
+                    compiler error in the included file, as it would be in the
+                    including file.</li>
                 </ul>
                 <t>If the including file has no Global or no Local part, the included file's part becomes that part. This lets one file be built from several, each bringing what it needs for the whole application and for one part of it:</t>
                 <sourcecode>&lt;!-- Doors.coop --&gt;
@@ -3750,7 +4096,17 @@ to fit, and never wrapped around: 500 into a variable declared
         &lt;Task Name="Oven" AutoStart="true"&gt; ... &lt;/Task&gt;
     &lt;/Local&gt;
 &lt;/Flow&gt;</sourcecode>
-                <t>The merge is by part, not by where the Include is written, so an Include belongs directly in &lt;Flow&gt;; an Include inside &lt;Global&gt; or &lt;Local&gt; is a compiler error. A name declared in both files, in the same part, is a compiler error, as for any duplicate name (<xref target="element-identifiers-id"/>). A file is included once, as defined in <xref target="RecordIncludesNamespaces"/>.</t>
+                <t>The merge is by part, not by where the Include is written,
+                so an Include belongs directly in &lt;Flow&gt;; an Include
+                inside &lt;Global&gt; or &lt;Local&gt; is a compiler error.
+                After the merge, names are checked by qualified name: the same
+                Global.Name declared in the included file and in the including
+                file, in either spelling, is a duplicate-name compiler error,
+                and so is the same Ship.Name or the same unqualified Local name
+                declared in both. A file is included once, as defined in
+                <xref target="RecordIncludesNamespaces"/>, so including the
+                same file twice, directly or through other files, does not
+                declare its names twice and is not a duplicate.</t>
             </section>
             <section anchor="Files-Require">
                 <name>Requiring a library</name>
@@ -3763,7 +4119,7 @@ to fit, and never wrapped around: 500 into a variable declared
 &lt;/Flow&gt;</sourcecode>
                 <t>A Require is an Include (<xref target="Files-Include"/>) with one more step:</t>
                 <ul>
-                    <li>It includes the library's Flow file, from the system location defined in <xref target="RecordIncludesNamespaces"/>, and merges it by the same rules as an Include: the library's Global part becomes part of the including file's Global part, its Local part becomes part of the including file's Local part, and its Records and Enums keep their scope. Using a library's names without a Require for it is a compiler error, and so is a Require for a library the compiler cannot find.</li>
+                    <li>It includes the library's Flow file, from the system location defined in <xref target="RecordIncludesNamespaces"/>, and merges it by the same rules as an Include: the library's Global part becomes part of the including file's Global part, its Local part becomes part of the including file's Local part, and its Records and Enums keep their scope, and its direct Global declarations are named Global.Name in the including file, as its own are. Using a library's names without a Require for it is a compiler error, and so is a Require for a library the compiler cannot find.</li>
                     <li>It also tells the Flow implementation to load the library's native code. The native code is loaded when the first of the library's parts comes into scope, and released when the last of them goes out of scope. A library whose parts are in scope more than once, because several files require it, is loaded once. If the native code cannot be loaded, the Flow implementation fires an Error Event with Kind LibraryUnavailable (<xref target="Statements-Errors"/>), and the parts' AutoStart Tasks still start.</li>
                 </ul>
                 <t>So a library that declares only a Global part is loaded for the whole run, and a library with a Local part has that part, and its Tasks, come and go with each Local part, as any included file would. Like an Include, a Require is a child of &lt;Flow&gt;; a Require inside &lt;Global&gt; or &lt;Local&gt; is a compiler error. A library is required once, however many times it is named.</t>
@@ -3771,7 +4127,7 @@ to fit, and never wrapped around: 500 into a variable declared
                 <sourcecode>&lt;Require Library="Flow.Math" As="Math"/&gt;
 ...
 &lt;Set VarRef="Distance" Value="Math.sqrt(${D2})"/&gt;</sourcecode>
-                <t>The full name, here Flow.Math.sqrt, still works. An alias applies only in the file whose Require gives it, not in files that include that file. An alias <bcp14>MUST NOT</bcp14> be the same as a Namespace, Record, or other name visible in that file, or as another alias; if it is, that is a compiler error. Two Requires for the same library in one file can give two different aliases.</t>
+                <t>The full name, here Flow.Math.sqrt, still works. An alias applies only in the file whose Require gives it, not in files that include that file. An alias <bcp14>MUST NOT</bcp14> be the same as a Namespace, Record, or other name visible in that file, or as another alias; if it is, that is a compiler error. Two Requires for the same library in one file can give two different aliases. An alias also <bcp14>MUST NOT</bcp14> be Global or Local, which are reserved names (<xref target="Files-GlobalNamespace"/>).</t>
                 <t>As described in <xref target="RecordIncludesNamespaces"/>, a file that other files Include, and a library's Flow file, <bcp14>SHOULD NOT</bcp14> use As.</t>
                 <t>Library Namespaces starting with Flow are defined by this document and later ones. Other libraries use their own Namespaces.</t>
             </section>

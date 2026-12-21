@@ -4,8 +4,8 @@
 
 Network Working Group                                           D. Royer
 Internet-Draft                                         RiverExplorer LLC
-Intended status: Standards Track                        20 December 2026
-Expires: 23 June 2027
+Intended status: Standards Track                        21 December 2026
+Expires: 24 June 2027
 
 
     Internet Coordination Protocol (CO-OP) Flow Definition Language
@@ -38,7 +38,7 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 23 June 2027.
+   This Internet-Draft will expire on 24 June 2027.
 
 Copyright Notice
 
@@ -53,7 +53,7 @@ Copyright Notice
 
 
 
-Royer                     Expires 23 June 2027                  [Page 1]
+Royer                     Expires 24 June 2027                  [Page 1]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -72,17 +72,17 @@ Table of Contents
    5.  Care Factor . . . . . . . . . . . . . . . . . . . . . . . . .  11
    6.  Data Types  . . . . . . . . . . . . . . . . . . . . . . . . .  12
      6.1.  Arrays  . . . . . . . . . . . . . . . . . . . . . . . . .  15
-     6.2.  Arrays, fixed size  . . . . . . . . . . . . . . . . . . .  15
+     6.2.  Arrays, fixed size  . . . . . . . . . . . . . . . . . . .  16
      6.3.  Arrays, variable size . . . . . . . . . . . . . . . . . .  16
      6.4.  Bits  . . . . . . . . . . . . . . . . . . . . . . . . . .  17
      6.5.  Blob  . . . . . . . . . . . . . . . . . . . . . . . . . .  19
      6.6.  Bool  . . . . . . . . . . . . . . . . . . . . . . . . . .  21
      6.7.  Calendar and time rules . . . . . . . . . . . . . . . . .  23
      6.8.  Char  . . . . . . . . . . . . . . . . . . . . . . . . . .  23
-     6.9.  Color . . . . . . . . . . . . . . . . . . . . . . . . . .  23
+     6.9.  Color . . . . . . . . . . . . . . . . . . . . . . . . . .  24
      6.10. Date  . . . . . . . . . . . . . . . . . . . . . . . . . .  24
-     6.11. DateTime  . . . . . . . . . . . . . . . . . . . . . . . .  26
-     6.12. Duration  . . . . . . . . . . . . . . . . . . . . . . . .  29
+     6.11. DateTime  . . . . . . . . . . . . . . . . . . . . . . . .  27
+     6.12. Duration  . . . . . . . . . . . . . . . . . . . . . . . .  30
      6.13. Euler . . . . . . . . . . . . . . . . . . . . . . . . . .  32
      6.14. Floating-point numbers  . . . . . . . . . . . . . . . . .  33
      6.15. Integers  . . . . . . . . . . . . . . . . . . . . . . . .  39
@@ -101,218 +101,221 @@ Table of Contents
        6.22.6.  Valid attributes . . . . . . . . . . . . . . . . . .  55
      6.23. Vectors . . . . . . . . . . . . . . . . . . . . . . . . .  57
    7.  Element names (Name)  . . . . . . . . . . . . . . . . . . . .  57
-   8.  Event . . . . . . . . . . . . . . . . . . . . . . . . . . . .  59
-     8.1.  Declaring an Event  . . . . . . . . . . . . . . . . . . .  59
-     8.2.  Event names . . . . . . . . . . . . . . . . . . . . . . .  60
-     8.3.  Firing an Event . . . . . . . . . . . . . . . . . . . . .  62
-     8.4.  Waiting for an Event  . . . . . . . . . . . . . . . . . .  62
+   8.  Event . . . . . . . . . . . . . . . . . . . . . . . . . . . .  60
+     8.1.  Declaring an Event  . . . . . . . . . . . . . . . . . . .  60
+     8.2.  Event names . . . . . . . . . . . . . . . . . . . . . . .  61
+     8.3.  Firing an Event . . . . . . . . . . . . . . . . . . . . .  63
+     8.4.  Waiting for an Event  . . . . . . . . . . . . . . . . . .  63
 
 
 
-Royer                     Expires 23 June 2027                  [Page 2]
+Royer                     Expires 24 June 2027                  [Page 2]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
 
-     8.5.  Delivery and ordering . . . . . . . . . . . . . . . . . .  63
-   9.  Presence Mask . . . . . . . . . . . . . . . . . . . . . . . .  64
-     9.1.  What has a presence . . . . . . . . . . . . . . . . . . .  64
-     9.2.  Present, absent, and removed  . . . . . . . . . . . . . .  64
-     9.3.  Optional and NonNull  . . . . . . . . . . . . . . . . . .  65
-     9.4.  Presence and Care . . . . . . . . . . . . . . . . . . . .  66
-   10. Records . . . . . . . . . . . . . . . . . . . . . . . . . . .  66
-     10.1.  Declaring a record . . . . . . . . . . . . . . . . . . .  66
-       10.1.1.  Syntax . . . . . . . . . . . . . . . . . . . . . . .  67
-       10.1.2.  Includes, namespaces, and using  . . . . . . . . . .  68
-       10.1.3.  Identifiers and reserved words . . . . . . . . . . .  69
-       10.1.4.  Sync . . . . . . . . . . . . . . . . . . . . . . . .  72
-       10.1.5.  Care . . . . . . . . . . . . . . . . . . . . . . . .  73
-       10.1.6.  Null . . . . . . . . . . . . . . . . . . . . . . . .  74
-       10.1.7.  Secret variables and build values  . . . . . . . . .  74
-       10.1.8.  Enums  . . . . . . . . . . . . . . . . . . . . . . .  75
-       10.1.9.  Switch and Case  . . . . . . . . . . . . . . . . . .  76
-       10.1.10. Ownership kinds, Authority, and instances  . . . . .  77
-       10.1.11. Deprecation  . . . . . . . . . . . . . . . . . . . .  79
-       10.1.12. Generated code . . . . . . . . . . . . . . . . . . .  79
-       10.1.13. Compiler errors and warnings . . . . . . . . . . . .  79
-       10.1.14. Versions directive . . . . . . . . . . . . . . . . .  80
-       10.1.15. Dictionary numbers in the file . . . . . . . . . . .  81
-     10.2.  The data dictionary  . . . . . . . . . . . . . . . . . .  81
-     10.3.  Dictionary ID numbers  . . . . . . . . . . . . . . . . .  82
-   11. Streams . . . . . . . . . . . . . . . . . . . . . . . . . . .  82
-     11.1.  Declaring a Stream . . . . . . . . . . . . . . . . . . .  82
-     11.2.  On the wire  . . . . . . . . . . . . . . . . . . . . . .  83
-     11.3.  Connect and Disconnect . . . . . . . . . . . . . . . . .  84
-     11.4.  Stream events and cleanup  . . . . . . . . . . . . . . .  84
-     11.5.  Ending a Stream: STREAMEND and STREAMCONTROL . . . . . .  85
-     11.6.  Discovery: the StreamMenu record . . . . . . . . . . . .  86
-   12. Sync  . . . . . . . . . . . . . . . . . . . . . . . . . . . .  87
-     12.1.  The Sync attribute . . . . . . . . . . . . . . . . . . .  87
-     12.2.  Who may change a synchronized value  . . . . . . . . . .  89
-     12.3.  Sync and Events  . . . . . . . . . . . . . . . . . . . .  90
-   13. Tasks . . . . . . . . . . . . . . . . . . . . . . . . . . . .  90
-     13.1.  Declaring a Task . . . . . . . . . . . . . . . . . . . .  90
-     13.2.  Task parameters  . . . . . . . . . . . . . . . . . . . .  91
-     13.3.  Starting and ending a Task . . . . . . . . . . . . . . .  91
-     13.4.  Pausing a Task . . . . . . . . . . . . . . . . . . . . .  92
-     13.5.  Repeating statements . . . . . . . . . . . . . . . . . .  93
-     13.6.  Tasks and shared values  . . . . . . . . . . . . . . . .  93
-   14. Conditions  . . . . . . . . . . . . . . . . . . . . . . . . .  93
-     14.1.  A test . . . . . . . . . . . . . . . . . . . . . . . . .  93
-     14.2.  Approximate equality . . . . . . . . . . . . . . . . . .  95
-     14.3.  If, ElseIf, and Else . . . . . . . . . . . . . . . . . .  96
-     14.4.  And, Or, XOr, and Not  . . . . . . . . . . . . . . . . .  97
+     8.5.  Delivery and ordering . . . . . . . . . . . . . . . . . .  64
+   9.  Presence Mask . . . . . . . . . . . . . . . . . . . . . . . .  65
+     9.1.  What has a presence . . . . . . . . . . . . . . . . . . .  65
+     9.2.  Present, absent, and removed  . . . . . . . . . . . . . .  65
+     9.3.  Optional and NonNull  . . . . . . . . . . . . . . . . . .  66
+     9.4.  Presence and Care . . . . . . . . . . . . . . . . . . . .  67
+   10. Records . . . . . . . . . . . . . . . . . . . . . . . . . . .  67
+     10.1.  Declaring a record . . . . . . . . . . . . . . . . . . .  67
+       10.1.1.  Syntax . . . . . . . . . . . . . . . . . . . . . . .  68
+       10.1.2.  Includes, namespaces, and using  . . . . . . . . . .  69
+       10.1.3.  Identifiers and reserved words . . . . . . . . . . .  71
+       10.1.4.  Sync . . . . . . . . . . . . . . . . . . . . . . . .  74
+       10.1.5.  Care . . . . . . . . . . . . . . . . . . . . . . . .  75
+       10.1.6.  Null . . . . . . . . . . . . . . . . . . . . . . . .  75
+       10.1.7.  Secret variables and build values  . . . . . . . . .  76
+       10.1.8.  Enums  . . . . . . . . . . . . . . . . . . . . . . .  77
+       10.1.9.  Switch and Case  . . . . . . . . . . . . . . . . . .  78
+       10.1.10. Ownership kinds, Authority, and instances  . . . . .  78
+       10.1.11. Deprecation  . . . . . . . . . . . . . . . . . . . .  80
+       10.1.12. Generated code . . . . . . . . . . . . . . . . . . .  80
+       10.1.13. Compiler errors and warnings . . . . . . . . . . . .  81
+       10.1.14. Versions directive . . . . . . . . . . . . . . . . .  81
+       10.1.15. Dictionary numbers in the file . . . . . . . . . . .  82
+     10.2.  The data dictionary  . . . . . . . . . . . . . . . . . .  82
+     10.3.  Dictionary ID numbers  . . . . . . . . . . . . . . . . .  83
+   11. Streams . . . . . . . . . . . . . . . . . . . . . . . . . . .  83
+     11.1.  Declaring a Stream . . . . . . . . . . . . . . . . . . .  83
+     11.2.  On the wire  . . . . . . . . . . . . . . . . . . . . . .  84
+     11.3.  Connect and Disconnect . . . . . . . . . . . . . . . . .  85
+     11.4.  Stream events and cleanup  . . . . . . . . . . . . . . .  85
+     11.5.  Ending a Stream: STREAMEND and STREAMCONTROL . . . . . .  86
+     11.6.  Discovery: the StreamMenu record . . . . . . . . . . . .  87
+   12. Sync  . . . . . . . . . . . . . . . . . . . . . . . . . . . .  88
+     12.1.  The Sync attribute . . . . . . . . . . . . . . . . . . .  88
+     12.2.  Who may change a synchronized value  . . . . . . . . . .  90
+     12.3.  Sync and Events  . . . . . . . . . . . . . . . . . . . .  91
+   13. Tasks . . . . . . . . . . . . . . . . . . . . . . . . . . . .  91
+     13.1.  Declaring a Task . . . . . . . . . . . . . . . . . . . .  91
+     13.2.  Task parameters  . . . . . . . . . . . . . . . . . . . .  92
+     13.3.  Starting and ending a Task . . . . . . . . . . . . . . .  92
+     13.4.  Pausing a Task . . . . . . . . . . . . . . . . . . . . .  93
+     13.5.  Repeating statements . . . . . . . . . . . . . . . . . .  94
+     13.6.  Tasks and shared values  . . . . . . . . . . . . . . . .  94
+   14. Conditions  . . . . . . . . . . . . . . . . . . . . . . . . .  94
+     14.1.  A test . . . . . . . . . . . . . . . . . . . . . . . . .  94
+     14.2.  Approximate equality . . . . . . . . . . . . . . . . . .  96
+     14.3.  If, ElseIf, and Else . . . . . . . . . . . . . . . . . .  97
+     14.4.  And, Or, XOr, and Not  . . . . . . . . . . . . . . . . .  98
 
 
 
-Royer                     Expires 23 June 2027                  [Page 3]
+Royer                     Expires 24 June 2027                  [Page 3]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
 
-     14.5.  Waiting for a condition  . . . . . . . . . . . . . . . .  98
-   15. Statements  . . . . . . . . . . . . . . . . . . . . . . . . .  99
-     15.1.  Set  . . . . . . . . . . . . . . . . . . . . . . . . . .  99
-     15.2.  Begin, Commit, and Abort . . . . . . . . . . . . . . . . 100
-     15.3.  Expressions  . . . . . . . . . . . . . . . . . . . . . . 101
-     15.4.  Waiting for a time . . . . . . . . . . . . . . . . . . . 103
-     15.5.  Waiting with a time limit  . . . . . . . . . . . . . . . 104
-     15.6.  Return and Break . . . . . . . . . . . . . . . . . . . . 104
-     15.7.  Run-time errors  . . . . . . . . . . . . . . . . . . . . 105
-     15.8.  Description  . . . . . . . . . . . . . . . . . . . . . . 107
-   16. Arrays and Record instances . . . . . . . . . . . . . . . . . 107
-     16.1.  Array elements . . . . . . . . . . . . . . . . . . . . . 107
-     16.2.  Changing a variable size array . . . . . . . . . . . . . 108
-     16.3.  Record instances . . . . . . . . . . . . . . . . . . . . 109
-     16.4.  Session variables  . . . . . . . . . . . . . . . . . . . 110
-     16.5.  Participant events and changed instances . . . . . . . . 110
-     16.6.  ForEach  . . . . . . . . . . . . . . . . . . . . . . . . 112
-     16.7.  Indexes in a Wait  . . . . . . . . . . . . . . . . . . . 112
-   17. Flow files and scope  . . . . . . . . . . . . . . . . . . . . 113
-     17.1.  The Flow element . . . . . . . . . . . . . . . . . . . . 113
-     17.2.  Global and Local . . . . . . . . . . . . . . . . . . . . 113
-     17.3.  Finding a name . . . . . . . . . . . . . . . . . . . . . 114
-     17.4.  Including files  . . . . . . . . . . . . . . . . . . . . 115
-     17.5.  Requiring a library  . . . . . . . . . . . . . . . . . . 116
-     17.6.  Loading application resources  . . . . . . . . . . . . . 118
-     17.7.  Loading resources over the Internet  . . . . . . . . . . 119
-       17.7.1.  Base . . . . . . . . . . . . . . . . . . . . . . . . 120
-       17.7.2.  Naming a resource to download  . . . . . . . . . . . 121
-       17.7.3.  The catalog  . . . . . . . . . . . . . . . . . . . . 121
-       17.7.4.  LoadGroup and prefetching  . . . . . . . . . . . . . 122
-       17.7.5.  When the resource is needed  . . . . . . . . . . . . 122
-       17.7.6.  Downloading, stopping, and resuming  . . . . . . . . 123
-   18. Application interface . . . . . . . . . . . . . . . . . . . . 124
-     18.1.  Operations . . . . . . . . . . . . . . . . . . . . . . . 124
-     18.2.  Native Callables . . . . . . . . . . . . . . . . . . . . 126
-     18.3.  Rules for the application  . . . . . . . . . . . . . . . 126
-   19. The Math library  . . . . . . . . . . . . . . . . . . . . . . 126
-     19.1.  Library functions  . . . . . . . . . . . . . . . . . . . 127
-     19.2.  Functions  . . . . . . . . . . . . . . . . . . . . . . . 128
-   20. The Media library . . . . . . . . . . . . . . . . . . . . . . 129
-     20.1.  Media  . . . . . . . . . . . . . . . . . . . . . . . . . 130
-     20.2.  Callables  . . . . . . . . . . . . . . . . . . . . . . . 130
-     20.3.  The Finished Event . . . . . . . . . . . . . . . . . . . 132
-   21. The Interaction library . . . . . . . . . . . . . . . . . . . 132
-     21.1.  Objects and registering  . . . . . . . . . . . . . . . . 133
-     21.2.  The Events . . . . . . . . . . . . . . . . . . . . . . . 134
-     21.3.  Waiting for one pair . . . . . . . . . . . . . . . . . . 134
-   22. The Speech library  . . . . . . . . . . . . . . . . . . . . . 135
+     14.5.  Waiting for a condition  . . . . . . . . . . . . . . . .  99
+   15. Statements  . . . . . . . . . . . . . . . . . . . . . . . . . 100
+     15.1.  Set  . . . . . . . . . . . . . . . . . . . . . . . . . . 100
+     15.2.  Begin, Commit, and Abort . . . . . . . . . . . . . . . . 101
+     15.3.  Expressions  . . . . . . . . . . . . . . . . . . . . . . 102
+     15.4.  Waiting for a time . . . . . . . . . . . . . . . . . . . 104
+     15.5.  Waiting with a time limit  . . . . . . . . . . . . . . . 105
+     15.6.  Return and Break . . . . . . . . . . . . . . . . . . . . 105
+     15.7.  Run-time errors  . . . . . . . . . . . . . . . . . . . . 106
+     15.8.  Description  . . . . . . . . . . . . . . . . . . . . . . 108
+   16. Arrays and Record instances . . . . . . . . . . . . . . . . . 108
+     16.1.  Array elements . . . . . . . . . . . . . . . . . . . . . 108
+     16.2.  Changing a variable size array . . . . . . . . . . . . . 109
+     16.3.  Record instances . . . . . . . . . . . . . . . . . . . . 110
+     16.4.  Session variables  . . . . . . . . . . . . . . . . . . . 111
+     16.5.  Participant events and changed instances . . . . . . . . 111
+     16.6.  ForEach  . . . . . . . . . . . . . . . . . . . . . . . . 113
+     16.7.  Indexes in a Wait  . . . . . . . . . . . . . . . . . . . 113
+   17. Flow files and scope  . . . . . . . . . . . . . . . . . . . . 114
+     17.1.  The Flow element . . . . . . . . . . . . . . . . . . . . 114
+     17.2.  Global and Local . . . . . . . . . . . . . . . . . . . . 115
+     17.3.  The Global namespace . . . . . . . . . . . . . . . . . . 116
+     17.4.  Dictionary and Persist names under the Global
+            namespace  . . . . . . . . . . . . . . . . . . . . . . . 118
+     17.5.  Finding a name . . . . . . . . . . . . . . . . . . . . . 120
+     17.6.  Including files  . . . . . . . . . . . . . . . . . . . . 121
+     17.7.  Requiring a library  . . . . . . . . . . . . . . . . . . 122
+     17.8.  Loading application resources  . . . . . . . . . . . . . 124
+     17.9.  Loading resources over the Internet  . . . . . . . . . . 125
+       17.9.1.  Base . . . . . . . . . . . . . . . . . . . . . . . . 126
+       17.9.2.  Naming a resource to download  . . . . . . . . . . . 127
+       17.9.3.  The catalog  . . . . . . . . . . . . . . . . . . . . 127
+       17.9.4.  LoadGroup and prefetching  . . . . . . . . . . . . . 128
+       17.9.5.  When the resource is needed  . . . . . . . . . . . . 128
+       17.9.6.  Downloading, stopping, and resuming  . . . . . . . . 129
+   18. Application interface . . . . . . . . . . . . . . . . . . . . 130
+     18.1.  Operations . . . . . . . . . . . . . . . . . . . . . . . 130
+     18.2.  Native Callables . . . . . . . . . . . . . . . . . . . . 132
+     18.3.  Rules for the application  . . . . . . . . . . . . . . . 132
+   19. The Math library  . . . . . . . . . . . . . . . . . . . . . . 132
+     19.1.  Library functions  . . . . . . . . . . . . . . . . . . . 133
+     19.2.  Functions  . . . . . . . . . . . . . . . . . . . . . . . 134
+   20. The Media library . . . . . . . . . . . . . . . . . . . . . . 135
+     20.1.  Media  . . . . . . . . . . . . . . . . . . . . . . . . . 136
+     20.2.  Callables  . . . . . . . . . . . . . . . . . . . . . . . 136
+     20.3.  The Finished Event . . . . . . . . . . . . . . . . . . . 138
+   21. The Interaction library . . . . . . . . . . . . . . . . . . . 138
+     21.1.  Objects and registering  . . . . . . . . . . . . . . . . 139
 
 
 
-Royer                     Expires 23 June 2027                  [Page 4]
+Royer                     Expires 24 June 2027                  [Page 4]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
 
-     22.1.  Providers  . . . . . . . . . . . . . . . . . . . . . . . 135
-     22.2.  Setting up a provider  . . . . . . . . . . . . . . . . . 136
-     22.3.  Speaking . . . . . . . . . . . . . . . . . . . . . . . . 138
-     22.4.  Listening  . . . . . . . . . . . . . . . . . . . . . . . 139
-     22.5.  Events and errors  . . . . . . . . . . . . . . . . . . . 140
-   23. The UI library  . . . . . . . . . . . . . . . . . . . . . . . 140
-     23.1.  Message boxes  . . . . . . . . . . . . . . . . . . . . . 141
-     23.2.  Panels . . . . . . . . . . . . . . . . . . . . . . . . . 141
-     23.3.  Asking for typed text  . . . . . . . . . . . . . . . . . 142
-     23.4.  Events . . . . . . . . . . . . . . . . . . . . . . . . . 143
-   24. The Look library  . . . . . . . . . . . . . . . . . . . . . . 143
-     24.1.  Objects and materials  . . . . . . . . . . . . . . . . . 144
-     24.2.  Callables  . . . . . . . . . . . . . . . . . . . . . . . 144
-     24.3.  The Faded Event and errors . . . . . . . . . . . . . . . 146
-     24.4.  Look changes are local . . . . . . . . . . . . . . . . . 146
-   25. The Proximity library . . . . . . . . . . . . . . . . . . . . 146
-     25.1.  Shapes, distances, and units . . . . . . . . . . . . . . 147
-     25.2.  Functions  . . . . . . . . . . . . . . . . . . . . . . . 148
-     25.3.  Watching two objects . . . . . . . . . . . . . . . . . . 148
-     25.4.  Thresholds . . . . . . . . . . . . . . . . . . . . . . . 149
-     25.5.  Velocity . . . . . . . . . . . . . . . . . . . . . . . . 150
-     25.6.  Events . . . . . . . . . . . . . . . . . . . . . . . . . 150
-     25.7.  Watches are local  . . . . . . . . . . . . . . . . . . . 151
-     25.8.  Errors . . . . . . . . . . . . . . . . . . . . . . . . . 151
-   26. The Place library . . . . . . . . . . . . . . . . . . . . . . 151
-     26.1.  Finding an object  . . . . . . . . . . . . . . . . . . . 152
-     26.2.  Setting where an object is . . . . . . . . . . . . . . . 154
-     26.3.  Keeping a variable in step with an object  . . . . . . . 156
-     26.4.  Place changes are local  . . . . . . . . . . . . . . . . 157
-     26.5.  Errors . . . . . . . . . . . . . . . . . . . . . . . . . 158
-   27. The Physics library . . . . . . . . . . . . . . . . . . . . . 158
-     27.1.  Units  . . . . . . . . . . . . . . . . . . . . . . . . . 158
-     27.2.  Pushing and spinning . . . . . . . . . . . . . . . . . . 159
-     27.3.  Controlling an object  . . . . . . . . . . . . . . . . . 160
-     27.4.  Reading velocity . . . . . . . . . . . . . . . . . . . . 160
-     27.5.  Physics and Place together . . . . . . . . . . . . . . . 161
-     27.6.  Hits . . . . . . . . . . . . . . . . . . . . . . . . . . 161
-     27.7.  Physics is local . . . . . . . . . . . . . . . . . . . . 161
-     27.8.  Errors . . . . . . . . . . . . . . . . . . . . . . . . . 161
-   28. The Voice library . . . . . . . . . . . . . . . . . . . . . . 161
-     28.1.  Channels . . . . . . . . . . . . . . . . . . . . . . . . 162
-     28.2.  Talking and listening  . . . . . . . . . . . . . . . . . 163
-     28.3.  Events . . . . . . . . . . . . . . . . . . . . . . . . . 163
-     28.4.  How voice is carried . . . . . . . . . . . . . . . . . . 164
-     28.5.  Privacy  . . . . . . . . . . . . . . . . . . . . . . . . 164
-     28.6.  Errors . . . . . . . . . . . . . . . . . . . . . . . . . 164
-   29. The Character library . . . . . . . . . . . . . . . . . . . . 164
-     29.1.  Moving . . . . . . . . . . . . . . . . . . . . . . . . . 165
+     21.2.  The Events . . . . . . . . . . . . . . . . . . . . . . . 140
+     21.3.  Waiting for one pair . . . . . . . . . . . . . . . . . . 140
+   22. The Speech library  . . . . . . . . . . . . . . . . . . . . . 141
+     22.1.  Providers  . . . . . . . . . . . . . . . . . . . . . . . 141
+     22.2.  Setting up a provider  . . . . . . . . . . . . . . . . . 142
+     22.3.  Speaking . . . . . . . . . . . . . . . . . . . . . . . . 144
+     22.4.  Listening  . . . . . . . . . . . . . . . . . . . . . . . 145
+     22.5.  Events and errors  . . . . . . . . . . . . . . . . . . . 146
+   23. The UI library  . . . . . . . . . . . . . . . . . . . . . . . 146
+     23.1.  Message boxes  . . . . . . . . . . . . . . . . . . . . . 147
+     23.2.  Panels . . . . . . . . . . . . . . . . . . . . . . . . . 147
+     23.3.  Asking for typed text  . . . . . . . . . . . . . . . . . 148
+     23.4.  Events . . . . . . . . . . . . . . . . . . . . . . . . . 149
+   24. The Look library  . . . . . . . . . . . . . . . . . . . . . . 149
+     24.1.  Objects and materials  . . . . . . . . . . . . . . . . . 150
+     24.2.  Callables  . . . . . . . . . . . . . . . . . . . . . . . 150
+     24.3.  The Faded Event and errors . . . . . . . . . . . . . . . 152
+     24.4.  Look changes are local . . . . . . . . . . . . . . . . . 152
+   25. The Proximity library . . . . . . . . . . . . . . . . . . . . 152
+     25.1.  Shapes, distances, and units . . . . . . . . . . . . . . 153
+     25.2.  Functions  . . . . . . . . . . . . . . . . . . . . . . . 154
+     25.3.  Watching two objects . . . . . . . . . . . . . . . . . . 154
+     25.4.  Thresholds . . . . . . . . . . . . . . . . . . . . . . . 155
+     25.5.  Velocity . . . . . . . . . . . . . . . . . . . . . . . . 156
+     25.6.  Events . . . . . . . . . . . . . . . . . . . . . . . . . 156
+     25.7.  Watches are local  . . . . . . . . . . . . . . . . . . . 157
+     25.8.  Errors . . . . . . . . . . . . . . . . . . . . . . . . . 157
+   26. The Place library . . . . . . . . . . . . . . . . . . . . . . 157
+     26.1.  Finding an object  . . . . . . . . . . . . . . . . . . . 158
+     26.2.  Setting where an object is . . . . . . . . . . . . . . . 160
+     26.3.  Keeping a variable in step with an object  . . . . . . . 162
+     26.4.  Place changes are local  . . . . . . . . . . . . . . . . 163
+     26.5.  Errors . . . . . . . . . . . . . . . . . . . . . . . . . 164
+   27. The Physics library . . . . . . . . . . . . . . . . . . . . . 164
+     27.1.  Units  . . . . . . . . . . . . . . . . . . . . . . . . . 164
+     27.2.  Pushing and spinning . . . . . . . . . . . . . . . . . . 165
+     27.3.  Controlling an object  . . . . . . . . . . . . . . . . . 166
+     27.4.  Reading velocity . . . . . . . . . . . . . . . . . . . . 166
+     27.5.  Physics and Place together . . . . . . . . . . . . . . . 167
+     27.6.  Hits . . . . . . . . . . . . . . . . . . . . . . . . . . 167
+     27.7.  Physics is local . . . . . . . . . . . . . . . . . . . . 167
+     27.8.  Errors . . . . . . . . . . . . . . . . . . . . . . . . . 167
+   28. The Voice library . . . . . . . . . . . . . . . . . . . . . . 167
+     28.1.  Channels . . . . . . . . . . . . . . . . . . . . . . . . 168
+     28.2.  Talking and listening  . . . . . . . . . . . . . . . . . 169
+     28.3.  Events . . . . . . . . . . . . . . . . . . . . . . . . . 169
+     28.4.  How voice is carried . . . . . . . . . . . . . . . . . . 170
+     28.5.  Privacy  . . . . . . . . . . . . . . . . . . . . . . . . 170
 
 
 
-Royer                     Expires 23 June 2027                  [Page 5]
+Royer                     Expires 24 June 2027                  [Page 5]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
 
-     29.2.  Stance, holding, and actions . . . . . . . . . . . . . . 167
-     29.3.  Sitting  . . . . . . . . . . . . . . . . . . . . . . . . 168
-     29.4.  Handedness . . . . . . . . . . . . . . . . . . . . . . . 169
-     29.5.  Pressing buttons . . . . . . . . . . . . . . . . . . . . 169
-     29.6.  Adding animation packs . . . . . . . . . . . . . . . . . 171
-     29.7.  Events . . . . . . . . . . . . . . . . . . . . . . . . . 173
-     29.8.  Characters on every participant  . . . . . . . . . . . . 174
-     29.9.  Errors . . . . . . . . . . . . . . . . . . . . . . . . . 176
-   30. Built-in System definitions . . . . . . . . . . . . . . . . . 176
-     30.1.  The definitions  . . . . . . . . . . . . . . . . . . . . 177
-     30.2.  Operating system and engine  . . . . . . . . . . . . . . 178
-     30.3.  Devices  . . . . . . . . . . . . . . . . . . . . . . . . 179
-     30.4.  DeviceConnected and DeviceDisconnected . . . . . . . . . 179
-     30.5.  Testing whether devices are connected  . . . . . . . . . 180
-   31. Security Considerations . . . . . . . . . . . . . . . . . . . 180
-   32. IANA Considerations . . . . . . . . . . . . . . . . . . . . . 182
-   33. References  . . . . . . . . . . . . . . . . . . . . . . . . . 182
-     33.1.  Normative References . . . . . . . . . . . . . . . . . . 182
-     33.2.  Informative References . . . . . . . . . . . . . . . . . 183
-   Appendix A.  The C API as built . . . . . . . . . . . . . . . . . 183
-     A.1.  Runtime and loading . . . . . . . . . . . . . . . . . . . 185
-     A.2.  Downloading resources . . . . . . . . . . . . . . . . . . 191
-     A.3.  Persist storage . . . . . . . . . . . . . . . . . . . . . 197
-     A.4.  Stepping, events, and variables . . . . . . . . . . . . . 198
-     A.5.  Native Callables and libraries  . . . . . . . . . . . . . 203
-     A.6.  Instances and ownership . . . . . . . . . . . . . . . . . 206
-     A.7.  Dictionary  . . . . . . . . . . . . . . . . . . . . . . . 210
-     A.8.  Session information, Secret, and devices  . . . . . . . . 212
-     A.9.  CO-OP session . . . . . . . . . . . . . . . . . . . . . . 214
-   Index . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 222
-   Author's Address  . . . . . . . . . . . . . . . . . . . . . . . . 230
+     28.6.  Errors . . . . . . . . . . . . . . . . . . . . . . . . . 170
+   29. The Character library . . . . . . . . . . . . . . . . . . . . 170
+     29.1.  Moving . . . . . . . . . . . . . . . . . . . . . . . . . 171
+     29.2.  Stance, holding, and actions . . . . . . . . . . . . . . 173
+     29.3.  Sitting  . . . . . . . . . . . . . . . . . . . . . . . . 174
+     29.4.  Handedness . . . . . . . . . . . . . . . . . . . . . . . 175
+     29.5.  Pressing buttons . . . . . . . . . . . . . . . . . . . . 175
+     29.6.  Adding animation packs . . . . . . . . . . . . . . . . . 177
+     29.7.  Events . . . . . . . . . . . . . . . . . . . . . . . . . 179
+     29.8.  Characters on every participant  . . . . . . . . . . . . 180
+     29.9.  Errors . . . . . . . . . . . . . . . . . . . . . . . . . 182
+   30. Built-in System definitions . . . . . . . . . . . . . . . . . 182
+     30.1.  The definitions  . . . . . . . . . . . . . . . . . . . . 183
+     30.2.  Operating system and engine  . . . . . . . . . . . . . . 184
+     30.3.  Devices  . . . . . . . . . . . . . . . . . . . . . . . . 185
+     30.4.  DeviceConnected and DeviceDisconnected . . . . . . . . . 185
+     30.5.  Testing whether devices are connected  . . . . . . . . . 186
+   31. Security Considerations . . . . . . . . . . . . . . . . . . . 186
+   32. IANA Considerations . . . . . . . . . . . . . . . . . . . . . 188
+   33. References  . . . . . . . . . . . . . . . . . . . . . . . . . 188
+     33.1.  Normative References . . . . . . . . . . . . . . . . . . 188
+     33.2.  Informative References . . . . . . . . . . . . . . . . . 189
+   Appendix A.  The C API as built . . . . . . . . . . . . . . . . . 189
+     A.1.  Runtime and loading . . . . . . . . . . . . . . . . . . . 191
+     A.2.  Downloading resources . . . . . . . . . . . . . . . . . . 197
+     A.3.  Persist storage . . . . . . . . . . . . . . . . . . . . . 203
+     A.4.  Stepping, events, and variables . . . . . . . . . . . . . 204
+     A.5.  Native Callables and libraries  . . . . . . . . . . . . . 209
+     A.6.  Instances and ownership . . . . . . . . . . . . . . . . . 212
+     A.7.  Dictionary  . . . . . . . . . . . . . . . . . . . . . . . 216
+     A.8.  Session information, Secret, and devices  . . . . . . . . 218
+     A.9.  CO-OP session . . . . . . . . . . . . . . . . . . . . . . 220
+   Index . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 228
+   Author's Address  . . . . . . . . . . . . . . . . . . . . . . . . 236
 
 1.  Introduction
 
@@ -325,18 +328,20 @@ Internet-Draft                  CO-OP FDL                  December 2026
    you would expect from any language.  Tasks can be created that
    perform actions when started or triggered.
 
+
+
+
+
+
+Royer                     Expires 24 June 2027                  [Page 6]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
    Flow has data types (Section 6).  These data types apply to
    variables.  Related variables can be contained in a Section 10
    groups.  Actions can be assigned to operate on these records and
    control the flow of data an implementation.
-
-
-
-
-Royer                     Expires 23 June 2027                  [Page 6]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
 
    A record declaration names the record, names each variable, and gives
    each variable a type; variable types are the primitive types of
@@ -380,19 +385,20 @@ Internet-Draft                  CO-OP FDL                  December 2026
       change.
 
    Task  A named sequence of Flow statements that runs alongside other
+
+
+
+
+Royer                     Expires 24 June 2027                  [Page 7]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
       Tasks, as defined in Section 13.  It may or might not be a
       processor or operating system thread.
 
    Traditionally there are some basic types of protocol definitions
    languages:
-
-
-
-
-Royer                     Expires 23 June 2027                  [Page 7]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
 
    1.  Positional.  The records consist of variables, there type and
        order are fixed and they are all sent or none is sent.  Pro: Easy
@@ -436,19 +442,17 @@ Internet-Draft                  CO-OP FDL                  December 2026
    VariableChanged Event is broadcast by the Flow implementation or by
    code that could be in another file.  Example:
 
-   <Event Name="VariableChanged:Temperature">
-       <Param Name="Value" Type="Float16"/>
-   </Event>
 
 
 
-
-
-
-Royer                     Expires 23 June 2027                  [Page 8]
+Royer                     Expires 24 June 2027                  [Page 8]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
+
+   <Event Name="VariableChanged:Temperature">
+       <Param Name="Value" Type="Float16"/>
+   </Event>
 
    Example, if a variable named "Temperature" changes.  The change can
    come from the local system, or it could have been synchronized from
@@ -493,18 +497,20 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
    A Callable is called by a <Call> element.
 
+
+
+
+
+Royer                     Expires 24 June 2027                  [Page 9]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
    This callable declares that the HandleTempChanged is a callable
    routine.  It declares that it is called with one parameter (Value)
    and that Value is a Float 16.  This callable has no body, so it is a
    C API call: at runtime, it calls the C function named
    "HandleTempChanged" and passes it the parameter.
-
-
-
-Royer                     Expires 23 June 2027                  [Page 9]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
 
    <Callable Name="HandleTempChanged">
        <Param Name="Value" Type="Float16"/>
@@ -547,20 +553,19 @@ Internet-Draft                  CO-OP FDL                  December 2026
    A Param can also have a Default, written as for a variable's Default;
    a Param with a Default is optional.
 
+
+
+
+
+Royer                     Expires 24 June 2027                 [Page 10]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
    <Callable Name="SetTarget">
        <Param Name="Low" Type="Float16"/>
        <Param Name="High" Type="Float16"/>
    </Callable>
-
-
-
-
-
-
-Royer                     Expires 23 June 2027                 [Page 10]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
 
    A Call passes the parameters with Param elements that have a Name and
    a Value.  Parameters are matched by Name, not by position, so they
@@ -606,17 +611,15 @@ Internet-Draft                  CO-OP FDL                  December 2026
    notifications.  In this example, the record 'Person' has a care value
    of 100.  And the preferences record inside it may have a value of 15.
 
-   This Flow process allows for parts of a Record to be transmitted.
-   Along with the Record is a Presence Mask.  Using this as the example:
 
 
-
-
-
-Royer                     Expires 23 June 2027                 [Page 11]
+Royer                     Expires 24 June 2027                 [Page 11]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
+
+   This Flow process allows for parts of a Record to be transmitted.
+   Along with the Record is a Presence Mask.  Using this as the example:
 
    <Record Name="Preferences" ...>
        <V Name="Name" Type="String" Value="Doug" .../>
@@ -663,16 +666,17 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
    *  Bits: One or more bits.
 
-   *  Bool: True or false, an implementation of Bits, with 1 bit
-
-   *  Char: A single UTF-8 character, 1 - 4 octets in length.
 
 
 
-Royer                     Expires 23 June 2027                 [Page 12]
+Royer                     Expires 24 June 2027                 [Page 12]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
+
+   *  Bool: True or false, an implementation of Bits, with 1 bit
+
+   *  Char: A single UTF-8 character, 1 - 4 octets in length.
 
    *  Date: Year, Month, Day - in UTC
 
@@ -705,6 +709,27 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
    *  Integers
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Royer                     Expires 24 June 2027                 [Page 13]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
               +==================+=========+================+
               | Unsigned Integer |   Bits  | Signed Integer |
               +==================+=========+================+
@@ -722,13 +747,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
                        Table 2: Integer - Variations
 
    *  Mime: a MIME body part, with its headers; see Section 6.16.
-
-
-
-Royer                     Expires 23 June 2027                 [Page 13]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
 
    *  ObjectRef: one of the application's objects, such as a chair or a
       door; see Section 6.21.
@@ -760,31 +778,20 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
    Variables can be grouped together into Records:
 
+
+
+
+Royer                     Expires 24 June 2027                 [Page 14]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
    <Record Name="Data">
        <V Name="Speed" Type="Float32" MinSize="2" MaxSize="10"/>
        <V Name="TakenAt" Type="Time" MinSize="2" MaxSize="10"/>
    </Record>
 
    Records may contain records:
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-Royer                     Expires 23 June 2027                 [Page 14]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
 
    <Typedef Name="PersonAge" Type="UInt8" MinInclusive="0"
      MaxInclusive="130"/>
@@ -826,6 +833,15 @@ Internet-Draft                  CO-OP FDL                  December 2026
    array starts at 0.0, and each element of an array of Records starts
    with that Record's defaults.
 
+
+
+
+
+Royer                     Expires 24 June 2027                 [Page 15]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
 6.2.  Arrays, fixed size
 
    A fixed size array is a <V> element with the Size attribute.  The
@@ -834,13 +850,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
    meaning.
 
    <V Name="CatNames" Type="UInt8" Size="10"/>
-
-
-
-Royer                     Expires 23 June 2027                 [Page 15]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
 
    Would be an array of 10 UInt8 characters, 10 octets in size, and must
    always have 10 entries.  If padding is needed in some cases the
@@ -882,6 +891,13 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
    <V Name="Waypoints" Type="String" MinSize="3" MaxSize="10"/>
 
+
+
+Royer                     Expires 24 June 2027                 [Page 16]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
    Is a variable size array with at least 3 UTF-8 Strings, and has up to
    10 UTF-8 Strings.
 
@@ -890,13 +906,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
    <V Name="LimitedWaypoints" Type="LimitedString" MinSize="3"
      MaxSize="10"/>
-
-
-
-Royer                     Expires 23 June 2027                 [Page 16]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
 
    Would be no less than 3 constricted size LimitedStrings, and no more
    then 10, and each string would be from 3 to 10 UTF-8 characters long.
@@ -937,6 +946,14 @@ Internet-Draft                  CO-OP FDL                  December 2026
      | Default           | When supplied, the default value for the  |
      |                   | variable.  Can be entered in HEX, Octal,  |
      |                   | Decimal, or Binary.  When not supplied,   |
+
+
+
+Royer                     Expires 24 June 2027                 [Page 17]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
      |                   | the default is 0.  Not used with arrays.  |
      +-------------------+-------------------------------------------+
      | Deprecated        | When true, this variable should not be    |
@@ -946,14 +963,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
      | Dictid            | The dictionary ID for this variable -     |
      |                   | READ ONLY.                                |
      +-------------------+-------------------------------------------+
-
-
-
-Royer                     Expires 23 June 2027                 [Page 17]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
-
      | Size              | When an array, this value will be > 0,    |
      |                   | and the fixed number of elements.         |
      |                   | Default is not supplied.  When 0, the     |
@@ -993,6 +1002,14 @@ Internet-Draft                  CO-OP FDL                  December 2026
      | Persist           | When true, this variable remembers its    |
      |                   | value across instances of the             |
      |                   | applications.  Default is false.  NOT     |
+
+
+
+Royer                     Expires 24 June 2027                 [Page 18]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
      |                   | VALID when Stream is true.                |
      +-------------------+-------------------------------------------+
      | Public            | When true, this variable is viewable      |
@@ -1002,14 +1019,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
      +-------------------+-------------------------------------------+
      | Sync              | One of 'Record', 'Sync' or 'NoSync'       |
      |                   | (Section 12) When Sync, it will be kept   |
-
-
-
-Royer                     Expires 23 June 2027                 [Page 18]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
-
      |                   | in sync with other networked              |
      |                   | participants.  When NoSync, it will not   |
      |                   | be synchronized.  When Record, it will    |
@@ -1049,6 +1058,14 @@ Internet-Draft                  CO-OP FDL                  December 2026
      +-------------------+-------------------------------------------+
      | Deprecated        | When true, this variable should not be    |
      |                   | used in future versions.  Default is      |
+
+
+
+Royer                     Expires 24 June 2027                 [Page 19]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
      |                   | false.                                    |
      +-------------------+-------------------------------------------+
      | Dictid            | The dictionary ID for this variable -     |
@@ -1058,14 +1075,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
      |                   | and the fixed number of elements.         |
      |                   | Default is not supplied.  When 0, the     |
      |                   | variable is not a fixed size array.  MUST |
-
-
-
-Royer                     Expires 23 June 2027                 [Page 19]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
-
      |                   | BE 0 if MaxSize or MinSize is non-zero.   |
      +-------------------+-------------------------------------------+
      | Name              | The name (Section 7) of this variable,    |
@@ -1105,6 +1114,14 @@ Internet-Draft                  CO-OP FDL                  December 2026
      | Persist           | When true, this variable remembers its    |
      |                   | value across instances of the             |
      |                   | applications.  Default is false.  NOT     |
+
+
+
+Royer                     Expires 24 June 2027                 [Page 20]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
      |                   | VALID when Stream is true.                |
      +-------------------+-------------------------------------------+
      | Public            | When true, this variable is viewable      |
@@ -1114,14 +1131,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
      +-------------------+-------------------------------------------+
      | Sync              | One of 'Record', 'Sync' or 'NoSync'       |
      |                   | (Section 12) When Sync, it will be kept   |
-
-
-
-Royer                     Expires 23 June 2027                 [Page 20]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
-
      |                   | in sync with other networked              |
      |                   | participants.  When NoSync, it will not   |
      |                   | be synchronized.  When Record, it will    |
@@ -1161,6 +1170,14 @@ Internet-Draft                  CO-OP FDL                  December 2026
      |                   | 'false'.                                  |
      +-------------------+-------------------------------------------+
      | Deprecated        | When true, this variable should not be    |
+
+
+
+Royer                     Expires 24 June 2027                 [Page 21]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
      |                   | used in future versions.  Default is      |
      |                   | false.                                    |
      +-------------------+-------------------------------------------+
@@ -1170,14 +1187,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
      | Size              | When an array, this value will be > 0,    |
      |                   | and the fixed number of elements.         |
      |                   | Default is not supplied.  When 0, the     |
-
-
-
-Royer                     Expires 23 June 2027                 [Page 21]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
-
      |                   | variable is not a fixed size array.  MUST |
      |                   | BE 0 if MaxSize or MinSize is non-zero.   |
      +-------------------+-------------------------------------------+
@@ -1217,6 +1226,14 @@ Internet-Draft                  CO-OP FDL                  December 2026
      +-------------------+-------------------------------------------+
      | Public            | When true, this variable is viewable      |
      |                   | outside of its namespace.  When false, it |
+
+
+
+Royer                     Expires 24 June 2027                 [Page 22]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
      |                   | can only be accessed within its own       |
      |                   | namespace.                                |
      +-------------------+-------------------------------------------+
@@ -1226,14 +1243,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
      |                   | participants.  When NoSync, it will not   |
      |                   | be synchronized.  When Record, it will    |
      |                   | use the Records Sync attribute value.     |
-
-
-
-Royer                     Expires 23 June 2027                 [Page 22]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
-
      +-------------------+-------------------------------------------+
      | Width             | NOT VALID                                 |
      +-------------------+-------------------------------------------+
@@ -1274,6 +1283,13 @@ Internet-Draft                  CO-OP FDL                  December 2026
    UTF-8 character String (Section 6.18).  Char takes the same
    attributes as String.
 
+
+
+Royer                     Expires 24 June 2027                 [Page 23]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
    When no Default is given, a Char is NUL (U+0000).
 
 6.9.  Color
@@ -1282,13 +1298,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
    elements 0, 1, 2, and 3: red, green, blue, and alpha.  Like a vector
    (Section 6.23), it is a 4-element array, and each component can be
    read and set on its own, by name or by index (Table 41).
-
-
-
-Royer                     Expires 23 June 2027                 [Page 23]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
 
    R, G, and B are sRGB values, unless the application defines another
    color space.  A is opacity: 0 is fully transparent, and the largest
@@ -1326,6 +1335,17 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
    *  Day
 
+
+
+
+
+
+
+Royer                     Expires 24 June 2027                 [Page 24]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
    <Record Name="Date">
     <V Name="Year" Type="Int32" Default="1"/>
     <V Name="Month" Type="UInt8" MinInclusive="1"
@@ -1335,16 +1355,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
    </Record>
 
    <V Name="Today" Type="Date"/>
-
-
-
-
-
-
-Royer                     Expires 23 June 2027                 [Page 24]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
 
      +===================+===========================================+
      |   Attribute Name  |                Description                |
@@ -1384,6 +1394,14 @@ Internet-Draft                  CO-OP FDL                  December 2026
      |                   | value.  Default is false.                 |
      +-------------------+-------------------------------------------+
      | MaxSize           | To make a maximum Date array size, set    |
+
+
+
+Royer                     Expires 24 June 2027                 [Page 25]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
      |                   | this to the maximum size.  When set to 0, |
      |                   | there is no maximum size.  MUST BE zero   |
      |                   | when Size is > 0.                         |
@@ -1394,14 +1412,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
      | MaxInclusive      | When set, the value of this variable must |
      |                   | be less than or equal to this value.  Not |
      |                   | used with arrays.                         |
-
-
-
-Royer                     Expires 23 June 2027                 [Page 25]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
-
      +-------------------+-------------------------------------------+
      | MinExclusive      | When set, the value of this variable must |
      |                   | be greater than this value.  Not used     |
@@ -1440,6 +1450,14 @@ Internet-Draft                  CO-OP FDL                  December 2026
      | Width             | NOT VALID                                 |
      +-------------------+-------------------------------------------+
      | Value             | The value of the variable.  Not used with |
+
+
+
+Royer                     Expires 24 June 2027                 [Page 26]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
      |                   | arrays.                                   |
      +-------------------+-------------------------------------------+
 
@@ -1449,14 +1467,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
    The value for a DateTime is a date and a time, or the word 'now',
    which is the current date and time, in UTC.
-
-
-
-
-Royer                     Expires 23 June 2027                 [Page 26]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
 
    A DateTime, in UTC, has these fields, in this order:
 
@@ -1495,6 +1505,15 @@ Internet-Draft                  CO-OP FDL                  December 2026
    holds an ordinary date and time, which does not change as time
    passes.  The word has the same meaning for a Time (Section 6.19).
 
+
+
+
+
+Royer                     Expires 24 June 2027                 [Page 27]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
    <V Name="StartedAt" Type="DateTime"/>
 
    <Set VarRef="StartedAt" Value="now"/>
@@ -1502,17 +1521,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
    In a test, now is the time when the test is made.  A Wait with a
    condition is tested again only when a variable it names changes, not
    because time has passed; to wait for a time, see Section 15.4.
-
-
-
-
-
-
-
-Royer                     Expires 23 June 2027                 [Page 27]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
 
      +===================+===========================================+
      |   Attribute Name  |                Description                |
@@ -1554,6 +1562,14 @@ Internet-Draft                  CO-OP FDL                  December 2026
      | MaxSize           | To make a maximum DateTime array size,    |
      |                   | set this to the maximum size.  When set   |
      |                   | to 0, there is no maximum size.  MUST BE  |
+
+
+
+Royer                     Expires 24 June 2027                 [Page 28]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
      |                   | zero when Size is > 0.                    |
      +-------------------+-------------------------------------------+
      | MaxExclusive      | When supplied and not an array, the value |
@@ -1562,14 +1578,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
      | MaxInclusive      | When supplied and not an array, the value |
      |                   | must be less than or equal to this value. |
      +-------------------+-------------------------------------------+
-
-
-
-Royer                     Expires 23 June 2027                 [Page 28]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
-
      | MinExclusive      | When supplied and not an array, the value |
      |                   | must be greater than this value.          |
      +-------------------+-------------------------------------------+
@@ -1611,20 +1619,19 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
                 Table 8: Type="DateTime" - Valid Attributes
 
+
+
+Royer                     Expires 24 June 2027                 [Page 29]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
 6.12.  Duration
 
    A Duration is a period of time, with these fields, in this order:
    Years, Months, Weeks, Days, Hours, Minutes, Seconds, Milliseconds.
    Value can be negative indicating a period of time before specific
    time or date time.
-
-
-
-
-Royer                     Expires 23 June 2027                 [Page 29]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
 
    <Record Name="Duration">
      <V Name="Years" Type="Int16" Default="0"/>
@@ -1667,6 +1674,14 @@ Internet-Draft                  CO-OP FDL                  December 2026
      |                   | Default is not supplied.  When 0, the     |
      |                   | variable is not a fixed size array.  MUST |
      |                   | BE 0 if MaxSize or MinSize is non-zero.   |
+
+
+
+Royer                     Expires 24 June 2027                 [Page 30]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
      +-------------------+-------------------------------------------+
      | Name              | The name (Section 7) of this variable,    |
      |                   | unique within its Record.  No default; it |
@@ -1674,14 +1689,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
      +-------------------+-------------------------------------------+
      | NonNull           | When true the value must be supplied.     |
      |                   | When false the value does not have to be  |
-
-
-
-Royer                     Expires 23 June 2027                 [Page 30]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
-
      |                   | supplied.  Default is false.              |
      +-------------------+-------------------------------------------+
      | MaxSize           | To make a maximum Duration array size,    |
@@ -1723,6 +1730,14 @@ Internet-Draft                  CO-OP FDL                  December 2026
      | Sync              | One of 'Record', 'Sync' or 'NoSync'       |
      |                   | (Section 12) When Sync, it will be kept   |
      |                   | in sync with other networked              |
+
+
+
+Royer                     Expires 24 June 2027                 [Page 31]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
      |                   | participants.  When NoSync, it will not   |
      |                   | be synchronized.  When Record, it will    |
      |                   | use the Records Sync attribute value.     |
@@ -1730,14 +1745,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
      | Width             | NOT VALID                                 |
      +-------------------+-------------------------------------------+
      | Value             | The value of the variable.  Not used with |
-
-
-
-Royer                     Expires 23 June 2027                 [Page 31]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
-
      |                   | arrays.                                   |
      +-------------------+-------------------------------------------+
 
@@ -1782,14 +1789,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-
-
-
-
-
-
-
-Royer                     Expires 23 June 2027                 [Page 32]
+Royer                     Expires 24 June 2027                 [Page 32]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -1845,7 +1845,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                 [Page 33]
+Royer                     Expires 24 June 2027                 [Page 33]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -1901,7 +1901,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                 [Page 34]
+Royer                     Expires 24 June 2027                 [Page 34]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -1957,7 +1957,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                 [Page 35]
+Royer                     Expires 24 June 2027                 [Page 35]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -2013,7 +2013,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                 [Page 36]
+Royer                     Expires 24 June 2027                 [Page 36]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -2069,7 +2069,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                 [Page 37]
+Royer                     Expires 24 June 2027                 [Page 37]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -2125,7 +2125,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                 [Page 38]
+Royer                     Expires 24 June 2027                 [Page 38]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -2181,7 +2181,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                 [Page 39]
+Royer                     Expires 24 June 2027                 [Page 39]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -2237,7 +2237,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                 [Page 40]
+Royer                     Expires 24 June 2027                 [Page 40]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -2293,7 +2293,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                 [Page 41]
+Royer                     Expires 24 June 2027                 [Page 41]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -2349,7 +2349,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                 [Page 42]
+Royer                     Expires 24 June 2027                 [Page 42]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -2405,7 +2405,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                 [Page 43]
+Royer                     Expires 24 June 2027                 [Page 43]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -2461,7 +2461,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                 [Page 44]
+Royer                     Expires 24 June 2027                 [Page 44]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -2517,7 +2517,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                 [Page 45]
+Royer                     Expires 24 June 2027                 [Page 45]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -2573,7 +2573,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                 [Page 46]
+Royer                     Expires 24 June 2027                 [Page 46]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -2629,7 +2629,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                 [Page 47]
+Royer                     Expires 24 June 2027                 [Page 47]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -2685,7 +2685,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                 [Page 48]
+Royer                     Expires 24 June 2027                 [Page 48]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -2741,7 +2741,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                 [Page 49]
+Royer                     Expires 24 June 2027                 [Page 49]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -2797,7 +2797,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                 [Page 50]
+Royer                     Expires 24 June 2027                 [Page 50]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -2853,7 +2853,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                 [Page 51]
+Royer                     Expires 24 June 2027                 [Page 51]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -2909,7 +2909,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                 [Page 52]
+Royer                     Expires 24 June 2027                 [Page 52]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -2965,7 +2965,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                 [Page 53]
+Royer                     Expires 24 June 2027                 [Page 53]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -3021,7 +3021,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                 [Page 54]
+Royer                     Expires 24 June 2027                 [Page 54]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -3077,7 +3077,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                 [Page 55]
+Royer                     Expires 24 June 2027                 [Page 55]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -3133,7 +3133,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                 [Page 56]
+Royer                     Expires 24 June 2027                 [Page 56]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -3183,16 +3183,23 @@ Internet-Draft                  CO-OP FDL                  December 2026
    not an XML ID: it does not have to be unique in the file, only within
    its scope, and the compiler checks that.
 
-   *  Record, Enum, Typedef, Namespace, Callable, Function, Task, and
-      Event names MUST be unique within their namespace.
+   *  Record, Enum, Typedef, Namespace, Callable, Function, Task, Event,
+      Base, LoadGroup, and Loadable names MUST be unique within their
+      namespace.  For a declaration written directly in a Global part,
 
 
 
-
-Royer                     Expires 23 June 2027                 [Page 57]
+Royer                     Expires 24 June 2027                 [Page 57]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
+
+      and for one inside an explicit Namespace Global there, that
+      namespace is the reserved Global namespace, so the two spellings
+      share one uniqueness scope (Section 17.3).  For a declaration
+      written directly in a Local part there is no namespace, and its
+      name MUST be unique among the unqualified names of that Local
+      part.
 
    *  V names MUST be unique within their Record, Member names within
       their Enum, and Param names within their Callable.
@@ -3206,29 +3213,78 @@ Internet-Draft                  CO-OP FDL                  December 2026
    CallableRef, or EventRef, or inside ${...}, has one, two, or three
    parts, separated by dots:
 
-     +=======+=============================+========================+
-     | Parts | Example                     | Refers to              |
-     +=======+=============================+========================+
-     | 1     | Year                        | A variable or Param in |
-     |       |                             | the current Record or  |
-     |       |                             | Callable; or a Record, |
-     |       |                             | Enum, or other type in |
-     |       |                             | the current namespace. |
-     +-------+-----------------------------+------------------------+
-     | 2     | DateTime.Year               | A variable of a Record |
-     |       |                             | in the current         |
-     |       |                             | namespace.             |
-     +-------+-----------------------------+------------------------+
-     | 2     | RiverStudio.World           | A Record, Enum, or     |
-     |       |                             | other type in another  |
-     |       |                             | namespace.             |
-     +-------+-----------------------------+------------------------+
-     | 3     | RiverStudio.World.DevicePos | A variable of a Record |
-     |       |                             | in another namespace.  |
-     |       |                             | Valid from anywhere.   |
-     +-------+-----------------------------+------------------------+
 
-                        Table 26: Name references
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Royer                     Expires 24 June 2027                 [Page 58]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
+   +=======+=============================+=============================+
+   | Parts | Example                     | Refers to                   |
+   +=======+=============================+=============================+
+   | 1     | Year                        | A variable or Param in      |
+   |       |                             | the current Record or       |
+   |       |                             | Callable; or a Record,      |
+   |       |                             | Enum, or other type in      |
+   |       |                             | the current namespace.      |
+   +-------+-----------------------------+-----------------------------+
+   | 2     | Global.Units                | A variable, Record, Enum,   |
+   |       |                             | or other declaration in     |
+   |       |                             | the reserved Global         |
+   |       |                             | namespace: written          |
+   |       |                             | directly in a Global        |
+   |       |                             | part, or inside an          |
+   |       |                             | explicit Namespace Global   |
+   |       |                             | there.  Valid from          |
+   |       |                             | anywhere a Global part is   |
+   |       |                             | in scope, and not hidden    |
+   |       |                             | by a Local declaration of   |
+   |       |                             | the same bare spelling.     |
+   +-------+-----------------------------+-----------------------------+
+   | 2     | DateTime.Year               | A variable of a Record in   |
+   |       |                             | the current namespace.      |
+   +-------+-----------------------------+-----------------------------+
+   | 2     | RiverStudio.World           | A Record, Enum, or other    |
+   |       |                             | type in another             |
+   |       |                             | namespace.                  |
+   +-------+-----------------------------+-----------------------------+
+   | 3     | RiverStudio.World.DevicePos | A variable of a Record in   |
+   |       |                             | another namespace.  Valid   |
+   |       |                             | from anywhere.              |
+   +-------+-----------------------------+-----------------------------+
+
+                         Table 26: Name references
 
    A two-part name is resolved by its first part.  If the first part
    names a Record in the current namespace, the name is Record.Variable.
@@ -3240,12 +3296,12 @@ Internet-Draft                  CO-OP FDL                  December 2026
    the two-part or three-part form, as defined in Section 10.1.2; a
    Using element does not change that.  The one shorter form is an
    alias, given by a Using or a Require with an As attribute
-   (Section 10.1.2, Section 17.5).
+   (Section 10.1.2, Section 17.7).
 
 
 
 
-Royer                     Expires 23 June 2027                 [Page 58]
+Royer                     Expires 24 June 2027                 [Page 59]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -3301,7 +3357,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                 [Page 59]
+Royer                     Expires 24 June 2027                 [Page 60]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -3357,7 +3413,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                 [Page 60]
+Royer                     Expires 24 June 2027                 [Page 61]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -3390,15 +3446,15 @@ Internet-Draft                  CO-OP FDL                  December 2026
    | InstanceDestroyed:{RecordName}  | Instance,       | Section 16.5 |
    |                                 | Creator         |              |
    +---------------------------------+-----------------+--------------+
-   | Loaded:{LoadableName}           | none            | Section 17.6 |
+   | Loaded:{LoadableName}           | none            | Section 17.8 |
    +---------------------------------+-----------------+--------------+
-   | Unloaded:{LoadableName}         | none            | Section 17.6 |
+   | Unloaded:{LoadableName}         | none            | Section 17.8 |
    +---------------------------------+-----------------+--------------+
    | Downloaded:{LoadableName}       | none            | Section      |
-   |                                 |                 | 17.7.5       |
+   |                                 |                 | 17.9.5       |
    +---------------------------------+-----------------+--------------+
    | DownloadProgress:{LoadableName} | Received, Total | Section      |
-   |                                 |                 | 17.7.5       |
+   |                                 |                 | 17.9.5       |
    +---------------------------------+-----------------+--------------+
 
             Table 28: Events fired by the Flow implementation
@@ -3413,7 +3469,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                 [Page 61]
+Royer                     Expires 24 June 2027                 [Page 62]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -3469,7 +3525,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                 [Page 62]
+Royer                     Expires 24 June 2027                 [Page 63]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -3525,7 +3581,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                 [Page 63]
+Royer                     Expires 24 June 2027                 [Page 64]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -3581,7 +3637,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                 [Page 64]
+Royer                     Expires 24 June 2027                 [Page 65]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -3637,7 +3693,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                 [Page 65]
+Royer                     Expires 24 June 2027                 [Page 66]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -3693,7 +3749,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                 [Page 66]
+Royer                     Expires 24 June 2027                 [Page 67]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -3749,7 +3805,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                 [Page 67]
+Royer                     Expires 24 June 2027                 [Page 68]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -3783,6 +3839,33 @@ Internet-Draft                  CO-OP FDL                  December 2026
    "RiverStudio" is the namespace, "World" is the record, and
    "DevicePos" is the variable in the "World" record.
 
+   A Namespace element belongs inside a Global or Local part, or nested
+   inside another Namespace; it does not belong directly in the Flow
+   root (Section 17.1).  The part it sits in decides how long its
+   declarations exist, and its own name decides their qualified names.
+   One Namespace name is reserved: Global is the namespace of the Global
+   part itself, so an explicit Namespace Global written directly inside
+   a Global part declares into that same namespace, and a Namespace
+   Global anywhere else, inside a Local part above all, is a compiler
+   error (Section 17.3).  Every other Namespace keeps its own name in
+   whichever part it sits: Ship inside a Global part declares Ship.Name,
+   not Global.Ship.Name, and Ship inside a Local part declares Ship.Name
+   with Local lifetime.  The Global namespace itself has one entry in
+   the data dictionary, under the name Global, however many Global parts
+   and explicit Namespace Global elements declare into it; an
+   implementation MUST NOT create a second dictionary entry for it, and
+   need not create the entry at all when no Global declaration is in
+   scope.
+
+
+
+
+
+Royer                     Expires 24 June 2027                 [Page 69]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
    A Namespace element can contain a <V> directly, outside any Record,
    as a namespace-level global, for example:
 
@@ -3802,14 +3885,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
    The compiler has a default location for system namespaces and one for
    the developer, for a library outside the current project; using a
    Namespace makes the compiler include
-
-
-
-Royer                     Expires 23 June 2027                 [Page 68]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
-
    {UsersNamesSpaceLocation}/<Namespace>.coop.  A dot is a folder:
    <Using Namespace="RiverStudio.World"/> includes
    {Location}/RiverStudio/World.coop.
@@ -3834,8 +3909,18 @@ Internet-Draft                  CO-OP FDL                  December 2026
    alias applies only in the file whose Using gives it, not in files
    that include that file.  An alias MUST NOT be the same as a
    Namespace, Record, or other name visible in that file, or as another
-   alias; if it is, that is a compiler error.  A Require can give an
-   alias in the same way (Section 17.5).
+   alias; if it is, that is a compiler error.  An alias also MUST NOT be
+   Global or Local, which are reserved names (Section 17.3).  A Require
+   can give an alias in the same way (Section 17.7).
+
+
+
+
+
+Royer                     Expires 24 June 2027                 [Page 70]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
 
       |  A file that other files Include, and a library's Flow file,
       |  SHOULD NOT use As, in a Using or a Require.  When such a file
@@ -3854,24 +3939,20 @@ Internet-Draft                  CO-OP FDL                  December 2026
    Record names share the same naming rules, and Version identifiers
    follow those same rules, for example <Version Name="V1"/>.
 
-
-
-
-
-
-
-
-Royer                     Expires 23 June 2027                 [Page 69]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
-
    Reserved words matter only as the value of a Name attribute: no
    Record, variable, Enum, Member, or other element may be named with a
    reserved word.  They are case-sensitive, like other identifiers.  The
    reserved words are the FDL element names, the reserved attribute
    values, and the CO-OP type names, listed in Table 31; they MUST NOT
    be used as identifiers.
+
+   Global and Local are reserved beyond their use as element names.
+   Global is the name of the reserved Global namespace, so it MUST NOT
+   be the Name of any declaration, any segment of a Namespace name, or
+   an alias, except for the one explicit Namespace Global written
+   directly inside a Global part, which is that namespace itself.  Local
+   names no namespace at all, so no Namespace and no alias may be named
+   Local (Section 17.3).
 
        +========================================+=================+
        | Reserved word                          | Defined in      |
@@ -3889,6 +3970,14 @@ Internet-Draft                  CO-OP FDL                  December 2026
        | Callable                               | Section 4       |
        +----------------------------------------+-----------------+
        | Care                                   | Section 5       |
+
+
+
+Royer                     Expires 24 June 2027                 [Page 71]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
        +----------------------------------------+-----------------+
        | Case                                   | Section 10.1.9  |
        +----------------------------------------+-----------------+
@@ -3914,14 +4003,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
        +----------------------------------------+-----------------+
        | EulerD                                 | Section 6.13    |
        +----------------------------------------+-----------------+
-
-
-
-Royer                     Expires 23 June 2027                 [Page 70]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
-
        | EulerR                                 | Section 6.13    |
        +----------------------------------------+-----------------+
        | Event                                  | Section 8       |
@@ -3945,6 +4026,14 @@ Internet-Draft                  CO-OP FDL                  December 2026
        | Mime                                   | Section 6.16    |
        +----------------------------------------+-----------------+
        | Namespace                              | Section 10.1.2  |
+
+
+
+Royer                     Expires 24 June 2027                 [Page 72]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
        +----------------------------------------+-----------------+
        | NoSync                                 | Section 10.1.4  |
        +----------------------------------------+-----------------+
@@ -3970,14 +4059,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
        +----------------------------------------+-----------------+
        | Sync                                   | Section 10.1.4  |
        +----------------------------------------+-----------------+
-
-
-
-Royer                     Expires 23 June 2027                 [Page 71]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
-
        | Task                                   | Section 13      |
        +----------------------------------------+-----------------+
        | Then                                   | Section 4       |
@@ -4001,6 +4082,14 @@ Internet-Draft                  CO-OP FDL                  December 2026
        | Version                                | Section 10.1.14 |
        +----------------------------------------+-----------------+
        | Wait                                   | Section 3       |
+
+
+
+Royer                     Expires 24 June 2027                 [Page 73]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
        +----------------------------------------+-----------------+
        | Precision variants of the types above, | Section 6       |
        | such as Vector3D32 and EulerD64        |                 |
@@ -4024,15 +4113,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
    <Record Name="DevicePos" DefaultSync="Sync" ...>
      ...
    </Record>
-
-
-
-
-
-Royer                     Expires 23 June 2027                 [Page 72]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
 
    Authority is an attribute on a Record.  It specifies which
    participant is the final authority for its variable values.  It is
@@ -4058,6 +4138,14 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
    *  Sync variable is synchronized across participants.
 
+
+
+
+Royer                     Expires 24 June 2027                 [Page 74]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
    *  Record indicates to use the Record's DefaultSync value.
 
    <Record Name="DevicePos" Authority="Client" ...>
@@ -4080,15 +4168,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
    value is synchronized.  Care 0 is still synced, at the lowest
    priority.  Care 100 is the highest priority.  Care is an attribute on
    the <V> element, for example:
-
-
-
-
-
-Royer                     Expires 23 June 2027                 [Page 73]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
 
    <V Name="Battery" Type="Float32" Care="50"
        Default="0" Dictid="2"/>
@@ -4116,6 +4195,13 @@ Internet-Draft                  CO-OP FDL                  December 2026
    value, and it can be removed, as defined in Section 9.2.  The default
    is false.
 
+
+
+Royer                     Expires 24 June 2027                 [Page 75]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
    <V Name="Post" Type="Vector3D" NonNull="true"/>
 
    A variable whose Type is a Record has no value until it is set,
@@ -4136,15 +4222,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
    *  is always NoSync, and is never sent to another participant.
       Sync="Sync" on it, or declaring it in a Record with an Authority,
       is a compiler error.
-
-
-
-
-
-Royer                     Expires 23 June 2027                 [Page 74]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
 
    *  with Persist="true", is kept in the operating system's credential
       store, not in a plain file.
@@ -4173,6 +4250,14 @@ Internet-Draft                  CO-OP FDL                  December 2026
    <V Name="AppToken" Type="String" Secret="true"
       FromBuild="SPEECH_TOKEN"/>
 
+
+
+
+Royer                     Expires 24 June 2027                 [Page 76]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
    FromBuild names a build value.  The compiler reads it when it
    compiles, from an environment variable or a local build-secrets file
    of that name; where it looks is up to the compiler.  The value is not
@@ -4190,17 +4275,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
 10.1.8.  Enums
 
    An Enum is written:
-
-
-
-
-
-
-
-Royer                     Expires 23 June 2027                 [Page 75]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
 
    <Enum Name="EName" Type="UInt8">...</Enum>
 
@@ -4230,6 +4304,16 @@ Internet-Draft                  CO-OP FDL                  December 2026
    NOTE: The Dictid attribute is normally not entered by the developer,
    the Dictid attribute is added and its value assigned by the compiler.
 
+
+
+
+
+
+Royer                     Expires 24 June 2027                 [Page 77]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
    An Enum variable's default is a member name, in the Default
    attribute, for example Default="Online".  When no Default is given,
    the default is the Enum's first member, and the compiler gives a
@@ -4249,14 +4333,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
    Switch lives inside a Record.  Kind need not be defined before the
    Switch, as long as it is defined when compiled, in that Record.  Kind
    is limited to non-arrays and non-records, a scalar discriminator.
-
-
-
-
-Royer                     Expires 23 June 2027                 [Page 76]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
 
    Only one Default is allowed per Switch.  A Switch with only Default,
    and no Cases, is a compiler error, because it would mean nothing; the
@@ -4287,6 +4363,13 @@ Internet-Draft                  CO-OP FDL                  December 2026
    A Record with no Authority does not say who controls its values.
    That depends on where it is used:
 
+
+
+Royer                     Expires 24 June 2027                 [Page 78]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
    *  In a variable inside another Record, it has the same Authority as
       that Record.
 
@@ -4295,24 +4378,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
    In this example, the host controls Room.Chairs, and every participant
    sees the same chairs.  MyChairs is different for each participant:
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-Royer                     Expires 23 June 2027                 [Page 77]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
 
    <Record Name="Chair">
        <V Name="name" Type="String"/>
@@ -4353,22 +4418,20 @@ Internet-Draft                  CO-OP FDL                  December 2026
    constructor.  If the named Callable does not exist, the creation is
    refused whole: no instance is left behind.
 
+
+
+
+Royer                     Expires 24 June 2027                 [Page 79]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
    Destruction likewise names, optionally, a destructor Callable.  The
    implementation calls the destructor, with the Param ID, while the
    instance and its values are still readable, then destroys the
    instance.  An empty destructor name means no destructor.  If the
    named Callable does not exist, the destruction is refused whole and
    the instance stands.
-
-
-
-
-
-
-Royer                     Expires 23 June 2027                 [Page 78]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
 
    <Callable Name="FillRecordA">
        <Param Name="ID" Type="UInt64"/>
@@ -4412,19 +4475,19 @@ Internet-Draft                  CO-OP FDL                  December 2026
    specification.  Names SHOULD be preserved in the same order, for
    example RiverStudio.World keeps RiverStudio then World.
 
+
+
+Royer                     Expires 24 June 2027                 [Page 80]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
 10.1.13.  Compiler errors and warnings
 
    At compile time, all dictionary ids MUST be unique, unique per
    compiled protocol, a protocol being a collection of records and
    files.  No person could keep them coordinated by hand, so the
    compiler MUST enforce it.
-
-
-
-Royer                     Expires 23 June 2027                 [Page 79]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
 
    The compiler continues for as long as it can.  If things get messy,
    like missing closing '" ; } )', then the compiler implementation MAY
@@ -4445,7 +4508,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
    The version list can be in the file that is compiled, or in a file
    that it includes.  After the included files are merged
-   (Section 17.4), nothing comes before the version list: no Record,
+   (Section 17.6), nothing comes before the version list: no Record,
    Namespace, or Enum.  An Include that brings in the version list
    therefore comes before any of those, and so does anything that the
    included file itself includes:
@@ -4466,21 +4529,18 @@ Internet-Draft                  CO-OP FDL                  December 2026
    The list of supported versions can also be given on the command line.
    It then overrides the list in the files, with a warning.
 
-   A definition that changes between two supported versions in a way
-   that is incompatible, as defined in the section "Compatible and
-   incompatible changes" of [CO-OP], is a compiler error.
 
 
 
 
-
-
-
-
-Royer                     Expires 23 June 2027                 [Page 80]
+Royer                     Expires 24 June 2027                 [Page 81]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
+
+   A definition that changes between two supported versions in a way
+   that is incompatible, as defined in the section "Compatible and
+   incompatible changes" of [CO-OP], is a compiler error.
 
 10.1.15.  Dictionary numbers in the file
 
@@ -4526,17 +4586,18 @@ Internet-Draft                  CO-OP FDL                  December 2026
    thereby comply with a protocol that was implemented before that new
    application was designed, with the same dictionary numbers.
    Interoperation with the original implementations is defined in
+
+
+
+Royer                     Expires 24 June 2027                 [Page 82]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
    [CO-OP].  A new application importing an annotated dictionary file
    MUST NOT reassign numbers to existing records or variables, and MUST
    only assign new, larger numbers to new records or variables it adds,
    if it extends the protocol compatibly.
-
-
-
-Royer                     Expires 23 June 2027                 [Page 81]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
 
 10.3.  Dictionary ID numbers
 
@@ -4582,17 +4643,17 @@ Internet-Draft                  CO-OP FDL                  December 2026
    example, a microphone feed is a Blob, and sequential data is a
    Float32:
 
+
+
+Royer                     Expires 24 June 2027                 [Page 83]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
    <V Name="Mic" Type="Blob" Stream="true" Value="mic-channel"
         Care="0" Sync="Sync"/>
    <V Name="Encoded" Type="Float32" Stream="true"
     Value="encoded-channel" Care="100" Sync="Sync"/>
-
-
-
-Royer                     Expires 23 June 2027                 [Page 82]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
 
    The payload type in Type MAY also be a record name, for a Stream that
    carries snapshots of that record (Section 11.2).
@@ -4640,12 +4701,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-
-
-
-
-
-Royer                     Expires 23 June 2027                 [Page 83]
+Royer                     Expires 24 June 2027                 [Page 84]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -4701,7 +4757,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                 [Page 84]
+Royer                     Expires 24 June 2027                 [Page 85]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -4757,7 +4813,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                 [Page 85]
+Royer                     Expires 24 June 2027                 [Page 86]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -4813,7 +4869,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                 [Page 86]
+Royer                     Expires 24 June 2027                 [Page 87]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -4869,7 +4925,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                 [Page 87]
+Royer                     Expires 24 June 2027                 [Page 88]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -4925,7 +4981,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                 [Page 88]
+Royer                     Expires 24 June 2027                 [Page 89]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -4981,7 +5037,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                 [Page 89]
+Royer                     Expires 24 June 2027                 [Page 90]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -5037,7 +5093,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                 [Page 90]
+Royer                     Expires 24 June 2027                 [Page 91]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -5093,7 +5149,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                 [Page 91]
+Royer                     Expires 24 June 2027                 [Page 92]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -5149,7 +5205,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                 [Page 92]
+Royer                     Expires 24 June 2027                 [Page 93]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -5205,7 +5261,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                 [Page 93]
+Royer                     Expires 24 June 2027                 [Page 94]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -5261,7 +5317,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                 [Page 94]
+Royer                     Expires 24 June 2027                 [Page 95]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -5317,7 +5373,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                 [Page 95]
+Royer                     Expires 24 June 2027                 [Page 96]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -5373,7 +5429,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                 [Page 96]
+Royer                     Expires 24 June 2027                 [Page 97]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -5429,7 +5485,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                 [Page 97]
+Royer                     Expires 24 June 2027                 [Page 98]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -5485,7 +5541,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                 [Page 98]
+Royer                     Expires 24 June 2027                 [Page 99]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -5541,7 +5597,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                 [Page 99]
+Royer                     Expires 24 June 2027                [Page 100]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -5597,7 +5653,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 100]
+Royer                     Expires 24 June 2027                [Page 101]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -5653,7 +5709,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 101]
+Royer                     Expires 24 June 2027                [Page 102]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -5709,7 +5765,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 102]
+Royer                     Expires 24 June 2027                [Page 103]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -5765,7 +5821,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 103]
+Royer                     Expires 24 June 2027                [Page 104]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -5821,7 +5877,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 104]
+Royer                     Expires 24 June 2027                [Page 105]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -5877,7 +5933,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 105]
+Royer                     Expires 24 June 2027                [Page 106]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -5933,7 +5989,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 106]
+Royer                     Expires 24 June 2027                [Page 107]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -5989,7 +6045,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 107]
+Royer                     Expires 24 June 2027                [Page 108]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -6045,7 +6101,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 108]
+Royer                     Expires 24 June 2027                [Page 109]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -6101,7 +6157,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 109]
+Royer                     Expires 24 June 2027                [Page 110]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -6157,7 +6213,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 110]
+Royer                     Expires 24 June 2027                [Page 111]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -6213,7 +6269,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 111]
+Royer                     Expires 24 June 2027                [Page 112]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -6269,7 +6325,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 112]
+Royer                     Expires 24 June 2027                [Page 113]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -6286,29 +6342,54 @@ Internet-Draft                  CO-OP FDL                  December 2026
    The root element of a Flow file is <Flow>.  When this file declares
    the application's <Version> elements, they come before any Record,
    Namespace, or Enum (Section 10.1.14).  It holds, in any order,
-   Include, Require, and Using elements (Section 10.1.2, Section 17.5),
-   Namespace elements and the declarations a Namespace holds, such as
-   Records and Enums, and at most one <Global> element and at most one
-   <Local> element:
+   Include, Require, and Using elements (Section 10.1.2, Section 17.7),
+   and at most one <Global> element and at most one <Local> element.
+   Namespace elements do not belong directly in the root, and neither do
+   the declarations a Namespace holds: a Namespace belongs inside a
+   Global or Local part, or nested inside another Namespace, and a
+   Record, Enum, Typedef or <V> belongs inside a part or inside a
+   Namespace inside a part.  Which part a declaration sits in decides
+   how long it exists; which Namespace it sits in, if any, decides its
+   qualified name (Section 17.3):
 
    <Flow>
-       <Include File="Thermostat.coop"/>
-       <Global>
-           <V Name="Units" Type="String" Default="F" Sync="NoSync"/>
-           <Task Name="ErrorHandler" AutoStart="true"> ... </Task>
-       </Global>
-       <Local>
-           <Record Name="Door" Authority="Object"> ... </Record>
-           <Event Name="DoorOpened"> ... </Event>
-           <Task Name="Doorbell" AutoStart="true"> ... </Task>
-       </Local>
-   </Flow>
+                       <Include File="Thermostat.coop"/>
+                       <Global>
+                           <V Name="Units" Type="String" Default="F"
+                              Sync="NoSync"/>
+                           <Task Name="ErrorHandler" AutoStart="true">
+                               ...
+                           </Task>
+                       </Global>
+                       <Local>
+                           <Record Name="Door" Authority="Object"> ...
+                           </Record>
+                           <Event Name="DoorOpened"> ... </Event>
+                           <Task Name="Doorbell" AutoStart="true"> ...
+                           </Task>
+                       </Local>
+                   </Flow>
 
-   Global and Local hold unsynchronized variables (<V> with
-   Sync="NoSync"), Events, Callables, Tasks, and Records and Enums.  A
-   <V> directly in Global or Local is never synchronized (Section 12.1);
-   data that is shared with other participants is declared in a Record,
-   which can itself be in Global or Local.
+   Global and Local hold declarations: unsynchronized variables (<V>
+   with Sync="NoSync"), Records, Enums, Typedefs, Events, Callables,
+   Tasks, Bases, LoadGroups, Loadables, and Namespace elements holding
+   Records, Enums, Typedefs, nested Namespaces and <V> elements.
+   Events, Callables and Tasks live in the part itself, outside any
+   Namespace.  A <V> directly in Global or Local is never synchronized
+   (Section 12.1); data that is shared with other participants is
+   declared in a Record, which can itself be in Global or Local,
+
+
+
+Royer                     Expires 24 June 2027                [Page 114]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
+   directly or inside a Namespace there.  A declaration written directly
+   in the Global part is in the reserved Global namespace and is named
+   Global.Name; a declaration written directly in the Local part is
+   unqualified, because Local is not a namespace (Section 17.3).
 
    Statements are not allowed directly in Global or Local; they belong
    in a Task or a Callable.  A Task with AutoStart="true" runs
@@ -6319,16 +6400,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
    The application loads Flow files through the Flow implementation's
    application interface.  Global and Local differ in how long their
    contents exist:
-
-
-
-
-
-
-Royer                     Expires 23 June 2027                [Page 113]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
 
         +=========+===============+===============================+
         | Element | Comes into    | Goes out of scope             |
@@ -6362,6 +6433,15 @@ Internet-Draft                  CO-OP FDL                  December 2026
    value for the next time that part is loaded.  Callables it declares
    can no longer be called.
 
+
+
+
+
+Royer                     Expires 24 June 2027                [Page 115]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
    A Record or Enum declared in a Global or Local part is part of the
    data dictionary like any other, with its own Dictid, and is
    synchronized while that part is in scope.  This lets a part that is
@@ -6373,41 +6453,287 @@ Internet-Draft                  CO-OP FDL                  December 2026
    part in scope ignores synchronization for those Records, as it would
    for any Record it does not know ([CO-OP]).
 
-17.3.  Finding a name
+17.3.  The Global namespace
 
-   A name used in a Task or Callable, in a ${Name} reference or a
-   VarRef, EventRef, CallableRef, or TaskRef attribute, is looked for in
-   this order:
+   The Global part is a namespace.  Its name is Global, and that name is
+   reserved for it.  A named declaration written directly in a Global
+   part -- a <V>, <Record>, <Enum>, <Typedef>, <Event>, <Callable>,
+   <Task>, <Base>, <LoadGroup> or <Loadable> whose Name is Name -- has
+   the qualified name Global.Name.  The Name attribute itself is still
+   written as the bare Name; the qualified name is derived from where
+   the declaration sits, as it is for a declaration inside any other
+   Namespace (Section 10.1.2).  Global.Name is the declaration's
+   identity: it is the name the data dictionary holds it under, the name
+   a Persist value is remembered under, and the name the application
+   interface and other participants use for it.
+
+   An explicit Namespace element named Global, written directly inside a
+   Global part, is that same reserved namespace, not a namespace inside
+   it:
+
+   <Global>
+                   <V Name="Units" Type="String" Default="F"
+                      Sync="NoSync"/>
+                   <Namespace Name="Global">
+                       <V Name="FirstTime" Type="Bool" Default="true"
+                          Sync="NoSync"/>
+                   </Namespace>
+               </Global>
+
+   Units is Global.Units and FirstTime is Global.FirstTime.  Neither is
+   Global.Global.Units or Global.Global.FirstTime; that doubled form
+   MUST NOT be produced and MUST NOT be accepted as a reference to
+   either declaration.  Moving a declaration between the two spellings
+   -- directly in the Global part, or inside an explicit Namespace
+   Global in a Global part -- does not change the declaration at all:
+   its qualified name, its Dictid, and its Persist entry are the same
+   before and after the move.  More than one explicit Namespace Global
+   may appear, in one Global part or in several; they all declare into
+   the one Global namespace.
 
 
 
-Royer                     Expires 23 June 2027                [Page 114]
+Royer                     Expires 24 June 2027                [Page 116]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
 
-   1.  The Params of the Callable or Task it is in.
+   A Namespace with any other name, written inside a Global part, keeps
+   its own name.  It is not prefixed by Global:
 
-   2.  The Local part in scope, for code in that Local part.
+   <Global>
+                   <Namespace Name="Ship">
+                       <Record Name="Berth" Authority="Host">
+                           <V Name="Occupied" Type="Bool"
+                              Default="false"/>
+                       </Record>
+                   </Namespace>
+               </Global>
 
-   3.  The Global parts in scope.
+   The Record is Ship.Berth, never Global.Ship.Berth.  The part still
+   decides how long the declaration exists: Ship.Berth comes into scope
+   and goes out of scope with the Global part that declares it, exactly
+   as Global.Units does.  The Namespace decides the qualified name; the
+   part decides the lifetime.  A nested Namespace extends its own name
+   in the usual way, so a Berth inside a Namespace Cabin inside Ship is
+   Ship.Cabin.Berth, in whichever part the outermost Namespace sits.
+
+   The Local part is not a namespace and creates none.  A named
+   declaration written directly in a Local part is unqualified: a <V
+   Name="Score"> directly in Local is Score, and there is no
+   Local.Score.  A reference written Local.Score MUST NOT be resolved to
+   that declaration.  A Namespace with another name inside a Local part
+   keeps its own name, as in a Global part, and takes the Local part's
+   lifetime: a Record Oven inside a Namespace Kitchen inside Local is
+   Kitchen.Oven, and it goes out of scope when that Local part is
+   replaced.
+
+   Global is a reserved name.  Except for the one explicit Namespace
+   Global directly inside a Global part, described above, Global MUST
+   NOT be used as the Name of any declaration, as any segment of a
+   Namespace name, or as an alias given by an As attribute.  A Namespace
+   named Global inside a Local part, a Namespace named Global nested
+   inside another Namespace, a Namespace whose name begins or ends with
+   Global as a segment, such as Global.Ship or Ship.Global, and a second
+   Namespace Global nested inside an explicit Namespace Global are all
+   compiler errors.  Local is reserved in the same way as a name: no
+   Namespace may be named Local, and no alias may be Local, so that the
+   absence of a Local namespace cannot be undone by declaring one.  A
+   Using element is neither needed nor permitted for the Global
+   namespace; Global.Name is always available as a spelling, in every
+   part, without one.
+
+   All Global parts in scope at once share the one Global namespace.
+   They are not separate namespaces that happen to have the same name.
+   The same qualified name declared twice is therefore a duplicate-name
+
+
+
+Royer                     Expires 24 June 2027                [Page 117]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
+   compiler error, however the two declarations are spelled and wherever
+   they were written: directly in a Global part and again inside an
+   explicit Namespace Global, in two Global parts in scope at once, or
+   in two files brought together by Include or Require (Section 17.6,
+   Section 17.7).  When the duplicate arrives by loading a second Global
+   part, the load is refused and the Flow implementation reports the
+   error, as for any duplicate name (Section 17.5); loading a Global
+   part again under the same UniqueID replaces that part, as the
+   application interface defines, and is not a duplicate.  The same rule
+   applies inside any other Namespace: Ship.Berth declared in a Global
+   part and again in a Local part is one duplicate Ship.Berth, even
+   though the two parts have different lifetimes.  The same bare
+   spelling in Local and in Global is not a duplicate, because the
+   qualified names differ: Score in Local and Global.Score are two
+   declarations.
+
+17.4.  Dictionary and Persist names under the Global namespace
+
+   A declaration's qualified name is its identity in the data dictionary
+   and, for a variable with Persist="true", the name its remembered
+   value is kept under.  Naming the Global namespace therefore renames
+   every declaration written directly in a Global part: what an earlier
+   implementation held in the dictionary as the bare Door, and
+   remembered a Persist value for as the bare Units, is now Global.Door
+   and Global.Units.  This section defines how that rename is carried
+   out, so that no Dictid and no remembered value is lost or given to
+   the wrong declaration.  A declaration already inside an explicit
+   Namespace Global, or inside any other Namespace, already has its
+   qualified name and does not move.  A declaration written directly in
+   a Local part stays unqualified and does not move.
+
+   In the data dictionary, the entry moves; it is not replaced.  An
+   implementation or editor that holds a dictionary entry under the bare
+   name of a declaration written directly in a Global part MUST carry
+   that entry, with its Dictid unchanged, to the qualified name
+   Global.Name, and MUST NOT assign a new Dictid merely because the
+   Global prefix was added.  The members move with it: a member Open of
+   that Record was Door.Open and is now Global.Door.Open, with its own
+   Dictid unchanged, and an Enum member moves the same way.  Because the
+   Dictid is what travels on the wire, a participant whose dictionary
+   still says Door and a participant whose dictionary says Global.Door,
+   with the same Dictid, are speaking of the same Record; the rename
+   alone is not a wire change and does not by itself require a new
+   Version.  The old bare entry MUST NOT afterwards be reused for a
+   different declaration: a later Local Door is the unqualified Door, a
+   different declaration from Global.Door, and it MUST get its own entry
+   and its own Dictid.
+
+
+
+
+Royer                     Expires 24 June 2027                [Page 118]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
+   If a dictionary already holds both spellings -- a bare Door from a
+   declaration written directly in a Global part, and a Global.Door from
+   the same declaration written inside an explicit Namespace Global, in
+   an earlier version of the file or in another file -- they are entries
+   for one declaration, and they MUST be merged into the one Global.Door
+   entry.  If the two entries carry the same Dictid, the merge is
+   silent.  If they carry different Dictids, that is a dictionary
+   conflict: the implementation or editor MUST report it and MUST NOT
+   silently keep one Dictid and discard the other, because participants
+   may already be using either one on the wire.  Resolving the conflict,
+   by retiring one Dictid in a new Version, is the developer's decision.
+
+   Persist values move the same way.  The remembered value of a variable
+   with Persist="true" written directly in a Global part is kept under
+   Global.Name.  When such a variable is first loaded by an
+   implementation that follows this section, if no value is remembered
+   under Global.Name and a value is remembered under the bare Name from
+   before the rename, the implementation MUST adopt that value as the
+   value of Global.Name, and MUST write it back under Global.Name before
+   the bare entry is retired, so that a failure during the move loses
+   nothing.  If a value is already remembered under Global.Name --
+   because the variable was written inside an explicit Namespace Global,
+   or because the move already happened -- that value is the variable's
+   value, and a leftover bare entry MUST NOT overwrite it.  The bare
+   entry is retired only after the value is safely kept under
+   Global.Name, and retiring it MUST NOT delete a value that belongs to
+   a Local variable of the same bare spelling: after the move, a Local
+   Score with Persist="true" is remembered under the unqualified Score
+   and a Global Score under Global.Score, and the two entries are
+   separate.  An implementation that cannot tell whether a leftover bare
+   entry belonged to the Global variable or to a Local variable of the
+   same spelling MUST NOT guess: it keeps the entry, uses Global.Name
+   for the Global variable, and reports the leftover entry for the
+   developer to resolve.
+
+   Nothing else about Persist changes.  A variable inside an explicit
+   Namespace Global was already remembered under Global.Name and keeps
+   its entry; a variable inside any other Namespace keeps its
+   Namespace.Name entry; a Local variable keeps its unqualified entry.
+   Moving a declaration between the direct spelling and the explicit
+   Namespace Global spelling, in either direction, moves no dictionary
+   entry and no Persist entry, because the qualified name does not
+   change.
+
+
+
+
+
+
+
+
+Royer                     Expires 24 June 2027                [Page 119]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
+17.5.  Finding a name
+
+   A name used in a Task or Callable, in a ${Name} reference or a
+   VarRef, EventRef, CallableRef, or TaskRef attribute, may be written
+   bare, as Name, or qualified, as Global.Name or Ship.Berth.  A
+   qualified name names its Namespace, so it is looked up in that
+   Namespace and nowhere else: Global.Name is the declaration of that
+   name in the Global namespace, whether it was written directly in a
+   Global part or inside an explicit Namespace Global there, and it is
+   found even when the Local part declares the same bare spelling.  A
+   name from any other Namespace MUST be written qualified, or with an
+   alias, as defined in Section 10.1.2; being declared in the same part
+   does not make Ship.Berth reachable as bare Berth.
+
+   A bare name is looked for in this order:
+
+   1.  The Params of the Callable or Task it is in, and any other name
+       scoped to the statement it is in.
+
+   2.  The Local part in scope, for code in that Local part: the
+       unqualified declarations written directly in it.
+
+   3.  The Global namespace: the declarations written directly in a
+       Global part in scope, and those inside an explicit Namespace
+       Global there, which are the same declarations under the same
+       Global.Name.
 
    4.  The data dictionary: Records, Enums, and Namespaces, as defined
        in Section 7.
 
-   The first match is used, so a name in Local hides the same name in
-   Global.  The compiler SHOULD warn when one name is declared in both.
-   The same name declared in two Global parts in scope at once is an
-   error, which the Flow implementation reports with an Error Event when
-   the second one is loaded (Section 15.7).
+   The first match is used, so a name in Local hides the same bare name
+   in Global: with a Score in Local and a Global.Score, bare Score in
+   Local code is the Local Score, and Global.Score still reaches the
+   Global one.  The compiler SHOULD warn when one bare spelling is
+   declared in both.  The same qualified name declared in two Global
+   parts in scope at once is an error, which the Flow implementation
+   reports with an Error Event when the second one is loaded
+   (Section 15.7).
 
-   Code in a Global part sees only Global parts and the data dictionary,
-   never a Local part, because a Global part stays in scope while Local
-   parts come and go.  A name used in a Global part that is declared
-   only in a Local part is a compiler error.  Code in a Local part can
-   use names from the Global parts.
+   Code in a Global part sees only the Global namespace, the other
+   Namespaces declared in Global parts in scope, and the data
+   dictionary, never a Local part, because a Global part stays in scope
+   while Local parts come and go.  A bare name used in a Global part is
+   therefore looked up in the Global namespace only, after its Params; a
+   name declared only in a Local part is a compiler error there.  Code
+   in a Local part can use names from the Global namespace, bare or as
+   Global.Name.
 
-17.4.  Including files
+
+
+
+Royer                     Expires 24 June 2027                [Page 120]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
+   The same lookup applies to a Type name and to the variable named by a
+   VariableChanged: Event.  A Type written bare is looked up first in
+   the Namespace the declaration sits in, if any, and then in the Local
+   part and the Global namespace in the order above; a Type in another
+   Namespace is written qualified, as Ship.Berth or Global.Door.  The
+   canonical name of the change Event for a Global variable is
+   VariableChanged:Global.Name, and for a Local variable
+   VariableChanged:Name; the bare form after the colon is looked up in
+   the Local part first and then in the Global namespace, as any other
+   bare name is.
+
+17.6.  Including files
 
    An included file is a Flow file like any other: its root is a <Flow>
    element, and it can have its own <Global>, its own <Local>, both, or
@@ -6415,14 +6741,21 @@ Internet-Draft                  CO-OP FDL                  December 2026
    included, its parts merge with the including file's parts, as if they
    were written there:
 
-   *  Its Global part becomes part of the including file's Global part.
+   *  Its Global part becomes part of the including file's Global part,
+      and its direct declarations join the one Global namespace, as
+      Global.Name, whether they were written directly in its Global part
+      or inside an explicit Namespace Global there.
 
-   *  Its Local part becomes part of the including file's Local part.
+   *  Its Local part becomes part of the including file's Local part,
+      and its direct declarations stay unqualified.
 
-   *  Its Records, Enums, and Namespaces, wherever they are in it, are
-      added to the data dictionary, and keep the scope they have in the
-      included file: a Record in its Local part is in the including
-      file's Local part.
+   *  Its Records, Enums, Typedefs, and Namespaces keep the qualified
+      names and the part scope they have in the included file: a Record
+      in its Local part is in the including file's Local part, a Record
+      inside a Namespace Ship in either part is Ship.Name with that
+      part's lifetime, and a Namespace Global in its Local part is a
+      compiler error in the included file, as it would be in the
+      including file.
 
    If the including file has no Global or no Local part, the included
    file's part becomes that part.  This lets one file be built from
@@ -6437,7 +6770,10 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 115]
+
+
+
+Royer                     Expires 24 June 2027                [Page 121]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -6465,11 +6801,15 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
    The merge is by part, not by where the Include is written, so an
    Include belongs directly in <Flow>; an Include inside <Global> or
-   <Local> is a compiler error.  A name declared in both files, in the
-   same part, is a compiler error, as for any duplicate name
-   (Section 7).  A file is included once, as defined in Section 10.1.2.
+   <Local> is a compiler error.  After the merge, names are checked by
+   qualified name: the same Global.Name declared in the included file
+   and in the including file, in either spelling, is a duplicate-name
+   compiler error, and so is the same Ship.Name or the same unqualified
+   Local name declared in both.  A file is included once, as defined in
+   Section 10.1.2, so including the same file twice, directly or through
+   other files, does not declare its names twice and is not a duplicate.
 
-17.5.  Requiring a library
+17.7.  Requiring a library
 
    Optional libraries, such as speech, audio, and video, add Callables,
    Events, statements, and types to Flow.  A library is a Flow file that
@@ -6486,25 +6826,25 @@ Internet-Draft                  CO-OP FDL                  December 2026
        </Local>
    </Flow>
 
-   A Require is an Include (Section 17.4) with one more step:
 
 
 
-
-
-
-Royer                     Expires 23 June 2027                [Page 116]
+Royer                     Expires 24 June 2027                [Page 122]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
+
+   A Require is an Include (Section 17.6) with one more step:
 
    *  It includes the library's Flow file, from the system location
       defined in Section 10.1.2, and merges it by the same rules as an
       Include: the library's Global part becomes part of the including
       file's Global part, its Local part becomes part of the including
-      file's Local part, and its Records and Enums keep their scope.
-      Using a library's names without a Require for it is a compiler
-      error, and so is a Require for a library the compiler cannot find.
+      file's Local part, and its Records and Enums keep their scope, and
+      its direct Global declarations are named Global.Name in the
+      including file, as its own are.  Using a library's names without a
+      Require for it is a compiler error, and so is a Require for a
+      library the compiler cannot find.
 
    *  It also tells the Flow implementation to load the library's native
       code.  The native code is loaded when the first of the library's
@@ -6535,38 +6875,37 @@ Internet-Draft                  CO-OP FDL                  December 2026
    that file.  An alias MUST NOT be the same as a Namespace, Record, or
    other name visible in that file, or as another alias; if it is, that
    is a compiler error.  Two Requires for the same library in one file
-   can give two different aliases.
+   can give two different aliases.  An alias also MUST NOT be Global or
+   Local, which are reserved names (Section 17.3).
 
    As described in Section 10.1.2, a file that other files Include, and
    a library's Flow file, SHOULD NOT use As.
 
-   Library Namespaces starting with Flow are defined by this document
-   and later ones.  Other libraries use their own Namespaces.
 
 
 
 
-
-
-
-Royer                     Expires 23 June 2027                [Page 117]
+Royer                     Expires 24 June 2027                [Page 123]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
 
-17.6.  Loading application resources
+   Library Namespaces starting with Flow are defined by this document
+   and later ones.  Other libraries use their own Namespaces.
+
+17.8.  Loading application resources
 
    An application has resources that Flow code may need to ask for, such
    as a map, a set of images, or a large data file.  A <Loadable>
    element, in a Global or Local part or in a LoadGroup
-   (Section 17.7.4), declares one by Name.  Its Path attribute is passed
+   (Section 17.9.4), declares one by Name.  Its Path attribute is passed
    to the application as written; what it means is up to the
    application:
 
    <Loadable Name="Warehouse" Path="Maps/Warehouse"/>
 
    A Loadable can instead name a resource to download over the Internet,
-   by starting its Path with a Base, as defined in Section 17.7.
+   by starting its Path with a Base, as defined in Section 17.9.
 
    A <Load> statement asks the application to load a Loadable, and an
    <Unload> statement asks it to release one.  LoadRef names the
@@ -6602,10 +6941,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-
-
-
-Royer                     Expires 23 June 2027                [Page 118]
+Royer                     Expires 24 June 2027                [Page 124]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -6615,7 +6951,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
    a map can come with its own Flow file, which the application then
    loads.
 
-17.7.  Loading resources over the Internet
+17.9.  Loading resources over the Internet
 
    A resource does not have to ship with the application.  Levels,
    models, sounds, and other content can be published on a web server or
@@ -6634,14 +6970,14 @@ Internet-Draft                  CO-OP FDL                  December 2026
    Three things work together:
 
    *  A <Base> gives, for each engine, the URL that the containers and
-      the catalog are under (Section 17.7.1).
+      the catalog are under (Section 17.9.1).
 
    *  A Loadable whose Path starts with a Base names an asset to
-      download (Section 17.7.2).
+      download (Section 17.9.2).
 
    *  A <LoadGroup> holds the Loadables that belong together, such as
       one level or scene, and starts downloading them as soon as its
-      part of the Flow file is loaded (Section 17.7.4).
+      part of the Flow file is loaded (Section 17.9.4).
 
    <Base Name="BaseURL00" Engine="Unreal"
        Url="https://AdventureHUB.RiverExplorerCDN.com/unreal"
@@ -6661,12 +6997,12 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 119]
+Royer                     Expires 24 June 2027                [Page 125]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
 
-17.7.1.  Base
+17.9.1.  Base
 
    A <Base> element, in a Global or Local part, declares a read-only
    String variable that holds the URL a set of downloadable resources is
@@ -6717,12 +7053,12 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 120]
+Royer                     Expires 24 June 2027                [Page 126]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
 
-17.7.2.  Naming a resource to download
+17.9.2.  Naming a resource to download
 
    A Loadable names a resource to download when its Path starts with a
    reference to a Base, written as ${Name}. The rest of the Path, after
@@ -6736,16 +7072,16 @@ Internet-Draft                  CO-OP FDL                  December 2026
    A Base is the only variable a Path can refer to, and only at its
    start; any other ${} in a Path is a compiler error.  A Path that does
    not start with a Base reference names a resource the application
-   already has, as in Section 17.6.
+   already has, as in Section 17.8.
 
    Load, Unload, and the Loaded and Unloaded Events work for a
-   downloaded resource as for any other (Section 17.6), with one step
+   downloaded resource as for any other (Section 17.8), with one step
    first: the Flow implementation makes sure the containers that hold
    the asset are downloaded, and then asks the application to load the
    asset, giving it the asset's path and the location of the downloaded
    containers.  The application does not need network code of its own.
 
-17.7.3.  The catalog
+17.9.3.  The catalog
 
    The catalog is written by the engine's build, in the engine's own
    format, for example the content catalog of Unity Addressables, or the
@@ -6773,7 +7109,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 121]
+Royer                     Expires 24 June 2027                [Page 127]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -6782,7 +7118,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
    author of the Flow file never writes these values: the engine's build
    computes them when it writes the catalog.
 
-17.7.4.  LoadGroup and prefetching
+17.9.4.  LoadGroup and prefetching
 
    A <LoadGroup> element, in a Global or Local part, holds Loadables
    that belong together, such as the resources for one level or scene.
@@ -6806,7 +7142,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
    (Section 18).  The order is the order of the LoadGroups in the file,
    and of the Loadables in each LoadGroup.
 
-17.7.5.  When the resource is needed
+17.9.5.  When the resource is needed
 
    A resource is needed when a Load names it, or when the engine asks
    the Flow implementation for it through the application interface
@@ -6829,7 +7165,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 122]
+Royer                     Expires 24 June 2027                [Page 128]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -6848,7 +7184,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
    Kind DownloadFailed, and no Downloaded or Loaded Event is fired for
    that Loadable.  A later request tries again.
 
-17.7.6.  Downloading, stopping, and resuming
+17.9.6.  Downloading, stopping, and resuming
 
    Containers are downloaded with HTTP GET [RFC9110].  A redirect is
    followed only to another https URI.  Downloaded containers are kept
@@ -6885,7 +7221,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 123]
+Royer                     Expires 24 June 2027                [Page 129]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -6941,7 +7277,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 124]
+Royer                     Expires 24 June 2027                [Page 130]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -6956,27 +7292,27 @@ Internet-Draft                  CO-OP FDL                  December 2026
     | Provide   | Supply the functions that load and release the     |
     | Load and  | application's resources for Load and Unload        |
     | Unload    | statements, and report when each is done or has    |
-    |           | failed (Section 17.6).                             |
+    |           | failed (Section 17.8).                             |
     +-----------+----------------------------------------------------+
     | Provide a | Tell the Flow implementation where to keep         |
     | download  | downloaded containers and partial downloads        |
-    | cache     | (Section 17.7.6), and optionally how much space    |
+    | cache     | (Section 17.9.6), and optionally how much space    |
     |           | they may use.  A Flow implementation MAY remove    |
     |           | cached containers that are not loaded to stay      |
     |           | within that space.                                 |
     +-----------+----------------------------------------------------+
     | Provide   | Optional.  Supply HTTP header fields, such as      |
     | request   | Authorization, to add to the download requests for |
-    | headers   | a given host (Section 17.7.6), so that credentials |
+    | headers   | a given host (Section 17.9.6), so that credentials |
     |           | stay out of Flow files.                            |
     +-----------+----------------------------------------------------+
     | Set       | Set how many downloads the Flow implementation     |
-    | download  | runs at once while prefetching (Section 17.7.4).   |
+    | download  | runs at once while prefetching (Section 17.9.4).   |
     | limits    |                                                    |
     +-----------+----------------------------------------------------+
     | Request a | Ask for the downloaded containers of a resource,   |
     | resource  | by Loadable Name or by asset path, and be told     |
-    |           | when they are ready, as defined in Section 17.7.5. |
+    |           | when they are ready, as defined in Section 17.9.5. |
     |           | This is how an engine's own asset loading, for     |
     |           | example a resource provider for Unity Addressables |
     |           | or an on-demand content installer for Unreal, gets |
@@ -6997,7 +7333,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 125]
+Royer                     Expires 24 June 2027                [Page 131]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -7038,7 +7374,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 19.  The Math library
 
-   The Math library, Flow.Math, is an optional library (Section 17.5) of
+   The Math library, Flow.Math, is an optional library (Section 17.7) of
    mathematical functions for expressions (Section 15.3).  The functions
    min, max, and abs are part of the core language and need no library
    (Table 39); the functions in this section need a Require:
@@ -7053,7 +7389,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 126]
+Royer                     Expires 24 June 2027                [Page 132]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -7084,7 +7420,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
    with the library's Namespace, as for any name from another namespace
    (Section 7), for example Flow.Math.sqrt(${X}), or by an alias for the
    Namespace given in the Require, for example Math.sqrt(${X}) after
-   <Require Library="Flow.Math" As="Math"/> (Section 17.5).  Its
+   <Require Library="Flow.Math" As="Math"/> (Section 17.7).  Its
    arguments are expressions, given in the order the Params are
    declared; an argument that does not fit its Param's Type, or the
    wrong number of arguments, is a compiler error.  An integer argument
@@ -7109,7 +7445,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 127]
+Royer                     Expires 24 June 2027                [Page 133]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -7165,7 +7501,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 128]
+Royer                     Expires 24 June 2027                [Page 134]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -7202,7 +7538,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 20.  The Media library
 
-   The Media library, Flow.Media, is an optional library (Section 17.5)
+   The Media library, Flow.Media, is an optional library (Section 17.7)
    for playing sound, video, and haptic feedback, such as a controller's
    vibration.  It is made of eight Callables with no body
    (Section 18.2), one Function and one Event; it adds no new elements
@@ -7221,7 +7557,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 129]
+Royer                     Expires 24 June 2027                [Page 135]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -7244,7 +7580,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 20.1.  Media
 
    A sound, a video, or a haptic pattern is an application resource,
-   declared with a Loadable (Section 17.6), and named by its Loadable's
+   declared with a Loadable (Section 17.8), and named by its Loadable's
    Name in the Media parameter of each Callable.  The application
    decides from the resource which kind it is.  Playing a Loadable that
    is not loaded loads it first, as a Load with Wait="true" and
@@ -7277,7 +7613,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 130]
+Royer                     Expires 24 June 2027                [Page 136]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -7333,7 +7669,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 131]
+Royer                     Expires 24 June 2027                [Page 137]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -7368,7 +7704,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 21.  The Interaction library
 
    The Interaction library, Flow.Interaction, is an optional library
-   (Section 17.5) that reports when objects in the application touch,
+   (Section 17.7) that reports when objects in the application touch,
    stop touching, hit, or are clicked.  It is made of Callables with no
    body (Section 18.2) and four Events; it adds no new elements to the
    language.  The application decides what touching means, for example a
@@ -7389,7 +7725,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 132]
+Royer                     Expires 24 June 2027                [Page 138]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -7445,7 +7781,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 133]
+Royer                     Expires 24 June 2027                [Page 139]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -7501,7 +7837,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 134]
+Royer                     Expires 24 June 2027                [Page 140]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -7519,7 +7855,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 22.  The Speech library
 
    The Speech library, Flow.Speech, is an optional library
-   (Section 17.5) for speaking text aloud and for recognizing what
+   (Section 17.7) for speaking text aloud and for recognizing what
    people say.  It is made of Callables with no body (Section 18.2),
    Events, and a few read-only Global variables; it adds no new elements
    to the language.
@@ -7557,7 +7893,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 135]
+Royer                     Expires 24 June 2027                [Page 141]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -7613,7 +7949,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 136]
+Royer                     Expires 24 June 2027                [Page 142]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -7669,7 +8005,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 137]
+Royer                     Expires 24 June 2027                [Page 143]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -7725,7 +8061,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 138]
+Royer                     Expires 24 June 2027                [Page 144]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -7781,7 +8117,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 139]
+Royer                     Expires 24 June 2027                [Page 145]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -7816,7 +8152,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 23.  The UI library
 
-   The UI library, Flow.UI, is an optional library (Section 17.5) for
+   The UI library, Flow.UI, is an optional library (Section 17.7) for
    showing messages and text to people, and for asking them for an
    answer or for typed text.  It is made of Callables with no body
    (Section 18.2) and Events; it adds no new elements to the language.
@@ -7837,7 +8173,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 140]
+Royer                     Expires 24 June 2027                [Page 146]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -7893,7 +8229,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 141]
+Royer                     Expires 24 June 2027                [Page 147]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -7949,7 +8285,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 142]
+Royer                     Expires 24 June 2027                [Page 148]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -7986,7 +8322,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 24.  The Look library
 
-   The Look library, Flow.Look, is an optional library (Section 17.5)
+   The Look library, Flow.Look, is an optional library (Section 17.7)
    for changing how the application's objects look: swapping their
    materials, setting material parameters such as a color or a glow, and
    showing or hiding them, at once or over time.  It is made of
@@ -8005,7 +8341,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 143]
+Royer                     Expires 24 June 2027                [Page 149]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -8033,7 +8369,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
    materials, one per part, each in a numbered slot starting at 0; which
    part is which slot is up to the application.
 
-   A material is a <Loadable> (Section 17.6), named in the Material
+   A material is a <Loadable> (Section 17.8), named in the Material
    Param.  Using a material that is not loaded loads it first.  A
    material parameter is named by a String the material defines, such as
    "Glow" or "BaseColor".
@@ -8061,7 +8397,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 144]
+Royer                     Expires 24 June 2027                [Page 150]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -8117,7 +8453,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 145]
+Royer                     Expires 24 June 2027                [Page 151]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -8164,7 +8500,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 25.  The Proximity library
 
    The Proximity library, Flow.Proximity, is an optional library
-   (Section 17.5) that measures how near two objects are, whether they
+   (Section 17.7) that measures how near two objects are, whether they
    are getting nearer or farther apart, and whether, if they keep moving
    as they are, they will touch.  It can answer once, with Functions, or
    keep watching two objects and fire Events when something changes.  It
@@ -8173,7 +8509,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 146]
+Royer                     Expires 24 June 2027                [Page 152]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -8229,7 +8565,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 147]
+Royer                     Expires 24 June 2027                [Page 153]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -8285,7 +8621,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 148]
+Royer                     Expires 24 June 2027                [Page 154]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -8341,7 +8677,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 149]
+Royer                     Expires 24 June 2027                [Page 155]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -8397,7 +8733,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 150]
+Royer                     Expires 24 June 2027                [Page 156]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -8444,7 +8780,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 26.  The Place library
 
-   The Place library, Flow.Place, is an optional library (Section 17.5)
+   The Place library, Flow.Place, is an optional library (Section 17.7)
    for where the application's objects are: setting their position,
    rotation, and scale, at once or smoothly over time, getting them,
    keeping a Flow variable in step with an object, and finding an object
@@ -8453,7 +8789,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 151]
+Royer                     Expires 24 June 2027                [Page 157]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -8509,7 +8845,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 152]
+Royer                     Expires 24 June 2027                [Page 158]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -8565,7 +8901,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 153]
+Royer                     Expires 24 June 2027                [Page 159]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -8621,7 +8957,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 154]
+Royer                     Expires 24 June 2027                [Page 160]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -8677,7 +9013,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 155]
+Royer                     Expires 24 June 2027                [Page 161]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -8733,7 +9069,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 156]
+Royer                     Expires 24 June 2027                [Page 162]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -8789,7 +9125,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 157]
+Royer                     Expires 24 June 2027                [Page 163]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -8818,7 +9154,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 27.  The Physics library
 
    The Physics library, Flow.Physics, is an optional library
-   (Section 17.5) for pushing and spinning the application's objects
+   (Section 17.7) for pushing and spinning the application's objects
    through its physics engine, and for controlling how the engine treats
    them.  It is made of Callables with no body (Section 18.2); it adds
    no new elements to the language.  An object is named by a String, the
@@ -8845,7 +9181,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 158]
+Royer                     Expires 24 June 2027                [Page 164]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -8901,7 +9237,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 159]
+Royer                     Expires 24 June 2027                [Page 165]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -8957,7 +9293,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 160]
+Royer                     Expires 24 June 2027                [Page 166]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -9000,7 +9336,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 28.  The Voice library
 
-   The Voice library, Flow.Voice, is an optional library (Section 17.5)
+   The Voice library, Flow.Voice, is an optional library (Section 17.7)
    for live voice conversation between participants: who hears whom,
    muting, push-to-talk, how loud each person is, and who is talking.
    It is made of Callables with no body (Section 18.2) and Events; it
@@ -9013,7 +9349,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 161]
+Royer                     Expires 24 June 2027                [Page 167]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -9069,7 +9405,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 162]
+Royer                     Expires 24 June 2027                [Page 168]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -9125,7 +9461,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 163]
+Royer                     Expires 24 June 2027                [Page 169]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -9173,7 +9509,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 29.  The Character library
 
    The Character library, Flow.Character, is an optional library
-   (Section 17.5) for characters: the people, animals, robots, and
+   (Section 17.7) for characters: the people, animals, robots, and
    avatars of the participants that an application animates.  It makes a
    character walk, run, jump, crouch, hold something, press a button, or
    do an action such as waving.  It is made of Callables with no body
@@ -9181,7 +9517,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 164]
+Royer                     Expires 24 June 2027                [Page 170]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -9237,7 +9573,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 165]
+Royer                     Expires 24 June 2027                [Page 171]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -9293,7 +9629,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 166]
+Royer                     Expires 24 June 2027                [Page 172]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -9349,7 +9685,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 167]
+Royer                     Expires 24 June 2027                [Page 173]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -9405,7 +9741,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 168]
+Royer                     Expires 24 June 2027                [Page 174]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -9461,7 +9797,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 169]
+Royer                     Expires 24 June 2027                [Page 175]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -9517,7 +9853,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 170]
+Royer                     Expires 24 June 2027                [Page 176]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -9563,8 +9899,8 @@ Internet-Draft                  CO-OP FDL                  December 2026
    New animations can be added while the application runs, with no
    change to this library, to the application, or to Flow code that
    already works.  An animation pack is an application resource,
-   declared with a Loadable (Section 17.6), so it can ship with the
-   application or be downloaded (Section 17.7).
+   declared with a Loadable (Section 17.8), so it can ship with the
+   application or be downloaded (Section 17.9).
 
 
 
@@ -9573,7 +9909,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 171]
+Royer                     Expires 24 June 2027                [Page 177]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -9629,7 +9965,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 172]
+Royer                     Expires 24 June 2027                [Page 178]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -9685,7 +10021,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 173]
+Royer                     Expires 24 June 2027                [Page 179]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -9741,7 +10077,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 174]
+Royer                     Expires 24 June 2027                [Page 180]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -9797,7 +10133,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 175]
+Royer                     Expires 24 June 2027                [Page 181]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -9853,7 +10189,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 176]
+Royer                     Expires 24 June 2027                [Page 182]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -9909,7 +10245,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 177]
+Royer                     Expires 24 June 2027                [Page 183]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -9965,7 +10301,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 178]
+Royer                     Expires 24 June 2027                [Page 184]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -10021,7 +10357,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 179]
+Royer                     Expires 24 June 2027                [Page 185]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -10062,7 +10398,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
    code input: review it before compiling it, and compile it only in an
    environment where generated code cannot harm the host.
 
-   Apart from downloading resources (Section 17.7), the FDL defines no
+   Apart from downloading resources (Section 17.9), the FDL defines no
    network behavior.  The security properties of synchronization,
    ownership, and participant identity for the records a FDL file
    declares are defined in [CO-OP].
@@ -10077,7 +10413,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 180]
+Royer                     Expires 24 June 2027                [Page 186]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -10088,7 +10424,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
    developer who compiles a token into a program SHOULD use a token
    whose use can be limited and that can be revoked.
 
-   Downloading resources (Section 17.7) makes the application fetch
+   Downloading resources (Section 17.9) makes the application fetch
    catalogs and containers from a server over the Internet.  Only https
    is allowed, including after redirects, so that the server is
    authenticated and the octets are protected in transit.  This protects
@@ -10105,11 +10441,11 @@ Internet-Draft                  CO-OP FDL                  December 2026
    engine's own loaders.  Those loaders SHOULD treat downloaded data as
    untrusted input.  A downloaded resource is never loaded as a Flow
    file by the Flow implementation; an application that loads a Flow
-   file that came with a downloaded resource (Section 17.6) is loading
+   file that came with a downloaded resource (Section 17.8) is loading
    code from the network.
 
    A resumed download carries the validator of the partial download in
-   If-Range (Section 17.7.6), so that octets of two different versions
+   If-Range (Section 17.9.6), so that octets of two different versions
    of a container are never joined into one.  A partial download is kept
    apart from complete containers and is never given to the engine.
 
@@ -10133,7 +10469,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 181]
+Royer                     Expires 24 June 2027                [Page 187]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -10189,7 +10525,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 182]
+Royer                     Expires 24 June 2027                [Page 188]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -10245,7 +10581,7 @@ Appendix A.  The C API as built
 
 
 
-Royer                     Expires 23 June 2027                [Page 183]
+Royer                     Expires 24 June 2027                [Page 189]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -10301,7 +10637,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 184]
+Royer                     Expires 24 June 2027                [Page 190]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -10357,7 +10693,7 @@ A.1.  Runtime and loading
 
 
 
-Royer                     Expires 23 June 2027                [Page 185]
+Royer                     Expires 24 June 2027                [Page 191]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -10413,7 +10749,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 186]
+Royer                     Expires 24 June 2027                [Page 192]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -10469,7 +10805,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 187]
+Royer                     Expires 24 June 2027                [Page 193]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -10525,7 +10861,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 188]
+Royer                     Expires 24 June 2027                [Page 194]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -10581,7 +10917,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 189]
+Royer                     Expires 24 June 2027                [Page 195]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -10637,7 +10973,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 190]
+Royer                     Expires 24 June 2027                [Page 196]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -10693,7 +11029,7 @@ A.2.  Downloading resources
 
 
 
-Royer                     Expires 23 June 2027                [Page 191]
+Royer                     Expires 24 June 2027                [Page 197]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -10749,7 +11085,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 192]
+Royer                     Expires 24 June 2027                [Page 198]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -10805,7 +11141,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 193]
+Royer                     Expires 24 June 2027                [Page 199]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -10861,7 +11197,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 194]
+Royer                     Expires 24 June 2027                [Page 200]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -10917,7 +11253,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 195]
+Royer                     Expires 24 June 2027                [Page 201]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -10973,7 +11309,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 196]
+Royer                     Expires 24 June 2027                [Page 202]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -11029,7 +11365,7 @@ A.3.  Persist storage
 
 
 
-Royer                     Expires 23 June 2027                [Page 197]
+Royer                     Expires 24 June 2027                [Page 203]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -11085,7 +11421,7 @@ A.4.  Stepping, events, and variables
 
 
 
-Royer                     Expires 23 June 2027                [Page 198]
+Royer                     Expires 24 June 2027                [Page 204]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -11141,7 +11477,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 199]
+Royer                     Expires 24 June 2027                [Page 205]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -11197,7 +11533,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 200]
+Royer                     Expires 24 June 2027                [Page 206]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -11253,7 +11589,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 201]
+Royer                     Expires 24 June 2027                [Page 207]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -11309,7 +11645,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 202]
+Royer                     Expires 24 June 2027                [Page 208]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -11365,7 +11701,7 @@ A.5.  Native Callables and libraries
 
 
 
-Royer                     Expires 23 June 2027                [Page 203]
+Royer                     Expires 24 June 2027                [Page 209]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -11421,7 +11757,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 204]
+Royer                     Expires 24 June 2027                [Page 210]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -11477,7 +11813,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 205]
+Royer                     Expires 24 June 2027                [Page 211]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -11533,7 +11869,7 @@ A.6.  Instances and ownership
 
 
 
-Royer                     Expires 23 June 2027                [Page 206]
+Royer                     Expires 24 June 2027                [Page 212]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -11589,7 +11925,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 207]
+Royer                     Expires 24 June 2027                [Page 213]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -11645,7 +11981,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 208]
+Royer                     Expires 24 June 2027                [Page 214]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -11701,7 +12037,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 209]
+Royer                     Expires 24 June 2027                [Page 215]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -11757,7 +12093,7 @@ A.7.  Dictionary
 
 
 
-Royer                     Expires 23 June 2027                [Page 210]
+Royer                     Expires 24 June 2027                [Page 216]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -11813,7 +12149,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 211]
+Royer                     Expires 24 June 2027                [Page 217]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -11869,7 +12205,7 @@ A.8.  Session information, Secret, and devices
 
 
 
-Royer                     Expires 23 June 2027                [Page 212]
+Royer                     Expires 24 June 2027                [Page 218]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -11925,7 +12261,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 213]
+Royer                     Expires 24 June 2027                [Page 219]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -11981,7 +12317,7 @@ A.9.  CO-OP session
 
 
 
-Royer                     Expires 23 June 2027                [Page 214]
+Royer                     Expires 24 June 2027                [Page 220]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -12037,7 +12373,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 215]
+Royer                     Expires 24 June 2027                [Page 221]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -12093,7 +12429,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 216]
+Royer                     Expires 24 June 2027                [Page 222]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -12149,7 +12485,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 217]
+Royer                     Expires 24 June 2027                [Page 223]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -12205,7 +12541,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 218]
+Royer                     Expires 24 June 2027                [Page 224]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -12261,7 +12597,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 219]
+Royer                     Expires 24 June 2027                [Page 225]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -12317,7 +12653,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 220]
+Royer                     Expires 24 June 2027                [Page 226]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -12373,7 +12709,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 221]
+Royer                     Expires 24 June 2027                [Page 227]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -12411,7 +12747,7 @@ Index
       B
 
          Base
-            Files  Section 17.7.1, Paragraph 1
+            Files  Section 17.9.1, Paragraph 1
          Begin
             Statements  Section 15.2, Paragraph 1
          Break
@@ -12429,7 +12765,7 @@ Index
 
 
 
-Royer                     Expires 23 June 2027                [Page 222]
+Royer                     Expires 24 June 2027                [Page 228]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -12485,7 +12821,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 223]
+Royer                     Expires 24 June 2027                [Page 229]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -12541,7 +12877,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 224]
+Royer                     Expires 24 June 2027                [Page 230]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -12556,11 +12892,11 @@ Internet-Draft                  CO-OP FDL                  December 2026
       L
 
          Load
-            Files  Section 17.6, Paragraph 4
+            Files  Section 17.8, Paragraph 4
          Loadable
-            Files  Section 17.6, Paragraph 1
+            Files  Section 17.8, Paragraph 1
          LoadGroup
-            Files  Section 17.7.4, Paragraph 1
+            Files  Section 17.9.4, Paragraph 1
          Local
             Files  Table 43
          Loop
@@ -12597,7 +12933,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 225]
+Royer                     Expires 24 June 2027                [Page 231]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -12653,7 +12989,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 226]
+Royer                     Expires 24 June 2027                [Page 232]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -12709,7 +13045,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 227]
+Royer                     Expires 24 June 2027                [Page 233]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -12752,7 +13088,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
          Record
             Definition  Section 2
          Require
-            Files  Section 17.5, Paragraph 1
+            Files  Section 17.7, Paragraph 1
          Reset
             Event  Table 27
          ResumeTask
@@ -12765,7 +13101,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 228]
+Royer                     Expires 24 June 2027                [Page 234]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -12821,7 +13157,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
 
-Royer                     Expires 23 June 2027                [Page 229]
+Royer                     Expires 24 June 2027                [Page 235]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
@@ -12829,7 +13165,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
       U
 
          Unload
-            Files  Section 17.6, Paragraph 4
+            Files  Section 17.8, Paragraph 4
 
       V
 
@@ -12877,4 +13213,4 @@ Author's Address
 
 
 
-Royer                     Expires 23 June 2027                [Page 230]
+Royer                     Expires 24 June 2027                [Page 236]
