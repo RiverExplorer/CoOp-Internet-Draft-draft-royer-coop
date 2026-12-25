@@ -4565,6 +4565,9 @@ to fit, and never wrapped around: 500 into a variable declared
                 <t>When playback ends by reaching its end, the library fires the Event Flow.Media.Finished, with one parameter, Media, the Name of the Loadable that finished. It is not fired for media that is stopped, or that loops. A Task waits for it as for any Event:</t>
                 <sourcecode>&lt;Wait EventRef="Media.Finished"/&gt;
 &lt;If VarRef="EventArg:Media" Op="=Chime"&gt; ... &lt;/If&gt;</sourcecode>
+                <t>A Task that only cares about one Loadable can name it after a colon, in the way defined for the Clicked Event in <xref target="InteractionLibrary-Pairs"/>. In full, that form is Flow.Media.Finished:Chime:</t>
+                <sourcecode>&lt;Wait EventRef="Media.Finished:Chime"/&gt;</sourcecode>
+                <t>That Wait ends only when the Loadable named Chime finishes, so no EventArg:Media test is needed after it. The library still fires only Flow.Media.Finished, with its Media parameter, and the Flow implementation also delivers that firing, with its Params, to every Task waiting on the matching form for that Name, so EventArg:Media is still set for such a Task. The Wait on Media.Finished alone, above, still ends when any Loadable finishes. A Loadable Name used this way <bcp14>MUST NOT</bcp14> contain a colon.</t>
                 <t>Play with Wait="true" is simpler when the Task only needs to wait for its own media.</t>
                 <t>If the application cannot play Media, the library fires an Error Event with Kind LoadFailed, and the Call does nothing.</t>
             </section>

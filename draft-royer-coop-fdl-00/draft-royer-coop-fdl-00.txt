@@ -216,7 +216,7 @@ Internet-Draft                  CO-OP FDL                  December 2026
      20.1.  Media  . . . . . . . . . . . . . . . . . . . . . . . . . 136
      20.2.  Callables  . . . . . . . . . . . . . . . . . . . . . . . 136
      20.3.  The Finished Event . . . . . . . . . . . . . . . . . . . 138
-   21. The Interaction library . . . . . . . . . . . . . . . . . . . 138
+   21. The Interaction library . . . . . . . . . . . . . . . . . . . 139
      21.1.  Objects and registering  . . . . . . . . . . . . . . . . 139
 
 
@@ -227,10 +227,10 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
 
      21.2.  The Events . . . . . . . . . . . . . . . . . . . . . . . 140
-     21.3.  Waiting for one pair . . . . . . . . . . . . . . . . . . 140
+     21.3.  Waiting for one pair . . . . . . . . . . . . . . . . . . 141
    22. The Speech library  . . . . . . . . . . . . . . . . . . . . . 141
      22.1.  Providers  . . . . . . . . . . . . . . . . . . . . . . . 142
-     22.2.  Setting up a provider  . . . . . . . . . . . . . . . . . 142
+     22.2.  Setting up a provider  . . . . . . . . . . . . . . . . . 143
      22.3.  Speaking . . . . . . . . . . . . . . . . . . . . . . . . 145
      22.4.  Listening  . . . . . . . . . . . . . . . . . . . . . . . 146
      22.5.  Events and errors  . . . . . . . . . . . . . . . . . . . 147
@@ -7695,26 +7695,26 @@ Internet-Draft                  CO-OP FDL                  December 2026
    <Wait EventRef="Media.Finished"/>
    <If VarRef="EventArg:Media" Op="=Chime"> ... </If>
 
+   A Task that only cares about one Loadable can name it after a colon,
+   in the way defined for the Clicked Event in Section 21.3.  In full,
+   that form is Flow.Media.Finished:Chime:
+
+   <Wait EventRef="Media.Finished:Chime"/>
+
+   That Wait ends only when the Loadable named Chime finishes, so no
+   EventArg:Media test is needed after it.  The library still fires only
+   Flow.Media.Finished, with its Media parameter, and the Flow
+   implementation also delivers that firing, with its Params, to every
+   Task waiting on the matching form for that Name, so EventArg:Media is
+   still set for such a Task.  The Wait on Media.Finished alone, above,
+   still ends when any Loadable finishes.  A Loadable Name used this way
+   MUST NOT contain a colon.
+
    Play with Wait="true" is simpler when the Task only needs to wait for
    its own media.
 
    If the application cannot play Media, the library fires an Error
    Event with Kind LoadFailed, and the Call does nothing.
-
-21.  The Interaction library
-
-   The Interaction library, Flow.Interaction, is an optional library
-   (Section 17.7) that reports when objects in the application touch,
-   stop touching, hit, or are clicked.  It is made of Callables with no
-   body (Section 18.2) and four Events; it adds no new elements to the
-   language.  The application decides what touching means, for example a
-   contact sensor closing on a robot, or the start of an overlap in a
-   simulation.
-
-
-
-
-
 
 
 
@@ -7729,6 +7729,16 @@ Royer                     Expires 25 June 2027                [Page 138]
 
 Internet-Draft                  CO-OP FDL                  December 2026
 
+
+21.  The Interaction library
+
+   The Interaction library, Flow.Interaction, is an optional library
+   (Section 17.7) that reports when objects in the application touch,
+   stop touching, hit, or are clicked.  It is made of Callables with no
+   body (Section 18.2) and four Events; it adds no new elements to the
+   language.  The application decides what touching means, for example a
+   contact sensor closing on a robot, or the start of an overlap in a
+   simulation.
 
    <Flow>
        <Require Library="Flow.Interaction" As="Interaction"/>
@@ -7758,6 +7768,24 @@ Internet-Draft                  CO-OP FDL                  December 2026
    keeps the application from sending Flow reports that no Flow code
    wants: a busy device can have thousands of contacts a second.
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+Royer                     Expires 25 June 2027                [Page 139]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
     +============+========+==========================================+
     | Callable   | Params | Does                                     |
     +============+========+==========================================+
@@ -7774,17 +7802,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
    one that is not, does nothing.  A registration made by code in a
    <Local> ends when that Local is unloaded (Section 17); one made by
    code in a <Global> lasts until Flow ends.
-
-
-
-
-
-
-
-Royer                     Expires 25 June 2027                [Page 139]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
 
 21.2.  The Events
 
@@ -7817,6 +7834,14 @@ Internet-Draft                  CO-OP FDL                  December 2026
    A and B, and Object and Source, are object names.  AID and BID, and
    ObjectID, are the Object IDs (Section 10.1.10) of A, B, and Object,
    when that object is an instance of an Object Record, so that Flow
+
+
+
+Royer                     Expires 25 June 2027                [Page 140]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
    code can name the instance, as in Part[${EventArg:AID}]
    (Section 16.3).  For an object that is not an Object Record instance,
    the ID Param is not given.  Impulse, for Hit, is how hard the objects
@@ -7834,13 +7859,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
       Interaction.Touched:Gripper:Part.  The two names match in either
       order: that Wait continues when Gripper touches Part and when Part
       touches Gripper.
-
-
-
-Royer                     Expires 25 June 2027                [Page 140]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
 
    *  Clicked takes the clicked object's name, as in
       Interaction.Clicked:StopButton.
@@ -7866,6 +7884,20 @@ Internet-Draft                  CO-OP FDL                  December 2026
    Events, and a few read-only Global variables; it adds no new elements
    to the language.
 
+
+
+
+
+
+
+
+
+
+Royer                     Expires 25 June 2027                [Page 141]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
+
    <Flow>
        <Require Library="Flow.Speech" As="Speech"/>
        <Local>
@@ -7886,18 +7918,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
        </Local>
    </Flow>
 
-
-
-
-
-
-
-
-Royer                     Expires 25 June 2027                [Page 141]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
-
 22.1.  Providers
 
    The work of speaking and recognizing is done by a provider: a speech
@@ -7909,6 +7929,30 @@ Internet-Draft                  CO-OP FDL                  December 2026
 
    The library declares these read-only Global variables.  A <Set> of
    one is a compiler error.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Royer                     Expires 25 June 2027                [Page 142]
+
+Internet-Draft                  CO-OP FDL                  December 2026
+
 
    +================+========+=========================================+
    | Variable       | Type   | Holds                                   |
@@ -7945,15 +7989,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
        variable whose value comes from the build, with FromBuild
        (Section 10.1.7), passed to SetToken.
 
-
-
-
-
-Royer                     Expires 25 June 2027                [Page 142]
-
-Internet-Draft                  CO-OP FDL                  December 2026
-
-
    2.  Asked of the user, with the implementation's standard form: Setup
        shows a small form asking for the provider's token and any other
        fields it requires.
@@ -7967,41 +8002,6 @@ Internet-Draft                  CO-OP FDL                  December 2026
    plain file, and uses it again on later runs.  A later Setup or
    SetToken for the same provider replaces it.  Flow code never reads a
    stored token back.
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 
