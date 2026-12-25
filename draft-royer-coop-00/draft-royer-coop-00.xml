@@ -1457,7 +1457,7 @@ A Float128 variable is sent as an <xref target="RFC8746"/> typed array of one el
                         <li>A value less than -2^64 is sent as tag 3 (negative bignum), enclosing a Major type 2 byte string that holds n in network byte order, where the value is -1 - n.</li>
                     </ul>
                     <t>The byte string <bcp14>MUST NOT</bcp14> have leading zero octets, and <bcp14>MUST NOT</bcp14> be longer than 16 octets. A sender <bcp14>MUST NOT</bcp14> use a bignum for a value that fits in Major type 0 or Major type 1. A receiver <bcp14>MUST</bcp14> treat a value that does not fit the variable's declared type as an error.</t>
-                    <t>A bignum is the integer with the same value, not a distinct value: for example, 5 and tag 2 enclosing the byte string h'05' are the same integer, and in a CBOR map they would be duplicate keys (RFC 8949 erratum 9435, reported). CO-OP does not use CBOR maps, so no duplicate-key case arises on the CO-OP wire. A receiver <bcp14>MUST</bcp14> reject a bignum whose value fits in Major type 0 or Major type 1, including an empty byte string, which is 0 for tag 2 and -1 for tag 3 (RFC 8949 erratum 9436, reported).</t>
+                    <t>A bignum is the integer with the same value, not a distinct value: for example, 5 and tag 2 enclosing the byte string h'05' are the same integer, and in a CBOR map they would be duplicate keys (<xref target="RFC8949-Erratum-9435"/>, reported). CO-OP does not use CBOR maps, so no duplicate-key case arises on the CO-OP wire. A receiver <bcp14>MUST</bcp14> reject a bignum whose value fits in Major type 0 or Major type 1, including an empty byte string, which is 0 for tag 2 and -1 for tag 3 (RFC 8949 erratum 9436, reported).</t>
                     <figure anchor="UpTo64BitInteger">
                         <name>Integer up to 64 bits - Over the Wire</name>
                         <artset>
@@ -2970,6 +2970,15 @@ Only the next host or light-host in line sends PING, and only to the host or lig
             <references>
                 <name>Informative References</name>
                 <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.8126.xml"/>
+                <reference anchor="RFC8949-Erratum-9435" target="https://www.rfc-editor.org/errata/eid9435">
+                    <front>
+                        <title>Erratum 9435 to RFC 8949, "Concise Binary Object Representation (CBOR)", Section 5.6.1</title>
+                        <author fullname="Laurence Lundblade" initials="L." surname="Lundblade"/>
+                        <date day="19" month="December" year="2026"/>
+                    </front>
+                    <seriesInfo name="RFC Editor Errata" value="Errata-ID 9435"/>
+                    <annotation>Status: Reported, not yet verified. Technical erratum reported by Laurence Lundblade: in every data model that has bignums, a bignum is an integer, and a bignum and an integer with the same value are the same map key, so such keys in one CBOR map are duplicates.</annotation>
+                </reference>
                 <reference anchor="I-D.royer-coop-auth">
                     <front>
                         <title>Internet Coordination Protocol (CO-OP) Authentication</title>
