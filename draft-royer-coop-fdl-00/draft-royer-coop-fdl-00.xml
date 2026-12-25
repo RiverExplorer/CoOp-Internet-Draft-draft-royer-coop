@@ -7,7 +7,7 @@
         <author fullname="Doug Royer" initials="D." surname="Royer">
             <organization>RiverExplorer LLC</organization>
         </author>
-        <date day="22" month="December" year="2026"/>
+        <date day="24" month="December" year="2026"/>
         <area>General</area>
         <keyword>CO-OP</keyword>
         <keyword>Flow Definition Language</keyword>
@@ -3152,9 +3152,14 @@ Housekeeping needs no special Authority: Coop itself does what it needs, and cod
                             <td>IsDefault</td>
                             <td>equal to its Default. No value follows the operator.</td>
                         </tr>
+                        <tr>
+                            <td>IsEmpty</td>
+                            <td>a String holding no characters: its length is zero. No value follows the operator.</td>
+                        </tr>
                     </tbody>
                 </table>
-                <t>IsDefined, IsDefault, and Contains are negated by writing ! in front of them: !IsDefined, !IsDefault, and !Contains.</t>
+                <t>IsDefined, IsDefault, IsEmpty, and Contains are negated by writing ! in front of them: !IsDefined, !IsDefault, !IsEmpty, and !Contains.</t>
+                <t>IsEmpty is defined only for a String variable. IsEmpty or !IsEmpty on a variable of any other type is a compiler error. Only a String of length zero is empty: a String holding spaces, or any other characters, is not empty, and no trimming is done. A Secret String (<xref target="SecretVariables"/>) cannot be tested with IsEmpty or !IsEmpty, because a Secret variable can be tested only with IsDefined.</t>
                 <t>The comparison follows the declared type of the variable. Numbers compare by value. Strings and Chars compare by Unicode code point, so "Z" is less than "a". Enum variables compare equal or not equal by member, and the value is written as the member name; &lt;, &lt;=, &gt;, and &gt;= on an Enum are a compiler error. A Bool compares only with =, !=, and true or false. A value that cannot be converted to the variable's type, or an operator the type does not support, is a compiler error.</t>
             </section>
             <section anchor="Conditions-Approx">
