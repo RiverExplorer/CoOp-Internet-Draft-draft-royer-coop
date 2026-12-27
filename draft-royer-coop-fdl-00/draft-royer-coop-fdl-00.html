@@ -1228,7 +1228,7 @@ li > p:last-of-type:only-child {
 </tr></thead>
 <tfoot><tr>
 <td class="left">Royer</td>
-<td class="center">Expires 25 June 2027</td>
+<td class="center">Expires 29 June 2027</td>
 <td class="right">[Page]</td>
 </tr></tfoot>
 </table>
@@ -1241,12 +1241,12 @@ li > p:last-of-type:only-child {
 <dd class="internet-draft">draft-royer-coop-fdl-00</dd>
 <dt class="label-published">Published:</dt>
 <dd class="published">
-<time datetime="2026-12-22" class="published">22 December 2026</time>
+<time datetime="2026-12-26" class="published">26 December 2026</time>
     </dd>
 <dt class="label-intended-status">Intended Status:</dt>
 <dd class="intended-status">Standards Track</dd>
 <dt class="label-expires">Expires:</dt>
-<dd class="expires"><time datetime="2027-06-25">25 June 2027</time></dd>
+<dd class="expires"><time datetime="2027-06-29">29 June 2027</time></dd>
 <dt class="label-authors">Author:</dt>
 <dd class="authors">
 <div class="author">
@@ -1280,7 +1280,7 @@ li > p:last-of-type:only-child {
         time. It is inappropriate to use Internet-Drafts as reference
         material or to cite them other than as "work in progress."<a href="#section-boilerplate.1-3" class="pilcrow">¶</a></p>
 <p id="section-boilerplate.1-4">
-        This Internet-Draft will expire on 25 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
+        This Internet-Draft will expire on 29 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="copyright">
@@ -1707,6 +1707,9 @@ li > p:last-of-type:only-child {
 </li>
                   <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.17.2.9.2.6">
                     <p id="section-toc.1-1.17.2.9.2.6.1"><a href="#section-17.9.6" class="auto internal xref">17.9.6</a>.  <a href="#name-downloading-stopping-and-re" class="internal xref">Downloading, stopping, and resuming</a></p>
+</li>
+                  <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.17.2.9.2.7">
+                    <p id="section-toc.1-1.17.2.9.2.7.1"><a href="#section-17.9.7" class="auto internal xref">17.9.7</a>.  <a href="#name-the-configuration-file" class="internal xref">The Configuration file</a></p>
 </li>
                 </ul>
 </li>
@@ -5136,26 +5139,32 @@ main(int argc, char ** argv)
                     an implementation <span class="bcp14">MUST NOT</span> create a second
                     dictionary entry for it, and need not create the entry at all
                     when no Global declaration is in scope.<a href="#section-10.1.2-9" class="pilcrow">¶</a></p>
-<p id="section-10.1.2-10">A Namespace element can contain a &lt;V&gt; directly, outside any Record, as a namespace-level global, for example:<a href="#section-10.1.2-10" class="pilcrow">¶</a></p>
-<div class="sourcecode" id="section-10.1.2-11">
-<pre>&lt;V Name="SuperDuperValue" Type="Int8" Sync="NoSync"/&gt;</pre><a href="#section-10.1.2-11" class="pilcrow">¶</a>
+<p id="section-10.1.2-10">The same Namespace can be declared more than once in the
+                same part, in one file or across included files, and the
+                declarations merge into the one namespace, so that, for
+                example, several included files can each add their globals
+                to a shared namespace. A Dictid written for the Namespace
+                <span class="bcp14">MUST</span> agree wherever it is written.<a href="#section-10.1.2-10" class="pilcrow">¶</a></p>
+<p id="section-10.1.2-11">A Namespace element can contain a &lt;V&gt; directly, outside any Record, as a namespace-level global, for example:<a href="#section-10.1.2-11" class="pilcrow">¶</a></p>
+<div class="sourcecode" id="section-10.1.2-12">
+<pre>&lt;V Name="SuperDuperValue" Type="Int8" Sync="NoSync"/&gt;</pre><a href="#section-10.1.2-12" class="pilcrow">¶</a>
 </div>
-<p id="section-10.1.2-12">A namespace-level V gets its own Dictid, and the Namespace, for example Foo, also has its own Dictid, recorded in the dictionary exported, so that future versions reference the same Namespace.<a href="#section-10.1.2-12" class="pilcrow">¶</a></p>
-<p id="section-10.1.2-13">A using statement names a Namespace:<a href="#section-10.1.2-13" class="pilcrow">¶</a></p>
-<div class="sourcecode" id="section-10.1.2-14">
-<pre>&lt;Using Namespace="MyNamespace"/&gt;</pre><a href="#section-10.1.2-14" class="pilcrow">¶</a>
+<p id="section-10.1.2-13">A namespace-level V gets its own Dictid, and the Namespace, for example Foo, also has its own Dictid, recorded in the dictionary exported, so that future versions reference the same Namespace.<a href="#section-10.1.2-13" class="pilcrow">¶</a></p>
+<p id="section-10.1.2-14">A using statement names a Namespace:<a href="#section-10.1.2-14" class="pilcrow">¶</a></p>
+<div class="sourcecode" id="section-10.1.2-15">
+<pre>&lt;Using Namespace="MyNamespace"/&gt;</pre><a href="#section-10.1.2-15" class="pilcrow">¶</a>
 </div>
-<p id="section-10.1.2-15">Types still <span class="bcp14">MUST</span> be fully qualified, or written with an alias, as described below. A using statement is a notice to the implementor, and a way to find the correct included file when it is not included. The compiler has a default location for system namespaces and one for the developer, for a library outside the current project; using a Namespace makes the compiler include {UsersNamesSpaceLocation}/&lt;Namespace&gt;.coop. A dot is a folder: &lt;Using Namespace="RiverStudio.World"/&gt; includes {Location}/RiverStudio/World.coop.<a href="#section-10.1.2-15" class="pilcrow">¶</a></p>
-<p id="section-10.1.2-16">The developer location is set with -I, like C compilers, NOT with an environment variable, which can get messy when working on unrelated projects. The system location is the same as in C, searched like C system includes, after the -I paths. Multiple -I paths are searched in the order given, first to last, and the first match wins. A duplicate Using element generates a warning, and is otherwise ignored.<a href="#section-10.1.2-16" class="pilcrow">¶</a></p>
-<p id="section-10.1.2-17">A Using element can give the Namespace a shorter name, an alias, with an As attribute. In the file with that Using, the alias can be written wherever the full Namespace could:<a href="#section-10.1.2-17" class="pilcrow">¶</a></p>
-<div class="sourcecode" id="section-10.1.2-18">
+<p id="section-10.1.2-16">Types still <span class="bcp14">MUST</span> be fully qualified, or written with an alias, as described below. A using statement is a notice to the implementor, and a way to find the correct included file when it is not included. The compiler has a default location for system namespaces and one for the developer, for a library outside the current project; using a Namespace makes the compiler include {UsersNamesSpaceLocation}/&lt;Namespace&gt;.coop. A dot is a folder: &lt;Using Namespace="RiverStudio.World"/&gt; includes {Location}/RiverStudio/World.coop.<a href="#section-10.1.2-16" class="pilcrow">¶</a></p>
+<p id="section-10.1.2-17">The developer location is set with -I, like C compilers, NOT with an environment variable, which can get messy when working on unrelated projects. The system location is the same as in C, searched like C system includes, after the -I paths. Multiple -I paths are searched in the order given, first to last, and the first match wins. A duplicate Using element generates a warning, and is otherwise ignored.<a href="#section-10.1.2-17" class="pilcrow">¶</a></p>
+<p id="section-10.1.2-18">A Using element can give the Namespace a shorter name, an alias, with an As attribute. In the file with that Using, the alias can be written wherever the full Namespace could:<a href="#section-10.1.2-18" class="pilcrow">¶</a></p>
+<div class="sourcecode" id="section-10.1.2-19">
 <pre>&lt;Using Namespace="RiverStudio.World" As="World"/&gt;
 ...
-&lt;V Name="Pos" Type="World.DevicePos"/&gt;</pre><a href="#section-10.1.2-18" class="pilcrow">¶</a>
+&lt;V Name="Pos" Type="World.DevicePos"/&gt;</pre><a href="#section-10.1.2-19" class="pilcrow">¶</a>
 </div>
-<p id="section-10.1.2-19">The full name, here RiverStudio.World.DevicePos, still works. An alias applies only in the file whose Using gives it, not in files that include that file. An alias <span class="bcp14">MUST NOT</span> be the same as a Namespace, Record, or other name visible in that file, or as another alias; if it is, that is a compiler error. An alias also <span class="bcp14">MUST NOT</span> be Global or Local, which are reserved names (<a href="#Files-GlobalNamespace" class="auto internal xref">Section 17.3</a>). A Require can give an alias in the same way (<a href="#Files-Require" class="auto internal xref">Section 17.7</a>).<a href="#section-10.1.2-19" class="pilcrow">¶</a></p>
-<aside id="section-10.1.2-20">
-            <p id="section-10.1.2-20.1">A file that other files Include, and a library's Flow file, <span class="bcp14">SHOULD NOT</span> use As, in a Using or a Require. When such a file is merged into another, names from the other file become visible to it, and one of them can clash with its alias. The clash is reported against a file the author of the including file did not write, and can appear only when an unrelated name is added later. An alias belongs in the file at the top, the one the application loads.<a href="#section-10.1.2-20.1" class="pilcrow">¶</a></p>
+<p id="section-10.1.2-20">The full name, here RiverStudio.World.DevicePos, still works. An alias applies only in the file whose Using gives it, not in files that include that file. An alias <span class="bcp14">MUST NOT</span> be the same as a Namespace, Record, or other name visible in that file, or as another alias; if it is, that is a compiler error. An alias also <span class="bcp14">MUST NOT</span> be Global or Local, which are reserved names (<a href="#Files-GlobalNamespace" class="auto internal xref">Section 17.3</a>). A Require can give an alias in the same way (<a href="#Files-Require" class="auto internal xref">Section 17.7</a>).<a href="#section-10.1.2-20" class="pilcrow">¶</a></p>
+<aside id="section-10.1.2-21">
+            <p id="section-10.1.2-21.1">A file that other files Include, and a library's Flow file, <span class="bcp14">SHOULD NOT</span> use As, in a Using or a Require. When such a file is merged into another, names from the other file become visible to it, and one of them can clash with its alias. The clash is reported against a file the author of the including file did not write, and can appear only when an unrelated name is added later. An alias belongs in the file at the top, the one the application loads.<a href="#section-10.1.2-21.1" class="pilcrow">¶</a></p>
 </aside>
 </section>
 </div>
@@ -6243,11 +6252,16 @@ Housekeeping needs no special Authority: Coop itself does what it needs, and cod
               <td class="text-left" rowspan="1" colspan="1">IsDefault</td>
               <td class="text-left" rowspan="1" colspan="1">equal to its Default. No value follows the operator.</td>
             </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">IsEmpty</td>
+              <td class="text-left" rowspan="1" colspan="1">a String holding no characters: its length is zero. No value follows the operator.</td>
+            </tr>
           </tbody>
         </table>
 </div>
-<p id="section-14.1-5">IsDefined, IsDefault, and Contains are negated by writing ! in front of them: !IsDefined, !IsDefault, and !Contains.<a href="#section-14.1-5" class="pilcrow">¶</a></p>
-<p id="section-14.1-6">The comparison follows the declared type of the variable. Numbers compare by value. Strings and Chars compare by Unicode code point, so "Z" is less than "a". Enum variables compare equal or not equal by member, and the value is written as the member name; &lt;, &lt;=, &gt;, and &gt;= on an Enum are a compiler error. A Bool compares only with =, !=, and true or false. A value that cannot be converted to the variable's type, or an operator the type does not support, is a compiler error.<a href="#section-14.1-6" class="pilcrow">¶</a></p>
+<p id="section-14.1-5">IsDefined, IsDefault, IsEmpty, and Contains are negated by writing ! in front of them: !IsDefined, !IsDefault, !IsEmpty, and !Contains.<a href="#section-14.1-5" class="pilcrow">¶</a></p>
+<p id="section-14.1-6">IsEmpty is defined only for a String variable. IsEmpty or !IsEmpty on a variable of any other type is a compiler error. Only a String of length zero is empty: a String holding spaces, or any other characters, is not empty, and no trimming is done. A Secret String (<a href="#SecretVariables" class="auto internal xref">Section 10.1.7</a>) cannot be tested with IsEmpty or !IsEmpty, because a Secret variable can be tested only with IsDefined.<a href="#section-14.1-6" class="pilcrow">¶</a></p>
+<p id="section-14.1-7">The comparison follows the declared type of the variable. Numbers compare by value. Strings and Chars compare by Unicode code point, so "Z" is less than "a". Enum variables compare equal or not equal by member, and the value is written as the member name; &lt;, &lt;=, &gt;, and &gt;= on an Enum are a compiler error. A Bool compares only with =, !=, and true or false. A value that cannot be converted to the variable's type, or an operator the type does not support, is a compiler error.<a href="#section-14.1-7" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="Conditions-Approx">
@@ -7039,9 +7053,22 @@ to fit, and never wrapped around: 500 into a variable declared
                 declaration written directly in the Local part is unqualified,
                 because Local is not a namespace
                 (<a href="#Files-GlobalNamespace" class="auto internal xref">Section 17.3</a>).<a href="#section-17.1-3" class="pilcrow">¶</a></p>
-<p id="section-17.1-4">Statements are not allowed directly in Global or Local; they
+<p id="section-17.1-4">A Flow file is in the XML namespace
+                http://RiverExplorer.games/Schemas/Flow/1.0, declared on the
+                Flow element, and a loader <span class="bcp14">MUST</span> refuse a Flow
+                file that is not in that namespace. The
+                xsi:schemaLocation attribute <span class="bcp14">MAY</span> name the
+                schema for the file, so that editors and other tools can
+                validate the file against it:<a href="#section-17.1-4" class="pilcrow">¶</a></p>
+<div class="sourcecode" id="section-17.1-5">
+<pre>&lt;Flow xmlns="http://RiverExplorer.games/Schemas/Flow/1.0"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://RiverExplorer.games/Schemas/Flow/1.0
+                          FdlFlow.xsd"&gt;</pre><a href="#section-17.1-5" class="pilcrow">¶</a>
+</div>
+<p id="section-17.1-6">Statements are not allowed directly in Global or Local; they
                 belong in a Task or a Callable. A Task with AutoStart="true"
-                runs statements when its part is loaded.<a href="#section-17.1-4" class="pilcrow">¶</a></p>
+                runs statements when its part is loaded.<a href="#section-17.1-6" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="Files-Scope">
@@ -7658,6 +7685,39 @@ to fit, and never wrapped around: 500 into a variable declared
 </li>
           </ul>
 <p id="section-17.9.6-5">A partial download with no validator cannot be resumed safely, and is discarded. A Flow implementation <span class="bcp14">MAY</span> also discard partial downloads that are old, or that do not fit in the space the cache is allowed.<a href="#section-17.9.6-5" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="Files-Remote-Configuration">
+<section id="section-17.9.7">
+          <h4 id="name-the-configuration-file">
+<a href="#section-17.9.7" class="section-number selfRef">17.9.7. </a><a href="#name-the-configuration-file" class="section-name selfRef">The Configuration file</a>
+          </h4>
+<p id="section-17.9.7-1">An application can name its Flow files and resources in a
+                    Configuration file, Configuration.xml, published with the
+                    downloadable content. At start, the Configuration file is
+                    checked first for a newer copy, and the files it
+                    references are then checked and fetched as they are
+                    needed, in this order: a local copy, then a download
+                    helper when one is available, which does the newer check
+                    and keeps the cache, and then the server directly, only
+                    when no helper is available. When a helper is available,
+                    every network fetch goes through it. Flow XML is not read
+                    from the application's shipped streaming assets folder.<a href="#section-17.9.7-1" class="pilcrow">¶</a></p>
+<p id="section-17.9.7-2">The Configuration file names the application's first
+                    Flow file, and the engine and application versions it
+                    applies to; a Configuration file for another engine, or
+                    for another major or minor engine version, is refused,
+                    and there is no hard-coded fallback Flow file. A Loadable
+                    path beginning with Assets/ names an engine asset and is
+                    loaded through the engine's asset system, for example
+                    Unity Addressables; if the engine refuses it, that
+                    refusal is final, and the asset is not fetched as a file
+                    from the server. Other paths are plain file paths and
+                    follow the order above.<a href="#section-17.9.7-2" class="pilcrow">¶</a></p>
+<p id="section-17.9.7-3">The Configuration element can carry
+                    Development="true": then every referenced file is
+                    checked at each start, instead of only when the
+                    Configuration file is newer.<a href="#section-17.9.7-3" class="pilcrow">¶</a></p>
 </section>
 </div>
 </section>

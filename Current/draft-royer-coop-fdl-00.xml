@@ -7,7 +7,7 @@
         <author fullname="Doug Royer" initials="D." surname="Royer">
             <organization>RiverExplorer LLC</organization>
         </author>
-        <date day="24" month="December" year="2026"/>
+        <date day="26" month="December" year="2026"/>
         <area>General</area>
         <keyword>CO-OP</keyword>
         <keyword>Flow Definition Language</keyword>
@@ -2391,7 +2391,13 @@ An empty Enum, with no members, is a compiler error.</t>
                     an implementation <bcp14>MUST NOT</bcp14> create a second
                     dictionary entry for it, and need not create the entry at all
                     when no Global declaration is in scope.</t>
-                    <t>A Namespace element can contain a &lt;V&gt; directly, outside any Record, as a namespace-level global, for example:</t>
+                    <t>The same Namespace can be declared more than once in the
+                same part, in one file or across included files, and the
+                declarations merge into the one namespace, so that, for
+                example, several included files can each add their globals
+                to a shared namespace. A Dictid written for the Namespace
+                <bcp14>MUST</bcp14> agree wherever it is written.</t>
+                <t>A Namespace element can contain a &lt;V&gt; directly, outside any Record, as a namespace-level global, for example:</t>
                     <sourcecode>&lt;V Name="SuperDuperValue" Type="Int8" Sync="NoSync"/&gt;</sourcecode>
                     <t>A namespace-level V gets its own Dictid, and the Namespace, for example Foo, also has its own Dictid, recorded in the dictionary exported, so that future versions reference the same Namespace.</t>
                     <t>A using statement names a Namespace:</t>
@@ -3762,6 +3768,17 @@ to fit, and never wrapped around: 500 into a variable declared
                 declaration written directly in the Local part is unqualified,
                 because Local is not a namespace
                 (<xref target="Files-GlobalNamespace"/>).</t>
+                <t>A Flow file is in the XML namespace
+                http://RiverExplorer.games/Schemas/Flow/1.0, declared on the
+                Flow element, and a loader <bcp14>MUST</bcp14> refuse a Flow
+                file that is not in that namespace. The
+                xsi:schemaLocation attribute <bcp14>MAY</bcp14> name the
+                schema for the file, so that editors and other tools can
+                validate the file against it:</t>
+                <sourcecode>&lt;Flow xmlns="http://RiverExplorer.games/Schemas/Flow/1.0"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://RiverExplorer.games/Schemas/Flow/1.0
+                          FdlFlow.xsd"&gt;</sourcecode>
                 <t>Statements are not allowed directly in Global or Local; they
                 belong in a Task or a Callable. A Task with AutoStart="true"
                 runs statements when its part is loaded.</t>
@@ -4271,6 +4288,35 @@ to fit, and never wrapped around: 500 into a variable declared
                         <li>If the server answers with the whole container, because the container has changed since the partial download was made, the Flow implementation replaces the partial download with it.</li>
                     </ul>
                     <t>A partial download with no validator cannot be resumed safely, and is discarded. A Flow implementation <bcp14>MAY</bcp14> also discard partial downloads that are old, or that do not fit in the space the cache is allowed.</t>
+                </section>
+                <section anchor="Files-Remote-Configuration">
+                    <name>The Configuration file</name>
+                    <t>An application can name its Flow files and resources in a
+                    Configuration file, Configuration.xml, published with the
+                    downloadable content. At start, the Configuration file is
+                    checked first for a newer copy, and the files it
+                    references are then checked and fetched as they are
+                    needed, in this order: a local copy, then a download
+                    helper when one is available, which does the newer check
+                    and keeps the cache, and then the server directly, only
+                    when no helper is available. When a helper is available,
+                    every network fetch goes through it. Flow XML is not read
+                    from the application's shipped streaming assets folder.</t>
+                    <t>The Configuration file names the application's first
+                    Flow file, and the engine and application versions it
+                    applies to; a Configuration file for another engine, or
+                    for another major or minor engine version, is refused,
+                    and there is no hard-coded fallback Flow file. A Loadable
+                    path beginning with Assets/ names an engine asset and is
+                    loaded through the engine's asset system, for example
+                    Unity Addressables; if the engine refuses it, that
+                    refusal is final, and the asset is not fetched as a file
+                    from the server. Other paths are plain file paths and
+                    follow the order above.</t>
+                    <t>The Configuration element can carry
+                    Development="true": then every referenced file is
+                    checked at each start, instead of only when the
+                    Configuration file is newer.</t>
                 </section>
             </section>
         </section>
