@@ -4,8 +4,8 @@
 
 Network Working Group                                           D. Royer
 Internet-Draft                                         RiverExplorer LLC
-Intended status: Standards Track                        24 December 2026
-Expires: 27 June 2027
+Intended status: Standards Track                        30 December 2026
+Expires: 3 July 2027
 
 
                  Internet Coordination Protocol (CO-OP)
@@ -40,7 +40,7 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 27 June 2027.
+   This Internet-Draft will expire on 3 July 2027.
 
 Copyright Notice
 
@@ -53,7 +53,7 @@ Copyright Notice
 
 
 
-Royer                     Expires 27 June 2027                  [Page 1]
+Royer                      Expires 3 July 2027                  [Page 1]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -69,12 +69,12 @@ Table of Contents
    1.  Introduction  . . . . . . . . . . . . . . . . . . . . . . . .   4
      1.1.  The coordination problem  . . . . . . . . . . . . . . . .   4
      1.2.  What this protocol is, and is not . . . . . . . . . . . .   4
-   2.  Terminology and Conventions . . . . . . . . . . . . . . . . .   5
+   2.  Terminology and Conventions . . . . . . . . . . . . . . . . .   6
    3.  Architecture Overview . . . . . . . . . . . . . . . . . . . .   8
-     3.1.  Ownership . . . . . . . . . . . . . . . . . . . . . . . .   8
+     3.1.  Ownership . . . . . . . . . . . . . . . . . . . . . . . .   9
    4.  HELLO . . . . . . . . . . . . . . . . . . . . . . . . . . . .   9
-     4.1.  Byte order  . . . . . . . . . . . . . . . . . . . . . . .   9
-     4.2.  The HELLO message . . . . . . . . . . . . . . . . . . . .   9
+     4.1.  Byte order  . . . . . . . . . . . . . . . . . . . . . . .  10
+     4.2.  The HELLO message . . . . . . . . . . . . . . . . . . . .  10
      4.3.  Participant identifiers . . . . . . . . . . . . . . . . .  11
    5.  Synchronization . . . . . . . . . . . . . . . . . . . . . . .  11
      5.1.  Automatic synchronization . . . . . . . . . . . . . . . .  11
@@ -109,7 +109,7 @@ Table of Contents
 
 
 
-Royer                     Expires 27 June 2027                  [Page 2]
+Royer                      Expires 3 July 2027                  [Page 2]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -155,17 +155,17 @@ Internet-Draft                    CO-OP                    December 2026
    14. References  . . . . . . . . . . . . . . . . . . . . . . . . .  69
      14.1.  Normative References . . . . . . . . . . . . . . . . . .  69
      14.2.  Informative References . . . . . . . . . . . . . . . . .  70
-   Appendix A.  A Worked Example (Informative, Non-Normative)  . . .  71
+   Appendix A.  A Worked Example (Informative, Non-Normative)  . . .  72
    Appendix B.  Open Questions . . . . . . . . . . . . . . . . . . .  72
-   Index . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .  72
-   Author's Address  . . . . . . . . . . . . . . . . . . . . . . . .  73
+   Index . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .  73
+   Author's Address  . . . . . . . . . . . . . . . . . . . . . . . .  74
 
 
 
 
 
 
-Royer                     Expires 27 June 2027                  [Page 3]
+Royer                      Expires 3 July 2027                  [Page 3]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -221,7 +221,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 27 June 2027                  [Page 4]
+Royer                      Expires 3 July 2027                  [Page 4]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -252,16 +252,40 @@ Internet-Draft                    CO-OP                    December 2026
 
    CO-OP is the name of a set of specifications, current and future.
    This specification is the CO-OP core: it defines the coordination
-   layer.  Companion specifications define the rest, for example the
-   Flow Definition Language [FDL] and the use of QUIC as a transport
-   [CoOpQUIC], and later specifications may add more.  Where this
-   specification says CO-OP without saying which specification, it means
-   the coordination layer defined here.  An application conforms to CO-
-   OP when it conforms to this specification and to each companion
-   specification it uses.
+   layer.  Companion specifications define the rest, and later
+   specifications may add more:
 
-   The companion specifications [CoOpQUIC] and [CoOpTransport] discuss
-   transport options.
+   *  Authentication [I-D.royer-coop-auth]: how an application
+      authenticates a participant.
+
+   *  Calendaring [I-D.royer-coop-calendaring]: synchronizing
+      calendaring objects using CO-OP.
+
+   *  Flow Definition Language [FDL]: declaring what is shared.
+
+   *  Messaging [I-D.royer-coop-msg]: a messaging system using CO-OP as
+      its transport.
+
+   *  Notifications [I-D.royer-coop-notify]: delivering notifications
+      using CO-OP.
+
+   *  QUIC [CoOpQUIC]: the use of QUIC as a transport.
+
+   *  Transport [CoOpTransport]: how CO-OP runs over a transport in
+      general.  QUIC will not be the only transport, so this
+      specification is planned as its own companion.
+
+
+
+Royer                      Expires 3 July 2027                  [Page 5]
+
+Internet-Draft                    CO-OP                    December 2026
+
+
+   Where this specification says CO-OP without saying which
+   specification, it means the coordination layer defined here.  An
+   application conforms to CO-OP when it conforms to this specification
+   and to each companion specification it uses.
 
 2.  Terminology and Conventions
 
@@ -273,14 +297,6 @@ Internet-Draft                    CO-OP                    December 2026
 
    Additional Information
       CBOR additional information as described in [RFC8949].
-
-
-
-
-Royer                     Expires 27 June 2027                  [Page 5]
-
-Internet-Draft                    CO-OP                    December 2026
-
 
    Application identity
       A name and version identifying a particular application and a
@@ -314,6 +330,14 @@ Internet-Draft                    CO-OP                    December 2026
       "host", and the session has no host, the requirement applies to
       the participant or participants that perform that function.
 
+
+
+
+Royer                      Expires 3 July 2027                  [Page 6]
+
+Internet-Draft                    CO-OP                    December 2026
+
+
    Host Authority
       A record with Host authority: The Host has the final say when the
       value of a Variable in a record has a conflict with any Client.
@@ -330,14 +354,6 @@ Internet-Draft                    CO-OP                    December 2026
       fails, a new light-host is elected, by the same rule that elected
       the first one, and the session continues, with no full host ever
       taking over.  How a light-host is elected, for example by lowest
-
-
-
-Royer                     Expires 27 June 2027                  [Page 6]
-
-Internet-Draft                    CO-OP                    December 2026
-
-
       round-trip time (RTT), in milliseconds, measured by a ping
       exchange, by lowest participant identifier, or by some other
       deterministic rule, is defined in the application specification,
@@ -369,6 +385,15 @@ Internet-Draft                    CO-OP                    December 2026
       participant that is neither the host nor the light-host is called
       a Client.
 
+
+
+
+
+Royer                      Expires 3 July 2027                  [Page 7]
+
+Internet-Draft                    CO-OP                    December 2026
+
+
    Participant Identifier
       An unsigned 32-bit integer value that uniquely identifies a
       specific participant.  Assigned by the host or light host.
@@ -386,14 +411,6 @@ Internet-Draft                    CO-OP                    December 2026
    Transport Session
       A group of participants formed and managed outside CO-OP, by a
       session provider such as a transport that uses QUIC.  The provider
-
-
-
-Royer                     Expires 27 June 2027                  [Page 7]
-
-Internet-Draft                    CO-OP                    December 2026
-
-
       admits and authenticates members and tells the host or light-host
       when one joins or leaves.  A CO-OP session runs inside a transport
       session.
@@ -425,6 +442,14 @@ Internet-Draft                    CO-OP                    December 2026
 
    All over the wire data is transferred with CBOR [RFC8949] encoding.
 
+
+
+
+Royer                      Expires 3 July 2027                  [Page 8]
+
+Internet-Draft                    CO-OP                    December 2026
+
+
 3.1.  Ownership
 
    Records can designated to be Client owned, Host owned, or Object
@@ -437,18 +462,6 @@ Internet-Draft                    CO-OP                    December 2026
        authority .
 
    2.  Host Ownership - Host is the authority for host records.
-
-
-
-
-
-
-
-
-Royer                     Expires 27 June 2027                  [Page 8]
-
-Internet-Draft                    CO-OP                    December 2026
-
 
    3.  Object Ownership - The authority for Object owned records are the
        current owner.  The owner of an object owned record may be
@@ -483,6 +496,16 @@ Internet-Draft                    CO-OP                    December 2026
 
    The over the wire data is defined in Section 11.6.
 
+
+
+
+
+
+Royer                      Expires 3 July 2027                  [Page 9]
+
+Internet-Draft                    CO-OP                    December 2026
+
+
 4.1.  Byte order
 
    CO-OP uses CBOR, as defined in [RFC8949], for all wire values.  CBOR
@@ -495,16 +518,6 @@ Internet-Draft                    CO-OP                    December 2026
    HELLO message to a participant when it sees that participant join the
    transport session, and the participant replies with its HELLO
    message.  The HELLO message MUST contain:
-
-
-
-
-
-
-Royer                     Expires 27 June 2027                  [Page 9]
-
-Internet-Draft                    CO-OP                    December 2026
-
 
    *  The CO-OP version, that is, the version of this protocol
       specification, for wire compatibility of HELLO, records, and
@@ -541,6 +554,14 @@ Internet-Draft                    CO-OP                    December 2026
    between sends, plus or minus 20 percent (1.6 to 2.4 seconds), with up
    to 3 retries, so about 6 seconds with no reply before the host or
    light-host gives up on that participant and drops it from the
+
+
+
+Royer                      Expires 3 July 2027                 [Page 10]
+
+Internet-Draft                    CO-OP                    December 2026
+
+
    session.  This is a suggested starting point, not a requirement: the
    delivery mechanism can be slow, for example over satellite or a slow
    network, so an implementation or application on a slow link uses
@@ -549,18 +570,6 @@ Internet-Draft                    CO-OP                    December 2026
 
    The over the wire data is defined in[wire-protocol-hello]
    (Section 11.6).
-
-
-
-
-
-
-
-
-Royer                     Expires 27 June 2027                 [Page 10]
-
-Internet-Draft                    CO-OP                    December 2026
-
 
 4.3.  Participant identifiers
 
@@ -601,22 +610,19 @@ Internet-Draft                    CO-OP                    December 2026
    SHOULD be declared as Client owned records, carrying the participant
    identifier assigned at HELLO time (Section 4.3).
 
+
+
+
+Royer                      Expires 3 July 2027                 [Page 11]
+
+Internet-Draft                    CO-OP                    December 2026
+
+
    Client owned records solve, for the common case, the problem of
    several participants writing to the same value at the same time: each
    participant writes only its own record, and other participants read
    it.  A global shared value, by contrast, may be written by several
    participants, and its ordering is a host function (Section 5.3).
-
-
-
-
-
-
-
-Royer                     Expires 27 June 2027                 [Page 11]
-
-Internet-Draft                    CO-OP                    December 2026
-
 
    Application code SHOULD always use index 0, or the local participant
    alias provided by the application language, for the local
@@ -660,20 +666,20 @@ Internet-Draft                    CO-OP                    December 2026
    How a participant, or a light-host, knows a value is disputed, rather
    than just a later sequential update, is by version, not by arrival
    time, because each client will not get writes at the same time, due
+
+
+
+Royer                      Expires 3 July 2027                 [Page 12]
+
+Internet-Draft                    CO-OP                    December 2026
+
+
    to network latency.  Each shared record has a version counter,
    starting at 0, incrementing by 1 on each accepted write, and a sender
    includes, in its sync message, both the base version it was based on,
    and the new version it is claiming.  For example, Client A writes X =
    3, base version 0, new version 1, and Client B writes X = 4, base
    version 0, new version 1, and a receiver sees two writes both
-
-
-
-Royer                     Expires 27 June 2027                 [Page 12]
-
-Internet-Draft                    CO-OP                    December 2026
-
-
    claiming version 1, both based on version 0, and that is a tie, a
    dispute, even if the writes arrive at different times.  If B writes X
    = 4, base version 1, new version 2, because B saw A's X = 3, version
@@ -719,13 +725,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-
-
-
-
-
-
-Royer                     Expires 27 June 2027                 [Page 13]
+Royer                      Expires 3 July 2027                 [Page 13]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -781,7 +781,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 27 June 2027                 [Page 14]
+Royer                      Expires 3 July 2027                 [Page 14]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -837,7 +837,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 27 June 2027                 [Page 15]
+Royer                      Expires 3 July 2027                 [Page 15]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -893,7 +893,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 27 June 2027                 [Page 16]
+Royer                      Expires 3 July 2027                 [Page 16]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -949,7 +949,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 27 June 2027                 [Page 17]
+Royer                      Expires 3 July 2027                 [Page 17]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -1005,7 +1005,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 27 June 2027                 [Page 18]
+Royer                      Expires 3 July 2027                 [Page 18]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -1061,7 +1061,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 27 June 2027                 [Page 19]
+Royer                      Expires 3 July 2027                 [Page 19]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -1117,7 +1117,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 27 June 2027                 [Page 20]
+Royer                      Expires 3 July 2027                 [Page 20]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -1173,7 +1173,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 27 June 2027                 [Page 21]
+Royer                      Expires 3 July 2027                 [Page 21]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -1229,7 +1229,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 27 June 2027                 [Page 22]
+Royer                      Expires 3 July 2027                 [Page 22]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -1285,7 +1285,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 27 June 2027                 [Page 23]
+Royer                      Expires 3 July 2027                 [Page 23]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -1341,7 +1341,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 27 June 2027                 [Page 24]
+Royer                      Expires 3 July 2027                 [Page 24]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -1368,10 +1368,10 @@ Internet-Draft                    CO-OP                    December 2026
 10.  Time Coordination
 
    Participants SHOULD keep their system clocks synchronized using NTP
-   or an equivalent mechanism.  Participants that need to coordinate
-   timed events more closely share their current time in the TimeSync
-   record.  An application that uses it MUST declare it with this name
-   and these types, in the Flow Definition Language [FDL]:
+   [RFC5905] or an equivalent mechanism.  Participants that need to
+   coordinate timed events more closely share their current time in the
+   TimeSync record.  An application that uses it MUST declare it with
+   this name and these types, in the Flow Definition Language [FDL]:
 
    <Record Name="TimeSync" Authority="Client" DefaultCare="100">
      <V Name="UTC" Type="DateTime" BroadcastOnChange="true"/>
@@ -1397,7 +1397,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 27 June 2027                 [Page 25]
+Royer                      Expires 3 July 2027                 [Page 25]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -1453,7 +1453,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 27 June 2027                 [Page 26]
+Royer                      Expires 3 July 2027                 [Page 26]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -1509,7 +1509,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 27 June 2027                 [Page 27]
+Royer                      Expires 3 July 2027                 [Page 27]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -1565,7 +1565,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 27 June 2027                 [Page 28]
+Royer                      Expires 3 July 2027                 [Page 28]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -1621,7 +1621,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 27 June 2027                 [Page 29]
+Royer                      Expires 3 July 2027                 [Page 29]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -1677,7 +1677,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 27 June 2027                 [Page 30]
+Royer                      Expires 3 July 2027                 [Page 30]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -1733,7 +1733,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 27 June 2027                 [Page 31]
+Royer                      Expires 3 July 2027                 [Page 31]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -1789,7 +1789,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 27 June 2027                 [Page 32]
+Royer                      Expires 3 July 2027                 [Page 32]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -1845,7 +1845,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 27 June 2027                 [Page 33]
+Royer                      Expires 3 July 2027                 [Page 33]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -1901,7 +1901,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 27 June 2027                 [Page 34]
+Royer                      Expires 3 July 2027                 [Page 34]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -1957,7 +1957,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 27 June 2027                 [Page 35]
+Royer                      Expires 3 July 2027                 [Page 35]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -2013,7 +2013,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 27 June 2027                 [Page 36]
+Royer                      Expires 3 July 2027                 [Page 36]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -2069,7 +2069,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 27 June 2027                 [Page 37]
+Royer                      Expires 3 July 2027                 [Page 37]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -2125,7 +2125,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 27 June 2027                 [Page 38]
+Royer                      Expires 3 July 2027                 [Page 38]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -2181,7 +2181,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 27 June 2027                 [Page 39]
+Royer                      Expires 3 July 2027                 [Page 39]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -2237,7 +2237,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 27 June 2027                 [Page 40]
+Royer                      Expires 3 July 2027                 [Page 40]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -2293,7 +2293,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 27 June 2027                 [Page 41]
+Royer                      Expires 3 July 2027                 [Page 41]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -2349,7 +2349,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 27 June 2027                 [Page 42]
+Royer                      Expires 3 July 2027                 [Page 42]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -2405,7 +2405,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 27 June 2027                 [Page 43]
+Royer                      Expires 3 July 2027                 [Page 43]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -2430,7 +2430,7 @@ Internet-Draft                    CO-OP                    December 2026
    no duplicate-key case arises on the CO-OP wire.  A receiver MUST
    reject a bignum whose value fits in Major type 0 or Major type 1,
    including an empty byte string, which is 0 for tag 2 and -1 for tag 3
-   (RFC 8949 erratum 9436, reported).
+   ([RFC8949-Erratum-9436], reported).
 
    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
    | Major type 0 or 1 + value                                     |
@@ -2461,7 +2461,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 27 June 2027                 [Page 44]
+Royer                      Expires 3 July 2027                 [Page 44]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -2517,7 +2517,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 27 June 2027                 [Page 45]
+Royer                      Expires 3 July 2027                 [Page 45]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -2573,7 +2573,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 27 June 2027                 [Page 46]
+Royer                      Expires 3 July 2027                 [Page 46]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -2629,7 +2629,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 27 June 2027                 [Page 47]
+Royer                      Expires 3 July 2027                 [Page 47]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -2685,7 +2685,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 27 June 2027                 [Page 48]
+Royer                      Expires 3 July 2027                 [Page 48]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -2741,7 +2741,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 27 June 2027                 [Page 49]
+Royer                      Expires 3 July 2027                 [Page 49]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -2797,7 +2797,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 27 June 2027                 [Page 50]
+Royer                      Expires 3 July 2027                 [Page 50]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -2853,7 +2853,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 27 June 2027                 [Page 51]
+Royer                      Expires 3 July 2027                 [Page 51]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -2909,7 +2909,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 27 June 2027                 [Page 52]
+Royer                      Expires 3 July 2027                 [Page 52]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -2965,7 +2965,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 27 June 2027                 [Page 53]
+Royer                      Expires 3 July 2027                 [Page 53]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -3021,7 +3021,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 27 June 2027                 [Page 54]
+Royer                      Expires 3 July 2027                 [Page 54]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -3077,7 +3077,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 27 June 2027                 [Page 55]
+Royer                      Expires 3 July 2027                 [Page 55]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -3133,7 +3133,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 27 June 2027                 [Page 56]
+Royer                      Expires 3 July 2027                 [Page 56]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -3189,7 +3189,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 27 June 2027                 [Page 57]
+Royer                      Expires 3 July 2027                 [Page 57]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -3245,7 +3245,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 27 June 2027                 [Page 58]
+Royer                      Expires 3 July 2027                 [Page 58]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -3301,7 +3301,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 27 June 2027                 [Page 59]
+Royer                      Expires 3 July 2027                 [Page 59]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -3357,7 +3357,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 27 June 2027                 [Page 60]
+Royer                      Expires 3 July 2027                 [Page 60]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -3413,7 +3413,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 27 June 2027                 [Page 61]
+Royer                      Expires 3 July 2027                 [Page 61]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -3469,7 +3469,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 27 June 2027                 [Page 62]
+Royer                      Expires 3 July 2027                 [Page 62]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -3525,7 +3525,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 27 June 2027                 [Page 63]
+Royer                      Expires 3 July 2027                 [Page 63]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -3581,7 +3581,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 27 June 2027                 [Page 64]
+Royer                      Expires 3 July 2027                 [Page 64]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -3637,7 +3637,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 27 June 2027                 [Page 65]
+Royer                      Expires 3 July 2027                 [Page 65]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -3693,7 +3693,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 27 June 2027                 [Page 66]
+Royer                      Expires 3 July 2027                 [Page 66]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -3749,7 +3749,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 27 June 2027                 [Page 67]
+Royer                      Expires 3 July 2027                 [Page 67]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -3805,7 +3805,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 27 June 2027                 [Page 68]
+Royer                      Expires 3 July 2027                 [Page 68]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -3861,7 +3861,7 @@ Internet-Draft                    CO-OP                    December 2026
 
 
 
-Royer                     Expires 27 June 2027                 [Page 69]
+Royer                      Expires 3 July 2027                 [Page 69]
 
 Internet-Draft                    CO-OP                    December 2026
 
@@ -3908,19 +3908,45 @@ Internet-Draft                    CO-OP                    December 2026
               authenticates a participant: certificates, access tokens,
               SCRAM, and the issuing of certificates.
 
+   [I-D.royer-coop-calendaring]
+              Royer, D., "CO-OP Calendaring", Work in Progress,
+              Internet-Draft, draft-royer-coop-calendaring-00, December
+              2026, <https://datatracker.ietf.org/doc/html/draft-royer-
+              coop-calendaring-00>.  Work in progress.  Defines how
+              calendaring objects are synchronized using CO-OP.
+
+
+
+Royer                      Expires 3 July 2027                 [Page 70]
+
+Internet-Draft                    CO-OP                    December 2026
+
+
+   [I-D.royer-coop-msg]
+              Royer, D., "Internet Coordination Protocol (CO-OP)
+              Messaging", Work in Progress, Internet-Draft, draft-royer-
+              coop-msg-00, December 2026,
+              <https://datatracker.ietf.org/doc/html/draft-royer-coop-
+              msg-00>.  Work in progress.  Defines a messaging system
+              that uses CO-OP as its transport.
+
+   [I-D.royer-coop-notify]
+              Royer, D., "Internet Coordination Protocol (CO-OP)
+              Notifications", Work in Progress, Internet-Draft, draft-
+              royer-coop-notify-00, December 2026,
+              <https://datatracker.ietf.org/doc/html/draft-royer-coop-
+              notify-00>.  Work in progress.  Defines how notifications
+              are delivered using CO-OP.
+
+   [RFC5905]  Mills, D., Martin, J., Ed., Burbank, J., and W. Kasch,
+              "Network Time Protocol Version 4: Protocol and Algorithms
+              Specification", RFC 5905, DOI 10.17487/RFC5905, June 2010,
+              <https://www.rfc-editor.org/info/rfc5905>.
+
    [RFC8126]  Cotton, M., Leiba, B., and T. Narten, "Guidelines for
               Writing an IANA Considerations Section in RFCs", BCP 26,
               RFC 8126, DOI 10.17487/RFC8126, June 2017,
               <https://www.rfc-editor.org/info/rfc8126>.
-
-
-
-
-
-Royer                     Expires 27 June 2027                 [Page 70]
-
-Internet-Draft                    CO-OP                    December 2026
-
 
    [RFC8949-Erratum-9435]
               Lundblade, L., "Erratum 9435 to RFC 8949, "Concise Binary
@@ -3932,6 +3958,25 @@ Internet-Draft                    CO-OP                    December 2026
               a bignum is an integer, and a bignum and an integer with
               the same value are the same map key, so such keys in one
               CBOR map are duplicates.
+
+   [RFC8949-Erratum-9436]
+              Lundblade, L., "Erratum 9436 to RFC 8949, "Concise Binary
+              Object Representation (CBOR)", Section 3.4.3", RFC Editor
+              Errata Errata-ID 9436, 19 December 2026,
+              <https://www.rfc-editor.org/errata/eid9436>.  Status:
+              Reported, not yet verified.  Technical erratum reported by
+              Laurence Lundblade: an empty byte string represents n = 0,
+              so tag 2 enclosing an empty byte string is the integer 0
+              and tag 3 enclosing an empty byte string is the integer
+              -1; preferred serialization never uses these forms,
+              because 0 and -1 are encoded with Major types 0 and 1.
+
+
+
+Royer                      Expires 3 July 2027                 [Page 71]
+
+Internet-Draft                    CO-OP                    December 2026
+
 
 Appendix A.  A Worked Example (Informative, Non-Normative)
 
@@ -3971,13 +4016,6 @@ Appendix A.  A Worked Example (Informative, Non-Normative)
    reliability - apply, with different values, to any application in
    which participants share evolving state.
 
-
-
-Royer                     Expires 27 June 2027                 [Page 71]
-
-Internet-Draft                    CO-OP                    December 2026
-
-
 Appendix B.  Open Questions
 
    The following questions are explicitly left open in this
@@ -3986,6 +4024,15 @@ Appendix B.  Open Questions
 
    1.  The Security section (Section 12).  A fuller security analysis is
        still needed.
+
+
+
+
+
+Royer                      Expires 3 July 2027                 [Page 72]
+
+Internet-Draft                    CO-OP                    December 2026
+
 
 Index
 
@@ -4026,14 +4073,6 @@ Index
       P
 
          Participant  Section 2
-
-
-
-Royer                     Expires 27 June 2027                 [Page 72]
-
-Internet-Draft                    CO-OP                    December 2026
-
-
          Participant Identifier  Section 2
          PID  Section 2
          Protocol-ID  Section 2
@@ -4043,6 +4082,13 @@ Internet-Draft                    CO-OP                    December 2026
          Record  Section 2
 
       V
+
+
+
+Royer                      Expires 3 July 2027                 [Page 73]
+
+Internet-Draft                    CO-OP                    December 2026
+
 
          Variable  Section 2
 
@@ -4085,4 +4131,14 @@ Author's Address
 
 
 
-Royer                     Expires 27 June 2027                 [Page 73]
+
+
+
+
+
+
+
+
+
+
+Royer                      Expires 3 July 2027                 [Page 74]

@@ -7,7 +7,7 @@
         <author fullname="Doug Royer" initials="D." surname="Royer">
             <organization>RiverExplorer LLC</organization>
         </author>
-        <date day="26" month="December" year="2026"/>
+        <date day="30" month="December" year="2026"/>
         <area>General</area>
         <keyword>CO-OP</keyword>
         <keyword>Flow Definition Language</keyword>
@@ -2397,7 +2397,7 @@ An empty Enum, with no members, is a compiler error.</t>
                 example, several included files can each add their globals
                 to a shared namespace. A Dictid written for the Namespace
                 <bcp14>MUST</bcp14> agree wherever it is written.</t>
-                <t>A Namespace element can contain a &lt;V&gt; directly, outside any Record, as a namespace-level global, for example:</t>
+                    <t>A Namespace element can contain a &lt;V&gt; directly, outside any Record, as a namespace-level global, for example:</t>
                     <sourcecode>&lt;V Name="SuperDuperValue" Type="Int8" Sync="NoSync"/&gt;</sourcecode>
                     <t>A namespace-level V gets its own Dictid, and the Namespace, for example Foo, also has its own Dictid, recorded in the dictionary exported, so that future versions reference the same Namespace.</t>
                     <t>A using statement names a Namespace:</t>
@@ -4582,9 +4582,14 @@ to fit, and never wrapped around: 500 into a variable declared
                             <td>Stops Media. Stopping media that is not playing does nothing.</td>
                         </tr>
                         <tr>
-                            <td>Pause, Resume</td>
+                            <td>Pause</td>
                             <td>Media</td>
-                            <td>Pauses Media, keeping its place, and resumes it from that place.</td>
+                            <td>Pauses Media, keeping its place.</td>
+                        </tr>
+                        <tr>
+                            <td>Resume</td>
+                            <td>Media</td>
+                            <td>Resumes Media from the place Pause kept.</td>
                         </tr>
                         <tr>
                             <td>SetVolume</td>
@@ -4659,8 +4664,8 @@ to fit, and never wrapped around: 500 into a variable declared
                     <tbody>
                         <tr>
                             <td>Register</td>
-                            <td>Object</td>
-                            <td>Reports interactions involving Object, when the other object is registered too.</td>
+                            <td>Object; Name = ""</td>
+                            <td>Reports interactions involving Object, when the other object is registered too. Name, when given, is the identity the Events report for Object.</td>
                         </tr>
                         <tr>
                             <td>Unregister</td>
@@ -4669,6 +4674,7 @@ to fit, and never wrapped around: 500 into a variable declared
                         </tr>
                     </tbody>
                 </table>
+                <t>Name is the unique identity for Object in the Events, as in Interaction.Clicked:StationPowerButton. Without Name, Object stands under its own name, so two objects with the same name would share one Clicked identity. Flow code that uses more than one object with the same scene name gives each one a unique Name. One object has one Interaction identity: registering it again with a Name replaces the identity it had, and a plain Register of an object that already has a Name stands under that Name. A Name must not contain a colon, as for the one-object and two-object Wait forms (<xref target="InteractionLibrary-Pairs"/>).</t>
                 <t>Registering an Object that is already registered, or unregistering one that is not, does nothing. A registration made by code in a &lt;Local&gt; ends when that Local is unloaded (<xref target="Files"/>); one made by code in a &lt;Global&gt; lasts until Flow ends.</t>
             </section>
             <section anchor="InteractionLibrary-Events">
@@ -4718,7 +4724,15 @@ to fit, and never wrapped around: 500 into a variable declared
                 <t>This is the event that would be broadcast when 'Chime' stop playing:</t>
                 <figure anchor="NamedEventWait">
                     <name>Example of Wait on named Event</name>
-                    <artwork type="ascii-art">&lt;Wait EventRef="Media.Finished:Chime"/&gt;</artwork>
+                    <artset>
+                        <artwork type="ascii-art">&lt;Wait EventRef="Media.Finished:Chime"/&gt;</artwork>
+                        <artwork type="svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="32" width="320" viewBox="0 0 320 32">
+
+<g fill="none" stroke-linecap="round">
+<text x="160" y="20" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">&lt;Wait EventRef="Media.Finished:Chime"/&gt;</text>
+</g>
+</svg></artwork>
+                    </artset>
                 </figure>
             </section>
         </section>
@@ -5365,14 +5379,12 @@ to fit, and never wrapped around: 500 into a variable declared
                     <li>A path that is one name, such as SitPoint, matches each object with that name, wherever it is.</li>
                     <li>A path that does not start with "/" matches at any depth: in CaptainChair/SitPoint, CaptainChair can be at the top of the scene or any number of levels below it, and SitPoint is a child of CaptainChair.</li>
                     <li>A path that starts with "/" starts at the top of the scene: in /Ship2/Bridge/CaptainChair, Ship2 has no parent.</li>
-                    <li>"..." between two names matches any number of levels, none included: CaptainChair/.../SitPoint matches a SitPoint that is a child of CaptainChair, or a grandchild, or further down.</li>
-                    <li>A "/" that is part of a name is written twice, as in Door//Window, for an object named Door/Window. A name cannot be "...".</li>
+                    <li>A "/" that is part of a name is written twice, as in Door//Window, for an object named Door/Window.</li>
                 </ul>
                 <t>When exactly one object matches, Find gives an ObjectRef to it. When none matches, Find gives an empty ObjectRef, and no Error is fired, so that Flow code can test the Exists member. When more than one matches, Find gives an empty ObjectRef and fires Error with Kind Ambiguous (<xref target="Statements-Errors"/>): a longer path then names the one wanted. Names and paths are matched with the case of each letter, as identifiers are.</t>
                 <t>The Path argument is text in single quotes or a ${Name} reference to a String, as for any library function (<xref target="MathLibrary-Function"/>), so a path can be built from variables:</t>
                 <sourcecode>&lt;Set VarRef="Seat" Value="Place.Find('SitPoint')"/&gt;
 &lt;Set VarRef="Seat" Value="Place.Find('CaptainChair/SitPoint')"/&gt;
-&lt;Set VarRef="Seat" Value="Place.Find('CaptainChair/.../SitPoint')"/&gt;
 &lt;Set VarRef="Seat" Value="Place.Find('/Ship2/Bridge/CaptainChair')"/&gt;
 &lt;Set VarRef="Seat" 
     Value="Place.Find('Ship${N}/Bridge/CaptainChair')"/&gt;
@@ -5930,6 +5942,34 @@ to fit, and never wrapped around: 500 into a variable declared
                 <t>Stance, Item, movement, and actions are independent. A character can crouch, hold a pistol, walk backward, and reload, all at the same time. Where an action and a movement cannot be shown together, the application decides which is seen.</t>
                 <t>To sit on a chair or another seat, use SitOn (<xref target="CharacterLibrary-Sitting"/>).</t>
             </section>
+            <section anchor="CharacterLibrary-Speaking">
+                <name>Speaking</name>
+                <table anchor="CharacterLibrary-SpeakTable">
+                    <name>Flow.Character speaking Callables</name>
+                    <thead>
+                        <tr>
+                            <th align="left">Callable</th>
+                            <th align="left">Params, with defaults</th>
+                            <th align="left">What it does</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Speak</td>
+                            <td>Object; Media; Volume = 1.0; Show = true; Wait = false</td>
+                            <td>Plays Media, a loaded voice line, positioned at Object. With Wait true, the Call returns when the line ends.</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <t>Media names a Loadable that holds a voice line, a Tone or Audio record. A Media that is not loaded, or that holds something else, is an error, and nothing is spoken. Volume is from 0.0 to 1.0. With Show true, Speak also shows the character, making its object active; with Show false, it is an off-screen voice. Where the character has a face the application can move, its mouth moves with the voice; a character with no face is positioned audio only.</t>
+                <t>Speaking again on the same Object replaces the line that is playing. The replaced line does not fire Flow.Media.Finished, and a Wait on the replaced Call completes. A line that ends by reaching its end fires Flow.Media.Finished, with the Param Media, before a Wait on the Speak Call completes, as Media.Play does (<xref target="MediaLibrary"/>).</t>
+                <t>Speak is not Say. Say, in the Speech library (<xref target="SpeechLibrary-Say"/>), speaks Text through a speech provider. Speak plays a recorded Media line at a named character.</t>
+                <sourcecode>&lt;Call CallableRef="Character.Speak"&gt;
+    &lt;Param Name="Object" Value="Guard1"/&gt;
+    &lt;Param Name="Media" Value="GuardWarning"/&gt;
+    &lt;Param Name="Wait" Value="true"/&gt;
+&lt;/Call&gt;</sourcecode>
+            </section>
             <section anchor="CharacterLibrary-Sitting">
                 <name>Sitting</name>
                 <table anchor="CharacterLibrary-SitTable">
@@ -6202,6 +6242,64 @@ to fit, and never wrapped around: 500 into a variable declared
                 <t>An Object or Target the application does not have, an Object that is not a character, a VarRef that is not a Flow.Character.State variable, or a Gait, Stance, Item, or Action that the character does not have, fires Error with Kind NoValue (<xref target="Statements-Errors"/>), and the Call does nothing. A negative Speed, Height, Near, Reach, Out, Back, or Linger, or a Direction or Hand that is not one of those defined here, fires Error with Kind OutOfRange, and the Call does nothing. A Pack that the application cannot load, or that is not an animation pack, fires Error with Kind LoadFailed, and adds nothing. A Jump of a character that cannot jump then, such as one already in the air, does nothing, and is not an error.</t>
                 <t>A Position that a MoveTo cannot reach is not an error; it is reported by the Arrived Event with Ok false. In the same way, a seat that a SitOn cannot reach, or a Target that cannot be sat on, is reported by the Seated Event with Ok false.</t>
             </section>
+        </section>
+        <section anchor="WebLibrary">
+            <name>The Web library</name>
+            <t>The Web library, Flow.Web, is an optional library (<xref target="Files-Require"/>) for web pages the application shows as displays. A page is a view. When a person clicks in a page, the library fires one Event, and Flow decides what the click means. The library declares no Callables; a Call to Flow.Web is an error. It adds no new elements to the language.</t>
+            <sourcecode>&lt;Require Library="Flow.Web" As="Web"/&gt;</sourcecode>
+            <section anchor="WebLibrary-Action">
+                <name>The Action Event</name>
+                <table anchor="WebLibrary-EventTable">
+                    <name>Flow.Web Events</name>
+                    <thead>
+                        <tr>
+                            <th align="left">Event</th>
+                            <th align="left">Params</th>
+                            <th align="left">When it fires</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Flow.Web.Action</td>
+                            <td>Display; Action; Id; Value</td>
+                            <td>A person clicked in a display page, and the application allowed the action.</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <t>Display is the name the application gives the display, such as ShipDisplay. The same page shown on another display reports that display name. Action is the stable action name the page names, such as tab. Id is the element id within the action, or "" when there is none. Value is any value carried with the click, or "" when there is none. Display and Action are never empty; a click with an empty Display or Action is refused, and no Event fires.</t>
+                <t>The application defines which actions are allowed. The host checks Action against the application allowed list before anything reaches Flow, so a page can never fire an action the application did not allow. An action that is not allowed is refused, and no Event fires. This document does not list the allowed actions, because they are the application actions, not library actions. Adding an allowed action is an application change, in the host list and in the page.</t>
+                <t>How the click reached the page, by mouse, poke, or ray, is not reported. A page can answer a click at once in the page itself, such as changing a tab; the Event is Flow being notified. What the click does in the application stays with Flow and the host. The page is a view, not the authority.</t>
+                <sourcecode>&lt;Wait EventRef="Web.Action"/&gt;</sourcecode>
+                <t>After the Wait, the Event Params are read as ${EventArg:Display}, ${EventArg:Action}, ${EventArg:Id}, and ${EventArg:Value}, as for any Event.</t>
+            </section>
+        </section>
+        <section anchor="InputLibrary">
+            <name>The Input library</name>
+            <t>The Input library, Flow.Input, is an optional library (<xref target="Files-Require"/>) for gating the application input actions. Flow can turn a named input action on or off, so a storyline can stop a person using an action until the story allows it, and allow it again. It is made of one Callable with no body (<xref target="AppInterface-Native"/>); it adds no new elements to the language.</t>
+            <sourcecode>&lt;Require Library="Flow.Input" As="Input"/&gt;</sourcecode>
+            <table anchor="InputLibrary-Table">
+                <name>Flow.Input Callables</name>
+                <thead>
+                    <tr>
+                        <th align="left">Callable</th>
+                        <th align="left">Params, with defaults</th>
+                        <th align="left">What it does</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>SetActionEnabled</td>
+                        <td>Action; Enabled</td>
+                        <td>Enables Action when Enabled is true, and disables it when Enabled is false, before the next Flow statement runs.</td>
+                    </tr>
+                </tbody>
+            </table>
+            <t>Action is a String naming an input action the application registers. The application defines its action names; this document does not list them. Enabled is a Bool, and it has no default. A Call with no Enabled is an error, and nothing is changed.</t>
+            <t>An Action that is not registered yet is not an error. The asked state is remembered, and it applies as soon as the application registers that name, because the application may register its actions after Flow first gates one. A name that is never registered never applies. Only an unusable name is an error: an empty Action, or an Action holding a colon, fires Error with Kind NoValue (<xref target="Statements-Errors"/>), and nothing is changed.</t>
+            <sourcecode>&lt;Call CallableRef="Input.SetActionEnabled"&gt;
+    &lt;Param Name="Action" Value="SitStand"/&gt;
+    &lt;Param Name="Enabled" Value="false"/&gt;
+&lt;/Call&gt;</sourcecode>
         </section>
         <section anchor="System">
             <name>Built-in System definitions</name>

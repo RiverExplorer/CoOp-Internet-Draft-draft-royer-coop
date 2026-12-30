@@ -4,8 +4,8 @@
 
 Individual Submission                                           D. Royer
 Internet-Draft                                         RiverExplorer LLC
-Intended status: Standards Track                        11 December 2026
-Expires: 14 June 2027
+Intended status: Standards Track                        30 December 2026
+Expires: 3 July 2027
 
 
                            CO-OP Calendaring
@@ -13,16 +13,19 @@ Expires: 14 June 2027
 
 Abstract
 
-   This specification defines how existing calendaring object models
-   (primarily JSCalendar [RFC8984], with support for iCalendar [RFC5545]
-   and JSContact [RFC9553]) are synchronized using the Internet
-   Coordination Protocol (CO-OP).  It specifies the conversion of each
-   object type to and from CBOR for the wire, the corresponding CO-OP
-   records, ownership models, and care factors.  CO-OP is used solely as
-   the binary synchronization transport; the semantic models remain
-   those of the existing standards.  Converters between the models are
-   required for interoperability.  A companion notification
-   specification will address active push and polling of changes.
+   This specification defines how calendar objects are carried using the
+   Internet Coordination Protocol (CO-OP).  A calendar object is
+   transmitted as a MIME object, unchanged: an iCalendar object
+   [RFC5545] as text/calendar, or a JSCalendar object [RFC8984] as
+   application/jscalendar+json.  CO-OP adds a wrapper around the object
+   that carries metadata, including who the Object Authority owner of
+   that copy is.  This specification does not define a Record type that
+   mirrors calendar properties, and it does not change the meaning of
+   organizer or participant.  Property mapping material in this
+   specification is conversion guidance between iCalendar and JSCalendar
+   for a participant that holds one form and needs the other; it is not
+   the transmitted form.  Change notification uses the notifications
+   companion [I-D.royer-coop-notify].
 
 Status of This Memo
 
@@ -39,25 +42,26 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 14 June 2027.
+   This Internet-Draft will expire on 3 July 2027.
 
 Copyright Notice
 
    Copyright (c) 2026 IETF Trust and the persons identified as the
    document authors.  All rights reserved.
 
-   This document is subject to BCP 78 and the IETF Trust's Legal
-   Provisions Relating to IETF Documents (https://trustee.ietf.org/
-   license-info) in effect on the date of publication of this document.
-   Please review these documents carefully, as they describe your rights
 
 
 
-Royer                     Expires 14 June 2027                  [Page 1]
+
+Royer                      Expires 3 July 2027                  [Page 1]
 
 Internet-Draft              CO-OP Calendaring              December 2026
 
 
+   This document is subject to BCP 78 and the IETF Trust's Legal
+   Provisions Relating to IETF Documents (https://trustee.ietf.org/
+   license-info) in effect on the date of publication of this document.
+   Please review these documents carefully, as they describe your rights
    and restrictions with respect to this document.  Code Components
    extracted from this document must include Revised BSD License text as
    described in Section 4.e of the Trust Legal Provisions and are
@@ -68,82 +72,85 @@ Table of Contents
    1.  Introduction  . . . . . . . . . . . . . . . . . . . . . . . .   3
    2.  Terminology and Conventions . . . . . . . . . . . . . . . . .   4
    3.  Architecture Overview . . . . . . . . . . . . . . . . . . . .   4
-   4.  CBOR Object Conversion  . . . . . . . . . . . . . . . . . . .   5
-   5.  Times . . . . . . . . . . . . . . . . . . . . . . . . . . . .   6
-   6.  Calendar Records  . . . . . . . . . . . . . . . . . . . . . .   7
-     6.1.  Calendar Collection . . . . . . . . . . . . . . . . . . .   7
-     6.2.  Calendar Event  . . . . . . . . . . . . . . . . . . . . .   7
-     6.3.  Participant and Attendee  . . . . . . . . . . . . . . . .   8
-     6.4.  Scheduling and Invitations  . . . . . . . . . . . . . . .   8
-   7.  Alphabetized Property Definitions . . . . . . . . . . . . . .   8
-     7.1.  categories / CATEGORIES . . . . . . . . . . . . . . . . .   8
-     7.2.  color / COLOR . . . . . . . . . . . . . . . . . . . . . .   9
-     7.3.  description / DESCRIPTION . . . . . . . . . . . . . . . .   9
-     7.4.  duration / DURATION . . . . . . . . . . . . . . . . . . .  10
-     7.5.  locations / LOCATION  . . . . . . . . . . . . . . . . . .  10
-     7.6.  participants / ATTENDEE + ORGANIZER . . . . . . . . . . .  13
-     7.7.  recurrenceRules / RRULE . . . . . . . . . . . . . . . . .  16
-     7.8.  sequence / SEQUENCE . . . . . . . . . . . . . . . . . . .  18
-     7.9.  start / DTSTART . . . . . . . . . . . . . . . . . . . . .  18
-     7.10. status / STATUS . . . . . . . . . . . . . . . . . . . . .  19
-     7.11. title / SUMMARY . . . . . . . . . . . . . . . . . . . . .  20
-     7.12. uid / UID . . . . . . . . . . . . . . . . . . . . . . . .  21
-     7.13. updated / LAST-MODIFIED . . . . . . . . . . . . . . . . .  22
-     7.14. alerts / VALARM . . . . . . . . . . . . . . . . . . . . .  22
-     7.15. links / ATTACH + URL  . . . . . . . . . . . . . . . . . .  25
-     7.16. freeBusyStatus / TRANSP . . . . . . . . . . . . . . . . .  26
-     7.17. recurrenceId / RECURRENCE-ID  . . . . . . . . . . . . . .  27
-     7.18. relatedTo / RELATED-TO  . . . . . . . . . . . . . . . . .  28
-     7.19. due / DUE . . . . . . . . . . . . . . . . . . . . . . . .  29
-     7.20. percentComplete / PERCENT-COMPLETE  . . . . . . . . . . .  29
-     7.21. progress  . . . . . . . . . . . . . . . . . . . . . . . .  30
-     7.22. estimatedDuration . . . . . . . . . . . . . . . . . . . .  30
-     7.23. completed / COMPLETED . . . . . . . . . . . . . . . . . .  30
-     7.24. Other Properties  . . . . . . . . . . . . . . . . . . . .  30
-   8.  Complete Inventory of Containers, Properties, and
-           Parameters  . . . . . . . . . . . . . . . . . . . . . . .  31
-     8.1.  Containers (Object Types) . . . . . . . . . . . . . . . .  31
-     8.2.  Properties  . . . . . . . . . . . . . . . . . . . . . . .  32
-     8.3.  Parameters  . . . . . . . . . . . . . . . . . . . . . . .  34
-   9.  String References (CBOR Tags 25 and 256)  . . . . . . . . . .  36
+   4.  Authentication and Object Authority . . . . . . . . . . . . .   5
+   5.  Calendar Objects as MIME Objects  . . . . . . . . . . . . . .   7
+   6.  Conversion Guidance Between iCalendar and JSCalendar  . . . .   9
+   7.  Times . . . . . . . . . . . . . . . . . . . . . . . . . . . .  10
+   8.  Calendar Collections and Objects  . . . . . . . . . . . . . .  12
+     8.1.  Calendar Collection . . . . . . . . . . . . . . . . . . .  12
+     8.2.  Calendar Event  . . . . . . . . . . . . . . . . . . . . .  13
+     8.3.  Participant and Attendee  . . . . . . . . . . . . . . . .  13
+     8.4.  Scheduling and Invitations  . . . . . . . . . . . . . . .  13
+   9.  Alphabetized Property Definitions . . . . . . . . . . . . . .  13
+     9.1.  alerts / VALARM . . . . . . . . . . . . . . . . . . . . .  14
+     9.2.  categories / CATEGORIES . . . . . . . . . . . . . . . . .  16
+     9.3.  color / COLOR . . . . . . . . . . . . . . . . . . . . . .  16
+     9.4.  completed / COMPLETED . . . . . . . . . . . . . . . . . .  17
+     9.5.  description / DESCRIPTION . . . . . . . . . . . . . . . .  17
+     9.6.  due / DUE . . . . . . . . . . . . . . . . . . . . . . . .  17
+     9.7.  duration / DURATION . . . . . . . . . . . . . . . . . . .  17
+     9.8.  estimatedDuration . . . . . . . . . . . . . . . . . . . .  17
+     9.9.  freeBusyStatus / TRANSP . . . . . . . . . . . . . . . . .  18
+     9.10. links / ATTACH + URL  . . . . . . . . . . . . . . . . . .  18
+     9.11. locations / LOCATION  . . . . . . . . . . . . . . . . . .  20
+     9.12. participants / ATTENDEE + ORGANIZER . . . . . . . . . . .  23
+     9.13. percentComplete / PERCENT-COMPLETE  . . . . . . . . . . .  26
+     9.14. progress  . . . . . . . . . . . . . . . . . . . . . . . .  26
+     9.15. recurrenceId / RECURRENCE-ID  . . . . . . . . . . . . . .  26
+     9.16. recurrenceRules / RRULE . . . . . . . . . . . . . . . . .  27
+     9.17. relatedTo / RELATED-TO  . . . . . . . . . . . . . . . . .  30
+     9.18. sequence / SEQUENCE . . . . . . . . . . . . . . . . . . .  31
+     9.19. start / DTSTART . . . . . . . . . . . . . . . . . . . . .  32
+     9.20. status / STATUS . . . . . . . . . . . . . . . . . . . . .  33
+     9.21. title / SUMMARY . . . . . . . . . . . . . . . . . . . . .  33
+     9.22. uid / UID . . . . . . . . . . . . . . . . . . . . . . . .  35
+     9.23. updated / LAST-MODIFIED . . . . . . . . . . . . . . . . .  35
+     9.24. Other Properties  . . . . . . . . . . . . . . . . . . . .  36
 
 
 
-Royer                     Expires 14 June 2027                  [Page 2]
+Royer                      Expires 3 July 2027                  [Page 2]
 
 Internet-Draft              CO-OP Calendaring              December 2026
 
 
-     9.1.  Mechanism . . . . . . . . . . . . . . . . . . . . . . . .  36
-     9.2.  Wire example  . . . . . . . . . . . . . . . . . . . . . .  36
-     9.3.  Rules . . . . . . . . . . . . . . . . . . . . . . . . . .  37
-   10. Relationship to WebDAV and CalDAV . . . . . . . . . . . . . .  37
-   11. Calendar Extensions . . . . . . . . . . . . . . . . . . . . .  38
-     11.1.  Extension examples . . . . . . . . . . . . . . . . . . .  39
-   12. Complete Wire Examples by Container . . . . . . . . . . . . .  41
-     12.1.  Event  . . . . . . . . . . . . . . . . . . . . . . . . .  41
-     12.2.  Task . . . . . . . . . . . . . . . . . . . . . . . . . .  41
-     12.3.  Group  . . . . . . . . . . . . . . . . . . . . . . . . .  42
-     12.4.  CalendarCollection . . . . . . . . . . . . . . . . . . .  42
-     12.5.  Participant  . . . . . . . . . . . . . . . . . . . . . .  42
-     12.6.  Location . . . . . . . . . . . . . . . . . . . . . . . .  43
-     12.7.  VirtualLocation  . . . . . . . . . . . . . . . . . . . .  43
-     12.8.  RecurrenceRule . . . . . . . . . . . . . . . . . . . . .  43
-     12.9.  Alert  . . . . . . . . . . . . . . . . . . . . . . . . .  44
-     12.10. Link . . . . . . . . . . . . . . . . . . . . . . . . . .  44
-     12.11. Relation . . . . . . . . . . . . . . . . . . . . . . . .  44
-   13. Ownership and Authority . . . . . . . . . . . . . . . . . . .  45
-   14. Care Factors  . . . . . . . . . . . . . . . . . . . . . . . .  45
-   15. Interoperability Considerations . . . . . . . . . . . . . . .  46
-   16. Security Considerations . . . . . . . . . . . . . . . . . . .  46
-   17. IANA Considerations . . . . . . . . . . . . . . . . . . . . .  47
-   18. References  . . . . . . . . . . . . . . . . . . . . . . . . .  47
-     18.1.  Normative References . . . . . . . . . . . . . . . . . .  47
-     18.2.  Informative References . . . . . . . . . . . . . . . . .  48
-   Appendix A.  Property-by-Property CBOR Mappings . . . . . . . . .  48
-     A.1.  Event Object  . . . . . . . . . . . . . . . . . . . . . .  48
-     A.2.  Participant Object  . . . . . . . . . . . . . . . . . . .  48
-   Author's Address  . . . . . . . . . . . . . . . . . . . . . . . .  49
+   10. Complete Inventory of Containers, Properties, and
+           Parameters  . . . . . . . . . . . . . . . . . . . . . . .  37
+     10.1.  Containers (Object Types)  . . . . . . . . . . . . . . .  37
+     10.2.  Properties . . . . . . . . . . . . . . . . . . . . . . .  38
+     10.3.  Parameters . . . . . . . . . . . . . . . . . . . . . . .  40
+   11. String References in the Internal Representation (CBOR Tags 25
+           and 256)  . . . . . . . . . . . . . . . . . . . . . . . .  42
+     11.1.  Mechanism  . . . . . . . . . . . . . . . . . . . . . . .  42
+     11.2.  Conversion example . . . . . . . . . . . . . . . . . . .  42
+     11.3.  Rules  . . . . . . . . . . . . . . . . . . . . . . . . .  43
+   12. Relationship to WebDAV and CalDAV . . . . . . . . . . . . . .  44
+   13. Calendar Extensions . . . . . . . . . . . . . . . . . . . . .  44
+     13.1.  Extension examples . . . . . . . . . . . . . . . . . . .  45
+   14. Complete Conversion Examples by Container . . . . . . . . . .  47
+     14.1.  Event  . . . . . . . . . . . . . . . . . . . . . . . . .  47
+     14.2.  Task . . . . . . . . . . . . . . . . . . . . . . . . . .  48
+     14.3.  Group  . . . . . . . . . . . . . . . . . . . . . . . . .  48
+     14.4.  CalendarCollection . . . . . . . . . . . . . . . . . . .  49
+     14.5.  Participant  . . . . . . . . . . . . . . . . . . . . . .  49
+     14.6.  Location . . . . . . . . . . . . . . . . . . . . . . . .  49
+     14.7.  VirtualLocation  . . . . . . . . . . . . . . . . . . . .  50
+     14.8.  RecurrenceRule . . . . . . . . . . . . . . . . . . . . .  50
+     14.9.  Alert  . . . . . . . . . . . . . . . . . . . . . . . . .  50
+     14.10. Link . . . . . . . . . . . . . . . . . . . . . . . . . .  50
+     14.11. Relation . . . . . . . . . . . . . . . . . . . . . . . .  51
+   15. Ownership and Authority . . . . . . . . . . . . . . . . . . .  51
+   16. Care Factors  . . . . . . . . . . . . . . . . . . . . . . . .  52
+   17. Interoperability Considerations . . . . . . . . . . . . . . .  52
+   18. Security Considerations . . . . . . . . . . . . . . . . . . .  53
+   19. IANA Considerations . . . . . . . . . . . . . . . . . . . . .  54
+   20. References  . . . . . . . . . . . . . . . . . . . . . . . . .  54
+     20.1.  Normative References . . . . . . . . . . . . . . . . . .  55
+     20.2.  Informative References . . . . . . . . . . . . . . . . .  55
+   Appendix A.  Property-by-Property Conversion Mappings . . . . . .  57
+     A.1.  Event Object  . . . . . . . . . . . . . . . . . . . . . .  57
+     A.2.  Participant Object  . . . . . . . . . . . . . . . . . . .  57
+   Author's Address  . . . . . . . . . . . . . . . . . . . . . . . .  57
 
 1.  Introduction
 
@@ -153,40 +160,39 @@ Internet-Draft              CO-OP Calendaring              December 2026
    explicit client-server request/response exchanges and HTTP-based
    transports.  More recent work in the CALEXT working group (whose
    mailing list is historically known as calsify) has produced
-   JSCalendar [RFC8984], a JSON data model intended as a clearer and
-   more extensible alternative to iCalendar, along with conversion
-   mappings [I-D.ietf-calext-jscalendar-icalendar] and related JMAP
-   calendar protocols.  Parallel efforts produced jCal [RFC7265] (a
-   direct JSON mapping of iCalendar) and jCard [RFC7095] (JSON for
-   vCard).
+   JSCalendar [RFC8984], a JSON data model for calendar data, along with
+   conversion mappings [I-D.ietf-calext-jscalendar-icalendar] and
 
 
 
-
-
-
-Royer                     Expires 14 June 2027                  [Page 3]
+Royer                      Expires 3 July 2027                  [Page 3]
 
 Internet-Draft              CO-OP Calendaring              December 2026
 
 
-   This specification defines how existing calendaring and contact
-   object models are synchronized over the Internet Coordination
-   Protocol (CO-OP) [I-D.royer-coop].  The semantic models (JSCalendar,
-   iCalendar, JSContact, etc.) are preserved.  Each object type is
-   converted to and from a CBOR representation for transmission.  CO-OP
-   records carry these CBOR-encoded objects (or deltas thereof).  Shared
-   records are kept in step automatically across participants according
-   to their declared care factors.  No explicit send operation is
-   required in application code for ordinary updates.
+   related JMAP [RFC8620] calendar protocols.  Parallel efforts produced
+   jCal [RFC7265] (a direct JSON mapping of iCalendar) and jCard
+   [RFC7095] (JSON for vCard [RFC6350]).
 
-   Converters between the object models are a required part of the
-   architecture so that systems can interoperate with the existing
-   ecosystem.  Scheduling continues to follow iTIP [RFC5546] semantics;
-   CO-OP transports the resulting state changes (and may carry iTIP
-   messages when bridging).  A separate notification specification will
-   define registration of interest, active push, and polling of changes.
-   Security considerations apply to all of these specifications.
+   This specification defines how calendar objects are carried over the
+   Internet Coordination Protocol (CO-OP) [I-D.royer-coop].  The object
+   is a MIME object and its bytes are transmitted unchanged.  An
+   iCalendar object is carried as text/calendar.  A JSCalendar object is
+   carried as application/jscalendar+json, with the type parameter
+   naming the object type: event, group, or task.  The CO-OP part is the
+   wrapper around the object.  The wrapper carries metadata only,
+   including the ObjectAuthority statement defined in Section 4.  No
+   Record type in this specification mirrors calendar properties.
+
+   Conversion between iCalendar and JSCalendar is a local matter for a
+   participant that holds one form and needs the other.  The property
+   mapping material in this specification is guidance for that
+   conversion.  It is not a transmitted form, and converting an object
+   does not change what CO-OP carries.  Scheduling continues to follow
+   iTIP [RFC5546] semantics, and an iTIP object is carried as the MIME
+   object it already is, as iMIP [RFC6047] carries it in a message.
+   Registration of interest, active push, and polling of changes are
+   defined in the notifications companion [I-D.royer-coop-notify].
 
 2.  Terminology and Conventions
 
@@ -204,57 +210,286 @@ Internet-Draft              CO-OP Calendaring              December 2026
    The architecture separates the data model from the synchronization
    transport:
 
-   *  Object models remain those defined by existing standards
-      (JSCalendar Event, JSContact Card, iCalendar components, etc.).
+   *  A calendar object is transmitted as a MIME object, and its bytes
+      are unchanged in transit.
 
-   *  A converter layer translates between these models and a canonical
-      CBOR representation suitable for CO-OP records.
-
-   *  CO-OP [I-D.royer-coop] is used only as the binary transport and
-      synchronization mechanism.  Changes to objects are expressed as
-      updates to CO-OP records and are automatically propagated
-      according to care factor and ownership.
-
-   *  Applications register interest in specific records or collections
-      via the mechanisms defined in the companion notification
-      specification (active push or polling).
+   *  Applications register interest in specific collections via the
+      mechanisms defined in the notifications companion
+      [I-D.royer-coop-notify] (active push or polling).
 
 
 
-Royer                     Expires 14 June 2027                  [Page 4]
+
+
+Royer                      Expires 3 July 2027                  [Page 4]
 
 Internet-Draft              CO-OP Calendaring              December 2026
 
 
+   *  Calendar objects remain those defined by existing standards:
+      iCalendar [RFC5545] and JSCalendar [RFC8984].
+
+   *  CO-OP [I-D.royer-coop] carries the object in a wrapper.  The
+      wrapper carries metadata only, including the ObjectAuthority
+      statement for that copy.
+
+   *  Conversion between iCalendar and JSCalendar happens locally, where
+      a participant needs the other form.  The mapping material in this
+      specification guides that conversion and is not transmitted.
+
    Late-joining participants obtain current state via the CO-OP join and
    snapshot mechanisms.  All security properties of the underlying CO-OP
-   transport apply.
+   transport apply, whether CO-OP runs over QUIC [I-D.royer-coop-quic]
+   or over another transport, as defined in the transport companion
+   [draft-royer-coop-transport].
 
-4.  CBOR Object Conversion
+4.  Authentication and Object Authority
 
-   Each calendaring and contact object type is converted to and from
-   CBOR for carriage in CO-OP records.  The conversion MUST preserve the
-   semantic model of the original object.  The CBOR encoding uses the
-   data types defined in the CO-OP core specification [I-D.royer-coop].
+   Organizer and participant keep the meaning they have in iCalendar
+   [RFC5545] and iTIP [RFC5546].  This specification does not change
+   that meaning.  Authentication is not part of iCalendar or iTIP.  When
+   a calendar object is sent by iMIP [RFC6047] and object authentication
+   is wanted, the object is signed, with S/MIME or PGP, as iMIP
+   provides.
 
-   The following object types MUST be supported:
+   A CO-OP session is authenticated as defined in the authentication
+   companion [I-D.royer-coop-auth], for access to that session only.
+   Any authentication method may be used.  Providers are defined by the
+   application; Meta and Epic are examples, not a fixed list.  A
+   provider device or anonymous identity that the application and peer
+   applications agree to accept stands equally with every other
+   authenticated identity, the certificate method is available for
+   interoperability but need not be the method used, and the host treats
+   all authenticated participants equally.  No credential enters Flow,
+   and no credential appears in the calendaring wrapper.  Session
+   authentication does not make a participant the organizer, a
+   participant in an event, or the owner of a calendar object.
+
+   Whether the organizer is the Object Authority owner is stated
+   explicitly in the CO-OP calendaring wrapper that carries the calendar
+   object.  The statement is in the wrapper, not inside the iCalendar or
+   JSCalendar object, so the object itself is unchanged.  There is no
+   default.  A receiver MUST NOT assume that the organizer is the owner
+   when the statement is absent.
+
+   The wrapper carries these fields:
+
+
+
+
+Royer                      Expires 3 July 2027                  [Page 5]
+
+Internet-Draft              CO-OP Calendaring              December 2026
+
+
+   +=================+================================================+
+   | Field           | Meaning                                        |
+   +=================+================================================+
+   | AuthorityOwner  | String.  The participant who is the Object     |
+   |                 | Authority owner.  Present only when            |
+   |                 | ObjectAuthority is Named, and empty otherwise. |
+   +-----------------+------------------------------------------------+
+   | ObjectAuthority | String.  Who the Object Authority owner of     |
+   |                 | this copy is: Creator, Holder, Named, None, or |
+   |                 | Organizer.  Always stated explicitly.          |
+   +-----------------+------------------------------------------------+
+
+                                 Table 1
+
+   The ObjectAuthority values are:
+
+         +===========+==========================================+
+         | Value     | Meaning                                  |
+         +===========+==========================================+
+         | Creator   | The creator of the object is the Object  |
+         |           | Authority owner.                         |
+         +-----------+------------------------------------------+
+         | Holder    | The participant holding this copy is the |
+         |           | Object Authority owner of this copy.     |
+         +-----------+------------------------------------------+
+         | Named     | The participant named in AuthorityOwner  |
+         |           | is the Object Authority owner.           |
+         +-----------+------------------------------------------+
+         | None      | This copy has no Object Authority owner. |
+         |           | It is held for information, as a         |
+         |           | forwarded public meeting may be.         |
+         +-----------+------------------------------------------+
+         | Organizer | The organizer named in the object is the |
+         |           | Object Authority owner.                  |
+         +-----------+------------------------------------------+
+
+                                 Table 2
+
+   When ObjectAuthority is Organizer, the organizer, or a delegate the
+   organizer has granted, changes the authoritative event.  Participants
+   reply and propose changes as iTIP provides, and the organizer accepts
+   or rejects a proposal.  When ObjectAuthority is Creator, Holder,
+   Named, or None, the organizer field keeps its iCalendar meaning, but
+   the organizer is not the authority for that copy.
+
+   A holder may forward a calendar object that the holder does not own
+   and is not listed as a participant in.  A public meeting is an
+   example.  Forwarding does not make the forwarder the organizer, a
+
+
+
+Royer                      Expires 3 July 2027                  [Page 6]
+
+Internet-Draft              CO-OP Calendaring              December 2026
+
+
+   participant, or the owner, and it does not change the object.  A
+   forwarded copy carries its own ObjectAuthority statement, which may
+   be Holder or None while the original copy is Organizer.
+
+5.  Calendar Objects as MIME Objects
+
+   A calendar object is transmitted as a MIME object.  The bytes of the
+   object are unchanged.  CO-OP does not re-encode the object, does not
+   project its properties into Record variables, and does not add fields
+   inside it.  Organizer and participant keep the meaning they have in
+   iCalendar [RFC5545] and iTIP [RFC5546].
+
+       +==================+========================================+
+       | Object           | Media type                             |
+       +==================+========================================+
+       | iCalendar object | text/calendar                          |
+       +------------------+----------------------------------------+
+       | JSCalendar Event | application/jscalendar+json;type=event |
+       +------------------+----------------------------------------+
+       | JSCalendar Group | application/jscalendar+json;type=group |
+       +------------------+----------------------------------------+
+       | JSCalendar Task  | application/jscalendar+json;type=task  |
+       +------------------+----------------------------------------+
+
+                                  Table 3
+
+   JSCalendar is defined in [RFC8984], including its media type.  An
+   iTIP scheduling object is carried in the same way, as the MIME object
+   it already is.  When object authentication is wanted, the object is
+   signed with S/MIME or PGP, as iMIP [RFC6047] provides.  Signing is a
+   property of the object, not of the wrapper.
+
+   The CO-OP calendaring wrapper around the object carries metadata
+   only.  Its fields are:
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Royer                      Expires 3 July 2027                  [Page 7]
+
+Internet-Draft              CO-OP Calendaring              December 2026
+
+
+   +=================+================================================+
+   | Field           | Meaning                                        |
+   +=================+================================================+
+   | AuthorityOwner  | String.  The participant who is the Object     |
+   |                 | Authority owner.  Present only when            |
+   |                 | ObjectAuthority is Named, and empty otherwise. |
+   +-----------------+------------------------------------------------+
+   | Content         | Blob.  The MIME object bytes, unchanged.       |
+   +-----------------+------------------------------------------------+
+   | ContentType     | String.  The media type of Content, from the   |
+   |                 | table above.                                   |
+   +-----------------+------------------------------------------------+
+   | ObjectAuthority | String.  Who the Object Authority owner of     |
+   |                 | this copy is: Creator, Holder, Named, None, or |
+   |                 | Organizer.  Always stated explicitly.          |
+   +-----------------+------------------------------------------------+
+
+                                 Table 4
+
+   The wrapper fields need no fixed dictionary numbers in this
+   specification.  Before two participants can talk, they compare
+   application identity and version in the HELLO, as defined in
+   [I-D.royer-coop].  Participants whose application identity and
+   version agree already agree on the dictionary numbers in that
+   application definition, including the calendaring wrapper fields.
+   Participants whose application identity or version does not agree do
+   not proceed to a calendaring exchange.  Calendar properties inside
+   the MIME object are not CO-OP keys.  They have no dictionary numbers,
+   they are not renamed or numbered by the wrapper agreement, and
+   organizer and participant keep the meaning they have inside the
+   object.
+
+   A holder may forward the wrapper and its object without owning the
+   object and without being listed as a participant in it.  A public
+   meeting is an example.  Forwarding changes neither the object bytes
+   nor the organizer or participants named inside the object.  The
+   forwarded copy carries its own ObjectAuthority statement, as defined
+   in Section 4.
+
+   Conversion between iCalendar and JSCalendar is not part of
+   transmission.  A participant that holds one form and needs the other
+   converts locally, using the mapping guidance in this specification.
+   The converted object is a new MIME object, and if it is then carried
+   by CO-OP it is carried unchanged, in its own wrapper.
+
+
+
+
+
+
+
+Royer                      Expires 3 July 2027                  [Page 8]
+
+Internet-Draft              CO-OP Calendaring              December 2026
+
+
+6.  Conversion Guidance Between iCalendar and JSCalendar
+
+   This section and the property mapping material that follows are
+   conversion guidance between iCalendar and JSCalendar.  They describe
+   an internal representation a converter may use while converting one
+   form to the other.  That internal representation is not transmitted,
+   is not a CO-OP Record type, and does not mirror calendar properties
+   on the wire.  What CO-OP transmits is the MIME object, unchanged, as
+   defined in Section 5.  A conversion MUST preserve the semantic model
+   of the original object, including the meaning of organizer and
+   participant.
+
+   The conversion guidance covers the following object types:
+
+   *  iCalendar VEVENT and VTODO [RFC5545]
 
    *  JSCalendar Event [RFC8984]
 
-   *  JSCalendar Task (when used)
+   *  JSCalendar Task [RFC8984]
 
-   *  JSContact Card [RFC9553]
+   *  Nested objects (alerts, locations, participants, recurrence rules,
+      and the like)
 
-   *  iCalendar VEVENT, VTODO, VJOURNAL, VFREEBUSY [RFC5545]
+   iCalendar VJOURNAL and VFREEBUSY components, and JSContact Card
+   objects [RFC9553], are carried unchanged as MIME objects like any
+   other calendar object.  Conversion guidance for them is open in this
+   version: no container or property definitions for Journal, FreeBusy,
+   or Card are given yet, and a converter MUST NOT invent a mapping for
+   them from this specification.  Whether contact conversion belongs in
+   this specification or in a companion is likewise open.  The Task
+   object type is covered above without qualification.
 
-   *  Nested objects (participants, locations, recurrence rules, alerts,
-      etc.)
-
-   Conversion rules (normative):
+   Internal representation rules for a converter using this guidance:
 
    *  Top-level objects are encoded as CBOR maps (Major Type 5).  Keys
       are either stable unsigned integer dictionary identifiers assigned
-      by the FDL or CBOR text strings.
+      under the Flow Definition Language [I-D.royer-coop-fdl] or CBOR
+      text strings.  These keys exist only inside a converter.  They are
+      not calendaring wrapper fields, and calendar properties inside a
+      transmitted MIME object are not CO-OP keys.
 
    *  Date-time values use the CO-OP DateTime type, and duration values
       use the CO-OP Duration type, as defined in [I-D.royer-coop].  Each
@@ -263,7 +498,15 @@ Internet-Draft              CO-OP Calendaring              December 2026
       for a Duration.  The array is needed because each key in a CBOR
       map has exactly one value.
 
-   *  Every date-time value is in UTC, as defined in Section 5.
+
+
+
+Royer                      Expires 3 July 2027                  [Page 9]
+
+Internet-Draft              CO-OP Calendaring              December 2026
+
+
+   *  Every date-time value is in UTC, as defined in Section 7.
 
    *  Strings use CBOR text strings (UTF-8).
 
@@ -274,55 +517,86 @@ Internet-Draft              CO-OP Calendaring              December 2026
 
    *  Nested objects are encoded as nested CBOR maps.
 
-
-
-
-Royer                     Expires 14 June 2027                  [Page 5]
-
-Internet-Draft              CO-OP Calendaring              December 2026
-
-
    *  Unknown or extension properties MUST be preserved in an
       "extensions" map so that round-tripping is possible.
 
    *  Optional parameter keys MUST be omitted (never encoded as null)
       when the corresponding parameter is absent.
 
-   Implementations MUST provide converters between JSCalendar and
-   iCalendar (following [I-D.ietf-calext-jscalendar-icalendar]) and
-   between JSContact and vCard/jCard (following [RFC9555]).  These
-   converters operate on the object models before or after the CBOR
-   step.  The CBOR representation is an intermediate wire form only.
+   A converter between JSCalendar and iCalendar follows
+   [I-D.ietf-calext-jscalendar-icalendar], and a converter between
+   JSContact and vCard [RFC6350] or jCard [RFC7095] follows [RFC9555].
+   Those conversions are local.  The internal representation described
+   here exists only inside such a converter, while it works.  It is
+   never the form CO-OP carries.
 
-5.  Times
+7.  Times
 
-   Every date-time value MUST be sent in UTC.  This includes start, due,
-   end, until, recurrenceId, excluded, and included, as well as created
-   and updated.  The application converts local times to UTC before it
-   sends them, and converts them from UTC when it needs a local time.
+   Times inside a transmitted MIME object are exactly as the object
+   states them.  CO-OP does not rewrite them.  The UTC rules in this
+   section apply only inside a converter using the internal
+   representation described in this specification: there, every date-
+   time value is held in UTC, including start, due, end, until,
+   recurrenceId, excluded, and included, as well as created and updated.
 
-   Time zones are not sent.  The JSCalendar properties timeZone,
-   timeZones, and recurrenceIdTimeZone, and the iCalendar VTIMEZONE
-   component and TZID parameter, have no CBOR representation.  An
-   application that makes a JSCalendar or iCalendar object from the CBOR
-   representation writes its times in UTC.
+   Time zones in a transmitted object are preserved, because the object
+   bytes are unchanged.  The internal representation has no place for
+   the JSCalendar properties timeZone, timeZones, and
+   recurrenceIdTimeZone, or for the iCalendar VTIMEZONE component and
+   TZID parameter, so a converter that passes through that
+   representation writes the resulting object with its times in UTC.  A
+   participant that must preserve time zone information forwards or
+   carries the original MIME object instead of converting it.
 
-   Recurrence rules are sent for use with times in UTC, and a receiver
-   MUST apply them in UTC.
+   Inside the internal representation, recurrence rules are held for use
+   with times in UTC.
 
    A recurrence rule keeps the same time in UTC, so its local time
    changes when daylight saving time begins or ends.  When a repeating
-   event must stay at the same local time, the sender MUST NOT send a
-   recurrence rule that continues past such a change.  Instead, it
-   converts each occurrence to UTC, using the offset in effect on that
-   date, and sends them as a list: the first occurrence in start, and
-   the others in included.  When the event has no last occurrence, the
-   sender lists the occurrences for a period that it chooses, and adds
-   more to included before that period ends.
+   event must stay at the same local time and a converter passes it
+
+
+
+Royer                      Expires 3 July 2027                 [Page 10]
+
+Internet-Draft              CO-OP Calendaring              December 2026
+
+
+   through the internal representation, the converter does not carry a
+   recurrence rule past such a change.  Instead, it converts each
+   occurrence to UTC, using the offset in effect on that date, and lists
+   them: the first occurrence in start, and the others in included.
+   When the event has no last occurrence, the converter lists the
+   occurrences for a period that it chooses.  Carrying the original MIME
+   object unchanged avoids this entirely, because its recurrence rule
+   and time zone information stay as written.
+
+   All-day values have a date and no time.  An iCalendar DATE value, and
+   a JSCalendar value with showWithoutTime, name a calendar date; they
+   are not midnight in any time zone.  A converter MUST NOT invent a
+   time or a time zone for such a value, and MUST NOT convert it to a
+   UTC date-time.  How a date-only value is held in the internal
+   representation is open in this version.  Carrying the original MIME
+   object unchanged preserves it exactly.
+
+   Floating times have a date and time and no time zone.  A converter
+   MUST NOT read a floating time as UTC and MUST NOT read it in the
+   converter local time zone.  Conversion of a floating time through the
+   UTC internal representation is open in this version.  Carrying the
+   original MIME object unchanged preserves it exactly.
+
+   The keys of JSCalendar recurrenceOverrides are local date-time
+   strings naming an occurrence in the event time zone.  They are not
+   UTC instants.  A converter MUST NOT rewrite such a key as a UTC time
+   without the time zone context that gives it meaning.  How
+   recurrenceOverrides are held in the internal representation is open
+   in this version.  Carrying the original MIME object unchanged
+   preserves them exactly.
 
    For example, a meeting is held every Tuesday at 10:00 in Los Angeles,
    where daylight saving time begins on 14 March 2027.  The meeting on 9
-   March is at 18:00 UTC, and the meeting on 16 March is at 17:00 UTC:
+   March is at 18:00 UTC, and the meeting on 16 March is at 17:00 UTC.
+   The internal representation example is:
 
 
 
@@ -333,7 +607,13 @@ Internet-Draft              CO-OP Calendaring              December 2026
 
 
 
-Royer                     Expires 14 June 2027                  [Page 6]
+
+
+
+
+
+
+Royer                      Expires 3 July 2027                 [Page 11]
 
 Internet-Draft              CO-OP Calendaring              December 2026
 
@@ -371,65 +651,207 @@ Internet-Draft              CO-OP Calendaring              December 2026
             00
             00
 
-6.  Calendar Records
+8.  Calendar Collections and Objects
 
-6.1.  Calendar Collection
+8.1.  Calendar Collection
 
-   A CalendarCollection record represents a calendar (a container of
-   events).  Typical variables include CollectionID, DisplayName,
-   Description, Color, Owner, and SharingPolicy.
+   A calendar collection is a container of calendar objects.  Collection
+   metadata, such as its color, description, display name, identifier,
+   owner, and sharing policy, is CO-OP wrapper and collection metadata.
+   It is not inside the calendar objects the collection holds, and this
+   specification defines no Record type mirroring calendar properties.
+   The CalendarCollection conversion example later in this specification
+   shows only an @type and a name, where name is the display name.  The
+   other collection metadata is not shown in that example, and its exact
+   internal representation keys are open in this version.
 
    Ownership: Typically Object-owned or Host-owned for shared calendars.
 
-6.2.  Calendar Event
-
-   A CalendarEvent record carries a JSCalendar Event (or equivalent
-   iCalendar VEVENT after conversion).  The record variables are a
-   direct projection of the object properties into CO-OP Variables.
 
 
-
-Royer                     Expires 14 June 2027                  [Page 7]
+Royer                      Expires 3 July 2027                 [Page 12]
 
 Internet-Draft              CO-OP Calendaring              December 2026
 
 
-   Required / common variables: uid, title, start, duration or end,
-   status, sequence, updated, organizer, participants.
+8.2.  Calendar Event
 
-   Ownership: Object-owned by the organizer or creator.  Ownership MAY
-   be transferred.
+   A calendar event is carried as a MIME object: a JSCalendar Event as
+   application/jscalendar+json;type=event, or an iCalendar object
+   containing a VEVENT as text/calendar.  Its properties, including uid,
+   title, start, organizer, and participants, stay inside the object,
+   with the meaning those standards give them.  They are not projected
+   into CO-OP Variables.
 
-6.3.  Participant and Attendee
+   Ownership: stated by the ObjectAuthority field in the CO-OP
+   calendaring wrapper, as defined in Section 4.  The organizer is the
+   Object Authority owner only when ObjectAuthority is Organizer.
+   Ownership MAY be transferred, and a transfer is stated by a new
+   ObjectAuthority value.
 
-   Participant and attendee information MAY be embedded in a
-   CalendarEvent or represented by nested records or references to
-   shared Contact records.  The structure aligns with the JSContact data
-   model and JSCalendar participant objects.
+8.3.  Participant and Attendee
 
-6.4.  Scheduling and Invitations
+   Participant and attendee information is inside the calendar object,
+   as iCalendar ATTENDEE and ORGANIZER properties or as JSCalendar
+   participant objects.  CO-OP does not extract it into separate
+   records, and carrying or forwarding an object does not change who its
+   organizer or participants are.
 
-   Scheduling continues to follow iTIP [RFC5546] semantics.  In a pure
-   CO-OP environment the method is realized by updates to shared
-   CalendarEvent records and their Participant objects.  Creating an
-   event with participants constitutes a REQUEST; updating
-   participationStatus constitutes a REPLY; setting status to cancelled
-   constitutes a CANCEL.
+8.4.  Scheduling and Invitations
 
-   When bridging to email (iMIP), CalDAV, or JMAP, the implementation
-   MUST generate the corresponding iTIP message from the object state
-   (or consume an incoming iTIP message and apply it as a CO-OP record
-   update).
+   Scheduling continues to follow iTIP [RFC5546] semantics.  An iTIP
+   REQUEST, REPLY, or CANCEL is a calendar object with that method,
+   carried as a MIME object in the wrapper.  CO-OP does not realize
+   scheduling methods as updates to shared property records.
 
-7.  Alphabetized Property Definitions
+   When bridging to email (iMIP [RFC6047]), CalDAV [RFC4791], or JMAP
+   [RFC8620], the same MIME object is used.  A signed object stays
+   signed, with S/MIME or PGP, because its bytes are unchanged.
 
-   This section defines each supported property and its parameters in
-   alphabetical order.  Where a JSCalendar property and an iCalendar
-   property have the same meaning, they are described together.  Every
-   value has an exact CBOR type.  Optional parameter keys are omitted
-   (never null) when the parameter is absent.
+9.  Alphabetized Property Definitions
 
-7.1.  categories / CATEGORIES
+   This section is conversion guidance.  It defines each supported
+   property and its parameters in alphabetical order, for a converter
+   between iCalendar and JSCalendar.  Where a JSCalendar property and an
+   iCalendar property have the same meaning, they are described
+   together.  The CBOR types and examples are the internal
+   representation a converter may use while converting.  They are not
+   transmitted, and they are not a Record type.  Optional parameter keys
+   are omitted (never null) when the parameter is absent, in that
+   internal representation.  Title and description each have two
+   internal forms: text when no parameters are present, and a map when
+   parameters are present.  A converter reading the internal
+   representation MUST accept both forms for both properties.  A Care
+
+
+
+Royer                      Expires 3 July 2027                 [Page 13]
+
+Internet-Draft              CO-OP Calendaring              December 2026
+
+
+   number given with a property is the exact recommended care for that
+   property; the ranges in Care Factors are a summary and do not
+   override a property number.
+
+9.1.  alerts / VALARM
+
+   iCalendar object (example):
+
+   BEGIN:VALARM
+   ACTION:DISPLAY
+   TRIGGER:-PT15M
+   DESCRIPTION:Reminder
+   END:VALARM
+
+   JSCalendar object (example):
+
+   {
+     "alerts": {
+       "alert1": {
+         "@type": "Alert",
+         "trigger": {
+           "@type": "OffsetTrigger",
+           "offset": "-PT15M"
+         },
+         "action": "display"
+       }
+     }
+   }
+
+   Mapping table:
+
+    +==============+===========+==================+==================+
+    | CBOR key     | CBOR type | iCalendar source | Notes            |
+    +==============+===========+==================+==================+
+    | @type        | text      | -                | "Alert"          |
+    +--------------+-----------+------------------+------------------+
+    | acknowledged | DateTime  | -                | omit if absent   |
+    +--------------+-----------+------------------+------------------+
+    | action       | text      | ACTION           | display, email,  |
+    |              |           |                  | etc.             |
+    +--------------+-----------+------------------+------------------+
+    | trigger      | map       | TRIGGER          | OffsetTrigger or |
+    |              |           |                  | AbsoluteTrigger  |
+    +--------------+-----------+------------------+------------------+
+
+                                 Table 5
+
+   Internal representation example (CBOR binary, hex; not transmitted):
+
+
+
+Royer                      Expires 3 July 2027                 [Page 14]
+
+Internet-Draft              CO-OP Calendaring              December 2026
+
+
+   # map(1) - alerts
+   A1
+   # text(6)
+      66
+   # "alert1"
+         616C65727431
+   # map(3) - Alert
+      A3
+   # text(5)
+         65
+   # "@type"
+            4074797065
+   # text(5)
+         65
+   # "Alert"
+            416C657274
+   # text(7)
+         67
+   # "trigger"
+            74726967676572
+   # map(2) - OffsetTrigger
+         A2
+   # text(5)
+            65
+   # "@type"
+               4074797065
+   # text(13)
+            6D
+   # "OffsetTrigger"
+               4F666673657454726967676572
+   # text(6)
+            66
+   # "offset"
+               6F6666736574
+   # text(6)
+            66
+   # "-PT15M"
+               2D505431354D
+   # text(6)
+         66
+   # "action"
+            616374696F6E
+   # text(7)
+         67
+   # "display"
+            646973706C6179
+
+
+
+
+
+Royer                      Expires 3 July 2027                 [Page 15]
+
+Internet-Draft              CO-OP Calendaring              December 2026
+
+
+   The offset of an OffsetTrigger is held in the internal representation
+   as a duration text string, such as "-PT15M", preserving its sign and
+   its relation to the start or end of the event.  That is an exception
+   to the duration property, which uses the CO-OP Duration type; the two
+   forms MUST NOT be confused.  An AbsoluteTrigger is a trigger map
+   whose @type is "AbsoluteTrigger" and whose when value is a CO-OP
+   DateTime in UTC, converted from an iCalendar TRIGGER with VALUE=DATE-
+   TIME.  Care: 80.
+
+9.2.  categories / CATEGORIES
 
    iCalendar object (example):
 
@@ -441,19 +863,10 @@ Internet-Draft              CO-OP Calendaring              December 2026
      "categories": [ "MEETING", "PROJECT", "URGENT" ]
    }
 
-
-
-
-
-Royer                     Expires 14 June 2027                  [Page 8]
-
-Internet-Draft              CO-OP Calendaring              December 2026
-
-
    Mapping: CBOR key "categories", type array of text.  Parameters:
    none.
 
-   Wire format (CBOR binary, hex):
+   Internal representation example (CBOR binary, hex; not transmitted):
 
    # array(3) - three category strings
    83
@@ -472,48 +885,223 @@ Internet-Draft              CO-OP Calendaring              December 2026
 
    Care: 70.
 
-7.2.  color / COLOR
+9.3.  color / COLOR
 
    JSCalendar: color. iCalendar: COLOR.  Parameters: none.  CBOR: text
    string (valid CSS color).  Care: 60.
 
-7.3.  description / DESCRIPTION
-
-   JSCalendar: description, descriptionContentType. iCalendar:
-   DESCRIPTION.
-
-    +=============+===========+========================+==============+
-    | CBOR key    | CBOR type | Source                 | Notes        |
-    +=============+===========+========================+==============+
-    | value       | text      | DESCRIPTION value      | mandatory    |
-    +-------------+-----------+------------------------+--------------+
-    | contentType | text      | descriptionContentType | default      |
-    |             |           |                        | "text/plain" |
-    +-------------+-----------+------------------------+--------------+
-    | language    | text      | LANGUAGE               | omit if      |
-    |             |           |                        | absent       |
-    +-------------+-----------+------------------------+--------------+
-    | altrep      | text      | ALTREP                 | omit if      |
-    |             |           |                        | absent       |
-    +-------------+-----------+------------------------+--------------+
-
-                                  Table 1
 
 
 
-Royer                     Expires 14 June 2027                  [Page 9]
+Royer                      Expires 3 July 2027                 [Page 16]
 
 Internet-Draft              CO-OP Calendaring              December 2026
 
 
-   CBOR: map.  Care: 80.
+9.4.  completed / COMPLETED
 
-7.4.  duration / DURATION
+   iCalendar: COMPLETED.  JSCalendar: (derived from progress).  CBOR:
+   DateTime.  Care: 90.
+
+9.5.  description / DESCRIPTION
+
+   JSCalendar: description, descriptionContentType. iCalendar:
+   DESCRIPTION.
+
+   +=============+===========+========================+================+
+   | CBOR key    | CBOR type | Source                 | Notes          |
+   +=============+===========+========================+================+
+   | altrep      | text      | ALTREP                 | omit if        |
+   |             |           |                        | absent         |
+   +-------------+-----------+------------------------+----------------+
+   | contentType | text      | descriptionContentType | default        |
+   |             |           |                        | "text/plain"   |
+   +-------------+-----------+------------------------+----------------+
+   | language    | text      | LANGUAGE               | omit if        |
+   |             |           |                        | absent         |
+   +-------------+-----------+------------------------+----------------+
+   | value       | text      | DESCRIPTION value      | mandatory      |
+   +-------------+-----------+------------------------+----------------+
+
+                                  Table 6
+
+   CBOR: text when no parameters are present; otherwise a map.  A
+   converter MUST accept both forms.  Care: 80.
+
+9.6.  due / DUE
+
+   iCalendar: DUE.  JSCalendar: due.  CBOR: DateTime.  Parameters:
+   VALUE.  Care: 100.
+
+   The internal representation follows the same DateTime encoding as
+   start / DTSTART.
+
+9.7.  duration / DURATION
 
    JSCalendar: duration. iCalendar: DURATION.  Parameters: none.  CBOR:
    CO-OP Duration.  Care: 100.
 
-7.5.  locations / LOCATION
+9.8.  estimatedDuration
+
+   JSCalendar: estimatedDuration.  CBOR: CO-OP Duration.  Care: 70.
+
+
+
+
+
+Royer                      Expires 3 July 2027                 [Page 17]
+
+Internet-Draft              CO-OP Calendaring              December 2026
+
+
+9.9.  freeBusyStatus / TRANSP
+
+   iCalendar object (example):
+
+   TRANSP:OPAQUE
+
+   JSCalendar object (example):
+
+   {
+     "freeBusyStatus": "busy"
+   }
+
+   Mapping: CBOR key "freeBusyStatus", type text.  Allowed values:
+   "free", "busy".  Maps from TRANSP (OPAQUE = busy, TRANSPARENT =
+   free).
+
+   Internal representation example (CBOR binary, hex; not transmitted):
+
+   # text(4)
+   64
+   # "busy"
+      62757379
+
+   Care: 60.
+
+9.10.  links / ATTACH + URL
+
+   iCalendar object (example):
+
+   ATTACH:https://example.com/agenda.pdf
+   URL:https://example.com/event
+
+   JSCalendar object (example):
+
+   {
+     "links": {
+       "link1": {
+         "@type": "Link",
+         "href": "https://example.com/agenda.pdf",
+         "rel": "enclosure"
+       }
+     }
+   }
+
+   Mapping table:
+
+
+
+
+
+
+Royer                      Expires 3 July 2027                 [Page 18]
+
+Internet-Draft              CO-OP Calendaring              December 2026
+
+
+      +=============+===========+==================+================+
+      | CBOR key    | CBOR type | iCalendar source | Notes          |
+      +=============+===========+==================+================+
+      | @type       | text      | -                | "Link"         |
+      +-------------+-----------+------------------+----------------+
+      | contentType | text      | FMTTYPE          | omit if absent |
+      +-------------+-----------+------------------+----------------+
+      | href        | text      | ATTACH / URL     | URI            |
+      +-------------+-----------+------------------+----------------+
+      | rel         | text      | -                | relation type  |
+      +-------------+-----------+------------------+----------------+
+      | size        | unsigned  | -                | omit if absent |
+      +-------------+-----------+------------------+----------------+
+
+                                  Table 7
+
+   Internal representation example (CBOR binary, hex; not transmitted):
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Royer                      Expires 3 July 2027                 [Page 19]
+
+Internet-Draft              CO-OP Calendaring              December 2026
+
+
+   # map(1)
+   A1
+   # text(5)
+      65
+   # "link1"
+         6C696E6B31
+   # map(3)
+      A3
+   # text(5)
+         65
+   # "@type"
+            4074797065
+   # text(4)
+         64
+   # "Link"
+            4C696E6B
+   # text(4)
+         64
+   # "href"
+            68726566
+   # text(30)
+         78 1E
+   # "https://example.com/agenda.pdf"
+            68747470733A2F2F6578616D706C652E636F6D2F6167656E64612E706466
+   # text(3)
+         63
+   # "rel"
+            72656C
+   # text(9)
+         69
+   # "enclosure"
+            656E636C6F73757265
+
+   Care: 70.
+
+9.11.  locations / LOCATION
 
    iCalendar object (example):
 
@@ -521,6 +1109,18 @@ Internet-Draft              CO-OP Calendaring              December 2026
    LOCATION:https://meet.example.com/room
 
    JSCalendar object (example):
+
+
+
+
+
+
+
+
+Royer                      Expires 3 July 2027                 [Page 20]
+
+Internet-Draft              CO-OP Calendaring              December 2026
+
 
    {
      "locations": {
@@ -537,57 +1137,30 @@ Internet-Draft              CO-OP Calendaring              December 2026
 
    Mapping table:
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-Royer                     Expires 14 June 2027                 [Page 10]
-
-Internet-Draft              CO-OP Calendaring              December 2026
-
-
      +===============+====================+==========================+
      | CBOR key      | CBOR type          | Notes                    |
      +===============+====================+==========================+
      | @type         | text               | "Location" (mandatory)   |
      +---------------+--------------------+--------------------------+
-     | name          | text               |                          |
-     +---------------+--------------------+--------------------------+
-     | description   | text               |                          |
+     | altrep        | text               | ALTREP; omit if absent   |
      +---------------+--------------------+--------------------------+
      | coordinates   | text               |                          |
      +---------------+--------------------+--------------------------+
-     | locationTypes | map (text to bool) |                          |
-     +---------------+--------------------+--------------------------+
-     | relativeTo    | text               |                          |
+     | description   | text               |                          |
      +---------------+--------------------+--------------------------+
      | language      | text               | LANGUAGE; omit if absent |
      +---------------+--------------------+--------------------------+
-     | altrep        | text               | ALTREP; omit if absent   |
+     | locationTypes | map (text to bool) |                          |
+     +---------------+--------------------+--------------------------+
+     | name          | text               |                          |
+     +---------------+--------------------+--------------------------+
+     | relativeTo    | text               |                          |
      +---------------+--------------------+--------------------------+
 
-                                  Table 2
+                                  Table 8
 
-   Wire format (CBOR binary, hex) showing two locations:
-
-
-
+   Internal representation example (CBOR binary, hex; not transmitted)
+   showing two locations:
 
 
 
@@ -600,20 +1173,7 @@ Internet-Draft              CO-OP Calendaring              December 2026
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-Royer                     Expires 14 June 2027                 [Page 11]
+Royer                      Expires 3 July 2027                 [Page 21]
 
 Internet-Draft              CO-OP Calendaring              December 2026
 
@@ -669,17 +1229,17 @@ Internet-Draft              CO-OP Calendaring              December 2026
 
 
 
-Royer                     Expires 14 June 2027                 [Page 12]
+Royer                      Expires 3 July 2027                 [Page 22]
 
 Internet-Draft              CO-OP Calendaring              December 2026
 
 
-7.6.  participants / ATTENDEE + ORGANIZER
+9.12.  participants / ATTENDEE + ORGANIZER
 
    iCalendar object (example):
 
    BEGIN:VEVENT
-   ATTENDEE;CN=Alice;ROLE=CHAIR;ROLE=REQ-PARTICIPANT;PARTSTAT=ACCEPTED;RSVP=TRUE:mailto:alice@example.com
+   ATTENDEE;CN=Alice;ROLE=CHAIR;PARTSTAT=ACCEPTED;RSVP=TRUE:mailto:alice@example.com
    ORGANIZER;CN=Bob:mailto:bob@example.com
    END:VEVENT
 
@@ -725,7 +1285,7 @@ Internet-Draft              CO-OP Calendaring              December 2026
 
 
 
-Royer                     Expires 14 June 2027                 [Page 13]
+Royer                      Expires 3 July 2027                 [Page 23]
 
 Internet-Draft              CO-OP Calendaring              December 2026
 
@@ -734,16 +1294,22 @@ Internet-Draft              CO-OP Calendaring              December 2026
    | CBOR key            | CBOR   | iCalendar      | Notes            |
    |                     | type   | source         |                  |
    +=====================+========+================+==================+
+   | delegatedFrom       | text   | DELEGATED-FROM | omit if absent   |
+   +---------------------+--------+----------------+------------------+
+   | delegatedTo         | text   | DELEGATED-TO   | omit if absent   |
+   +---------------------+--------+----------------+------------------+
+   | directory           | text   | DIR            | omit if absent   |
+   +---------------------+--------+----------------+------------------+
    | email               | text   | cal-address    | ATTENDEE/        |
    |                     |        |                | ORGANIZER value  |
    +---------------------+--------+----------------+------------------+
-   | name                | text   | CN             | omit if absent   |
+   | expectReply         | bool   | RSVP           | TRUE maps to     |
+   |                     |        |                | true, FALSE maps |
+   |                     |        |                | to false         |
    +---------------------+--------+----------------+------------------+
-   | roles               | single | ROLE           | One map.  Keys   |
-   |                     | map    |                | are role names;  |
-   |                     | (text  |                | values are bool. |
-   |                     | to     |                | Multiple roles   |
-   |                     | bool)  |                | permitted.       |
+   | language            | text   | LANGUAGE       | omit if absent   |
+   +---------------------+--------+----------------+------------------+
+   | name                | text   | CN             | omit if absent   |
    +---------------------+--------+----------------+------------------+
    | participationStatus | text   | PARTSTAT       | needs-action,    |
    |                     |        |                | accepted,        |
@@ -751,25 +1317,20 @@ Internet-Draft              CO-OP Calendaring              December 2026
    |                     |        |                | tentative,       |
    |                     |        |                | delegated        |
    +---------------------+--------+----------------+------------------+
-   | expectReply         | bool   | RSVP           | TRUE maps to     |
-   |                     |        |                | true, FALSE maps |
-   |                     |        |                | to false         |
-   +---------------------+--------+----------------+------------------+
-   | delegatedFrom       | text   | DELEGATED-FROM | omit if absent   |
-   +---------------------+--------+----------------+------------------+
-   | delegatedTo         | text   | DELEGATED-TO   | omit if absent   |
-   +---------------------+--------+----------------+------------------+
-   | directory           | text   | DIR            | omit if absent   |
+   | roles               | single | ROLE           | One map.  Keys   |
+   |                     | map    |                | are role names;  |
+   |                     | (text  |                | values are bool. |
+   |                     | to     |                | Multiple roles   |
+   |                     | bool)  |                | permitted.       |
    +---------------------+--------+----------------+------------------+
    | sentBy              | text   | SENT-BY        | omit if absent   |
    +---------------------+--------+----------------+------------------+
-   | language            | text   | LANGUAGE       | omit if absent   |
-   +---------------------+--------+----------------+------------------+
 
-                                 Table 3
+                                 Table 9
 
-   Wire format (CBOR binary, hex).  The roles field is one map
-   containing two entries (chair and required):
+   Internal representation example (CBOR binary, hex; not transmitted).
+   The roles field is one map containing two entries (chair and
+   required):
 
    # map(5) - Participant object
    A5
@@ -777,15 +1338,15 @@ Internet-Draft              CO-OP Calendaring              December 2026
       65
    # "email"
          656D61696C
-   # text(17) - value length
 
 
 
-Royer                     Expires 14 June 2027                 [Page 14]
+Royer                      Expires 3 July 2027                 [Page 24]
 
 Internet-Draft              CO-OP Calendaring              December 2026
 
 
+   # text(17) - value length
       71
    # "alice@example.com"
          616C696365406578616D706C652E636F6D
@@ -830,25 +1391,128 @@ Internet-Draft              CO-OP Calendaring              December 2026
    # true
       F5
 
-   ORGANIZER is represented as a Participant whose roles map contains
-   "owner": true.  The full participants property is a CBOR map of these
-   Participant maps.  Care: 95 (participationStatus: 100).
+   An iCalendar ATTENDEE carries at most one ROLE parameter; a converter
+   MUST NOT repeat ROLE to express more than one JSCalendar role.  How a
+   participant holding several JSCalendar roles, such as chair and
 
 
 
-
-Royer                     Expires 14 June 2027                 [Page 15]
+Royer                      Expires 3 July 2027                 [Page 25]
 
 Internet-Draft              CO-OP Calendaring              December 2026
 
 
-7.7.  recurrenceRules / RRULE
+   required together, is written in iCalendar is open in this version.
+   The example above therefore shows ROLE=CHAIR in iCalendar and the
+   chair and required roles in JSCalendar, and the two are not claimed
+   to be exact conversions of each other.
+
+   ORGANIZER is represented in the internal representation as a
+   Participant whose roles map contains "owner": true.  The value
+   "owner" is not a JSCalendar participant role in [RFC8984]; it is an
+   internal marker for the organizer in this conversion guidance.
+   Whether that marker is ever written into a converted JSCalendar
+   object is open in this version.  The marker does not state Object
+   Authority: who the Object Authority owner is is stated only by the
+   wrapper ObjectAuthority field, and the organizer is that owner only
+   when ObjectAuthority is Organizer.  The full participants property is
+   a CBOR map of these Participant maps.  Care: 95 (participationStatus:
+   100).
+
+9.13.  percentComplete / PERCENT-COMPLETE
+
+   iCalendar: PERCENT-COMPLETE.  JSCalendar: percentComplete.  CBOR:
+   unsigned integer 0-100.  Care: 80.
+
+   # unsigned(75)
+   18 4B
+
+9.14.  progress
+
+   JSCalendar: progress.  CBOR: text.  Allowed values: "needs-action",
+   "in-process", "completed", "failed", "cancelled".  Care: 80.
+
+9.15.  recurrenceId / RECURRENCE-ID
+
+   iCalendar object (example):
+
+   RECURRENCE-ID:20261215T180000Z
+
+   JSCalendar object (example):
+
+   {
+     "recurrenceId": "2026-12-15T18:00:00",
+     "recurrenceIdTimeZone": "Etc/UTC"
+   }
+
+   Mapping table:
+
+
+
+
+
+
+
+Royer                      Expires 3 July 2027                 [Page 26]
+
+Internet-Draft              CO-OP Calendaring              December 2026
+
+
+      +==============+===========+===============+==================+
+      | CBOR key     | CBOR type | Source        | Notes            |
+      +==============+===========+===============+==================+
+      | recurrenceId | DateTime  | RECURRENCE-ID | mandatory for    |
+      |              |           |               | override; in UTC |
+      +--------------+-----------+---------------+------------------+
+
+                                  Table 10
+
+   Internal representation example (CBOR binary, hex; not transmitted):
+
+   # map(1)
+   A1
+   # text(12)
+      6C
+   # "recurrenceId"
+         726563757272656E63654964
+   # array(7) - DateTime: Year Month Day Hour Minute Second Millisecond
+      87
+   # 2026-12-15 18:00:00.000 UTC
+         19 07EA
+         0C
+         0F
+         12
+         00
+         00
+         00
+
+   Care: 100.
+
+9.16.  recurrenceRules / RRULE
 
    iCalendar object (example):
 
    RRULE:FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,WE,FR;COUNT=10
 
    JSCalendar object (example):
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Royer                      Expires 3 July 2027                 [Page 27]
+
+Internet-Draft              CO-OP Calendaring              December 2026
+
 
    {
      "recurrenceRules": [
@@ -867,36 +1531,28 @@ Internet-Draft              CO-OP Calendaring              December 2026
      +================+============================+================+
      | CBOR key       | CBOR type                  | iCalendar part |
      +================+============================+================+
+     | byDay          | array                      | BYDAY          |
+     +----------------+----------------------------+----------------+
+     | byMonth        | array of unsigned integers | BYMONTH        |
+     +----------------+----------------------------+----------------+
+     | byMonthDay     | array of signed integers   | BYMONTHDAY     |
+     +----------------+----------------------------+----------------+
+     | bySetPos       | array of signed integers   | BYSETPOS       |
+     +----------------+----------------------------+----------------+
+     | count          | unsigned integer           | COUNT          |
+     +----------------+----------------------------+----------------+
+     | firstDayOfWeek | text                       | WKST           |
+     +----------------+----------------------------+----------------+
      | frequency      | text                       | FREQ           |
      +----------------+----------------------------+----------------+
      | interval       | unsigned integer           | INTERVAL       |
      +----------------+----------------------------+----------------+
-     | count          | unsigned integer           | COUNT          |
-     +----------------+----------------------------+----------------+
      | until          | DateTime                   | UNTIL          |
      +----------------+----------------------------+----------------+
-     | byDay          | array                      | BYDAY          |
-     +----------------+----------------------------+----------------+
-     | byMonthDay     | array of signed integers   | BYMONTHDAY     |
-     +----------------+----------------------------+----------------+
-     | byMonth        | array of unsigned integers | BYMONTH        |
-     +----------------+----------------------------+----------------+
-     | bySetPos       | array of signed integers   | BYSETPOS       |
-     +----------------+----------------------------+----------------+
-     | firstDayOfWeek | text                       | WKST           |
-     +----------------+----------------------------+----------------+
 
-                                 Table 4
+                                 Table 11
 
-   Wire format (CBOR binary, hex):
-
-
-
-
-Royer                     Expires 14 June 2027                 [Page 16]
-
-Internet-Draft              CO-OP Calendaring              December 2026
-
+   Internal representation example (CBOR binary, hex; not transmitted):
 
    # array(1) - one RecurrenceRule
    81
@@ -906,6 +1562,14 @@ Internet-Draft              CO-OP Calendaring              December 2026
          69
    # "frequency"
             6672657175656E6379
+
+
+
+Royer                      Expires 3 July 2027                 [Page 28]
+
+Internet-Draft              CO-OP Calendaring              December 2026
+
+
    # text(6) - value length
          66
    # "weekly"
@@ -946,14 +1610,6 @@ Internet-Draft              CO-OP Calendaring              December 2026
             A1
    # text(3)
                63
-
-
-
-Royer                     Expires 14 June 2027                 [Page 17]
-
-Internet-Draft              CO-OP Calendaring              December 2026
-
-
    # "day"
                   646179
    # text(2)
@@ -962,6 +1618,14 @@ Internet-Draft              CO-OP Calendaring              December 2026
                   6672
    # text(5) - key length
          65
+
+
+
+Royer                      Expires 3 July 2027                 [Page 29]
+
+Internet-Draft              CO-OP Calendaring              December 2026
+
+
    # "count"
             636F756E74
    # unsigned(10)
@@ -969,571 +1633,7 @@ Internet-Draft              CO-OP Calendaring              December 2026
 
    CBOR: array of RecurrenceRule maps.  Care: 100.
 
-7.8.  sequence / SEQUENCE
-
-   iCalendar object (example):
-
-   SEQUENCE:2
-
-   JSCalendar object (example):
-
-   {
-     "sequence": 2
-   }
-
-   Mapping: CBOR key "sequence", type unsigned integer.  Parameters:
-   none.
-
-   Wire format (CBOR binary, hex):
-
-   # unsigned(2) - sequence value
-   02
-
-   Care: 100.
-
-7.9.  start / DTSTART
-
-   iCalendar object (example):
-
-   DTSTART:20261215T180000Z
-
-   JSCalendar object (example):
-
-
-
-
-
-
-
-Royer                     Expires 14 June 2027                 [Page 18]
-
-Internet-Draft              CO-OP Calendaring              December 2026
-
-
-   {
-     "start": "2026-12-15T18:00:00",
-     "timeZone": "Etc/UTC"
-   }
-
-   Mapping table:
-
-     +===========+===========+===============+=======================+
-     | CBOR key  | CBOR type | Source        | Notes                 |
-     +===========+===========+===============+=======================+
-     | start     | DateTime  | DTSTART value | mandatory; in UTC     |
-     +-----------+-----------+---------------+-----------------------+
-     | valueType | text      | VALUE         | "date" or "date-      |
-     |           |           |               | time"; omit if absent |
-     +-----------+-----------+---------------+-----------------------+
-
-                                  Table 5
-
-   Wire format (CBOR binary, hex):
-
-   # map(1) - start
-   A1
-   # text(5) - key length
-      65
-   # "start"
-         7374617274
-   # array(7) - DateTime: Year Month Day Hour Minute Second Millisecond
-      87
-   # 2026-12-15 18:00:00.000 UTC
-         19 07EA
-         0C
-         0F
-         12
-         00
-         00
-         00
-
-   Care: 100.  (DateTime encoding follows the CO-OP core DateTime type.)
-
-7.10.  status / STATUS
-
-   iCalendar object (example):
-
-   STATUS:CONFIRMED
-
-   JSCalendar object (example):
-
-
-
-
-
-Royer                     Expires 14 June 2027                 [Page 19]
-
-Internet-Draft              CO-OP Calendaring              December 2026
-
-
-   {
-     "status": "confirmed"
-   }
-
-   Mapping: CBOR key "status", type text.  Allowed values: "confirmed",
-   "cancelled", "tentative".  Parameters: none.
-
-   Wire format (CBOR binary, hex):
-
-   # text(9) - length of status string
-   69
-   # "confirmed"
-      636F6E6669726D6564
-
-   Care: 100.
-
-7.11.  title / SUMMARY
-
-   iCalendar object (example):
-
-   SUMMARY;LANGUAGE=en:Team Sync
-
-   JSCalendar object (example):
-
-   {
-     "title": "Team Sync"
-   }
-
-   Mapping table:
-
-         +==========+===========+===============+================+
-         | CBOR key | CBOR type | Source        | Notes          |
-         +==========+===========+===============+================+
-         | value    | text      | SUMMARY value | mandatory      |
-         +----------+-----------+---------------+----------------+
-         | language | text      | LANGUAGE      | omit if absent |
-         +----------+-----------+---------------+----------------+
-         | altrep   | text      | ALTREP        | omit if absent |
-         +----------+-----------+---------------+----------------+
-
-                                  Table 6
-
-   Wire format (CBOR binary, hex) for the title map:
-
-
-
-
-
-
-
-
-Royer                     Expires 14 June 2027                 [Page 20]
-
-Internet-Draft              CO-OP Calendaring              December 2026
-
-
-   # map(2) - value + language
-   A2
-   # text(5) - key length
-      65
-   # "value"
-         76616C7565
-   # text(9) - value length
-      69
-   # "Team Sync"
-         5465616D2053796E63
-   # text(8) - key length
-      68
-   # "language"
-         6C616E6775616765
-   # text(2) - value length
-      62
-   # "en"
-         656E
-
-   CBOR: text when no parameters are present; otherwise a map.  Care:
-   90.
-
-7.12.  uid / UID
-
-   iCalendar object (example):
-
-   UID:event-123@example.com
-
-   JSCalendar object (example):
-
-   {
-     "uid": "event-123@example.com"
-   }
-
-   Mapping: CBOR key "uid", type text.  Parameters: none.  Exact octet
-   sequence MUST be preserved.
-
-   Wire format (CBOR binary, hex):
-
-   # text(21) - length of UID string
-   75
-   # "event-123@example.com"
-      6576656E742D313233406578616D706C652E636F6D
-
-   Care: 100.
-
-
-
-
-
-
-Royer                     Expires 14 June 2027                 [Page 21]
-
-Internet-Draft              CO-OP Calendaring              December 2026
-
-
-7.13.  updated / LAST-MODIFIED
-
-   iCalendar object (example):
-
-   LAST-MODIFIED:20261211T180000Z
-
-   JSCalendar object (example):
-
-   {
-     "updated": "2026-12-11T18:00:00Z"
-   }
-
-   Mapping: CBOR key "updated", type CO-OP DateTime (UTC).  Parameters:
-   none.
-
-   Wire format (CBOR binary, hex):
-
-   # array(7) - DateTime: Year Month Day Hour Minute Second Millisecond
-   87
-   # 2026-12-11 18:00:00.000 UTC
-      19 07EA
-      0C
-      0B
-      12
-      00
-      00
-      00
-
-   Care: 95.
-
-7.14.  alerts / VALARM
-
-   iCalendar object (example):
-
-   BEGIN:VALARM
-   ACTION:DISPLAY
-   TRIGGER:-PT15M
-   DESCRIPTION:Reminder
-   END:VALARM
-
-   JSCalendar object (example):
-
-
-
-
-
-
-
-
-
-
-Royer                     Expires 14 June 2027                 [Page 22]
-
-Internet-Draft              CO-OP Calendaring              December 2026
-
-
-   {
-     "alerts": {
-       "alert1": {
-         "@type": "Alert",
-         "trigger": {
-           "@type": "OffsetTrigger",
-           "offset": "-PT15M"
-         },
-         "action": "display"
-       }
-     }
-   }
-
-   Mapping table:
-
-    +==============+===========+==================+==================+
-    | CBOR key     | CBOR type | iCalendar source | Notes            |
-    +==============+===========+==================+==================+
-    | @type        | text      | -                | "Alert"          |
-    +--------------+-----------+------------------+------------------+
-    | trigger      | map       | TRIGGER          | OffsetTrigger or |
-    |              |           |                  | AbsoluteTrigger  |
-    +--------------+-----------+------------------+------------------+
-    | action       | text      | ACTION           | display, email,  |
-    |              |           |                  | etc.             |
-    +--------------+-----------+------------------+------------------+
-    | acknowledged | DateTime  | -                | omit if absent   |
-    +--------------+-----------+------------------+------------------+
-
-                                 Table 7
-
-   Wire format (CBOR binary, hex):
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-Royer                     Expires 14 June 2027                 [Page 23]
-
-Internet-Draft              CO-OP Calendaring              December 2026
-
-
-   # map(1) - alerts
-   A1
-   # text(6)
-      66
-   # "alert1"
-         616C65727431
-   # map(3) - Alert
-      A3
-   # text(5)
-         65
-   # "@type"
-            4074797065
-   # text(5)
-         65
-   # "Alert"
-            416C657274
-   # text(7)
-         67
-   # "trigger"
-            74726967676572
-   # map(2) - OffsetTrigger
-         A2
-   # text(5)
-            65
-   # "@type"
-               4074797065
-   # text(13)
-            6D
-   # "OffsetTrigger"
-               4F666673657454726967676572
-   # text(6)
-            66
-   # "offset"
-               6F6666736574
-   # text(6)
-            66
-   # "-PT15M"
-               2D505431354D
-   # text(6)
-         66
-   # "action"
-            616374696F6E
-   # text(7)
-         67
-   # "display"
-            646973706C6179
-
-   Care: 80.
-
-
-
-Royer                     Expires 14 June 2027                 [Page 24]
-
-Internet-Draft              CO-OP Calendaring              December 2026
-
-
-7.15.  links / ATTACH + URL
-
-   iCalendar object (example):
-
-   ATTACH:https://example.com/agenda.pdf
-   URL:https://example.com/event
-
-   JSCalendar object (example):
-
-   {
-     "links": {
-       "link1": {
-         "@type": "Link",
-         "href": "https://example.com/agenda.pdf",
-         "rel": "enclosure"
-       }
-     }
-   }
-
-   Mapping table:
-
-      +=============+===========+==================+================+
-      | CBOR key    | CBOR type | iCalendar source | Notes          |
-      +=============+===========+==================+================+
-      | @type       | text      | -                | "Link"         |
-      +-------------+-----------+------------------+----------------+
-      | href        | text      | ATTACH / URL     | URI            |
-      +-------------+-----------+------------------+----------------+
-      | rel         | text      | -                | relation type  |
-      +-------------+-----------+------------------+----------------+
-      | contentType | text      | FMTTYPE          | omit if absent |
-      +-------------+-----------+------------------+----------------+
-      | size        | unsigned  | -                | omit if absent |
-      +-------------+-----------+------------------+----------------+
-
-                                  Table 8
-
-   Wire format (CBOR binary, hex):
-
-
-
-
-
-
-
-
-
-
-
-
-
-Royer                     Expires 14 June 2027                 [Page 25]
-
-Internet-Draft              CO-OP Calendaring              December 2026
-
-
-   # map(1)
-   A1
-   # text(5)
-      65
-   # "link1"
-         6C696E6B31
-   # map(3)
-      A3
-   # text(5)
-         65
-   # "@type"
-            4074797065
-   # text(4)
-         64
-   # "Link"
-            4C696E6B
-   # text(4)
-         64
-   # "href"
-            68726566
-   # text(30)
-         78 1E
-   # "https://example.com/agenda.pdf"
-            68747470733A2F2F6578616D706C652E636F6D2F6167656E64612E706466
-   # text(3)
-         63
-   # "rel"
-            72656C
-   # text(9)
-         69
-   # "enclosure"
-            656E636C6F73757265
-
-   Care: 70.
-
-7.16.  freeBusyStatus / TRANSP
-
-   iCalendar object (example):
-
-   TRANSP:OPAQUE
-
-   JSCalendar object (example):
-
-   {
-     "freeBusyStatus": "busy"
-   }
-
-
-
-
-
-Royer                     Expires 14 June 2027                 [Page 26]
-
-Internet-Draft              CO-OP Calendaring              December 2026
-
-
-   Mapping: CBOR key "freeBusyStatus", type text.  Allowed values:
-   "free", "busy".  Maps from TRANSP (OPAQUE = busy, TRANSPARENT =
-   free).
-
-   Wire format (CBOR binary, hex):
-
-   # text(4)
-   64
-   # "busy"
-      62757379
-
-   Care: 60.
-
-7.17.  recurrenceId / RECURRENCE-ID
-
-   iCalendar object (example):
-
-   RECURRENCE-ID:20261215T180000Z
-
-   JSCalendar object (example):
-
-   {
-     "recurrenceId": "2026-12-15T18:00:00",
-     "recurrenceIdTimeZone": "Etc/UTC"
-   }
-
-   Mapping table:
-
-      +==============+===========+===============+==================+
-      | CBOR key     | CBOR type | Source        | Notes            |
-      +==============+===========+===============+==================+
-      | recurrenceId | DateTime  | RECURRENCE-ID | mandatory for    |
-      |              |           |               | override; in UTC |
-      +--------------+-----------+---------------+------------------+
-
-                                  Table 9
-
-   Wire format (CBOR binary, hex):
-
-
-
-
-
-
-
-
-
-
-
-
-
-Royer                     Expires 14 June 2027                 [Page 27]
-
-Internet-Draft              CO-OP Calendaring              December 2026
-
-
-   # map(1)
-   A1
-   # text(12)
-      6C
-   # "recurrenceId"
-         726563757272656E63654964
-   # array(7) - DateTime: Year Month Day Hour Minute Second Millisecond
-      87
-   # 2026-12-15 18:00:00.000 UTC
-         19 07EA
-         0C
-         0F
-         12
-         00
-         00
-         00
-
-   Care: 100.
-
-7.18.  relatedTo / RELATED-TO
+9.17.  relatedTo / RELATED-TO
 
    iCalendar object (example):
 
@@ -1559,13 +1659,25 @@ Internet-Draft              CO-OP Calendaring              December 2026
         |          |                  |         | sibling, etc.  |
         +----------+------------------+---------+----------------+
 
-                                 Table 10
+                                 Table 12
 
-   Wire format (CBOR binary, hex):
+   Internal representation example (CBOR binary, hex; not transmitted):
 
 
 
-Royer                     Expires 14 June 2027                 [Page 28]
+
+
+
+
+
+
+
+
+
+
+
+
+Royer                      Expires 3 July 2027                 [Page 30]
 
 Internet-Draft              CO-OP Calendaring              December 2026
 
@@ -1601,46 +1713,269 @@ Internet-Draft              CO-OP Calendaring              December 2026
 
    Care: 70.
 
-7.19.  due / DUE
+9.18.  sequence / SEQUENCE
 
-   iCalendar: DUE.  JSCalendar: due.  CBOR: DateTime.  Parameters:
-   VALUE.  Care: 100.
+   iCalendar object (example):
 
-   Wire format follows the same DateTime encoding as start / DTSTART.
+   SEQUENCE:2
 
-7.20.  percentComplete / PERCENT-COMPLETE
+   JSCalendar object (example):
 
-   iCalendar: PERCENT-COMPLETE.  JSCalendar: percentComplete.  CBOR:
-   unsigned integer 0-100.  Care: 80.
+   {
+     "sequence": 2
+   }
 
-   # unsigned(75)
-   18 4B
+   Mapping: CBOR key "sequence", type unsigned integer.  Parameters:
+   none.
 
-
-
-
+   Internal representation example (CBOR binary, hex; not transmitted):
 
 
-Royer                     Expires 14 June 2027                 [Page 29]
+
+
+Royer                      Expires 3 July 2027                 [Page 31]
 
 Internet-Draft              CO-OP Calendaring              December 2026
 
 
-7.21.  progress
+   # unsigned(2) - sequence value
+   02
 
-   JSCalendar: progress.  CBOR: text.  Allowed values: "needs-action",
-   "in-process", "completed", "failed", "cancelled".  Care: 80.
+   Care: 100.
 
-7.22.  estimatedDuration
+9.19.  start / DTSTART
 
-   JSCalendar: estimatedDuration.  CBOR: CO-OP Duration.  Care: 70.
+   iCalendar object (example):
 
-7.23.  completed / COMPLETED
+   DTSTART:20261215T180000Z
 
-   iCalendar: COMPLETED.  JSCalendar: (derived from progress).  CBOR:
-   DateTime.  Care: 90.
+   JSCalendar object (example):
 
-7.24.  Other Properties
+   {
+     "start": "2026-12-15T18:00:00",
+     "timeZone": "Etc/UTC"
+   }
+
+   Mapping table:
+
+     +===========+===========+===============+=======================+
+     | CBOR key  | CBOR type | Source        | Notes                 |
+     +===========+===========+===============+=======================+
+     | start     | DateTime  | DTSTART value | mandatory; in UTC     |
+     +-----------+-----------+---------------+-----------------------+
+     | valueType | text      | VALUE         | "date" or "date-      |
+     |           |           |               | time"; omit if absent |
+     +-----------+-----------+---------------+-----------------------+
+
+                                  Table 13
+
+   Internal representation example (CBOR binary, hex; not transmitted):
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Royer                      Expires 3 July 2027                 [Page 32]
+
+Internet-Draft              CO-OP Calendaring              December 2026
+
+
+   # map(1) - start
+   A1
+   # text(5) - key length
+      65
+   # "start"
+         7374617274
+   # array(7) - DateTime: Year Month Day Hour Minute Second Millisecond
+      87
+   # 2026-12-15 18:00:00.000 UTC
+         19 07EA
+         0C
+         0F
+         12
+         00
+         00
+         00
+
+   Care: 100.  (DateTime encoding follows the CO-OP core DateTime type.)
+
+9.20.  status / STATUS
+
+   iCalendar object (example):
+
+   STATUS:CONFIRMED
+
+   JSCalendar object (example):
+
+   {
+     "status": "confirmed"
+   }
+
+   Mapping: CBOR key "status", type text.  Allowed values: "confirmed",
+   "cancelled", "tentative".  Parameters: none.
+
+   Internal representation example (CBOR binary, hex; not transmitted):
+
+   # text(9) - length of status string
+   69
+   # "confirmed"
+      636F6E6669726D6564
+
+   Care: 100.
+
+9.21.  title / SUMMARY
+
+   iCalendar object (example):
+
+   SUMMARY;LANGUAGE=en:Team Sync
+
+
+
+Royer                      Expires 3 July 2027                 [Page 33]
+
+Internet-Draft              CO-OP Calendaring              December 2026
+
+
+   JSCalendar object (example):
+
+   {
+     "title": "Team Sync"
+   }
+
+   Mapping table:
+
+         +==========+===========+===============+================+
+         | CBOR key | CBOR type | Source        | Notes          |
+         +==========+===========+===============+================+
+         | altrep   | text      | ALTREP        | omit if absent |
+         +----------+-----------+---------------+----------------+
+         | language | text      | LANGUAGE      | omit if absent |
+         +----------+-----------+---------------+----------------+
+         | value    | text      | SUMMARY value | mandatory      |
+         +----------+-----------+---------------+----------------+
+
+                                  Table 14
+
+   Internal representation example (CBOR binary, hex; not transmitted)
+   for the title map:
+
+   # map(2) - value + language
+   A2
+   # text(5) - key length
+      65
+   # "value"
+         76616C7565
+   # text(9) - value length
+      69
+   # "Team Sync"
+         5465616D2053796E63
+   # text(8) - key length
+      68
+   # "language"
+         6C616E6775616765
+   # text(2) - value length
+      62
+   # "en"
+         656E
+
+   CBOR: text when no parameters are present; otherwise a map.  A
+   converter MUST accept both forms.  Care: 90.
+
+
+
+
+
+
+
+Royer                      Expires 3 July 2027                 [Page 34]
+
+Internet-Draft              CO-OP Calendaring              December 2026
+
+
+9.22.  uid / UID
+
+   iCalendar object (example):
+
+   UID:event-123@example.com
+
+   JSCalendar object (example):
+
+   {
+     "uid": "event-123@example.com"
+   }
+
+   Mapping: CBOR key "uid", type text.  Parameters: none.  Exact octet
+   sequence MUST be preserved.
+
+   Internal representation example (CBOR binary, hex; not transmitted):
+
+   # text(21) - length of UID string
+   75
+   # "event-123@example.com"
+      6576656E742D313233406578616D706C652E636F6D
+
+   Care: 100.
+
+9.23.  updated / LAST-MODIFIED
+
+   iCalendar object (example):
+
+   LAST-MODIFIED:20261211T180000Z
+
+   JSCalendar object (example):
+
+   {
+     "updated": "2026-12-11T18:00:00Z"
+   }
+
+   Mapping: CBOR key "updated", type CO-OP DateTime (UTC).  Parameters:
+   none.
+
+   Internal representation example (CBOR binary, hex; not transmitted):
+
+
+
+
+
+
+
+
+
+
+
+Royer                      Expires 3 July 2027                 [Page 35]
+
+Internet-Draft              CO-OP Calendaring              December 2026
+
+
+   # array(7) - DateTime: Year Month Day Hour Minute Second Millisecond
+   87
+   # 2026-12-11 18:00:00.000 UTC
+      19 07EA
+      0C
+      0B
+      12
+      00
+      00
+      00
+
+   Care: 95.
+
+9.24.  Other Properties
 
    The following properties appear in the Complete Inventory but do not
    yet have their own subsection.  They follow the same rules as the
@@ -1648,92 +1983,93 @@ Internet-Draft              CO-OP Calendaring              December 2026
    exact major type, and the key is omitted (never null) when the
    parameter is absent.
 
-   +=========================+================+========================+
-   | JSCalendar              | iCalendar      | CBOR type (summary)    |
-   +=========================+================+========================+
-   | @type                   | -              | text                   |
-   +-------------------------+----------------+------------------------+
-   | prodId                  | PRODID         | text                   |
-   +-------------------------+----------------+------------------------+
-   | created                 | CREATED        | DateTime               |
-   +-------------------------+----------------+------------------------+
-   | method                  | METHOD         | text                   |
-   +-------------------------+----------------+------------------------+
-   | descriptionContentType  | -              | text                   |
-   +-------------------------+----------------+------------------------+
-   | showWithoutTime         | -              | bool                   |
-   +-------------------------+----------------+------------------------+
-   | virtualLocations        | -              | map of                 |
-   |                         |                | VirtualLocation        |
-   +-------------------------+----------------+------------------------+
-   | locale                  | -              | text                   |
-   +-------------------------+----------------+------------------------+
-   | keywords                | -              | map text to bool       |
-   +-------------------------+----------------+------------------------+
-   | excludedRecurrenceRules | EXRULE         | array of               |
-   |                         |                | RecurrenceRule         |
-   +-------------------------+----------------+------------------------+
-   | recurrenceOverrides     | -              | map                    |
+    +=========================+================+=====================+
+    | JSCalendar              | iCalendar      | CBOR type (summary) |
+    +=========================+================+=====================+
+    | @type                   | -              | text                |
+    +-------------------------+----------------+---------------------+
+    | created                 | CREATED        | DateTime            |
+    +-------------------------+----------------+---------------------+
+    | descriptionContentType  | -              | text                |
+    +-------------------------+----------------+---------------------+
+    | end                     | DTEND          | DateTime            |
+    +-------------------------+----------------+---------------------+
+    | entries                 | -              | array (Group)       |
+    +-------------------------+----------------+---------------------+
+    | excluded                | EXDATE         | array of DateTime   |
+    +-------------------------+----------------+---------------------+
+    | excludedRecurrenceRules | EXRULE         | array of            |
+    |                         |                | RecurrenceRule      |
+    +-------------------------+----------------+---------------------+
+    | extensions              | -              | map                 |
+    +-------------------------+----------------+---------------------+
+    | included                | RDATE          | array of DateTime   |
+    +-------------------------+----------------+---------------------+
+    | keywords                | -              | map text to bool    |
+    +-------------------------+----------------+---------------------+
+    | locale                  | -              | text                |
+    +-------------------------+----------------+---------------------+
+    | localizations           | -              | map                 |
 
 
 
-Royer                     Expires 14 June 2027                 [Page 30]
+Royer                      Expires 3 July 2027                 [Page 36]
 
 Internet-Draft              CO-OP Calendaring              December 2026
 
 
-   +-------------------------+----------------+------------------------+
-   | excluded                | EXDATE         | array of DateTime      |
-   +-------------------------+----------------+------------------------+
-   | included                | RDATE          | array of DateTime      |
-   +-------------------------+----------------+------------------------+
-   | replyTo                 | -              | map                    |
-   +-------------------------+----------------+------------------------+
-   | requestStatus           | REQUEST-STATUS | text                   |
-   +-------------------------+----------------+------------------------+
-   | useDefaultAlerts        | -              | bool                   |
-   +-------------------------+----------------+------------------------+
-   | localizations           | -              | map                    |
-   +-------------------------+----------------+------------------------+
-   | end                     | DTEND          | DateTime               |
-   +-------------------------+----------------+------------------------+
-   | priority                | PRIORITY       | unsigned integer       |
-   +-------------------------+----------------+------------------------+
-   | entries                 | -              | array (Group)          |
-   +-------------------------+----------------+------------------------+
-   | source                  | -              | text                   |
-   +-------------------------+----------------+------------------------+
-   | extensions              | -              | map                    |
-   +-------------------------+----------------+------------------------+
+    +-------------------------+----------------+---------------------+
+    | method                  | METHOD         | text                |
+    +-------------------------+----------------+---------------------+
+    | priority                | PRIORITY       | unsigned integer    |
+    +-------------------------+----------------+---------------------+
+    | prodId                  | PRODID         | text                |
+    +-------------------------+----------------+---------------------+
+    | recurrenceOverrides     | -              | map                 |
+    +-------------------------+----------------+---------------------+
+    | replyTo                 | -              | map                 |
+    +-------------------------+----------------+---------------------+
+    | requestStatus           | REQUEST-STATUS | text                |
+    +-------------------------+----------------+---------------------+
+    | showWithoutTime         | -              | bool                |
+    +-------------------------+----------------+---------------------+
+    | source                  | -              | text                |
+    +-------------------------+----------------+---------------------+
+    | useDefaultAlerts        | -              | bool                |
+    +-------------------------+----------------+---------------------+
+    | virtualLocations        | -              | map of              |
+    |                         |                | VirtualLocation     |
+    +-------------------------+----------------+---------------------+
 
-                                  Table 11
+                                 Table 15
 
    Each of these will receive a full subsection (iCalendar example,
-   JSCalendar example, mapping table, and CBOR wire format) in a
-   subsequent revision.  Until then the types above are normative.
+   JSCalendar example, mapping table, and internal representation
+   example) in a subsequent revision.  Until then the types above are
+   the conversion guidance.
 
-8.  Complete Inventory of Containers, Properties, and Parameters
+10.  Complete Inventory of Containers, Properties, and Parameters
 
    This section enumerates every container, property, and parameter that
-   this specification supports.  The set is closed.  Serialization and
-   deserialization rules for each item are defined in subsequent
-   sections.  A receiver identifies the type of each object by the
-   mandatory @type (or equivalent) field and identifies each property by
-   its fixed CBOR key.
+   the conversion guidance in this specification covers.  The set is
+   closed for that guidance.  It does not limit what a transmitted MIME
+   object may contain, because the object is carried unchanged.  A
+   converter identifies the type of each object by the mandatory @type
+   (or equivalent) field and identifies each property by its fixed
+   internal key.
 
-8.1.  Containers (Object Types)
+10.1.  Containers (Object Types)
 
-   The following containers MUST be supported:
-
-
-
-
-
-
-
+   The conversion guidance covers the following containers.  Card,
+   FreeBusy, and Journal are named here so the inventory is complete;
+   their conversion guidance is open in this version, as stated in the
+   conversion guidance section, and no property definitions for them are
+   given yet:
 
 
-Royer                     Expires 14 June 2027                 [Page 31]
+
+
+Royer                      Expires 3 July 2027                 [Page 37]
 
 Internet-Draft              CO-OP Calendaring              December 2026
 
@@ -1741,154 +2077,158 @@ Internet-Draft              CO-OP Calendaring              December 2026
       +====================+=================+======================+
       | Container          | JSCalendar      | iCalendar            |
       +====================+=================+======================+
-      | Event              | Event           | VEVENT               |
-      +--------------------+-----------------+----------------------+
-      | Task               | Task            | VTODO                |
-      +--------------------+-----------------+----------------------+
-      | Group              | Group           | -                    |
+      | Alert              | Alert           | VALARM               |
       +--------------------+-----------------+----------------------+
       | CalendarCollection | -               | -                    |
       +--------------------+-----------------+----------------------+
-      | Participant        | Participant     | ATTENDEE / ORGANIZER |
+      | Card               | JSContact Card  | vCard                |
       +--------------------+-----------------+----------------------+
-      | Location           | Location        | LOCATION             |
+      | Event              | Event           | VEVENT               |
       +--------------------+-----------------+----------------------+
-      | VirtualLocation    | VirtualLocation | -                    |
+      | FreeBusy           | -               | VFREEBUSY            |
       +--------------------+-----------------+----------------------+
-      | RecurrenceRule     | RecurrenceRule  | RRULE                |
+      | Group              | Group           | -                    |
       +--------------------+-----------------+----------------------+
-      | Alert              | Alert           | VALARM               |
+      | Journal            | -               | VJOURNAL             |
       +--------------------+-----------------+----------------------+
       | Link               | Link            | ATTACH / URL         |
       +--------------------+-----------------+----------------------+
+      | Location           | Location        | LOCATION             |
+      +--------------------+-----------------+----------------------+
+      | Participant        | Participant     | ATTENDEE / ORGANIZER |
+      +--------------------+-----------------+----------------------+
+      | RecurrenceRule     | RecurrenceRule  | RRULE                |
+      +--------------------+-----------------+----------------------+
       | Relation           | Relation        | RELATED-TO           |
       +--------------------+-----------------+----------------------+
+      | Task               | Task            | VTODO                |
+      +--------------------+-----------------+----------------------+
+      | VirtualLocation    | VirtualLocation | -                    |
+      +--------------------+-----------------+----------------------+
 
-                                  Table 12
+                                  Table 16
 
-8.2.  Properties
+10.2.  Properties
 
-   The following properties MUST be supported.  Each will receive exact
-   serialization rules:
+   The conversion guidance covers the following properties.  Each will
+   receive exact internal representation rules:
 
              +=========================+=====================+
              | JSCalendar              | iCalendar           |
              +=========================+=====================+
              | @type                   | -                   |
              +-------------------------+---------------------+
-             | uid                     | UID                 |
+             | alerts                  | VALARM              |
              +-------------------------+---------------------+
-             | relatedTo               | RELATED-TO          |
-             +-------------------------+---------------------+
-             | prodId                  | PRODID              |
-             +-------------------------+---------------------+
-             | created                 | CREATED             |
-             +-------------------------+---------------------+
-             | updated                 | LAST-MODIFIED       |
+             | categories              | CATEGORIES          |
              +-------------------------+---------------------+
 
 
 
-Royer                     Expires 14 June 2027                 [Page 32]
+Royer                      Expires 3 July 2027                 [Page 38]
 
 Internet-Draft              CO-OP Calendaring              December 2026
 
 
-             | sequence                | SEQUENCE            |
+             | color                   | COLOR               |
              +-------------------------+---------------------+
-             | method                  | METHOD              |
+             | completed               | COMPLETED           |
              +-------------------------+---------------------+
-             | title                   | SUMMARY             |
+             | created                 | CREATED             |
              +-------------------------+---------------------+
              | description             | DESCRIPTION         |
              +-------------------------+---------------------+
              | descriptionContentType  | -                   |
              +-------------------------+---------------------+
-             | showWithoutTime         | -                   |
-             +-------------------------+---------------------+
-             | locations               | LOCATION            |
-             +-------------------------+---------------------+
-             | virtualLocations        | -                   |
-             +-------------------------+---------------------+
-             | links                   | ATTACH, URL         |
-             +-------------------------+---------------------+
-             | locale                  | -                   |
-             +-------------------------+---------------------+
-             | keywords                | -                   |
-             +-------------------------+---------------------+
-             | categories              | CATEGORIES          |
-             +-------------------------+---------------------+
-             | color                   | COLOR               |
-             +-------------------------+---------------------+
-             | recurrenceId            | RECURRENCE-ID       |
-             +-------------------------+---------------------+
-             | recurrenceRules         | RRULE               |
-             +-------------------------+---------------------+
-             | excludedRecurrenceRules | EXRULE              |
-             +-------------------------+---------------------+
-             | recurrenceOverrides     | -                   |
-             +-------------------------+---------------------+
-             | excluded                | EXDATE              |
-             +-------------------------+---------------------+
-             | included                | RDATE               |
-             +-------------------------+---------------------+
-             | participants            | ATTENDEE, ORGANIZER |
-             +-------------------------+---------------------+
-             | replyTo                 | -                   |
-             +-------------------------+---------------------+
-             | requestStatus           | REQUEST-STATUS      |
-             +-------------------------+---------------------+
-             | useDefaultAlerts        | -                   |
-             +-------------------------+---------------------+
-             | alerts                  | VALARM              |
-             +-------------------------+---------------------+
-
-
-
-Royer                     Expires 14 June 2027                 [Page 33]
-
-Internet-Draft              CO-OP Calendaring              December 2026
-
-
-             | localizations           | -                   |
-             +-------------------------+---------------------+
-             | start                   | DTSTART             |
+             | due                     | DUE                 |
              +-------------------------+---------------------+
              | duration                | DURATION            |
              +-------------------------+---------------------+
              | end                     | DTEND               |
              +-------------------------+---------------------+
-             | status                  | STATUS              |
-             +-------------------------+---------------------+
-             | freeBusyStatus          | TRANSP              |
-             +-------------------------+---------------------+
-             | priority                | PRIORITY            |
-             +-------------------------+---------------------+
-             | percentComplete         | PERCENT-COMPLETE    |
-             +-------------------------+---------------------+
-             | progress                | -                   |
-             +-------------------------+---------------------+
-             | due                     | DUE                 |
+             | entries                 | -                   |
              +-------------------------+---------------------+
              | estimatedDuration       | -                   |
              +-------------------------+---------------------+
-             | completed               | COMPLETED           |
+             | excluded                | EXDATE              |
              +-------------------------+---------------------+
-             | entries                 | -                   |
-             +-------------------------+---------------------+
-             | source                  | -                   |
+             | excludedRecurrenceRules | EXRULE              |
              +-------------------------+---------------------+
              | extensions              | -                   |
              +-------------------------+---------------------+
+             | freeBusyStatus          | TRANSP              |
+             +-------------------------+---------------------+
+             | included                | RDATE               |
+             +-------------------------+---------------------+
+             | keywords                | -                   |
+             +-------------------------+---------------------+
+             | links                   | ATTACH, URL         |
+             +-------------------------+---------------------+
+             | locale                  | -                   |
+             +-------------------------+---------------------+
+             | localizations           | -                   |
+             +-------------------------+---------------------+
+             | locations               | LOCATION            |
+             +-------------------------+---------------------+
+             | method                  | METHOD              |
+             +-------------------------+---------------------+
+             | participants            | ATTENDEE, ORGANIZER |
+             +-------------------------+---------------------+
+             | percentComplete         | PERCENT-COMPLETE    |
+             +-------------------------+---------------------+
+             | priority                | PRIORITY            |
+             +-------------------------+---------------------+
 
-                                  Table 13
-
-8.3.  Parameters
-
-   The following iCalendar parameters MUST be supported and mapped to
-   fixed CBOR keys (omit key when absent):
 
 
+Royer                      Expires 3 July 2027                 [Page 39]
+
+Internet-Draft              CO-OP Calendaring              December 2026
+
+
+             | prodId                  | PRODID              |
+             +-------------------------+---------------------+
+             | progress                | -                   |
+             +-------------------------+---------------------+
+             | recurrenceId            | RECURRENCE-ID       |
+             +-------------------------+---------------------+
+             | recurrenceOverrides     | -                   |
+             +-------------------------+---------------------+
+             | recurrenceRules         | RRULE               |
+             +-------------------------+---------------------+
+             | relatedTo               | RELATED-TO          |
+             +-------------------------+---------------------+
+             | replyTo                 | -                   |
+             +-------------------------+---------------------+
+             | requestStatus           | REQUEST-STATUS      |
+             +-------------------------+---------------------+
+             | sequence                | SEQUENCE            |
+             +-------------------------+---------------------+
+             | showWithoutTime         | -                   |
+             +-------------------------+---------------------+
+             | source                  | -                   |
+             +-------------------------+---------------------+
+             | start                   | DTSTART             |
+             +-------------------------+---------------------+
+             | status                  | STATUS              |
+             +-------------------------+---------------------+
+             | title                   | SUMMARY             |
+             +-------------------------+---------------------+
+             | uid                     | UID                 |
+             +-------------------------+---------------------+
+             | updated                 | LAST-MODIFIED       |
+             +-------------------------+---------------------+
+             | useDefaultAlerts        | -                   |
+             +-------------------------+---------------------+
+             | virtualLocations        | -                   |
+             +-------------------------+---------------------+
+
+                                  Table 17
+
+10.3.  Parameters
+
+   The conversion guidance covers the following iCalendar parameters,
+   mapped to fixed internal keys (omit key when absent):
 
 
 
@@ -1897,11 +2237,7 @@ Internet-Draft              CO-OP Calendaring              December 2026
 
 
 
-
-
-
-
-Royer                     Expires 14 June 2027                 [Page 34]
+Royer                      Expires 3 July 2027                 [Page 40]
 
 Internet-Draft              CO-OP Calendaring              December 2026
 
@@ -1923,9 +2259,9 @@ Internet-Draft              CO-OP Calendaring              December 2026
              +----------------+------------------------------+
              | ENCODING       | Inline encoding              |
              +----------------+------------------------------+
-             | FMTTYPE        | Format type                  |
-             +----------------+------------------------------+
              | FBTYPE         | Free/busy type               |
+             +----------------+------------------------------+
+             | FMTTYPE        | Format type                  |
              +----------------+------------------------------+
              | LANGUAGE       | Language tag                 |
              +----------------+------------------------------+
@@ -1948,39 +2284,43 @@ Internet-Draft              CO-OP Calendaring              December 2026
              | VALUE          | Value data type              |
              +----------------+------------------------------+
 
-                                  Table 14
+                                  Table 18
 
-   Each parameter listed above will be given an exact CBOR key name,
-   major type, and allowed values in the serialization sections that
+   Each parameter listed above will be given an exact internal key name,
+   major type, and allowed values in the conversion sections that
    follow.
 
 
 
 
-Royer                     Expires 14 June 2027                 [Page 35]
+Royer                      Expires 3 July 2027                 [Page 41]
 
 Internet-Draft              CO-OP Calendaring              December 2026
 
 
-   A receiver identifies the type of each object by the mandatory @type
-   text field (or the CO-OP record type).  It identifies each property
-   by its fixed CBOR key.  Dictionary integer keys are assigned by the
-   FDL; text keys MAY be used only for extensions.  No property is
-   identified by position alone.
+   A converter identifies the type of each object by the mandatory @type
+   text field, or by the iCalendar component name.  It identifies each
+   property by its fixed internal key.  No property is identified by
+   position alone.  None of this is visible in transmission, where the
+   object is the MIME object and its media type is in the wrapper
+   ContentType field.
 
-9.  String References (CBOR Tags 25 and 256)
+11.  String References in the Internal Representation (CBOR Tags 25 and
+     256)
 
    Large calendars frequently repeat the same strings (status values,
-   location names, participant addresses, and others).  This
-   specification uses the standard CBOR string reference mechanism (tags
-   25 and 256) defined at http://cbor.schmorp.de/stringref to share
-   those strings.
+   location names, participant addresses, and others).  A converter
+   using the internal representation may use the standard CBOR string
+   reference mechanism (tags 25 and 256) defined in [STRINGREF] to share
+   those strings inside that representation.  String references are
+   never transmitted.  The transmitted form is the MIME object,
+   unchanged.
 
-9.1.  Mechanism
+11.1.  Mechanism
 
-   A calendar object (or batch of objects) that benefits from string
-   sharing MUST be wrapped in CBOR tag 256 (stringref-namespace).
-   Inside that namespace:
+   An internal representation that benefits from string sharing is
+   wrapped in CBOR tag 256 (stringref-namespace).  Inside that
+   namespace:
 
    *  Every definite-length text string that meets the minimum length
       for the next index is automatically assigned the next index,
@@ -1994,14 +2334,14 @@ Internet-Draft              CO-OP Calendaring              December 2026
       shorter than repeating the string.
 
    *  When no sharing is beneficial, the tag 256 wrapper MAY be omitted
-      and all strings are sent in full.
+      and all strings are held in full.
 
    The minimum string length required to receive an index follows the
-   rules in the stringref specification (3 octets for indices 0-23, 4
-   octets for 24-255, and so on) so that a reference is never longer
-   than the string it replaces.
+   rules in [STRINGREF] (3 octets for indices 0-23, 4 octets for 24-255,
+   and so on) so that a reference is never longer than the string it
+   replaces.
 
-9.2.  Wire example
+11.2.  Conversion example
 
    A participant whose email address is repeated in sentBy:
 
@@ -2009,11 +2349,7 @@ Internet-Draft              CO-OP Calendaring              December 2026
 
 
 
-
-
-
-
-Royer                     Expires 14 June 2027                 [Page 36]
+Royer                      Expires 3 July 2027                 [Page 42]
 
 Internet-Draft              CO-OP Calendaring              December 2026
 
@@ -2038,13 +2374,14 @@ Internet-Draft              CO-OP Calendaring              December 2026
          D8 19
             01
 
-   A receiver that encounters tag 256 MUST maintain the string table for
-   the duration of the tagged value and MUST expand every tag 25 back to
-   the referenced string before presenting the object to the
-   application.  An out-of-range index MUST cause the object to be
-   rejected.
+   A converter that encounters tag 256 in an internal representation
+   MUST maintain the string table for the duration of the tagged value
+   and MUST expand every tag 25 back to the referenced string before
+   writing the converted object.  An out-of-range index MUST cause the
+   conversion to be rejected.  It does not affect a transmitted MIME
+   object, which contains no string references.
 
-9.3.  Rules
+11.3.  Rules
 
    *  String references are valid only inside a tag 256 namespace.
 
@@ -2054,83 +2391,91 @@ Internet-Draft              CO-OP Calendaring              December 2026
    *  Indefinite-length strings are never assigned an index.
 
    *  The namespace applies only to the tagged value; it does not
-      persist across separate CO-OP messages.
+      persist across separate conversions.
 
    *  Implementations MAY choose not to emit string references for
       strings that occur only once.
 
-10.  Relationship to WebDAV and CalDAV
-
-   CalDAV [RFC4791] is a WebDAV-based protocol for accessing and
-   managing calendar data.  It uses HTTP methods (PROPFIND, REPORT, PUT,
-   etc.) and stores iCalendar objects as WebDAV resources.  Many
-   existing clients (including Outlook and Thunderbird via add-ons)
-   speak CalDAV.
 
 
 
-Royer                     Expires 14 June 2027                 [Page 37]
+
+
+
+
+
+
+Royer                      Expires 3 July 2027                 [Page 43]
 
 Internet-Draft              CO-OP Calendaring              December 2026
 
 
-   This specification does not replace CalDAV.  It defines a CO-OP-based
-   synchronization transport for the same calendar object models.
-   Implementations that need to interoperate with CalDAV servers or
-   clients MUST provide a converter:
+12.  Relationship to WebDAV and CalDAV
 
-   *  From CalDAV/iCalendar resources to CO-OP CalendarEvent records
-      (and vice versa).
+   CalDAV [RFC4791] is a WebDAV [RFC4918]-based protocol for accessing
+   and managing calendar data.  It uses HTTP methods (PROPFIND, REPORT,
+   PUT, etc.) and stores iCalendar objects as WebDAV resources.  Many
+   existing clients (including Outlook and Thunderbird via add-ons)
+   speak CalDAV.
 
-   *  From CalDAV scheduling (iTIP over HTTP) to CO-OP record updates
-      (and vice versa).
+   This specification defines a CO-OP-based transport for the same
+   calendar objects that CalDAV accesses over WebDAV.  The objects are
+   the same MIME objects in both cases.  An implementation that
+   interoperates with CalDAV servers or clients converts only the
+   carrying mechanism:
 
-   The converter operates on the object model before or after the CBOR
-   step.  CO-OP itself does not carry WebDAV methods or HTTP headers.
-   When a CO-OP participant is also a CalDAV client, it MAY use CalDAV
-   for legacy servers and CO-OP for peers that support this
-   specification.
+   *  From a CalDAV iCalendar resource to the same object as text/
+      calendar in a CO-OP calendaring wrapper, and back.
 
-11.  Calendar Extensions
+   *  From CalDAV scheduling (iTIP over HTTP) to the same iTIP object
+      carried by CO-OP, and back.
+
+   CO-OP itself does not carry WebDAV methods or HTTP headers.  The
+   calendar object bytes do not change between the two.  When a CO-OP
+   participant is also a CalDAV client, it MAY use CalDAV for legacy
+   servers and CO-OP for peers that support this specification.
+
+13.  Calendar Extensions
 
    Both iCalendar and JSCalendar allow extensions (X- properties,
    vendor-specific properties, and IANA-registered extensions).  This
    specification preserves unknown and extension properties so that
    round-tripping is possible.
 
-   *  Unknown iCalendar properties and parameters MUST be placed in the
-      extensions map of the corresponding CO-OP record, using the
+   *  Unknown iCalendar properties and parameters stay in the
+      transmitted object, unchanged.  In a converter internal
+      representation they are placed in the extensions map, using the
       original property name as the key and a text or binary
       representation of the value.
 
    *  Unknown JSCalendar properties MUST likewise be preserved in the
       extensions map.
 
-   *  A receiver that does not understand an extension MUST retain it
-      and MUST include it when re-encoding the object.
+   *  A participant that does not understand an extension retains it by
+      carrying the object bytes unchanged.  A converter MUST include it
+      in the object it produces.
 
    *  Extensions that have been standardized (for example, new
       JSCalendar properties registered with IANA) SHOULD be given
-      explicit CBOR mappings in a future revision of this specification.
-      Until that occurs they are carried in the extensions map.
+      explicit conversion mappings in a future revision of this
+
+
+
+Royer                      Expires 3 July 2027                 [Page 44]
+
+Internet-Draft              CO-OP Calendaring              December 2026
+
+
+      specification.  Until that occurs a converter carries them in the
+      extensions map, and transmission carries them inside the object,
+      unchanged.
 
    CalDAV extensions (for example, calendar-availability, calendar-auto-
    schedule, or managed attachments) are handled by the CalDAV converter
    layer.  They do not appear as CO-OP protocol elements unless an
    explicit mapping is defined.
 
-
-
-
-
-
-
-Royer                     Expires 14 June 2027                 [Page 38]
-
-Internet-Draft              CO-OP Calendaring              December 2026
-
-
-11.1.  Extension examples
+13.1.  Extension examples
 
    iCalendar object (complete, valid VEVENT) with extensions:
 
@@ -2162,8 +2507,20 @@ Internet-Draft              CO-OP Calendaring              December 2026
      }
    }
 
-   Complete wire format (CBOR binary, hex) for the VEVENT above.  The
-   receiver identifies the object as an Event from the @type field:
+   Complete internal representation example (CBOR binary, hex; not
+   transmitted) for the VEVENT above.  A converter identifies the object
+   as an Event from the @type field:
+
+
+
+
+
+
+
+Royer                      Expires 3 July 2027                 [Page 45]
+
+Internet-Draft              CO-OP Calendaring              December 2026
+
 
    # map(5) - Event object
    A5
@@ -2178,14 +2535,6 @@ Internet-Draft              CO-OP Calendaring              December 2026
    # text(3)
       63
    # "uid"
-
-
-
-Royer                     Expires 14 June 2027                 [Page 39]
-
-Internet-Draft              CO-OP Calendaring              December 2026
-
-
          756964
    # text(21)
       75
@@ -2221,6 +2570,14 @@ Internet-Draft              CO-OP Calendaring              December 2026
       A2
    # text(17)
          71
+
+
+
+Royer                      Expires 3 July 2027                 [Page 46]
+
+Internet-Draft              CO-OP Calendaring              December 2026
+
+
    # "x-vendor-priority"
             782D76656E646F722D7072696F72697479
    # unsigned(5)
@@ -2234,14 +2591,6 @@ Internet-Draft              CO-OP Calendaring              December 2026
    # text(5)
             65
    # "value"
-
-
-
-Royer                     Expires 14 June 2027                 [Page 40]
-
-Internet-Draft              CO-OP Calendaring              December 2026
-
-
                76616C7565
    # text(8)
             68
@@ -2258,15 +2607,32 @@ Internet-Draft              CO-OP Calendaring              December 2026
 
    Property names and parameter names are always text strings.  The
    value may be any CBOR type that preserves the original data (integer,
-   text, map, array, or byte string).  A receiver MUST retain
-   unrecognized extensions and MUST re-encode them unchanged.
+   text, map, array, or byte string).  A converter MUST retain
+   unrecognized extensions and MUST write them unchanged into the object
+   it produces.  A participant that does not convert retains them by
+   carrying the original object bytes unchanged.
 
-12.  Complete Wire Examples by Container
+14.  Complete Conversion Examples by Container
 
    Each container type is identified by its @type field.  The following
-   are short, complete wire encodings.
+   are short, complete internal representation examples for a converter.
+   None of them is transmitted.  What is transmitted is the MIME object,
+   unchanged, in the wrapper defined in Section 5.
 
-12.1.  Event
+14.1.  Event
+
+
+
+
+
+
+
+
+
+Royer                      Expires 3 July 2027                 [Page 47]
+
+Internet-Draft              CO-OP Calendaring              December 2026
+
 
    # map(3)
    A3
@@ -2283,20 +2649,7 @@ Internet-Draft              CO-OP Calendaring              December 2026
    # "Sync"
       64 53796E63
 
-12.2.  Task
-
-
-
-
-
-
-
-
-
-Royer                     Expires 14 June 2027                 [Page 41]
-
-Internet-Draft              CO-OP Calendaring              December 2026
-
+14.2.  Task
 
    # map(3)
    A3
@@ -2313,7 +2666,7 @@ Internet-Draft              CO-OP Calendaring              December 2026
    # "Review"
       66 526576696577
 
-12.3.  Group
+14.3.  Group
 
    # map(3)
    A3
@@ -2330,7 +2683,14 @@ Internet-Draft              CO-OP Calendaring              December 2026
    # "Project"
       67 50726F6A656374
 
-12.4.  CalendarCollection
+
+
+Royer                      Expires 3 July 2027                 [Page 48]
+
+Internet-Draft              CO-OP Calendaring              December 2026
+
+
+14.4.  CalendarCollection
 
    # map(2)
    A2
@@ -2343,16 +2703,7 @@ Internet-Draft              CO-OP Calendaring              December 2026
    # "Work"
       64 576F726B
 
-12.5.  Participant
-
-
-
-
-
-Royer                     Expires 14 June 2027                 [Page 42]
-
-Internet-Draft              CO-OP Calendaring              December 2026
-
+14.5.  Participant
 
    # map(3)
    A3
@@ -2373,7 +2724,7 @@ Internet-Draft              CO-OP Calendaring              December 2026
    # true
          F5
 
-12.6.  Location
+14.6.  Location
 
    # map(2)
    A2
@@ -2386,7 +2737,16 @@ Internet-Draft              CO-OP Calendaring              December 2026
    # "Room A"
       66 526F6F6D2041
 
-12.7.  VirtualLocation
+
+
+
+
+Royer                      Expires 3 July 2027                 [Page 49]
+
+Internet-Draft              CO-OP Calendaring              December 2026
+
+
+14.7.  VirtualLocation
 
    # map(2)
    A2
@@ -2399,16 +2759,7 @@ Internet-Draft              CO-OP Calendaring              December 2026
    # "https://meet.ex.com"
       73 68747470733A2F2F6D6565742E65782E636F6D
 
-12.8.  RecurrenceRule
-
-
-
-
-
-Royer                     Expires 14 June 2027                 [Page 43]
-
-Internet-Draft              CO-OP Calendaring              December 2026
-
+14.8.  RecurrenceRule
 
    # map(2)
    A2
@@ -2421,7 +2772,7 @@ Internet-Draft              CO-OP Calendaring              December 2026
    # "weekly"
       66 7765656B6C79
 
-12.9.  Alert
+14.9.  Alert
 
    # map(2)
    A2
@@ -2434,7 +2785,22 @@ Internet-Draft              CO-OP Calendaring              December 2026
    # "display"
       67 646973706C6179
 
-12.10.  Link
+14.10.  Link
+
+
+
+
+
+
+
+
+
+
+
+Royer                      Expires 3 July 2027                 [Page 50]
+
+Internet-Draft              CO-OP Calendaring              December 2026
+
 
    # map(2)
    A2
@@ -2447,24 +2813,7 @@ Internet-Draft              CO-OP Calendaring              December 2026
    # "https://ex.com/a.pdf"
       74 68747470733A2F2F65782E636F6D2F612E706466
 
-12.11.  Relation
-
-
-
-
-
-
-
-
-
-
-
-
-
-Royer                     Expires 14 June 2027                 [Page 44]
-
-Internet-Draft              CO-OP Calendaring              December 2026
-
+14.11.  Relation
 
    # map(2)
    A2
@@ -2481,120 +2830,210 @@ Internet-Draft              CO-OP Calendaring              December 2026
    # true
          F5
 
-13.  Ownership and Authority
+15.  Ownership and Authority
 
    Private calendars: Client-owned or Object-owned by the owning
    participant.  Shared calendars: Object-owned or Host-owned.
-   Individual events: Object-owned by the organizer or creator.
-   Ownership transfer is available for delegation scenarios.
+   Individual events: the Object Authority owner is the one named by the
+   ObjectAuthority field in the CO-OP calendaring wrapper, as defined in
+   Section 4; the organizer is that owner only when ObjectAuthority is
+   Organizer, and at other times the organizer is not the authority for
+   that copy.  Ownership transfer is available for delegation scenarios,
+   and is stated by a new ObjectAuthority value.
 
-   When a participant proposes a change to a record for which it is not
-   the authority, the change is sent to the authority via the normal CO-
-   OP SYNC mechanism.  The authority accepts or rejects the change and
-   propagates the result.
-
-14.  Care Factors
-
-   Recommended care factors (normative guidance):
-
-
-
-
+   When a participant proposes a change to an object for which it is not
+   the authority, the proposal is an iTIP object carried to the
+   authority in the same way as any other calendar object.  The
+   authority accepts or rejects the proposal.  Accepting it produces a
+   new object from the authority; it does not edit the proposer copy in
+   place.
 
 
 
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-Royer                     Expires 14 June 2027                 [Page 45]
+Royer                      Expires 3 July 2027                 [Page 51]
 
 Internet-Draft              CO-OP Calendaring              December 2026
 
 
-       +===============+===========================================+
-       | Care range    | Properties                                |
-       +===============+===========================================+
-       | 90-100 (high) | Event creation/deletion, start, duration/ |
-       |               | end, status, sequence, recurrenceRules,   |
-       |               | participationStatus, organizer            |
-       +---------------+-------------------------------------------+
-       | 75-90         | title, description, locations, alerts,    |
-       | (medium-high) | collection DisplayName/Color/             |
-       |               | SharingPolicy                             |
-       +---------------+-------------------------------------------+
-       | 50-75         | freeBusyStatus aggregates, non-critical   |
-       | (medium)      | extensions, embedded contact details      |
-       +---------------+-------------------------------------------+
-       | 0-40 (low)    | Transient UI state, derived free/busy     |
-       |               | views                                     |
-       +---------------+-------------------------------------------+
+16.  Care Factors
 
-                                  Table 15
+   Care factors apply to CO-OP wrapper and collection metadata, and to
+   how carefully a participant treats a change to an object it holds.
+   They do not turn calendar properties into Record variables.  A Care
+   number given with a property in the property definitions is the exact
+   recommended care for that property and governs over these ranges,
+   which are a summary.  Recommended care factors:
 
-15.  Interoperability Considerations
+     +===============+==============================================+
+     | Care range    | Properties                                   |
+     +===============+==============================================+
+     | 90-100 (high) | completed, duration, end, event creation and |
+     |               | deletion, organizer, participationStatus,    |
+     |               | recurrenceRules, sequence, start, status,    |
+     |               | title, uid, updated                          |
+     +---------------+----------------------------------------------+
+     | 75-90         | alerts, collection color, collection display |
+     | (medium-high) | name, collection sharing policy,             |
+     |               | description, locations, percentComplete,     |
+     |               | progress                                     |
+     +---------------+----------------------------------------------+
+     | 50-75         | categories, color, embedded contact details, |
+     | (medium)      | estimatedDuration, freeBusyStatus, links,    |
+     |               | non-critical extensions, relatedTo           |
+     +---------------+----------------------------------------------+
+     | 0-40 (low)    | derived free/busy views, transient user      |
+     |               | interface state                              |
+     +---------------+----------------------------------------------+
+
+                                 Table 19
+
+17.  Interoperability Considerations
 
    Implementations SHOULD be able to import and export both iCalendar
-   and JSCalendar data.  Mapping to JSCalendar properties is preferred
-   for new implementations.  Conversion to/from iCalendar MUST follow
-   [I-D.ietf-calext-jscalendar-icalendar].  Contact information SHOULD
-   be interoperable with JSContact [RFC9553] and convertible via
-   [RFC9555].
+   and JSCalendar data, as MIME objects.  Conversion between them, where
+   a participant needs the other form, MUST follow
+   [I-D.ietf-calext-jscalendar-icalendar] and the guidance in this
+   specification.  Contact information SHOULD be interoperable with
+   JSContact [RFC9553] and convertible via [RFC9555].  Neither form is
+   preferred on the wire; the form the sender holds is the form CO-OP
+   carries.
 
-16.  Security Considerations
+
+
+
+
+
+
+
+
+Royer                      Expires 3 July 2027                 [Page 52]
+
+Internet-Draft              CO-OP Calendaring              December 2026
+
+
+18.  Security Considerations
 
    Calendar data often contains sensitive personal and organizational
    information (meeting titles, participant lists, locations, and free/
    busy status).  Implementations MUST rely on the security properties
    of the underlying CO-OP transport for confidentiality and integrity
-   of the CBOR-encoded objects.
+   of the MIME objects and their wrappers.
 
    Authorization is an application responsibility.  The CO-OP ownership
-   model provides the mechanism for determining who may update a record;
-   the application MUST enforce that only the current owner (or an
-   entity the owner has authorized) can commit changes to high-care
-   properties such as start, status, and participationStatus.
+   model provides the mechanism for determining who may issue a new
+   version of an object; the application MUST enforce that only the
+   current owner (or an entity the owner has authorized) can commit
+   changes to high-care properties such as start, status, and
+   participationStatus.  For a calendar object, that owner is the one
+   stated by ObjectAuthority, as defined in Section 4.  Holding or
+   forwarding a copy, and being authenticated for a CO-OP session, grant
+   no authority over the object, and no credential appears in the
+   calendaring wrapper.
 
    Ownership transfer MUST be authenticated and authorized by the
-   current owner.  A participant that is not the owner MUST NOT be able
-   to seize ownership of a calendar or event record.
+   current owner, and is stated by a new ObjectAuthority value in the
+   wrapper.  A participant that is not the owner MUST NOT be able to
+   seize ownership of a calendar or an event copy.  Forwarding a copy,
+   including a public meeting object the forwarder does not own and is
+   not a participant in, transfers no ownership and changes no organizer
+   or participant.
+
+   String reference indices (CBOR tag 25) exist only in a converter
+   internal representation.  An out-of-range index MUST cause that
+   conversion to be rejected.  An implementation MUST NOT attempt to
+   guess or substitute a string for an invalid index.  A transmitted
+   MIME object contains no string references.
+
+   When bridging to iMIP [RFC6047], CalDAV [RFC4791], or JMAP [RFC8620],
+   the implementation MUST NOT leak information from CO-OP calendaring
+   into external messages beyond what the sender is authorized to
+   disclose.
+
+   This section is not complete.  The following topics are open and are
+   named here so they are not read as settled by silence:
+
+   *  Existence leak in sharing.  A participant with no access to a
+      calendar or an object should not learn from a listing, a
+      notification, or a differing refusal whether that calendar or
+      object exists.  The exact refusal behaviour is open.
 
 
 
 
 
-Royer                     Expires 14 June 2027                 [Page 46]
+
+Royer                      Expires 3 July 2027                 [Page 53]
 
 Internet-Draft              CO-OP Calendaring              December 2026
 
 
-   String reference indices (CBOR tag 25) that are out of range MUST
-   cause the entire object to be rejected.  An implementation MUST NOT
-   attempt to guess or substitute a string for an invalid index.
+   *  Free/busy and location privacy.  Busy status, titles, locations,
+      and participant lists reveal where a participant will be and with
+      whom.  Who may see each of those, and at what detail, is
+      application policy applied equally; the policy language is open.
 
-   When bridging to iMIP, CalDAV, or JMAP, the implementation MUST NOT
-   leak information from CO-OP records into external messages beyond
-   what the sender is authorized to disclose.
+   *  Identity spoofing.  Organizer and participant keep their iCalendar
+      and iTIP meaning, and an address written in an object is not proof
+      that the authenticated session participant is that organizer or
+      participant.  Session authentication is for session access only,
+      as defined in Section 4.  Object authentication, when wanted, is
+      signing with S/MIME or PGP, as iMIP [RFC6047] provides.  How an
+      application decides that a reply, a delegation, or a sentBy claim
+      comes from the participant it names, without changing organizer or
+      participant meaning, is open.  A delegation or sentBy value inside
+      an object grants no Object Authority by itself.
 
-17.  IANA Considerations
+   *  Invitation spam.  Unsolicited invitations and objects can be sent
+      to a participant who never asked for them.  Acceptance policy,
+      rate limits, and holding unsolicited objects apart from a
+      participant calendar are open.
+
+   *  Malicious content.  Links, attachments, HTML descriptions, and
+      extension properties inside an object are untrusted content from
+      whoever produced the object.  An implementation MUST NOT fetch a
+      link, open an attachment, or render HTML merely because an object
+      arrived.  Safe handling rules beyond that are open.
+
+   *  Notification metadata.  A change notification can reveal that a
+      calendar changed, when, and how often, even when it carries no
+      object.  Who may register for notifications about a calendar, and
+      what a notification may state, is open.
+
+   *  Resource exhaustion.  Recurrence expansion, string reference
+      expansion in a converter, very large collections, long participant
+      lists, and many alerts can each consume unbounded work or storage.
+      An implementation MUST place limits on expansion and on object and
+      collection size, and MUST reject work past those limits rather
+      than exhaust itself.  The limit values are open.
+
+19.  IANA Considerations
 
    This specification does not require any IANA actions at this time.
-   Future revisions MAY request registration of application identities
-   or dictionary namespaces for calendaring.
+   It uses the existing text/calendar and application/jscalendar+json
+   media types, and defines no new media type and no dictionary
+   namespace for calendar properties.
 
-18.  References
+20.  References
 
-18.1.  Normative References
+
+
+
+Royer                      Expires 3 July 2027                 [Page 54]
+
+Internet-Draft              CO-OP Calendaring              December 2026
+
+
+20.1.  Normative References
+
+   [I-D.ietf-calext-jscalendar-icalendar]
+              Stepanek, R., "JSCalendar: Converting from and to
+              iCalendar", Work in Progress, Internet-Draft, draft-ietf-
+              calext-jscalendar-icalendar, 2026,
+              <https://datatracker.ietf.org/doc/html/draft-ietf-calext-
+              jscalendar-icalendar>.
 
    [I-D.royer-coop]
               Royer, D., "Internet Coordination Protocol (CO-OP)", Work
@@ -2614,6 +3053,10 @@ Internet-Draft              CO-OP Calendaring              December 2026
               Interoperability Protocol (iTIP)", RFC 5546, December
               2009, <https://www.rfc-editor.org/rfc/rfc5546>.
 
+   [RFC6047]  Melnikov, A., "iCalendar Message-Based Interoperability
+              Protocol (iMIP)", RFC 6047, December 2010,
+              <https://www.rfc-editor.org/rfc/rfc6047>.
+
    [RFC8174]  Leiba, B., "Ambiguity of Uppercase vs Lowercase in RFC
               2119 Key Words", BCP 14, RFC 8174, May 2017,
               <https://www.rfc-editor.org/rfc/rfc8174>.
@@ -2626,69 +3069,111 @@ Internet-Draft              CO-OP Calendaring              December 2026
               Representation of Contact Data", RFC 9553, May 2024,
               <https://www.rfc-editor.org/rfc/rfc9553>.
 
+   [RFC9555]  Stepanek, R., "vCard Format Extensions for JSContact",
+              RFC 9555, May 2024,
+              <https://www.rfc-editor.org/rfc/rfc9555>.
+
+20.2.  Informative References
 
 
 
-Royer                     Expires 14 June 2027                 [Page 47]
+Royer                      Expires 3 July 2027                 [Page 55]
 
 Internet-Draft              CO-OP Calendaring              December 2026
 
 
-18.2.  Informative References
+   [draft-royer-coop-transport]
+              Royer, D., "Internet Coordination Protocol (CO-OP)
+              Transport", Work in Progress, Internet-Draft, draft-royer-
+              coop-transport-00, December 2026,
+              <https://datatracker.ietf.org/doc/html/draft-royer-coop-
+              transport-00>.
 
-   [I-D.ietf-calext-jscalendar-icalendar]
-              Stepanek, R., "JSCalendar: Converting from and to
-              iCalendar", Work in Progress, Internet-Draft, draft-ietf-
-              calext-jscalendar-icalendar, 2026,
-              <https://datatracker.ietf.org/doc/html/draft-ietf-calext-
-              jscalendar-icalendar>.
+   [I-D.royer-coop-auth]
+              Royer, D., "Internet Coordination Protocol (CO-OP)
+              Authentication", Work in Progress, Internet-Draft, draft-
+              royer-coop-auth-00, December 2026,
+              <https://datatracker.ietf.org/doc/html/draft-royer-coop-
+              auth-00>.
+
+   [I-D.royer-coop-fdl]
+              Royer, D., "Internet Coordination Protocol (CO-OP) Flow
+              Definition Language", Work in Progress, Internet-Draft,
+              draft-royer-coop-fdl-00, December 2026,
+              <https://datatracker.ietf.org/doc/html/draft-royer-coop-
+              fdl-00>.
+
+   [I-D.royer-coop-notify]
+              Royer, D., "Internet Coordination Protocol (CO-OP)
+              Notifications", Work in Progress, Internet-Draft, draft-
+              royer-coop-notify-00, December 2026,
+              <https://datatracker.ietf.org/doc/html/draft-royer-coop-
+              notify-00>.
+
+   [I-D.royer-coop-quic]
+              Royer, D., "Internet Coordination Protocol (CO-OP) over
+              QUIC", Work in Progress, Internet-Draft, draft-royer-coop-
+              quic-00, December 2026,
+              <https://datatracker.ietf.org/doc/html/draft-royer-coop-
+              quic-00>.
 
    [RFC4791]  Daboo, C., "Calendaring Extensions to WebDAV (CalDAV)",
               RFC 4791, March 2007,
               <https://www.rfc-editor.org/rfc/rfc4791>.
 
+   [RFC4918]  Dusseault, L., "HTTP Extensions for Web Distributed
+              Authoring and Versioning (WebDAV)", RFC 4918, June 2007,
+              <https://www.rfc-editor.org/rfc/rfc4918>.
+
+   [RFC6350]  Perreault, S., "vCard Format Specification", RFC 6350,
+              August 2011, <https://www.rfc-editor.org/rfc/rfc6350>.
+
    [RFC7095]  Kewisch, P., "jCard: The JSON Format for vCard", RFC 7095,
               January 2014, <https://www.rfc-editor.org/rfc/rfc7095>.
+
+
+
+Royer                      Expires 3 July 2027                 [Page 56]
+
+Internet-Draft              CO-OP Calendaring              December 2026
+
 
    [RFC7265]  Kewisch, P., "jCal: The JSON Format for iCalendar",
               RFC 7265, May 2014,
               <https://www.rfc-editor.org/rfc/rfc7265>.
 
-   [RFC9555]  Stepanek, R., "vCard Format Extensions for JSContact",
-              RFC 9555, May 2024,
-              <https://www.rfc-editor.org/rfc/rfc9555>.
+   [RFC8620]  Jenkins, N. and C. Newman, "The JSON Meta Application
+              Protocol (JMAP)", RFC 8620, July 2019,
+              <https://www.rfc-editor.org/rfc/rfc8620>.
 
-Appendix A.  Property-by-Property CBOR Mappings
+   [STRINGREF]
+              CBOR String References, "CBOR String References",
+              <http://cbor.schmorp.de/stringref>.
+
+Appendix A.  Property-by-Property Conversion Mappings
 
    This appendix provides a compact quick-reference for the major
-   mappings.  The definitive rules are in the Alphabetized Property
-   Definitions section.
+   conversion mappings, in the internal representation a converter may
+   use.  It is not a transmitted form.  The definitive guidance is in
+   the Alphabetized Property Definitions section.
 
 A.1.  Event Object
 
-   CBOR map.  Key properties and types: @type (text "Event"), uid
-   (text), title (text), description (text or map), start (DateTime),
-   duration (Duration), status (text), sequence (uint), participants
-   (map of maps), locations (map of maps), recurrenceRules (array of
-   maps), extensions (map).
+   Internal representation map.  Key properties and types, alphabetical:
+   @type (text "Event"), description (text or map), duration (Duration),
+   extensions (map), locations (map of maps), participants (map of
+   maps), recurrenceRules (array of maps), sequence (uint), start
+   (DateTime), status (text), title (text or map), uid (text).
 
 A.2.  Participant Object
 
-   Maps to ATTENDEE/ORGANIZER parameters.  Fields: email (text, cal-
-   address), name (text, CN), roles (map text to bool, ROLE),
-   participationStatus (text, PARTSTAT), expectReply (bool, RSVP),
+   Maps to ATTENDEE/ORGANIZER parameters.  Fields, alphabetical:
    delegatedFrom (text, DELEGATED-FROM), delegatedTo (text, DELEGATED-
-   TO), directory (text, DIR), sentBy (text, SENT-BY), language (text,
-   LANGUAGE).  Optional keys omitted when the corresponding parameter is
-   absent.
-
-
-
-
-Royer                     Expires 14 June 2027                 [Page 48]
-
-Internet-Draft              CO-OP Calendaring              December 2026
-
+   TO), directory (text, DIR), email (text, cal-address), expectReply
+   (bool, RSVP), language (text, LANGUAGE), name (text, CN),
+   participationStatus (text, PARTSTAT), roles (map text to bool, ROLE),
+   sentBy (text, SENT-BY).  Optional keys omitted when the corresponding
+   parameter is absent.
 
 Author's Address
 
@@ -2704,41 +3189,4 @@ Author's Address
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-Royer                     Expires 14 June 2027                 [Page 49]
+Royer                      Expires 3 July 2027                 [Page 57]

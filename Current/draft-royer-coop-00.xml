@@ -7,7 +7,7 @@
         <author fullname="Doug Royer" initials="D." surname="Royer">
             <organization>RiverExplorer LLC</organization>
         </author>
-        <date day="24" month="December" year="2026"/>
+        <date day="30" month="December" year="2026"/>
         <area>General</area>
         <keyword>CO-OP</keyword>
         <keyword>QUIC</keyword>
@@ -45,9 +45,17 @@
                 </ul>
                 <t>CO-OP is layered on existing transports. It does not define its own packet format for the underlying network, its own congestion control, or its own encryption. It is designed to run over an existing reliable transport, an existing unreliable transport with selective reliability, or both at once, with the care factor choosing between them.</t>
                 <t>  CO-OP is not an application framework. It does not define rendering, input, audio, or any domain-specific behavior. Those belong to the application that uses CO-OP.</t>
-                <t>CO-OP is the name of a set of specifications, current and future. This specification is the CO-OP core: it defines the coordination layer. Companion specifications define the rest, for example the Flow Definition Language <xref target="FDL"/> and the use of QUIC as a transport <xref target="I-D.royer-coop-quic"/>, and later specifications may add more. Where this specification says CO-OP without saying which specification, it means the coordination layer defined here. An application conforms to CO-OP when it conforms to this specification and to each companion specification it uses.</t>
-                <t>The companion specifications <xref target="I-D.royer-coop-quic"/> and <xref target="draft-royer-coop-transport"/> discuss transport options.
-</t>
+                <t>CO-OP is the name of a set of specifications, current and future. This specification is the CO-OP core: it defines the coordination layer. Companion specifications define the rest, and later specifications may add more:</t>
+                <ul>
+                    <li>Authentication <xref target="I-D.royer-coop-auth"/>: how an application authenticates a participant.</li>
+                    <li>Calendaring <xref target="I-D.royer-coop-calendaring"/>: synchronizing calendaring objects using CO-OP.</li>
+                    <li>Flow Definition Language <xref target="FDL"/>: declaring what is shared.</li>
+                    <li>Messaging <xref target="I-D.royer-coop-msg"/>: a messaging system using CO-OP as its transport.</li>
+                    <li>Notifications <xref target="I-D.royer-coop-notify"/>: delivering notifications using CO-OP.</li>
+                    <li>QUIC <xref target="I-D.royer-coop-quic"/>: the use of QUIC as a transport.</li>
+                    <li>Transport <xref target="draft-royer-coop-transport"/>: how CO-OP runs over a transport in general. QUIC will not be the only transport, so this specification is planned as its own companion.</li>
+                </ul>
+                <t>Where this specification says CO-OP without saying which specification, it means the coordination layer defined here. An application conforms to CO-OP when it conforms to this specification and to each companion specification it uses.</t>
             </section>
         </section>
         <section anchor="Terms">
@@ -329,7 +337,7 @@ A participant MUST NOT coordinate with another participant whose application ide
         </section>
         <section anchor="TimeCoordination">
             <name>Time Coordination</name>
-            <t>Participants <bcp14>SHOULD</bcp14> keep their system clocks synchronized using NTP or an equivalent mechanism. Participants that need to coordinate timed events more closely share their current time in the TimeSync record. An application that uses it <bcp14>MUST</bcp14> declare it with this name and these types, in the Flow Definition Language <xref target="FDL"/>:</t>
+            <t>Participants <bcp14>SHOULD</bcp14> keep their system clocks synchronized using NTP <xref target="RFC5905"/> or an equivalent mechanism. Participants that need to coordinate timed events more closely share their current time in the TimeSync record. An application that uses it <bcp14>MUST</bcp14> declare it with this name and these types, in the Flow Definition Language <xref target="FDL"/>:</t>
             <sourcecode type="xml">
 &lt;Record Name="TimeSync" Authority="Client" DefaultCare="100"&gt;
   &lt;V Name="UTC" Type="DateTime" BroadcastOnChange="true"/&gt;
@@ -1457,7 +1465,7 @@ A Float128 variable is sent as an <xref target="RFC8746"/> typed array of one el
                         <li>A value less than -2^64 is sent as tag 3 (negative bignum), enclosing a Major type 2 byte string that holds n in network byte order, where the value is -1 - n.</li>
                     </ul>
                     <t>The byte string <bcp14>MUST NOT</bcp14> have leading zero octets, and <bcp14>MUST NOT</bcp14> be longer than 16 octets. A sender <bcp14>MUST NOT</bcp14> use a bignum for a value that fits in Major type 0 or Major type 1. A receiver <bcp14>MUST</bcp14> treat a value that does not fit the variable's declared type as an error.</t>
-                    <t>A bignum is the integer with the same value, not a distinct value: for example, 5 and tag 2 enclosing the byte string h'05' are the same integer, and in a CBOR map they would be duplicate keys (<xref target="RFC8949-Erratum-9435"/>, reported). CO-OP does not use CBOR maps, so no duplicate-key case arises on the CO-OP wire. A receiver <bcp14>MUST</bcp14> reject a bignum whose value fits in Major type 0 or Major type 1, including an empty byte string, which is 0 for tag 2 and -1 for tag 3 (RFC 8949 erratum 9436, reported).</t>
+                    <t>A bignum is the integer with the same value, not a distinct value: for example, 5 and tag 2 enclosing the byte string h'05' are the same integer, and in a CBOR map they would be duplicate keys (<xref target="RFC8949-Erratum-9435"/>, reported). CO-OP does not use CBOR maps, so no duplicate-key case arises on the CO-OP wire. A receiver <bcp14>MUST</bcp14> reject a bignum whose value fits in Major type 0 or Major type 1, including an empty byte string, which is 0 for tag 2 and -1 for tag 3 (<xref target="RFC8949-Erratum-9436"/>, reported).</t>
                     <figure anchor="UpTo64BitInteger">
                         <name>Integer up to 64 bits - Over the Wire</name>
                         <artset>
@@ -2750,10 +2758,10 @@ Only the next host or light-host in line sends PING, and only to the host or lig
 |   Each update: Record envelope (Coop record)                  |
 +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 </artwork>
-                        <artwork type="svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="224" width="528" viewBox="0 0 528 224">
+                        <artwork type="svg"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="240" width="528" viewBox="0 0 528 240">
 
-<path d="M 8,32L 8,208" fill="none" stroke="black" stroke-linecap="round"/>
-<path d="M 520,32L 520,208" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 8,32L 8,224" fill="none" stroke="black" stroke-linecap="round"/>
+<path d="M 520,32L 520,224" fill="none" stroke="black" stroke-linecap="round"/>
 <path d="M 8,32L 520,32" fill="none" stroke="black" stroke-linecap="round"/>
 <path d="M 8,64L 520,64" fill="none" stroke="black" stroke-linecap="round"/>
 <path d="M 8,96L 520,96" fill="none" stroke="black" stroke-linecap="round"/>
@@ -2762,12 +2770,12 @@ Only the next host or light-host in line sends PING, and only to the host or lig
 <path d="M 8,192L 520,192" fill="none" stroke="black" stroke-linecap="round"/>
 <path d="M 8,224L 520,224" fill="none" stroke="black" stroke-linecap="round"/>
 <g fill="none" stroke-linecap="round">
-<text x="264" y="52" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Common header (SYNC, Term)</text>
-<text x="264" y="84" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Sender client-id (unsigned int)</text>
-<text x="264" y="116" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Record updates (Major type 4, 1 or more)</text>
-<text x="264" y="148" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Each update: Base version (unsigned int)</text>
-<text x="264" y="180" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Each update: New version (unsigned int)</text>
-<text x="264" y="212" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Each update: Record envelope (Coop record)</text>
+<text x="124" y="52" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Common header (SYNC, Term)</text>
+<text x="144" y="84" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Sender client-id (unsigned int)</text>
+<text x="212" y="116" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Record updates (Major type 4, 1 or more updates)</text>
+<text x="196" y="148" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Each update: Base version (unsigned int)</text>
+<text x="192" y="180" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Each update: New version (unsigned int)</text>
+<text x="204" y="212" fill="black" stroke-linecap="round" font-family="monospace" font-size="13" text-anchor="middle">Each update: Record envelope (Coop record)</text>
 </g>
 </svg></artwork>
                     </artset>
@@ -2970,6 +2978,7 @@ Only the next host or light-host in line sends PING, and only to the host or lig
             <references>
                 <name>Informative References</name>
                 <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.8126.xml"/>
+                <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.5905.xml"/>
                 <reference anchor="RFC8949-Erratum-9435" target="https://www.rfc-editor.org/errata/eid9435">
                     <front>
                         <title>Erratum 9435 to RFC 8949, "Concise Binary Object Representation (CBOR)", Section 5.6.1</title>
@@ -2978,6 +2987,15 @@ Only the next host or light-host in line sends PING, and only to the host or lig
                     </front>
                     <seriesInfo name="RFC Editor Errata" value="Errata-ID 9435"/>
                     <annotation>Status: Reported, not yet verified. Technical erratum reported by Laurence Lundblade: in every data model that has bignums, a bignum is an integer, and a bignum and an integer with the same value are the same map key, so such keys in one CBOR map are duplicates.</annotation>
+                </reference>
+                <reference anchor="RFC8949-Erratum-9436" target="https://www.rfc-editor.org/errata/eid9436">
+                    <front>
+                        <title>Erratum 9436 to RFC 8949, "Concise Binary Object Representation (CBOR)", Section 3.4.3</title>
+                        <author fullname="Laurence Lundblade" initials="L." surname="Lundblade"/>
+                        <date day="19" month="December" year="2026"/>
+                    </front>
+                    <seriesInfo name="RFC Editor Errata" value="Errata-ID 9436"/>
+                    <annotation>Status: Reported, not yet verified. Technical erratum reported by Laurence Lundblade: an empty byte string represents n = 0, so tag 2 enclosing an empty byte string is the integer 0 and tag 3 enclosing an empty byte string is the integer -1; preferred serialization never uses these forms, because 0 and -1 are encoded with Major types 0 and 1.</annotation>
                 </reference>
                 <reference anchor="I-D.royer-coop-auth">
                     <front>
@@ -3000,6 +3018,39 @@ Only the next host or light-host in line sends PING, and only to the host or lig
                     </front>
                     <seriesInfo name="Internet-Draft" value="draft-royer-coop-quic-00"/>
                     <annotation>Work in progress. Defines the QUIC transport mapping for CO-OP: connection establishment, the stream mapping, the HELLO handshake over QUIC, and datagrams.</annotation>
+                </reference>
+                <reference anchor="I-D.royer-coop-calendaring">
+                    <front>
+                        <title>CO-OP Calendaring</title>
+                        <author fullname="Doug Royer" initials="D." surname="Royer">
+                            <organization>RiverExplorer LLC</organization>
+                        </author>
+                        <date month="December" year="2026"/>
+                    </front>
+                    <seriesInfo name="Internet-Draft" value="draft-royer-coop-calendaring-00"/>
+                    <annotation>Work in progress. Defines how calendaring objects are synchronized using CO-OP.</annotation>
+                </reference>
+                <reference anchor="I-D.royer-coop-msg">
+                    <front>
+                        <title>Internet Coordination Protocol (CO-OP) Messaging</title>
+                        <author fullname="Doug Royer" initials="D." surname="Royer">
+                            <organization>RiverExplorer LLC</organization>
+                        </author>
+                        <date month="December" year="2026"/>
+                    </front>
+                    <seriesInfo name="Internet-Draft" value="draft-royer-coop-msg-00"/>
+                    <annotation>Work in progress. Defines a messaging system that uses CO-OP as its transport.</annotation>
+                </reference>
+                <reference anchor="I-D.royer-coop-notify">
+                    <front>
+                        <title>Internet Coordination Protocol (CO-OP) Notifications</title>
+                        <author fullname="Doug Royer" initials="D." surname="Royer">
+                            <organization>RiverExplorer LLC</organization>
+                        </author>
+                        <date month="December" year="2026"/>
+                    </front>
+                    <seriesInfo name="Internet-Draft" value="draft-royer-coop-notify-00"/>
+                    <annotation>Work in progress. Defines how notifications are delivered using CO-OP.</annotation>
                 </reference>
                 <reference anchor="draft-royer-coop-transport">
                     <front>

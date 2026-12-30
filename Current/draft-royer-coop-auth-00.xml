@@ -10,7 +10,7 @@
                 <email>DouglasRoyer@gmail.com</email>
             </address>
         </author>
-        <date year="2026" day="16" month="December"/>
+        <date year="2026" day="30" month="December"/>
         <area>art</area>
         <workgroup>Independent Submission</workgroup>
         <keyword>CO-OP</keyword>
@@ -50,7 +50,7 @@
         <section>
             <name>Mandatory Method</name>
             <t>Implementations MUST support mutual TLS with client certificates. This method is the interoperability baseline: any conforming client that holds a certificate the server trusts can authenticate to that server.</t>
-            <t>Implementations MAY additionally support OAuth 2.0 / OpenID Connect and SCRAM. A server MUST include mutual TLS in the list of methods it offers.</t>
+            <t>Implementations MAY additionally support OAuth 2.0 / OpenID Connect, SCRAM, and provider authentication, as defined in <xref target="Negotiation"/>. A server MUST include mutual TLS in the list of methods it offers, so that at least one method is available to every conforming client for interoperability. That does not mean the certificate method must be used. A participant that is authenticated by another offered method, or by a provider assertion, is authenticated, and the host MUST treat all authenticated participants equally, whatever method authenticated them. The method used does not by itself give a participant more or less trust, rights, or checks than another authenticated participant.</t>
             <t>A server MAY issue the certificates itself, as defined in <xref target="Issuing"/>, so that a client does not have to obtain one elsewhere.</t>
         </section>
         <section>
@@ -122,8 +122,8 @@
                         <td>A DPoP proof is bound to an HTTP method and URI, which CO-OP does not have. Access tokens bound to a client certificate are used instead.</td>
                     </tr>
                     <tr>
-                        <td>Anonymous / unauthenticated</td>
-                        <td>Insufficient for any operation that requires accountability.</td>
+                        <td>Anonymous with no identity</td>
+                        <td>Insufficient for any operation that requires accountability. A provider device or anonymous account that is given an identifier is not this case; it is the provider method in <xref target="Negotiation"/>, and the application decides whether to accept that identity.</td>
                     </tr>
                 </tbody>
             </table>
@@ -147,7 +147,7 @@
         </section>
         <section>
             <name>Mutual TLS Process</name>
-            <t>Mutual TLS takes place while the transport connection is being set up, whether the transport is QUIC or TLS over TCP:</t>
+            <t>Mutual TLS takes place while the transport connection is being set up, whether the transport is QUIC <xref target="I-D.royer-coop-quic"/> or TLS over TCP. How CO-OP runs over a transport in general is defined in <xref target="draft-royer-coop-transport"/>:</t>
             <ol>
                 <li>The client opens a connection to the server.</li>
                 <li>During the TLS handshake, the server sends its own certificate and asks for the client's with a CertificateRequest.</li>
@@ -267,7 +267,7 @@
                 <li>The authorization server validates the code and verifier, then returns an access token (and optionally a refresh token and an ID token).</li>
                 <li>The client connects to the CO-OP server and sets Auth.Request (<xref target="Request"/>) with the access token.</li>
                 <li>The CO-OP server validates the token: it checks the signature against the authorization server's keys, verifies the issuer, audience, and expiry, and, if the token is bound to a client certificate <xref target="RFC8705"/>, checks that the client used that certificate for this connection.</li>
-                <li>If the token is valid, the server extracts the participant identity from the token claims (for example the "sub" claim) and sets Auth.Reply with State Accepted.</li>
+                <li>If the token is valid, the server extracts the participant identity from the token claims (the "iss" and "sub" claims together, as defined in <xref target="Extraction"/>) and sets Auth.Reply with State Accepted.</li>
                 <li>If any validation step fails, the server sets Auth.Reply with State Refused and a Reason, which the client can use to decide whether to obtain a fresh token.</li>
             </ol>
             <t>When the access token nears expiry, the client uses the refresh token (if issued) to obtain a new access token from the authorization server. The CO-OP server does not issue or refresh tokens; it only validates them.</t>
@@ -479,7 +479,7 @@
             <t>The server extracts the participant identity from the authentication credential as follows:</t>
             <ul>
                 <li>Mutual TLS: the identity is taken from the certificate subjectAltName. If multiple names are present, the application defines which name form has priority. If no usable name is present, authentication fails with reason "unknown-identity".</li>
-                <li>OAuth: the identity is taken from the "sub" claim. If the claim is absent, authentication fails with reason "unknown-identity".</li>
+                <li>OAuth and OpenID Connect <xref target="OpenIDConnect"/>: the raw identifier is the issuer and subject pair, the "iss" and "sub" claims together, because "sub" is unique only for one issuer. If either claim is absent, authentication fails with reason "unknown-identity".</li>
                 <li>SCRAM: the identity is the username supplied in the client-first message, once the proof has been verified and the application has applied its mapping rules.</li>
             </ul>
             <t>The extracted value is then mapped to a CO-OP participant identity by the application. The mapping MUST be deterministic: the same credential always produces the same participant identity.</t>
@@ -504,7 +504,7 @@
         </section>
         <section>
             <name>Identity Binding</name>
-            <t>Each authentication method produces a raw identifier (a certificate subject or subjectAltName, an OAuth "sub" claim, or a SCRAM username). The application maps this raw identifier to a stable CO-OP participant identity. The mapping rules are application-specific, but the result MUST be a single participant identity that remains constant across sessions for the same underlying principal.</t>
+            <t>Each authentication method produces a raw identifier (a certificate subject or subjectAltName, an OAuth or OpenID Connect issuer and subject pair, a provider identifier, or a SCRAM username). The application maps this raw identifier to a stable CO-OP participant identity. The mapping rules are application-specific, but the result MUST be a single participant identity that remains constant across sessions for the same underlying principal.</t>
             <t>If the same human or application holds multiple certificates or tokens, the application decides whether they map to one participant identity or to several. Once the mapping is established, all CO-OP operations use the participant identity, not the raw authentication identifier.</t>
         </section>
         <section anchor="Lifetime">
@@ -588,6 +588,10 @@
                         <td>An OAuth 2.0 access token.</td>
                     </tr>
                     <tr>
+                        <td>provider</td>
+                        <td>The transport or session provider has already authenticated the participant and asserts that identity to the server. Which providers an application accepts depends on the application; Meta and Epic are examples, not a fixed list in this specification.</td>
+                    </tr>
+                    <tr>
                         <td>scram-sha-256</td>
                         <td>SCRAM without channel binding.</td>
                     </tr>
@@ -597,6 +601,7 @@
                     </tr>
                 </tbody>
             </table>
+            <t>With the provider method, the server takes the participant identity only from the provider assertion for that connection or session. It <bcp14>MUST NOT</bcp14> take that identity from a value the client states in a Record, because a client could state another participant's identity. No token or other credential for the provider enters Flow, as defined in <xref target="Records"/>. How a provider assertion is verified depends on the provider and the application, and is not defined here. A provider may give an identifier to a device account or to an anonymous account. If the application and the peer applications agree to accept that provider identity, the participant is authenticated under that identifier, and the host treats that participant equally with every other authenticated participant. If they do not agree, that identity is not accepted for that session.</t>
         </section>
         <section anchor="Reauth">
             <name>Re-authentication</name>
@@ -636,13 +641,15 @@
             <name>Session</name>
             <t>CO-OP sends a shared change to every participant in a session. Tokens and other authentication data are private, so the Records in this specification MUST be used only in a session that has exactly two participants: one client and one server. The server is the host of that session. The server MUST NOT admit a third participant to it.</t>
             <t>Once the client is authenticated, the same session MAY be used for other purposes that need two participants, such as messaging <xref target="I-D.royer-coop-msg"/>.</t>
-            <t>A participant that joins a session with more than two participants, such as a game, MUST already be authenticated by the transport, as described in <xref target="I-D.royer-coop"/>. A certificate, including one issued as described in <xref target="Issuing"/>, does that.</t>
+            <t>A participant that joins a session with more than two participants, such as a game, MUST already be authenticated by the transport or session provider, as described in <xref target="I-D.royer-coop"/>. A certificate, including one issued as described in <xref target="Issuing"/>, does that. So does the provider method in <xref target="Negotiation"/>, when the provider asserts the participant identity to the server.</t>
             <t>Until the client is authenticated, the server MUST NOT act on any request from it except those in Auth.Request and Auth.CertificateRequest, and MUST refuse any other. It MUST NOT set any Record to a value that the client would need to be authenticated to see. It SHOULD end the session if the client does not authenticate within a time the application chooses.</t>
         </section>
         <section anchor="Records">
             <name>Record Definitions</name>
             <t>Events are local: an Event never crosses the network, as defined in <xref target="I-D.royer-coop-fdl"/>. What crosses the network is a change to a shared Record. When a change arrives, the receiver's own Flow implementation fires a VariableChanged Event, and a Task waiting for it runs.</t>
             <t>Authentication uses six shared Records. Each is set by one side and read by the other:</t>
+            <t>Authentication data does not enter Flow. A token, a SCRAM message, and any other credential in Auth.Request.Data or Auth.Reply.Data are set and read only by the host application, outside Flow, through the CO-OP interface. Flow code <bcp14>MUST NOT</bcp14> read, set, copy, or pass such data, and no Flow Param, variable, or Event carries it. Flow sees only the outcome: whether the participant is signed in, the participant identity, whether a request was accepted or refused, the reason, and notices. An application that needs Flow to start sign-in asks the host by provider and purpose only, as in the examples.</t>
+            <t>The Auth Records need no fixed dictionary numbers in this specification. Before two participants can talk, they compare application identity and version in the HELLO, as defined in <xref target="I-D.royer-coop"/>. Participants whose application identity and version agree already agree on the dictionary numbers in that application definition, including the Auth Records. Participants whose application identity or version does not agree do not proceed to authentication.</t>
             <table>
                 <thead>
                     <tr>
@@ -792,7 +799,7 @@
                         <tr>
                             <td>SignedIn</td>
                             <td>Bool</td>
-                            <td>True if the client was authenticated by its certificate when the connection was set up.</td>
+                            <td>True if the client was already authenticated when the session was set up, by its certificate or by a provider assertion.</td>
                         </tr>
                         <tr>
                             <td>Identity</td>
@@ -817,12 +824,12 @@
                         <tr>
                             <td>Method</td>
                             <td>String</td>
-                            <td>The method, from <xref target="Negotiation"/>. "mtls" is not used here: the transport does that.</td>
+                            <td>The method, from <xref target="Negotiation"/>. "mtls" and "provider" are not used here: the transport or provider does that before the session is set up.</td>
                         </tr>
                         <tr>
                             <td>Data</td>
                             <td>String</td>
-                            <td>For oauth, the access token. For SCRAM, the client-first or client-final message.</td>
+                            <td>For oauth, the access token. For SCRAM, the client-first or client-final message. Host application only; it does not enter Flow.</td>
                         </tr>
                         <tr>
                             <td>RequestID</td>
@@ -853,7 +860,7 @@
                         <tr>
                             <td>Data</td>
                             <td>String</td>
-                            <td>For SCRAM, the server-first or server-final message. Otherwise empty.</td>
+                            <td>For SCRAM, the server-first or server-final message. Otherwise empty. Host application only; it does not enter Flow.</td>
                         </tr>
                         <tr>
                             <td>Identity</td>
@@ -987,7 +994,7 @@
         </section>
         <section anchor="Examples">
             <name>Examples</name>
-            <t>In these examples, AuthSucceeded, AuthFailed, NoAnswer, ChooseMethod, SaveCertificateAndReconnect, RenewCertificate, ProcessSigningRequest, and CheckCredential are Callables that the application provides.</t>
+            <t>In these examples, AuthSucceeded, AuthFailed, NoAnswer, ChooseMethod, SaveCertificateAndReconnect, RenewCertificate, ProcessSigningRequest, CheckCredential, and SignInWithProvider are Callables that the application provides.</t>
             <section>
                 <name>Client: start</name>
                 <t>When the client joins, Auth.Offer says whether its certificate has already signed it in. If not, the application chooses what to do:</t>
@@ -1088,28 +1095,24 @@
                 <t>ProcessSigningRequest reads Auth.CertificateRequest[${ClientID}].SigningRequest, checks it, issues the certificate or decides not to, and calls SendCertificateReply.</t>
             </section>
             <section>
-                <name>Client: sign in with a token</name>
-                <t>The application obtains an access token and starts this Task with it:</t>
+                <name>Client: sign in with a provider</name>
+                <t>Flow asks the host application to sign in by provider and purpose only. The host obtains and presents the token outside Flow, sets Auth.Request outside Flow, and removes Auth.Request.Data when the exchange ends. Flow waits only for the outcome:</t>
                 <sourcecode type="xml">
-&lt;Task Name="SignInWithToken"&gt;
-  &lt;Param Name="Token" Type="String"/&gt;
+&lt;Task Name="SignIn"&gt;
+  &lt;Param Name="Provider" Type="String"/&gt;
+  &lt;Param Name="Purpose" Type="String"/&gt;
   &lt;Begin/&gt;
-  &lt;Set VarRef="Auth.Request.Method" Value="oauth"/&gt;
-  &lt;Set VarRef="Auth.Request.Data" Value="${Token}"/&gt;
-  &lt;Set VarRef="Auth.Request.RequestID" Value="++"/&gt;
-  &lt;Commit/&gt;
+  &lt;Call CallableRef="SignInWithProvider"&gt;
+    &lt;Param Name="Provider" Value="${Provider}"/&gt;
+    &lt;Param Name="Purpose" Value="${Purpose}"/&gt;
+  &lt;/Call&gt;
 
-  &lt;Wait VarRef="Auth.Reply.RequestID"
-        Op="=${Auth.Request.RequestID}" Timeout="30"&gt;
+  &lt;Wait VarRef="Auth.Reply.State" Timeout="30"&gt;
     &lt;OnTimeout&gt;
-      &lt;Set VarRef="Auth.Request.Data" Remove="true"/&gt;
       &lt;Call CallableRef="NoAnswer"/&gt;
       &lt;Return/&gt;
     &lt;/OnTimeout&gt;
   &lt;/Wait&gt;
-
-  &lt;!-- Do not leave the token in the shared Record --&gt;
-  &lt;Set VarRef="Auth.Request.Data" Remove="true"/&gt;
 
   &lt;If VarRef="Auth.Reply.State" Op="=Accepted"&gt;
     &lt;Then&gt;
@@ -1149,13 +1152,11 @@
 &lt;Callable Name="SendAuthReply"&gt;
   &lt;Param Name="RequestID" Type="UInt32"/&gt;
   &lt;Param Name="State" Type="Auth.AuthState"/&gt;
-  &lt;Param Name="Data" Type="String" Default=""/&gt;
   &lt;Param Name="Identity" Type="String" Default=""/&gt;
   &lt;Param Name="Reason" Type="String" Default=""/&gt;
   &lt;Param Name="URL" Type="String" Default=""/&gt;
   &lt;Begin/&gt;
   &lt;Set VarRef="Auth.Reply.State" Value="${State}"/&gt;
-  &lt;Set VarRef="Auth.Reply.Data" Value="${Data}"/&gt;
   &lt;Set VarRef="Auth.Reply.Identity" Value="${Identity}"/&gt;
   &lt;Set VarRef="Auth.Reply.Reason" Value="${Reason}"/&gt;
   &lt;Set VarRef="Auth.Reply.URL" Value="${URL}"/&gt;
@@ -1163,7 +1164,7 @@
   &lt;Commit/&gt;
 &lt;/Callable&gt;
         </sourcecode>
-                <t>CheckCredential reads Auth.Request[${ClientID}].Method and Data, checks them, and calls SendAuthReply.</t>
+                <t>CheckCredential is host application code, outside Flow. It reads Auth.Request[${ClientID}].Method and Data, checks them, sets Auth.Reply.Data outside Flow when the exchange continues, and calls SendAuthReply for the outcome. The Flow Task passes only the client and request identifiers.</t>
             </section>
             <section>
                 <name>Client: watch for notices</name>
@@ -1204,10 +1205,11 @@
         <section>
             <name>Security Considerations</name>
             <t>Methods that transmit a reusable password are not used. TLS 1.3 or later is required for transport protection. Certificate validation, revocation checking, audience restriction, replay protection, and identity-change handling are normative requirements of this specification.</t>
-            <t>The rule in <xref target="Session"/> that a session has only one client and one server is what keeps a client's token or SCRAM messages from being seen by another participant.</t>
+            <t>The rule in <xref target="Session"/> that a session has only one client and one server is what keeps a client's token or SCRAM messages from being seen by another participant. The rule in <xref target="Records"/> that authentication data does not enter Flow keeps it out of Flow code, Flow variables, and Flow Events on both sides.</t>
             <t>A server that issues certificates is a certificate authority. Anyone who obtains its signing key can impersonate any of its clients. The signing key MUST NOT be the key of the server's own TLS certificate, and SHOULD be kept where a compromise of the application server does not expose it.</t>
             <t>A server that issues certificates to clients that are not authenticated lets anyone create participant identities. It SHOULD limit how many it issues, for example for each network address, and MUST NOT treat such a certificate as proof of anything more than that this is the same participant as before.</t>
             <t>A server SHOULD limit the rate of failed authentication attempts, for each participant identity and for each network address, to slow the guessing of passwords.</t>
+            <t>This section is not complete. Topics still to be specified include linking identities from different providers without account takeover, display-name impersonation, correlation of one participant across providers, provider secrets that must never ship in a client, and the limits of provider device and anonymous identities that an application accepts.</t>
         </section>
         <section>
             <name>IANA Considerations</name>
@@ -1395,6 +1397,40 @@
                     <date year="2026"/>
                 </front>
                 <seriesInfo name="Internet-Draft" value="draft-royer-coop-msg-00"/>
+            </reference>
+            <reference anchor="OpenIDConnect" target="https://openid.net/specs/openid-connect-core-1_0.html">
+                <front>
+                    <title>OpenID Connect Core 1.0</title>
+                    <author fullname="Nat Sakimura" initials="N." surname="Sakimura"/>
+                    <author fullname="John Bradley" initials="J." surname="Bradley"/>
+                    <author fullname="Michael B. Jones" initials="M. B." surname="Jones"/>
+                    <author fullname="Brennan de Medeiros" initials="B." surname="de Medeiros"/>
+                    <author fullname="Chuck Mortimore" initials="C." surname="Mortimore"/>
+                    <date month="November" year="2014"/>
+                </front>
+                <seriesInfo name="OpenID Foundation" value="openid-connect-core-1_0"/>
+            </reference>
+            <reference anchor="I-D.royer-coop-quic">
+                <front>
+                    <title>Internet Coordination Protocol (CO-OP) over QUIC</title>
+                    <author fullname="Doug Royer" initials="D." surname="Royer">
+                        <organization>RiverExplorer LLC</organization>
+                    </author>
+                    <date year="2026"/>
+                </front>
+                <seriesInfo name="Internet-Draft" value="draft-royer-coop-quic-00"/>
+                <annotation>Work in progress. Defines the QUIC transport mapping for CO-OP.</annotation>
+            </reference>
+            <reference anchor="draft-royer-coop-transport">
+                <front>
+                    <title>Internet Coordination Protocol (CO-OP) Transport</title>
+                    <author fullname="Doug Royer" initials="D." surname="Royer">
+                        <organization>RiverExplorer LLC</organization>
+                    </author>
+                    <date year="2026"/>
+                </front>
+                <seriesInfo name="Internet-Draft" value="draft-royer-coop-transport-00"/>
+                <annotation>Work in progress. Will define how CO-OP runs over a transport in general; QUIC will not be the only transport.</annotation>
             </reference>
         </references>
     </back>

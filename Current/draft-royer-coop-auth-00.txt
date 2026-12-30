@@ -4,8 +4,8 @@
 
 Independent Submission                                          D. Royer
 Internet-Draft                                         RiverExplorer LLC
-Intended status: Standards Track                        16 December 2026
-Expires: 19 June 2027
+Intended status: Standards Track                        30 December 2026
+Expires: 3 July 2027
 
 
          Internet Coordination Protocol (CO-OP) Authentication
@@ -35,7 +35,7 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 19 June 2027.
+   This Internet-Draft will expire on 3 July 2027.
 
 Copyright Notice
 
@@ -53,7 +53,7 @@ Copyright Notice
 
 
 
-Royer                     Expires 19 June 2027                  [Page 1]
+Royer                      Expires 3 July 2027                  [Page 1]
 
 Internet-Draft            CO-OP Authentication             December 2026
 
@@ -81,7 +81,7 @@ Table of Contents
    18. Certificate Update and Rejection  . . . . . . . . . . . . . .  16
    19. Identity Binding  . . . . . . . . . . . . . . . . . . . . . .  17
    20. Session Lifetime  . . . . . . . . . . . . . . . . . . . . . .  17
-   21. Logout and Session Termination  . . . . . . . . . . . . . . .  17
+   21. Logout and Session Termination  . . . . . . . . . . . . . . .  18
    22. Token and Key Storage . . . . . . . . . . . . . . . . . . . .  18
    23. Audience Restriction  . . . . . . . . . . . . . . . . . . . .  18
    24. Key Rotation  . . . . . . . . . . . . . . . . . . . . . . . .  18
@@ -89,44 +89,44 @@ Table of Contents
    26. Clock Skew Tolerance  . . . . . . . . . . . . . . . . . . . .  19
    27. Authentication versus Authorization . . . . . . . . . . . . .  19
    28. Step-up Authentication  . . . . . . . . . . . . . . . . . . .  19
-   29. Account Recovery  . . . . . . . . . . . . . . . . . . . . . .  19
+   29. Account Recovery  . . . . . . . . . . . . . . . . . . . . . .  20
    30. Method Negotiation  . . . . . . . . . . . . . . . . . . . . .  20
-   31. Re-authentication . . . . . . . . . . . . . . . . . . . . . .  20
+   31. Re-authentication . . . . . . . . . . . . . . . . . . . . . .  21
    32. Replay Protection . . . . . . . . . . . . . . . . . . . . . .  21
-   33. Concurrent Sessions . . . . . . . . . . . . . . . . . . . . .  21
-   34. Audit . . . . . . . . . . . . . . . . . . . . . . . . . . . .  21
-   35. Identity Change Mid-Session . . . . . . . . . . . . . . . . .  21
-   36. Fallback Behavior . . . . . . . . . . . . . . . . . . . . . .  21
+   33. Concurrent Sessions . . . . . . . . . . . . . . . . . . . . .  22
+   34. Audit . . . . . . . . . . . . . . . . . . . . . . . . . . . .  22
+   35. Identity Change Mid-Session . . . . . . . . . . . . . . . . .  22
+   36. Fallback Behavior . . . . . . . . . . . . . . . . . . . . . .  22
    37. Session . . . . . . . . . . . . . . . . . . . . . . . . . . .  22
-   38. Record Definitions  . . . . . . . . . . . . . . . . . . . . .  22
-     38.1.  Requests and replies . . . . . . . . . . . . . . . . . .  25
-     38.2.  Auth.Offer . . . . . . . . . . . . . . . . . . . . . . .  25
-     38.3.  Auth.Request . . . . . . . . . . . . . . . . . . . . . .  26
-     38.4.  Auth.Reply . . . . . . . . . . . . . . . . . . . . . . .  27
-     38.5.  Auth.CertificateRequest  . . . . . . . . . . . . . . . .  27
-     38.6.  Auth.CertificateReply  . . . . . . . . . . . . . . . . .  28
-     38.7.  Auth.Notice  . . . . . . . . . . . . . . . . . . . . . .  29
+   38. Record Definitions  . . . . . . . . . . . . . . . . . . . . .  23
+     38.1.  Requests and replies . . . . . . . . . . . . . . . . . .  26
+     38.2.  Auth.Offer . . . . . . . . . . . . . . . . . . . . . . .  26
+     38.3.  Auth.Request . . . . . . . . . . . . . . . . . . . . . .  27
+     38.4.  Auth.Reply . . . . . . . . . . . . . . . . . . . . . . .  28
+     38.5.  Auth.CertificateRequest  . . . . . . . . . . . . . . . .  28
+     38.6.  Auth.CertificateReply  . . . . . . . . . . . . . . . . .  29
+     38.7.  Auth.Notice  . . . . . . . . . . . . . . . . . . . . . .  30
 
 
 
-Royer                     Expires 19 June 2027                  [Page 2]
+Royer                      Expires 3 July 2027                  [Page 2]
 
 Internet-Draft            CO-OP Authentication             December 2026
 
 
-   39. Examples  . . . . . . . . . . . . . . . . . . . . . . . . . .  29
-     39.1.  Client: start  . . . . . . . . . . . . . . . . . . . . .  29
-     39.2.  Client: get a certificate  . . . . . . . . . . . . . . .  30
-     39.3.  Server: issue a certificate  . . . . . . . . . . . . . .  31
-     39.4.  Client: sign in with a token . . . . . . . . . . . . . .  32
-     39.5.  Server: check a token or SCRAM message . . . . . . . . .  33
-     39.6.  Client: watch for notices  . . . . . . . . . . . . . . .  34
-   40. Security Considerations . . . . . . . . . . . . . . . . . . .  35
-   41. IANA Considerations . . . . . . . . . . . . . . . . . . . . .  36
-   42. References  . . . . . . . . . . . . . . . . . . . . . . . . .  36
-     42.1.  Normative References . . . . . . . . . . . . . . . . . .  36
-     42.2.  Informative References . . . . . . . . . . . . . . . . .  38
-   Author's Address  . . . . . . . . . . . . . . . . . . . . . . . .  38
+   39. Examples  . . . . . . . . . . . . . . . . . . . . . . . . . .  30
+     39.1.  Client: start  . . . . . . . . . . . . . . . . . . . . .  30
+     39.2.  Client: get a certificate  . . . . . . . . . . . . . . .  31
+     39.3.  Server: issue a certificate  . . . . . . . . . . . . . .  32
+     39.4.  Client: sign in with a provider  . . . . . . . . . . . .  33
+     39.5.  Server: check a token or SCRAM message . . . . . . . . .  34
+     39.6.  Client: watch for notices  . . . . . . . . . . . . . . .  35
+   40. Security Considerations . . . . . . . . . . . . . . . . . . .  36
+   41. IANA Considerations . . . . . . . . . . . . . . . . . . . . .  37
+   42. References  . . . . . . . . . . . . . . . . . . . . . . . . .  37
+     42.1.  Normative References . . . . . . . . . . . . . . . . . .  37
+     42.2.  Informative References . . . . . . . . . . . . . . . . .  39
+   Author's Address  . . . . . . . . . . . . . . . . . . . . . . . .  40
 
 1.  Introduction
 
@@ -165,7 +165,7 @@ Internet-Draft            CO-OP Authentication             December 2026
 
 
 
-Royer                     Expires 19 June 2027                  [Page 3]
+Royer                      Expires 3 July 2027                  [Page 3]
 
 Internet-Draft            CO-OP Authentication             December 2026
 
@@ -198,9 +198,16 @@ Internet-Draft            CO-OP Authentication             December 2026
    that holds a certificate the server trusts can authenticate to that
    server.
 
-   Implementations MAY additionally support OAuth 2.0 / OpenID Connect
-   and SCRAM.  A server MUST include mutual TLS in the list of methods
-   it offers.
+   Implementations MAY additionally support OAuth 2.0 / OpenID Connect,
+   SCRAM, and provider authentication, as defined in Section 30.  A
+   server MUST include mutual TLS in the list of methods it offers, so
+   that at least one method is available to every conforming client for
+   interoperability.  That does not mean the certificate method must be
+   used.  A participant that is authenticated by another offered method,
+   or by a provider assertion, is authenticated, and the host MUST treat
+   all authenticated participants equally, whatever method authenticated
+   them.  The method used does not by itself give a participant more or
+   less trust, rights, or checks than another authenticated participant.
 
    A server MAY issue the certificates itself, as defined in Section 14,
    so that a client does not have to obtain one elsewhere.
@@ -214,14 +221,7 @@ Internet-Draft            CO-OP Authentication             December 2026
 
 
 
-
-
-
-
-
-
-
-Royer                     Expires 19 June 2027                  [Page 4]
+Royer                      Expires 3 July 2027                  [Page 4]
 
 Internet-Draft            CO-OP Authentication             December 2026
 
@@ -249,48 +249,53 @@ Internet-Draft            CO-OP Authentication             December 2026
 
 6.  Methods Considered and Rejected
 
-     +=================+=============================================+
-     | Method          | Reason for rejection                        |
-     +=================+=============================================+
-     | PLAIN /         | Reusable secret is exposed if the transport |
-     | cleartext       | is compromised.  Discouraged by current     |
-     | password        | practice except over strongly protected     |
-     |                 | channels, and even then weaker than         |
-     |                 | challenge-response or certificate methods.  |
-     +-----------------+---------------------------------------------+
-     | DIGEST-MD5      | Obsolete (RFC 6331).  Known weaknesses.     |
-     +-----------------+---------------------------------------------+
-     | CRAM-MD5        | Limited use; weaker than SCRAM and does not |
-     |                 | provide channel binding.                    |
-     +-----------------+---------------------------------------------+
-     | OAuth implicit  | Deprecated by RFC 9700.  Tokens appear in   |
-     | grant           | URLs and browser history.                   |
-     +-----------------+---------------------------------------------+
-     | OAuth resource- | Prohibited by RFC 9700.  Requires the       |
-     | owner password  | client to handle the user's password.       |
-     | credentials     |                                             |
-     +-----------------+---------------------------------------------+
-     | Basic           | Cleartext credentials.  No advantage over   |
-     | authentication  | PLAIN and widely regarded as legacy.        |
-     +-----------------+---------------------------------------------+
-     | DPoP-bound      | A DPoP proof is bound to an HTTP method and |
+    +================+===============================================+
+    | Method         | Reason for rejection                          |
+    +================+===============================================+
+    | PLAIN /        | Reusable secret is exposed if the transport   |
+    | cleartext      | is compromised.  Discouraged by current       |
+    | password       | practice except over strongly protected       |
+    |                | channels, and even then weaker than           |
+    |                | challenge-response or certificate methods.    |
+    +----------------+-----------------------------------------------+
+    | DIGEST-MD5     | Obsolete (RFC 6331).  Known weaknesses.       |
+    +----------------+-----------------------------------------------+
+    | CRAM-MD5       | Limited use; weaker than SCRAM and does not   |
+    |                | provide channel binding.                      |
+    +----------------+-----------------------------------------------+
+    | OAuth implicit | Deprecated by RFC 9700.  Tokens appear in     |
+    | grant          | URLs and browser history.                     |
+    +----------------+-----------------------------------------------+
+    | OAuth          | Prohibited by RFC 9700.  Requires the client  |
+    | resource-owner | to handle the user's password.                |
+    | password       |                                               |
+    | credentials    |                                               |
+    +----------------+-----------------------------------------------+
+    | Basic          | Cleartext credentials.  No advantage over     |
+    | authentication | PLAIN and widely regarded as legacy.          |
+    +----------------+-----------------------------------------------+
 
 
 
-Royer                     Expires 19 June 2027                  [Page 5]
+Royer                      Expires 3 July 2027                  [Page 5]
 
 Internet-Draft            CO-OP Authentication             December 2026
 
 
-     | access tokens   | URI, which CO-OP does not have.  Access     |
-     |                 | tokens bound to a client certificate are    |
-     |                 | used instead.                               |
-     +-----------------+---------------------------------------------+
-     | Anonymous /     | Insufficient for any operation that         |
-     | unauthenticated | requires accountability.                    |
-     +-----------------+---------------------------------------------+
+    | DPoP-bound     | A DPoP proof is bound to an HTTP method and   |
+    | access tokens  | URI, which CO-OP does not have.  Access       |
+    |                | tokens bound to a client certificate are used |
+    |                | instead.                                      |
+    +----------------+-----------------------------------------------+
+    | Anonymous with | Insufficient for any operation that requires  |
+    | no identity    | accountability.  A provider device or         |
+    |                | anonymous account that is given an identifier |
+    |                | is not this case; it is the provider method   |
+    |                | in Section 30, and the application decides    |
+    |                | whether to accept that identity.              |
+    +----------------+-----------------------------------------------+
 
-                                  Table 2
+                                 Table 2
 
 7.  Best-Practice Guidance
 
@@ -326,22 +331,22 @@ Internet-Draft            CO-OP Authentication             December 2026
    possession of the corresponding private key is provided by the TLS
    CertificateVerify message.
 
-   The certificate profile is defined in Section 15, identity extraction
-   in Section 16, and revocation checking in Section 17.
 
 
-
-
-
-Royer                     Expires 19 June 2027                  [Page 6]
+Royer                      Expires 3 July 2027                  [Page 6]
 
 Internet-Draft            CO-OP Authentication             December 2026
 
 
+   The certificate profile is defined in Section 15, identity extraction
+   in Section 16, and revocation checking in Section 17.
+
 9.  Mutual TLS Process
 
    Mutual TLS takes place while the transport connection is being set
-   up, whether the transport is QUIC or TLS over TCP:
+   up, whether the transport is QUIC [I-D.royer-coop-quic] or TLS over
+   TCP.  How CO-OP runs over a transport in general is defined in
+   [draft-royer-coop-transport]:
 
    1.  The client opens a connection to the server.
 
@@ -384,12 +389,7 @@ Internet-Draft            CO-OP Authentication             December 2026
 
 
 
-
-
-
-
-
-Royer                     Expires 19 June 2027                  [Page 7]
+Royer                      Expires 3 July 2027                  [Page 7]
 
 Internet-Draft            CO-OP Authentication             December 2026
 
@@ -445,7 +445,7 @@ Internet-Draft            CO-OP Authentication             December 2026
 
 
 
-Royer                     Expires 19 June 2027                  [Page 8]
+Royer                      Expires 3 July 2027                  [Page 8]
 
 Internet-Draft            CO-OP Authentication             December 2026
 
@@ -479,8 +479,9 @@ Internet-Draft            CO-OP Authentication             December 2026
         certificate for this connection.
 
    10.  If the token is valid, the server extracts the participant
-        identity from the token claims (for example the "sub" claim) and
-        sets Auth.Reply with State Accepted.
+        identity from the token claims (the "iss" and "sub" claims
+        together, as defined in Section 16) and sets Auth.Reply with
+        State Accepted.
 
    11.  If any validation step fails, the server sets Auth.Reply with
         State Refused and a Reason, which the client can use to decide
@@ -500,8 +501,7 @@ Internet-Draft            CO-OP Authentication             December 2026
 
 
 
-
-Royer                     Expires 19 June 2027                  [Page 9]
+Royer                      Expires 3 July 2027                  [Page 9]
 
 Internet-Draft            CO-OP Authentication             December 2026
 
@@ -557,7 +557,7 @@ Internet-Draft            CO-OP Authentication             December 2026
 
 
 
-Royer                     Expires 19 June 2027                 [Page 10]
+Royer                      Expires 3 July 2027                 [Page 10]
 
 Internet-Draft            CO-OP Authentication             December 2026
 
@@ -613,7 +613,7 @@ Internet-Draft            CO-OP Authentication             December 2026
 
 
 
-Royer                     Expires 19 June 2027                 [Page 11]
+Royer                      Expires 3 July 2027                 [Page 11]
 
 Internet-Draft            CO-OP Authentication             December 2026
 
@@ -669,7 +669,7 @@ Internet-Draft            CO-OP Authentication             December 2026
 
 
 
-Royer                     Expires 19 June 2027                 [Page 12]
+Royer                      Expires 3 July 2027                 [Page 12]
 
 Internet-Draft            CO-OP Authentication             December 2026
 
@@ -725,7 +725,7 @@ Internet-Draft            CO-OP Authentication             December 2026
 
 
 
-Royer                     Expires 19 June 2027                 [Page 13]
+Royer                      Expires 3 July 2027                 [Page 13]
 
 Internet-Draft            CO-OP Authentication             December 2026
 
@@ -781,7 +781,7 @@ Internet-Draft            CO-OP Authentication             December 2026
 
 
 
-Royer                     Expires 19 June 2027                 [Page 14]
+Royer                      Expires 3 July 2027                 [Page 14]
 
 Internet-Draft            CO-OP Authentication             December 2026
 
@@ -837,13 +837,15 @@ Internet-Draft            CO-OP Authentication             December 2026
 
 
 
-Royer                     Expires 19 June 2027                 [Page 15]
+Royer                      Expires 3 July 2027                 [Page 15]
 
 Internet-Draft            CO-OP Authentication             December 2026
 
 
-   *  OAuth: the identity is taken from the "sub" claim.  If the claim
-      is absent, authentication fails with reason "unknown-identity".
+   *  OAuth and OpenID Connect [OpenIDConnect]: the raw identifier is
+      the issuer and subject pair, the "iss" and "sub" claims together,
+      because "sub" is unique only for one issuer.  If either claim is
+      absent, authentication fails with reason "unknown-identity".
 
    *  SCRAM: the identity is the username supplied in the client-first
       message, once the proof has been verified and the application has
@@ -886,17 +888,19 @@ Internet-Draft            CO-OP Authentication             December 2026
    end the session.  It SHOULD first set Auth.Notice with Kind
    SessionEnded and Reason "expired" or "revoked".
 
-   A new certificate MUST be issued by a certificate authority that the
-   application trusts.  The client uses it the next time it opens a
-   connection.
 
 
 
 
-Royer                     Expires 19 June 2027                 [Page 16]
+
+Royer                      Expires 3 July 2027                 [Page 16]
 
 Internet-Draft            CO-OP Authentication             December 2026
 
+
+   A new certificate MUST be issued by a certificate authority that the
+   application trusts.  The client uses it the next time it opens a
+   connection.
 
    Whether an update proceeds automatically or requires user interaction
    is determined by the application.  An application MAY complete a
@@ -907,11 +911,12 @@ Internet-Draft            CO-OP Authentication             December 2026
 19.  Identity Binding
 
    Each authentication method produces a raw identifier (a certificate
-   subject or subjectAltName, an OAuth "sub" claim, or a SCRAM
-   username).  The application maps this raw identifier to a stable CO-
-   OP participant identity.  The mapping rules are application-specific,
-   but the result MUST be a single participant identity that remains
-   constant across sessions for the same underlying principal.
+   subject or subjectAltName, an OAuth or OpenID Connect issuer and
+   subject pair, a provider identifier, or a SCRAM username).  The
+   application maps this raw identifier to a stable CO-OP participant
+   identity.  The mapping rules are application-specific, but the result
+   MUST be a single participant identity that remains constant across
+   sessions for the same underlying principal.
 
    If the same human or application holds multiple certificates or
    tokens, the application decides whether they map to one participant
@@ -937,6 +942,18 @@ Internet-Draft            CO-OP Authentication             December 2026
    client MUST authenticate again in a new session.  The server MUST
    refuse requests that arrive on a session that is no longer valid.
 
+
+
+
+
+
+
+
+Royer                      Expires 3 July 2027                 [Page 17]
+
+Internet-Draft            CO-OP Authentication             December 2026
+
+
 21.  Logout and Session Termination
 
    Either the client or the server MAY terminate an authenticated
@@ -946,14 +963,6 @@ Internet-Draft            CO-OP Authentication             December 2026
    termination SHOULD be signaled with a GOODBYE, as defined in
    [I-D.royer-coop], so the other party can release resources promptly.
    A server that ends a session SHOULD first set Auth.Notice with Kind
-
-
-
-Royer                     Expires 19 June 2027                 [Page 17]
-
-Internet-Draft            CO-OP Authentication             December 2026
-
-
    SessionEnded.
 
 22.  Token and Key Storage
@@ -994,6 +1003,13 @@ Internet-Draft            CO-OP Authentication             December 2026
 
    *  revoked — the certificate or token has been revoked
 
+
+
+Royer                      Expires 3 July 2027                 [Page 18]
+
+Internet-Draft            CO-OP Authentication             December 2026
+
+
    *  unknown-identity — the identifier is not recognized
 
    *  bad-audience — the token audience does not match this server
@@ -1002,13 +1018,6 @@ Internet-Draft            CO-OP Authentication             December 2026
 
    *  unsupported-method — the server did not offer the method, or it is
       not used with Auth.Request
-
-
-
-Royer                     Expires 19 June 2027                 [Page 18]
-
-Internet-Draft            CO-OP Authentication             December 2026
-
 
    *  not-permitted — the server does not issue a certificate to this
       client
@@ -1048,6 +1057,15 @@ Internet-Draft            CO-OP Authentication             December 2026
    the step-up fails, the sensitive operation MUST be denied; the
    existing session MAY continue for non-sensitive operations.
 
+
+
+
+
+Royer                      Expires 3 July 2027                 [Page 19]
+
+Internet-Draft            CO-OP Authentication             December 2026
+
+
 29.  Account Recovery
 
    Recovery from a lost certificate, forgotten password, or compromised
@@ -1058,14 +1076,6 @@ Internet-Draft            CO-OP Authentication             December 2026
    issues certificates SHOULD therefore offer a second way to
    authenticate, and SHOULD choose a validity period longer than its
    clients are likely to stay away.  Auth.Reply MAY include a URL that
-
-
-
-Royer                     Expires 19 June 2027                 [Page 19]
-
-Internet-Draft            CO-OP Authentication             December 2026
-
-
    directs the user to the application's recovery process.
 
 30.  Method Negotiation
@@ -1077,20 +1087,50 @@ Internet-Draft            CO-OP Authentication             December 2026
 
    The methods are:
 
-         +====================+=================================+
-         | Method             | Meaning                         |
-         +====================+=================================+
-         | mtls               | A client certificate, presented |
-         |                    | when the connection is set up.  |
-         +--------------------+---------------------------------+
-         | oauth              | An OAuth 2.0 access token.      |
-         +--------------------+---------------------------------+
-         | scram-sha-256      | SCRAM without channel binding.  |
-         +--------------------+---------------------------------+
-         | scram-sha-256-plus | SCRAM with channel binding.     |
-         +--------------------+---------------------------------+
+   +====================+==============================================+
+   | Method             | Meaning                                      |
+   +====================+==============================================+
+   | mtls               | A client certificate, presented when         |
+   |                    | the connection is set up.                    |
+   +--------------------+----------------------------------------------+
+   | oauth              | An OAuth 2.0 access token.                   |
+   +--------------------+----------------------------------------------+
+   | provider           | The transport or session provider has        |
+   |                    | already authenticated the participant        |
+   |                    | and asserts that identity to the             |
+   |                    | server.  Which providers an application      |
+   |                    | accepts depends on the application;          |
+   |                    | Meta and Epic are examples, not a fixed      |
+   |                    | list in this specification.                  |
+   +--------------------+----------------------------------------------+
+   | scram-sha-256      | SCRAM without channel binding.               |
+   +--------------------+----------------------------------------------+
+   | scram-sha-256-plus | SCRAM with channel binding.                  |
+   +--------------------+----------------------------------------------+
 
-                                 Table 3
+                                  Table 3
+
+   With the provider method, the server takes the participant identity
+   only from the provider assertion for that connection or session.  It
+   MUST NOT take that identity from a value the client states in a
+   Record, because a client could state another participant's identity.
+
+
+
+Royer                      Expires 3 July 2027                 [Page 20]
+
+Internet-Draft            CO-OP Authentication             December 2026
+
+
+   No token or other credential for the provider enters Flow, as defined
+   in Section 38.  How a provider assertion is verified depends on the
+   provider and the application, and is not defined here.  A provider
+   may give an identifier to a device account or to an anonymous
+   account.  If the application and the peer applications agree to
+   accept that provider identity, the participant is authenticated under
+   that identifier, and the host treats that participant equally with
+   every other authenticated participant.  If they do not agree, that
+   identity is not accepted for that session.
 
 31.  Re-authentication
 
@@ -1115,13 +1155,6 @@ Internet-Draft            CO-OP Authentication             December 2026
 
    Authenticating with a certificate always needs a new connection.
 
-
-
-Royer                     Expires 19 June 2027                 [Page 20]
-
-Internet-Draft            CO-OP Authentication             December 2026
-
-
 32.  Replay Protection
 
    An exchange SHOULD NOT be replayable on a different session.  The TLS
@@ -1133,6 +1166,17 @@ Internet-Draft            CO-OP Authentication             December 2026
    encryption of the transport, its audience, and its lifetime.  Access
    tokens SHOULD therefore be bound to a client certificate [RFC8705]
    when the client has one, and SHOULD have a short lifetime.
+
+
+
+
+
+
+
+Royer                      Expires 3 July 2027                 [Page 21]
+
+Internet-Draft            CO-OP Authentication             December 2026
+
 
 33.  Concurrent Sessions
 
@@ -1170,14 +1214,6 @@ Internet-Draft            CO-OP Authentication             December 2026
    attempt a different advertised method or to surface the failure to
    the user.  Automatic fallback can mask downgrade attacks.
 
-
-
-
-Royer                     Expires 19 June 2027                 [Page 21]
-
-Internet-Draft            CO-OP Authentication             December 2026
-
-
 37.  Session
 
    CO-OP sends a shared change to every participant in a session.
@@ -1191,10 +1227,19 @@ Internet-Draft            CO-OP Authentication             December 2026
    other purposes that need two participants, such as messaging
    [I-D.royer-coop-msg].
 
+
+
+Royer                      Expires 3 July 2027                 [Page 22]
+
+Internet-Draft            CO-OP Authentication             December 2026
+
+
    A participant that joins a session with more than two participants,
-   such as a game, MUST already be authenticated by the transport, as
-   described in [I-D.royer-coop].  A certificate, including one issued
-   as described in Section 14, does that.
+   such as a game, MUST already be authenticated by the transport or
+   session provider, as described in [I-D.royer-coop].  A certificate,
+   including one issued as described in Section 14, does that.  So does
+   the provider method in Section 30, when the provider asserts the
+   participant identity to the server.
 
    Until the client is authenticated, the server MUST NOT act on any
    request from it except those in Auth.Request and
@@ -1214,6 +1259,24 @@ Internet-Draft            CO-OP Authentication             December 2026
    Authentication uses six shared Records.  Each is set by one side and
    read by the other:
 
+   Authentication data does not enter Flow.  A token, a SCRAM message,
+   and any other credential in Auth.Request.Data or Auth.Reply.Data are
+   set and read only by the host application, outside Flow, through the
+   CO-OP interface.  Flow code MUST NOT read, set, copy, or pass such
+   data, and no Flow Param, variable, or Event carries it.  Flow sees
+   only the outcome: whether the participant is signed in, the
+   participant identity, whether a request was accepted or refused, the
+   reason, and notices.  An application that needs Flow to start sign-in
+   asks the host by provider and purpose only, as in the examples.
+
+   The Auth Records need no fixed dictionary numbers in this
+   specification.  Before two participants can talk, they compare
+   application identity and version in the HELLO, as defined in
+   [I-D.royer-coop].  Participants whose application identity and
+   version agree already agree on the dictionary numbers in that
+   application definition, including the Auth Records.  Participants
+   whose application identity or version does not agree do not proceed
+   to authentication.
 
 
 
@@ -1222,14 +1285,7 @@ Internet-Draft            CO-OP Authentication             December 2026
 
 
 
-
-
-
-
-
-
-
-Royer                     Expires 19 June 2027                 [Page 22]
+Royer                      Expires 3 July 2027                 [Page 23]
 
 Internet-Draft            CO-OP Authentication             December 2026
 
@@ -1285,7 +1341,7 @@ Internet-Draft            CO-OP Authentication             December 2026
 
 
 
-Royer                     Expires 19 June 2027                 [Page 23]
+Royer                      Expires 3 July 2027                 [Page 24]
 
 Internet-Draft            CO-OP Authentication             December 2026
 
@@ -1341,7 +1397,7 @@ Internet-Draft            CO-OP Authentication             December 2026
 
 
 
-Royer                     Expires 19 June 2027                 [Page 24]
+Royer                      Expires 3 July 2027                 [Page 25]
 
 Internet-Draft            CO-OP Authentication             December 2026
 
@@ -1397,98 +1453,102 @@ Internet-Draft            CO-OP Authentication             December 2026
 
 
 
-Royer                     Expires 19 June 2027                 [Page 25]
+Royer                      Expires 3 July 2027                 [Page 26]
 
 Internet-Draft            CO-OP Authentication             December 2026
 
 
-      +====================+========+===============================+
-      | Variable           | Type   | Meaning                       |
-      +====================+========+===============================+
-      | Methods            | String | The methods the server        |
-      |                    | array  | supports, from Section 30, in |
-      |                    |        | the order it prefers them.    |
-      |                    |        | "mtls" MUST be present.       |
-      +--------------------+--------+-------------------------------+
-      | IssuesCertificates | Bool   | True if the server issues     |
-      |                    |        | certificates, as defined in   |
-      |                    |        | Section 14.                   |
-      +--------------------+--------+-------------------------------+
-      | SignedIn           | Bool   | True if the client was        |
-      |                    |        | authenticated by its          |
-      |                    |        | certificate when the          |
-      |                    |        | connection was set up.        |
-      +--------------------+--------+-------------------------------+
-      | Identity           | String | When SignedIn is true, the    |
-      |                    |        | participant identity.         |
-      |                    |        | Otherwise empty.              |
-      +--------------------+--------+-------------------------------+
+     +====================+========+================================+
+     | Variable           | Type   | Meaning                        |
+     +====================+========+================================+
+     | Methods            | String | The methods the server         |
+     |                    | array  | supports, from Section 30, in  |
+     |                    |        | the order it prefers them.     |
+     |                    |        | "mtls" MUST be present.        |
+     +--------------------+--------+--------------------------------+
+     | IssuesCertificates | Bool   | True if the server issues      |
+     |                    |        | certificates, as defined in    |
+     |                    |        | Section 14.                    |
+     +--------------------+--------+--------------------------------+
+     | SignedIn           | Bool   | True if the client was already |
+     |                    |        | authenticated when the session |
+     |                    |        | was set up, by its certificate |
+     |                    |        | or by a provider assertion.    |
+     +--------------------+--------+--------------------------------+
+     | Identity           | String | When SignedIn is true, the     |
+     |                    |        | participant identity.          |
+     |                    |        | Otherwise empty.               |
+     +--------------------+--------+--------------------------------+
 
-                                  Table 5
+                                 Table 5
 
 38.3.  Auth.Request
 
    Set by the client to authenticate, or to authenticate again.
 
-    +===========+========+===========================================+
-    | Variable  | Type   | Meaning                                   |
-    +===========+========+===========================================+
-    | Method    | String | The method, from Section 30. "mtls" is    |
-    |           |        | not used here: the transport does that.   |
-    +-----------+--------+-------------------------------------------+
-    | Data      | String | For oauth, the access token.  For SCRAM,  |
-    |           |        | the client-first or client-final message. |
-    +-----------+--------+-------------------------------------------+
-    | RequestID | UInt32 | Identifies the request, as defined in     |
-    |           |        | Section 38.1.                             |
-    +-----------+--------+-------------------------------------------+
+       +===========+========+=====================================+
+       | Variable  | Type   | Meaning                             |
+       +===========+========+=====================================+
+       | Method    | String | The method, from Section 30. "mtls" |
+       |           |        | and "provider" are not used here:   |
+       |           |        | the transport or provider does that |
+       |           |        | before the session is set up.       |
+       +-----------+--------+-------------------------------------+
+       | Data      | String | For oauth, the access token.  For   |
+       |           |        | SCRAM, the client-first or client-  |
+       |           |        | final message.  Host application    |
+       |           |        | only; it does not enter Flow.       |
+       +-----------+--------+-------------------------------------+
+       | RequestID | UInt32 | Identifies the request, as defined  |
+       |           |        | in Section 38.1.                    |
+       +-----------+--------+-------------------------------------+
 
                                  Table 6
+
+
+
+
+
+Royer                      Expires 3 July 2027                 [Page 27]
+
+Internet-Draft            CO-OP Authentication             December 2026
+
 
    After a reply with State Continue, the server MUST treat the next
    request as the next step of the same exchange.  If it is not a valid
    next step, the server MUST refuse it, and the exchange is over.
 
-
-
-
-
-Royer                     Expires 19 June 2027                 [Page 26]
-
-Internet-Draft            CO-OP Authentication             December 2026
-
-
 38.4.  Auth.Reply
 
    Set by the server to answer Auth.Request.
 
-        +===========+===========+================================+
-        | Variable  | Type      | Meaning                        |
-        +===========+===========+================================+
-        | State     | AuthState | Accepted if the client is now  |
-        |           |           | authenticated, Refused if the  |
-        |           |           | request failed, Continue if    |
-        |           |           | the method needs another step. |
-        +-----------+-----------+--------------------------------+
-        | Data      | String    | For SCRAM, the server-first or |
-        |           |           | server-final message.          |
-        |           |           | Otherwise empty.               |
-        +-----------+-----------+--------------------------------+
-        | Identity  | String    | When State is Accepted, the    |
-        |           |           | participant identity.          |
-        |           |           | Otherwise empty.               |
-        +-----------+-----------+--------------------------------+
-        | Reason    | String    | When State is Refused, a       |
-        |           |           | reason from Section 25.        |
-        |           |           | Otherwise empty.               |
-        +-----------+-----------+--------------------------------+
-        | URL       | String    | Optional.  An address where    |
-        |           |           | the user can resolve the       |
-        |           |           | problem.                       |
-        +-----------+-----------+--------------------------------+
-        | RequestID | UInt32    | The RequestID of the request   |
-        |           |           | being answered.                |
-        +-----------+-----------+--------------------------------+
+       +===========+===========+==================================+
+       | Variable  | Type      | Meaning                          |
+       +===========+===========+==================================+
+       | State     | AuthState | Accepted if the client is now    |
+       |           |           | authenticated, Refused if the    |
+       |           |           | request failed, Continue if the  |
+       |           |           | method needs another step.       |
+       +-----------+-----------+----------------------------------+
+       | Data      | String    | For SCRAM, the server-first or   |
+       |           |           | server-final message.  Otherwise |
+       |           |           | empty.  Host application only;   |
+       |           |           | it does not enter Flow.          |
+       +-----------+-----------+----------------------------------+
+       | Identity  | String    | When State is Accepted, the      |
+       |           |           | participant identity.  Otherwise |
+       |           |           | empty.                           |
+       +-----------+-----------+----------------------------------+
+       | Reason    | String    | When State is Refused, a reason  |
+       |           |           | from Section 25.  Otherwise      |
+       |           |           | empty.                           |
+       +-----------+-----------+----------------------------------+
+       | URL       | String    | Optional.  An address where the  |
+       |           |           | user can resolve the problem.    |
+       +-----------+-----------+----------------------------------+
+       | RequestID | UInt32    | The RequestID of the request     |
+       |           |           | being answered.                  |
+       +-----------+-----------+----------------------------------+
 
                                  Table 7
 
@@ -1505,11 +1565,7 @@ Internet-Draft            CO-OP Authentication             December 2026
 
 
 
-
-
-
-
-Royer                     Expires 19 June 2027                 [Page 27]
+Royer                      Expires 3 July 2027                 [Page 28]
 
 Internet-Draft            CO-OP Authentication             December 2026
 
@@ -1565,7 +1621,7 @@ Internet-Draft            CO-OP Authentication             December 2026
 
 
 
-Royer                     Expires 19 June 2027                 [Page 28]
+Royer                      Expires 3 July 2027                 [Page 29]
 
 Internet-Draft            CO-OP Authentication             December 2026
 
@@ -1603,7 +1659,8 @@ Internet-Draft            CO-OP Authentication             December 2026
 
    In these examples, AuthSucceeded, AuthFailed, NoAnswer, ChooseMethod,
    SaveCertificateAndReconnect, RenewCertificate, ProcessSigningRequest,
-   and CheckCredential are Callables that the application provides.
+   CheckCredential, and SignInWithProvider are Callables that the
+   application provides.
 
 39.1.  Client: start
 
@@ -1620,8 +1677,7 @@ Internet-Draft            CO-OP Authentication             December 2026
 
 
 
-
-Royer                     Expires 19 June 2027                 [Page 29]
+Royer                      Expires 3 July 2027                 [Page 30]
 
 Internet-Draft            CO-OP Authentication             December 2026
 
@@ -1677,7 +1733,7 @@ Internet-Draft            CO-OP Authentication             December 2026
 
 
 
-Royer                     Expires 19 June 2027                 [Page 30]
+Royer                      Expires 3 July 2027                 [Page 31]
 
 Internet-Draft            CO-OP Authentication             December 2026
 
@@ -1733,7 +1789,7 @@ Internet-Draft            CO-OP Authentication             December 2026
 
 
 
-Royer                     Expires 19 June 2027                 [Page 31]
+Royer                      Expires 3 July 2027                 [Page 32]
 
 Internet-Draft            CO-OP Authentication             December 2026
 
@@ -1779,40 +1835,36 @@ Internet-Draft            CO-OP Authentication             December 2026
    issues the certificate or decides not to, and calls
    SendCertificateReply.
 
-39.4.  Client: sign in with a token
+39.4.  Client: sign in with a provider
 
-   The application obtains an access token and starts this Task with it:
-
-
-
-
-
+   Flow asks the host application to sign in by provider and purpose
+   only.  The host obtains and presents the token outside Flow, sets
+   Auth.Request outside Flow, and removes Auth.Request.Data when the
+   exchange ends.  Flow waits only for the outcome:
 
 
-Royer                     Expires 19 June 2027                 [Page 32]
+
+
+Royer                      Expires 3 July 2027                 [Page 33]
 
 Internet-Draft            CO-OP Authentication             December 2026
 
 
-   <Task Name="SignInWithToken">
-     <Param Name="Token" Type="String"/>
+   <Task Name="SignIn">
+     <Param Name="Provider" Type="String"/>
+     <Param Name="Purpose" Type="String"/>
      <Begin/>
-     <Set VarRef="Auth.Request.Method" Value="oauth"/>
-     <Set VarRef="Auth.Request.Data" Value="${Token}"/>
-     <Set VarRef="Auth.Request.RequestID" Value="++"/>
-     <Commit/>
+     <Call CallableRef="SignInWithProvider">
+       <Param Name="Provider" Value="${Provider}"/>
+       <Param Name="Purpose" Value="${Purpose}"/>
+     </Call>
 
-     <Wait VarRef="Auth.Reply.RequestID"
-           Op="=${Auth.Request.RequestID}" Timeout="30">
+     <Wait VarRef="Auth.Reply.State" Timeout="30">
        <OnTimeout>
-         <Set VarRef="Auth.Request.Data" Remove="true"/>
          <Call CallableRef="NoAnswer"/>
          <Return/>
        </OnTimeout>
      </Wait>
-
-     <!-- Do not leave the token in the shared Record -->
-     <Set VarRef="Auth.Request.Data" Remove="true"/>
 
      <If VarRef="Auth.Reply.State" Op="=Accepted">
        <Then>
@@ -1845,7 +1897,11 @@ Internet-Draft            CO-OP Authentication             December 2026
 
 
 
-Royer                     Expires 19 June 2027                 [Page 33]
+
+
+
+
+Royer                      Expires 3 July 2027                 [Page 34]
 
 Internet-Draft            CO-OP Authentication             December 2026
 
@@ -1868,13 +1924,11 @@ Internet-Draft            CO-OP Authentication             December 2026
    <Callable Name="SendAuthReply">
      <Param Name="RequestID" Type="UInt32"/>
      <Param Name="State" Type="Auth.AuthState"/>
-     <Param Name="Data" Type="String" Default=""/>
      <Param Name="Identity" Type="String" Default=""/>
      <Param Name="Reason" Type="String" Default=""/>
      <Param Name="URL" Type="String" Default=""/>
      <Begin/>
      <Set VarRef="Auth.Reply.State" Value="${State}"/>
-     <Set VarRef="Auth.Reply.Data" Value="${Data}"/>
      <Set VarRef="Auth.Reply.Identity" Value="${Identity}"/>
      <Set VarRef="Auth.Reply.Reason" Value="${Reason}"/>
      <Set VarRef="Auth.Reply.URL" Value="${URL}"/>
@@ -1882,8 +1936,11 @@ Internet-Draft            CO-OP Authentication             December 2026
      <Commit/>
    </Callable>
 
-   CheckCredential reads Auth.Request[${ClientID}].Method and Data,
-   checks them, and calls SendAuthReply.
+   CheckCredential is host application code, outside Flow.  It reads
+   Auth.Request[${ClientID}].Method and Data, checks them, sets
+   Auth.Reply.Data outside Flow when the exchange continues, and calls
+   SendAuthReply for the outcome.  The Flow Task passes only the client
+   and request identifiers.
 
 39.6.  Client: watch for notices
 
@@ -1900,8 +1957,7 @@ Internet-Draft            CO-OP Authentication             December 2026
 
 
 
-
-Royer                     Expires 19 June 2027                 [Page 34]
+Royer                      Expires 3 July 2027                 [Page 35]
 
 Internet-Draft            CO-OP Authentication             December 2026
 
@@ -1946,21 +2002,27 @@ Internet-Draft            CO-OP Authentication             December 2026
 
    The rule in Section 37 that a session has only one client and one
    server is what keeps a client's token or SCRAM messages from being
-   seen by another participant.
+   seen by another participant.  The rule in Section 38 that
+   authentication data does not enter Flow keeps it out of Flow code,
+   Flow variables, and Flow Events on both sides.
+
+
+
+
+
+
+
+
+Royer                      Expires 3 July 2027                 [Page 36]
+
+Internet-Draft            CO-OP Authentication             December 2026
+
 
    A server that issues certificates is a certificate authority.  Anyone
    who obtains its signing key can impersonate any of its clients.  The
    signing key MUST NOT be the key of the server's own TLS certificate,
    and SHOULD be kept where a compromise of the application server does
    not expose it.
-
-
-
-
-Royer                     Expires 19 June 2027                 [Page 35]
-
-Internet-Draft            CO-OP Authentication             December 2026
-
 
    A server that issues certificates to clients that are not
    authenticated lets anyone create participant identities.  It SHOULD
@@ -1971,6 +2033,13 @@ Internet-Draft            CO-OP Authentication             December 2026
    A server SHOULD limit the rate of failed authentication attempts, for
    each participant identity and for each network address, to slow the
    guessing of passwords.
+
+   This section is not complete.  Topics still to be specified include
+   linking identities from different providers without account takeover,
+   display-name impersonation, correlation of one participant across
+   providers, provider secrets that must never ship in a client, and the
+   limits of provider device and anonymous identities that an
+   application accepts.
 
 41.  IANA Considerations
 
@@ -1997,6 +2066,14 @@ Internet-Draft            CO-OP Authentication             December 2026
               Requirement Levels", BCP 14, RFC 2119, March 1997,
               <https://www.rfc-editor.org/rfc/rfc2119>.
 
+
+
+
+Royer                      Expires 3 July 2027                 [Page 37]
+
+Internet-Draft            CO-OP Authentication             December 2026
+
+
    [RFC2986]  Nystrom, M. and B. Kaliski, "PKCS #10: Certification
               Request Syntax Specification Version 1.7", RFC 2986,
               November 2000, <https://www.rfc-editor.org/rfc/rfc2986>.
@@ -2008,15 +2085,6 @@ Internet-Draft            CO-OP Authentication             December 2026
    [RFC8174]  Leiba, B., "Ambiguity of Uppercase vs Lowercase in RFC
               2119 Key Words", BCP 14, RFC 8174, May 2017,
               <https://www.rfc-editor.org/rfc/rfc8174>.
-
-
-
-
-
-Royer                     Expires 19 June 2027                 [Page 36]
-
-Internet-Draft            CO-OP Authentication             December 2026
-
 
    [RFC9001]  Thomson, M. and S. Turner, "Using TLS to Secure QUIC",
               RFC 9001, May 2021,
@@ -2054,6 +2122,14 @@ Internet-Draft            CO-OP Authentication             December 2026
               (SCRAM) SASL and GSS-API Mechanisms", RFC 5802, July 2010,
               <https://www.rfc-editor.org/rfc/rfc5802>.
 
+
+
+
+Royer                      Expires 3 July 2027                 [Page 38]
+
+Internet-Draft            CO-OP Authentication             December 2026
+
+
    [RFC7677]  Hansen, T., "SCRAM-SHA-256 and SCRAM-SHA-256-PLUS Simple
               Authentication and Security Layer (SASL) Mechanisms",
               RFC 7677, November 2015,
@@ -2064,15 +2140,6 @@ Internet-Draft            CO-OP Authentication             December 2026
               Infrastructure Certificate and Certificate Revocation List
               (CRL) Profile", RFC 5280, May 2008,
               <https://www.rfc-editor.org/rfc/rfc5280>.
-
-
-
-
-
-Royer                     Expires 19 June 2027                 [Page 37]
-
-Internet-Draft            CO-OP Authentication             December 2026
-
 
    [RFC6960]  Santesson, S., Myers, M., Ankney, R., Malpani, A.,
               Galperin, S., and C. Adams, "X.509 Internet Public Key
@@ -2087,6 +2154,37 @@ Internet-Draft            CO-OP Authentication             December 2026
               Messaging", Work in Progress, Internet-Draft, draft-royer-
               coop-msg-00, 2026, <https://datatracker.ietf.org/doc/html/
               draft-royer-coop-msg-00>.
+
+   [OpenIDConnect]
+              Sakimura, N., Bradley, J., Jones, M. B., de Medeiros, B.,
+              and C. Mortimore, "OpenID Connect Core 1.0", OpenID
+              Foundation openid-connect-core-1_0, November 2014,
+              <https://openid.net/specs/openid-connect-core-1_0.html>.
+
+   [I-D.royer-coop-quic]
+              Royer, D., "Internet Coordination Protocol (CO-OP) over
+              QUIC", Work in Progress, Internet-Draft, draft-royer-coop-
+              quic-00, 2026, <https://datatracker.ietf.org/doc/html/
+              draft-royer-coop-quic-00>.  Work in progress.  Defines the
+              QUIC transport mapping for CO-OP.
+
+   [draft-royer-coop-transport]
+              Royer, D., "Internet Coordination Protocol (CO-OP)
+              Transport", Work in Progress, Internet-Draft, draft-royer-
+              coop-transport-00, 2026,
+              <https://datatracker.ietf.org/doc/html/draft-royer-coop-
+              transport-00>.  Work in progress.  Will define how CO-OP
+              runs over a transport in general; QUIC will not be the
+              only transport.
+
+
+
+
+
+Royer                      Expires 3 July 2027                 [Page 39]
+
+Internet-Draft            CO-OP Authentication             December 2026
+
 
 Author's Address
 
@@ -2125,4 +2223,18 @@ Author's Address
 
 
 
-Royer                     Expires 19 June 2027                 [Page 38]
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Royer                      Expires 3 July 2027                 [Page 40]

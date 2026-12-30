@@ -14,24 +14,24 @@
         <email>see CoOp.RiverExplorerCDN.com for current contact</email>
       </address>
     </author>
-    <date day="11" month="December" year="2026"/>
+    <date day="30" month="December" year="2026"/>
     <area>Applications</area>
     <workgroup>Individual Submission</workgroup>
-    <keyword>CO-OP</keyword>
     <keyword>calendaring</keyword>
-    <keyword>JSCalendar</keyword>
+    <keyword>CO-OP</keyword>
     <keyword>iCalendar</keyword>
-    <keyword>CBOR</keyword>
+    <keyword>JSCalendar</keyword>
+    <keyword>MIME</keyword>
     <abstract>
-      <t>This specification defines how existing calendaring object models (primarily JSCalendar <xref target="RFC8984"/>, with support for iCalendar <xref target="RFC5545"/> and JSContact <xref target="RFC9553"/>) are synchronized using the Internet Coordination Protocol (CO-OP). It specifies the conversion of each object type to and from CBOR for the wire, the corresponding CO-OP records, ownership models, and care factors. CO-OP is used solely as the binary synchronization transport; the semantic models remain those of the existing standards. Converters between the models are required for interoperability. A companion notification specification will address active push and polling of changes.</t>
+      <t>This specification defines how calendar objects are carried using the Internet Coordination Protocol (CO-OP). A calendar object is transmitted as a MIME object, unchanged: an iCalendar object <xref target="RFC5545"/> as text/calendar, or a JSCalendar object <xref target="RFC8984"/> as application/jscalendar+json. CO-OP adds a wrapper around the object that carries metadata, including who the Object Authority owner of that copy is. This specification does not define a Record type that mirrors calendar properties, and it does not change the meaning of organizer or participant. Property mapping material in this specification is conversion guidance between iCalendar and JSCalendar for a participant that holds one form and needs the other; it is not the transmitted form. Change notification uses the notifications companion <xref target="I-D.royer-coop-notify"/>.</t>
     </abstract>
   </front>
 
   <middle>
     <section title="Introduction">
-      <t>Traditional calendaring protocols such as CalDAV <xref target="RFC4791"/> and the iCalendar object model <xref target="RFC5545"/> provide mechanisms for accessing and synchronizing calendar data. These protocols typically rely on explicit client-server request/response exchanges and HTTP-based transports. More recent work in the CALEXT working group (whose mailing list is historically known as calsify) has produced JSCalendar <xref target="RFC8984"/>, a JSON data model intended as a clearer and more extensible alternative to iCalendar, along with conversion mappings <xref target="I-D.ietf-calext-jscalendar-icalendar"/> and related JMAP calendar protocols. Parallel efforts produced jCal <xref target="RFC7265"/> (a direct JSON mapping of iCalendar) and jCard <xref target="RFC7095"/> (JSON for vCard).</t>
-      <t>This specification defines how existing calendaring and contact object models are synchronized over the Internet Coordination Protocol (CO-OP) <xref target="I-D.royer-coop"/>. The semantic models (JSCalendar, iCalendar, JSContact, etc.) are preserved. Each object type is converted to and from a CBOR representation for transmission. CO-OP records carry these CBOR-encoded objects (or deltas thereof). Shared records are kept in step automatically across participants according to their declared care factors. No explicit send operation is required in application code for ordinary updates.</t>
-      <t>Converters between the object models are a required part of the architecture so that systems can interoperate with the existing ecosystem. Scheduling continues to follow iTIP <xref target="RFC5546"/> semantics; CO-OP transports the resulting state changes (and may carry iTIP messages when bridging). A separate notification specification will define registration of interest, active push, and polling of changes. Security considerations apply to all of these specifications.</t>
+      <t>Traditional calendaring protocols such as CalDAV <xref target="RFC4791"/> and the iCalendar object model <xref target="RFC5545"/> provide mechanisms for accessing and synchronizing calendar data. These protocols typically rely on explicit client-server request/response exchanges and HTTP-based transports. More recent work in the CALEXT working group (whose mailing list is historically known as calsify) has produced JSCalendar <xref target="RFC8984"/>, a JSON data model for calendar data, along with conversion mappings <xref target="I-D.ietf-calext-jscalendar-icalendar"/> and related JMAP <xref target="RFC8620"/> calendar protocols. Parallel efforts produced jCal <xref target="RFC7265"/> (a direct JSON mapping of iCalendar) and jCard <xref target="RFC7095"/> (JSON for vCard <xref target="RFC6350"/>).</t>
+      <t>This specification defines how calendar objects are carried over the Internet Coordination Protocol (CO-OP) <xref target="I-D.royer-coop"/>. The object is a MIME object and its bytes are transmitted unchanged. An iCalendar object is carried as text/calendar. A JSCalendar object is carried as application/jscalendar+json, with the type parameter naming the object type: event, group, or task. The CO-OP part is the wrapper around the object. The wrapper carries metadata only, including the ObjectAuthority statement defined in <xref target="CalendaringAuthority"/>. No Record type in this specification mirrors calendar properties.</t>
+      <t>Conversion between iCalendar and JSCalendar is a local matter for a participant that holds one form and needs the other. The property mapping material in this specification is guidance for that conversion. It is not a transmitted form, and converting an object does not change what CO-OP carries. Scheduling continues to follow iTIP <xref target="RFC5546"/> semantics, and an iTIP object is carried as the MIME object it already is, as iMIP <xref target="RFC6047"/> carries it in a message. Registration of interest, active push, and polling of changes are defined in the notifications companion <xref target="I-D.royer-coop-notify"/>.</t>
     </section>
 
     <section title="Terminology and Conventions">
@@ -42,27 +42,90 @@
     <section title="Architecture Overview">
       <t>The architecture separates the data model from the synchronization transport:</t>
       <ul>
-        <li>Object models remain those defined by existing standards (JSCalendar Event, JSContact Card, iCalendar components, etc.).</li>
-        <li>A converter layer translates between these models and a canonical CBOR representation suitable for CO-OP records.</li>
-        <li>CO-OP <xref target="I-D.royer-coop"/> is used only as the binary transport and synchronization mechanism. Changes to objects are expressed as updates to CO-OP records and are automatically propagated according to care factor and ownership.</li>
-        <li>Applications register interest in specific records or collections via the mechanisms defined in the companion notification specification (active push or polling).</li>
+        <li>A calendar object is transmitted as a MIME object, and its bytes are unchanged in transit.</li>
+        <li>Applications register interest in specific collections via the mechanisms defined in the notifications companion <xref target="I-D.royer-coop-notify"/> (active push or polling).</li>
+        <li>Calendar objects remain those defined by existing standards: iCalendar <xref target="RFC5545"/> and JSCalendar <xref target="RFC8984"/>.</li>
+        <li>CO-OP <xref target="I-D.royer-coop"/> carries the object in a wrapper. The wrapper carries metadata only, including the ObjectAuthority statement for that copy.</li>
+        <li>Conversion between iCalendar and JSCalendar happens locally, where a participant needs the other form. The mapping material in this specification guides that conversion and is not transmitted.</li>
       </ul>
-      <t>Late-joining participants obtain current state via the CO-OP join and snapshot mechanisms. All security properties of the underlying CO-OP transport apply.</t>
+      <t>Late-joining participants obtain current state via the CO-OP join and snapshot mechanisms. All security properties of the underlying CO-OP transport apply, whether CO-OP runs over QUIC <xref target="I-D.royer-coop-quic"/> or over another transport, as defined in the transport companion <xref target="draft-royer-coop-transport"/>.</t>
     </section>
 
-    <section title="CBOR Object Conversion">
-      <t>Each calendaring and contact object type is converted to and from CBOR for carriage in CO-OP records. The conversion MUST preserve the semantic model of the original object. The CBOR encoding uses the data types defined in the CO-OP core specification <xref target="I-D.royer-coop"/>.</t>
-      <t>The following object types MUST be supported:</t>
+    <section title="Authentication and Object Authority" anchor="CalendaringAuthority">
+      <t>Organizer and participant keep the meaning they have in iCalendar <xref target="RFC5545"/> and iTIP <xref target="RFC5546"/>. This specification does not change that meaning. Authentication is not part of iCalendar or iTIP. When a calendar object is sent by iMIP <xref target="RFC6047"/> and object authentication is wanted, the object is signed, with S/MIME or PGP, as iMIP provides.</t>
+      <t>A CO-OP session is authenticated as defined in the authentication companion <xref target="I-D.royer-coop-auth"/>, for access to that session only. Any authentication method may be used. Providers are defined by the application; Meta and Epic are examples, not a fixed list. A provider device or anonymous identity that the application and peer applications agree to accept stands equally with every other authenticated identity, the certificate method is available for interoperability but need not be the method used, and the host treats all authenticated participants equally. No credential enters Flow, and no credential appears in the calendaring wrapper. Session authentication does not make a participant the organizer, a participant in an event, or the owner of a calendar object.</t>
+      <t>Whether the organizer is the Object Authority owner is stated explicitly in the CO-OP calendaring wrapper that carries the calendar object. The statement is in the wrapper, not inside the iCalendar or JSCalendar object, so the object itself is unchanged. There is no default. A receiver MUST NOT assume that the organizer is the owner when the statement is absent.</t>
+      <t>The wrapper carries these fields:</t>
+      <table>
+        <thead>
+          <tr><th>Field</th><th>Meaning</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>AuthorityOwner</td><td>String. The participant who is the Object Authority owner. Present only when ObjectAuthority is Named, and empty otherwise.</td></tr>
+          <tr><td>ObjectAuthority</td><td>String. Who the Object Authority owner of this copy is: Creator, Holder, Named, None, or Organizer. Always stated explicitly.</td></tr>
+</tbody>
+      </table>
+      <t>The ObjectAuthority values are:</t>
+      <table>
+        <thead>
+          <tr><th>Value</th><th>Meaning</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Creator</td><td>The creator of the object is the Object Authority owner.</td></tr>
+          <tr><td>Holder</td><td>The participant holding this copy is the Object Authority owner of this copy.</td></tr>
+          <tr><td>Named</td><td>The participant named in AuthorityOwner is the Object Authority owner.</td></tr>
+          <tr><td>None</td><td>This copy has no Object Authority owner. It is held for information, as a forwarded public meeting may be.</td></tr>
+          <tr><td>Organizer</td><td>The organizer named in the object is the Object Authority owner.</td></tr>
+</tbody>
+      </table>
+      <t>When ObjectAuthority is Organizer, the organizer, or a delegate the organizer has granted, changes the authoritative event. Participants reply and propose changes as iTIP provides, and the organizer accepts or rejects a proposal. When ObjectAuthority is Creator, Holder, Named, or None, the organizer field keeps its iCalendar meaning, but the organizer is not the authority for that copy.</t>
+      <t>A holder may forward a calendar object that the holder does not own and is not listed as a participant in. A public meeting is an example. Forwarding does not make the forwarder the organizer, a participant, or the owner, and it does not change the object. A forwarded copy carries its own ObjectAuthority statement, which may be Holder or None while the original copy is Organizer.</t>
+    </section>
+
+    <section title="Calendar Objects as MIME Objects" anchor="MimeObjects">
+      <t>A calendar object is transmitted as a MIME object. The bytes of the object are unchanged. CO-OP does not re-encode the object, does not project its properties into Record variables, and does not add fields inside it. Organizer and participant keep the meaning they have in iCalendar <xref target="RFC5545"/> and iTIP <xref target="RFC5546"/>.</t>
+      <table>
+        <thead>
+          <tr><th>Object</th><th>Media type</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>iCalendar object</td><td>text/calendar</td></tr>
+          <tr><td>JSCalendar Event</td><td>application/jscalendar+json;type=event</td></tr>
+          <tr><td>JSCalendar Group</td><td>application/jscalendar+json;type=group</td></tr>
+          <tr><td>JSCalendar Task</td><td>application/jscalendar+json;type=task</td></tr>
+</tbody>
+      </table>
+      <t>JSCalendar is defined in <xref target="RFC8984"/>, including its media type. An iTIP scheduling object is carried in the same way, as the MIME object it already is. When object authentication is wanted, the object is signed with S/MIME or PGP, as iMIP <xref target="RFC6047"/> provides. Signing is a property of the object, not of the wrapper.</t>
+      <t>The CO-OP calendaring wrapper around the object carries metadata only. Its fields are:</t>
+      <table>
+        <thead>
+          <tr><th>Field</th><th>Meaning</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>AuthorityOwner</td><td>String. The participant who is the Object Authority owner. Present only when ObjectAuthority is Named, and empty otherwise.</td></tr>
+          <tr><td>Content</td><td>Blob. The MIME object bytes, unchanged.</td></tr>
+          <tr><td>ContentType</td><td>String. The media type of Content, from the table above.</td></tr>
+          <tr><td>ObjectAuthority</td><td>String. Who the Object Authority owner of this copy is: Creator, Holder, Named, None, or Organizer. Always stated explicitly.</td></tr>
+</tbody>
+      </table>
+      <t>The wrapper fields need no fixed dictionary numbers in this specification. Before two participants can talk, they compare application identity and version in the HELLO, as defined in <xref target="I-D.royer-coop"/>. Participants whose application identity and version agree already agree on the dictionary numbers in that application definition, including the calendaring wrapper fields. Participants whose application identity or version does not agree do not proceed to a calendaring exchange. Calendar properties inside the MIME object are not CO-OP keys. They have no dictionary numbers, they are not renamed or numbered by the wrapper agreement, and organizer and participant keep the meaning they have inside the object.</t>
+      <t>A holder may forward the wrapper and its object without owning the object and without being listed as a participant in it. A public meeting is an example. Forwarding changes neither the object bytes nor the organizer or participants named inside the object. The forwarded copy carries its own ObjectAuthority statement, as defined in <xref target="CalendaringAuthority"/>.</t>
+      <t>Conversion between iCalendar and JSCalendar is not part of transmission. A participant that holds one form and needs the other converts locally, using the mapping guidance in this specification. The converted object is a new MIME object, and if it is then carried by CO-OP it is carried unchanged, in its own wrapper.</t>
+    </section>
+
+    <section title="Conversion Guidance Between iCalendar and JSCalendar">
+      <t>This section and the property mapping material that follows are conversion guidance between iCalendar and JSCalendar. They describe an internal representation a converter may use while converting one form to the other. That internal representation is not transmitted, is not a CO-OP Record type, and does not mirror calendar properties on the wire. What CO-OP transmits is the MIME object, unchanged, as defined in <xref target="MimeObjects"/>. A conversion MUST preserve the semantic model of the original object, including the meaning of organizer and participant.</t>
+      <t>The conversion guidance covers the following object types:</t>
       <ul>
+        <li>iCalendar VEVENT and VTODO <xref target="RFC5545"/></li>
         <li>JSCalendar Event <xref target="RFC8984"/></li>
-        <li>JSCalendar Task (when used)</li>
-        <li>JSContact Card <xref target="RFC9553"/></li>
-        <li>iCalendar VEVENT, VTODO, VJOURNAL, VFREEBUSY <xref target="RFC5545"/></li>
-        <li>Nested objects (participants, locations, recurrence rules, alerts, etc.)</li>
+        <li>JSCalendar Task <xref target="RFC8984"/></li>
+        <li>Nested objects (alerts, locations, participants, recurrence rules, and the like)</li>
       </ul>
-      <t>Conversion rules (normative):</t>
+      <t>iCalendar VJOURNAL and VFREEBUSY components, and JSContact Card objects <xref target="RFC9553"/>, are carried unchanged as MIME objects like any other calendar object. Conversion guidance for them is open in this version: no container or property definitions for Journal, FreeBusy, or Card are given yet, and a converter MUST NOT invent a mapping for them from this specification. Whether contact conversion belongs in this specification or in a companion is likewise open. The Task object type is covered above without qualification.</t>
+      <t>Internal representation rules for a converter using this guidance:</t>
       <ul>
-        <li>Top-level objects are encoded as CBOR maps (Major Type 5). Keys are either stable unsigned integer dictionary identifiers assigned by the FDL or CBOR text strings.</li>
+        <li>Top-level objects are encoded as CBOR maps (Major Type 5). Keys are either stable unsigned integer dictionary identifiers assigned under the Flow Definition Language <xref target="I-D.royer-coop-fdl"/> or CBOR text strings. These keys exist only inside a converter. They are not calendaring wrapper fields, and calendar properties inside a transmitted MIME object are not CO-OP keys.</li>
         <li>Date-time values use the CO-OP DateTime type, and duration values use the CO-OP Duration type, as defined in <xref target="I-D.royer-coop"/>. Each is encoded as one CBOR array that holds the fields of the type in the order given there: seven integers for a DateTime, and eight for a Duration. The array is needed because each key in a CBOR map has exactly one value.</li>
         <li>Every date-time value is in UTC, as defined in <xref target="TimesUTC"/>.</li>
         <li>Strings use CBOR text strings (UTF-8).</li>
@@ -72,15 +135,18 @@
         <li>Unknown or extension properties MUST be preserved in an "extensions" map so that round-tripping is possible.</li>
         <li>Optional parameter keys MUST be omitted (never encoded as null) when the corresponding parameter is absent.</li>
       </ul>
-      <t>Implementations MUST provide converters between JSCalendar and iCalendar (following <xref target="I-D.ietf-calext-jscalendar-icalendar"/>) and between JSContact and vCard/jCard (following <xref target="RFC9555"/>). These converters operate on the object models before or after the CBOR step. The CBOR representation is an intermediate wire form only.</t>
+      <t>A converter between JSCalendar and iCalendar follows <xref target="I-D.ietf-calext-jscalendar-icalendar"/>, and a converter between JSContact and vCard <xref target="RFC6350"/> or jCard <xref target="RFC7095"/> follows <xref target="RFC9555"/>. Those conversions are local. The internal representation described here exists only inside such a converter, while it works. It is never the form CO-OP carries.</t>
     </section>
 
     <section title="Times" anchor="TimesUTC">
-      <t>Every date-time value MUST be sent in UTC. This includes start, due, end, until, recurrenceId, excluded, and included, as well as created and updated. The application converts local times to UTC before it sends them, and converts them from UTC when it needs a local time.</t>
-      <t>Time zones are not sent. The JSCalendar properties timeZone, timeZones, and recurrenceIdTimeZone, and the iCalendar VTIMEZONE component and TZID parameter, have no CBOR representation. An application that makes a JSCalendar or iCalendar object from the CBOR representation writes its times in UTC.</t>
-      <t>Recurrence rules are sent for use with times in UTC, and a receiver MUST apply them in UTC.</t>
-      <t>A recurrence rule keeps the same time in UTC, so its local time changes when daylight saving time begins or ends. When a repeating event must stay at the same local time, the sender MUST NOT send a recurrence rule that continues past such a change. Instead, it converts each occurrence to UTC, using the offset in effect on that date, and sends them as a list: the first occurrence in start, and the others in included. When the event has no last occurrence, the sender lists the occurrences for a period that it chooses, and adds more to included before that period ends.</t>
-      <t>For example, a meeting is held every Tuesday at 10:00 in Los Angeles, where daylight saving time begins on 14 March 2027. The meeting on 9 March is at 18:00 UTC, and the meeting on 16 March is at 17:00 UTC:</t>
+      <t>Times inside a transmitted MIME object are exactly as the object states them. CO-OP does not rewrite them. The UTC rules in this section apply only inside a converter using the internal representation described in this specification: there, every date-time value is held in UTC, including start, due, end, until, recurrenceId, excluded, and included, as well as created and updated.</t>
+      <t>Time zones in a transmitted object are preserved, because the object bytes are unchanged. The internal representation has no place for the JSCalendar properties timeZone, timeZones, and recurrenceIdTimeZone, or for the iCalendar VTIMEZONE component and TZID parameter, so a converter that passes through that representation writes the resulting object with its times in UTC. A participant that must preserve time zone information forwards or carries the original MIME object instead of converting it.</t>
+      <t>Inside the internal representation, recurrence rules are held for use with times in UTC.</t>
+      <t>A recurrence rule keeps the same time in UTC, so its local time changes when daylight saving time begins or ends. When a repeating event must stay at the same local time and a converter passes it through the internal representation, the converter does not carry a recurrence rule past such a change. Instead, it converts each occurrence to UTC, using the offset in effect on that date, and lists them: the first occurrence in start, and the others in included. When the event has no last occurrence, the converter lists the occurrences for a period that it chooses. Carrying the original MIME object unchanged avoids this entirely, because its recurrence rule and time zone information stay as written.</t>
+      <t>All-day values have a date and no time. An iCalendar DATE value, and a JSCalendar value with showWithoutTime, name a calendar date; they are not midnight in any time zone. A converter MUST NOT invent a time or a time zone for such a value, and MUST NOT convert it to a UTC date-time. How a date-only value is held in the internal representation is open in this version. Carrying the original MIME object unchanged preserves it exactly.</t>
+      <t>Floating times have a date and time and no time zone. A converter MUST NOT read a floating time as UTC and MUST NOT read it in the converter local time zone. Conversion of a floating time through the UTC internal representation is open in this version. Carrying the original MIME object unchanged preserves it exactly.</t>
+      <t>The keys of JSCalendar recurrenceOverrides are local date-time strings naming an occurrence in the event time zone. They are not UTC instants. A converter MUST NOT rewrite such a key as a UTC time without the time zone context that gives it meaning. How recurrenceOverrides are held in the internal representation is open in this version. Carrying the original MIME object unchanged preserves them exactly.</t>
+      <t>For example, a meeting is held every Tuesday at 10:00 in Los Angeles, where daylight saving time begins on 14 March 2027. The meeting on 9 March is at 18:00 UTC, and the meeting on 16 March is at 17:00 UTC. The internal representation example is:</t>
       <sourcecode type="cbor-hex">
 # map(2)
 A2
@@ -117,27 +183,119 @@ A2
       </sourcecode>
     </section>
 
-    <section title="Calendar Records">
+    <section title="Calendar Collections and Objects">
       <section title="Calendar Collection">
-        <t>A CalendarCollection record represents a calendar (a container of events). Typical variables include CollectionID, DisplayName, Description, Color, Owner, and SharingPolicy.</t>
+        <t>A calendar collection is a container of calendar objects. Collection metadata, such as its color, description, display name, identifier, owner, and sharing policy, is CO-OP wrapper and collection metadata. It is not inside the calendar objects the collection holds, and this specification defines no Record type mirroring calendar properties. The CalendarCollection conversion example later in this specification shows only an @type and a name, where name is the display name. The other collection metadata is not shown in that example, and its exact internal representation keys are open in this version.</t>
         <t>Ownership: Typically Object-owned or Host-owned for shared calendars.</t>
       </section>
       <section title="Calendar Event">
-        <t>A CalendarEvent record carries a JSCalendar Event (or equivalent iCalendar VEVENT after conversion). The record variables are a direct projection of the object properties into CO-OP Variables.</t>
-        <t>Required / common variables: uid, title, start, duration or end, status, sequence, updated, organizer, participants.</t>
-        <t>Ownership: Object-owned by the organizer or creator. Ownership MAY be transferred.</t>
+        <t>A calendar event is carried as a MIME object: a JSCalendar Event as application/jscalendar+json;type=event, or an iCalendar object containing a VEVENT as text/calendar. Its properties, including uid, title, start, organizer, and participants, stay inside the object, with the meaning those standards give them. They are not projected into CO-OP Variables.</t>
+        <t>Ownership: stated by the ObjectAuthority field in the CO-OP calendaring wrapper, as defined in <xref target="CalendaringAuthority"/>. The organizer is the Object Authority owner only when ObjectAuthority is Organizer. Ownership MAY be transferred, and a transfer is stated by a new ObjectAuthority value.</t>
       </section>
       <section title="Participant and Attendee">
-        <t>Participant and attendee information MAY be embedded in a CalendarEvent or represented by nested records or references to shared Contact records. The structure aligns with the JSContact data model and JSCalendar participant objects.</t>
+        <t>Participant and attendee information is inside the calendar object, as iCalendar ATTENDEE and ORGANIZER properties or as JSCalendar participant objects. CO-OP does not extract it into separate records, and carrying or forwarding an object does not change who its organizer or participants are.</t>
       </section>
       <section title="Scheduling and Invitations">
-        <t>Scheduling continues to follow iTIP <xref target="RFC5546"/> semantics. In a pure CO-OP environment the method is realized by updates to shared CalendarEvent records and their Participant objects. Creating an event with participants constitutes a REQUEST; updating participationStatus constitutes a REPLY; setting status to cancelled constitutes a CANCEL.</t>
-        <t>When bridging to email (iMIP), CalDAV, or JMAP, the implementation MUST generate the corresponding iTIP message from the object state (or consume an incoming iTIP message and apply it as a CO-OP record update).</t>
+        <t>Scheduling continues to follow iTIP <xref target="RFC5546"/> semantics. An iTIP REQUEST, REPLY, or CANCEL is a calendar object with that method, carried as a MIME object in the wrapper. CO-OP does not realize scheduling methods as updates to shared property records.</t>
+        <t>When bridging to email (iMIP <xref target="RFC6047"/>), CalDAV <xref target="RFC4791"/>, or JMAP <xref target="RFC8620"/>, the same MIME object is used. A signed object stays signed, with S/MIME or PGP, because its bytes are unchanged.</t>
       </section>
     </section>
 
     <section title="Alphabetized Property Definitions">
-      <t>This section defines each supported property and its parameters in alphabetical order. Where a JSCalendar property and an iCalendar property have the same meaning, they are described together. Every value has an exact CBOR type. Optional parameter keys are omitted (never null) when the parameter is absent.</t>
+      <t>This section is conversion guidance. It defines each supported property and its parameters in alphabetical order, for a converter between iCalendar and JSCalendar. Where a JSCalendar property and an iCalendar property have the same meaning, they are described together. The CBOR types and examples are the internal representation a converter may use while converting. They are not transmitted, and they are not a Record type. Optional parameter keys are omitted (never null) when the parameter is absent, in that internal representation. Title and description each have two internal forms: text when no parameters are present, and a map when parameters are present. A converter reading the internal representation MUST accept both forms for both properties. A Care number given with a property is the exact recommended care for that property; the ranges in Care Factors are a summary and do not override a property number.</t>
+
+      <section title="alerts / VALARM">
+        <t>iCalendar object (example):</t>
+        <sourcecode type="icalendar">
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:-PT15M
+DESCRIPTION:Reminder
+END:VALARM
+        </sourcecode>
+        <t>JSCalendar object (example):</t>
+        <sourcecode type="json">
+{
+  "alerts": {
+    "alert1": {
+      "@type": "Alert",
+      "trigger": {
+        "@type": "OffsetTrigger",
+        "offset": "-PT15M"
+      },
+      "action": "display"
+    }
+  }
+}
+        </sourcecode>
+        <t>Mapping table:</t>
+        <table>
+          <thead>
+            <tr>
+              <th>CBOR key</th>
+              <th>CBOR type</th>
+              <th>iCalendar source</th>
+              <th>Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>@type</td><td>text</td><td>-</td><td>"Alert"</td></tr>
+            <tr><td>acknowledged</td><td>DateTime</td><td>-</td><td>omit if absent</td></tr>
+            <tr><td>action</td><td>text</td><td>ACTION</td><td>display, email, etc.</td></tr>
+            <tr><td>trigger</td><td>map</td><td>TRIGGER</td><td>OffsetTrigger or AbsoluteTrigger</td></tr>
+</tbody>
+        </table>
+        <t>Internal representation example (CBOR binary, hex; not transmitted):</t>
+        <sourcecode type="cbor-hex">
+# map(1) - alerts
+A1
+# text(6)
+   66
+# "alert1"
+      616C65727431
+# map(3) - Alert
+   A3
+# text(5)
+      65
+# "@type"
+         4074797065
+# text(5)
+      65
+# "Alert"
+         416C657274
+# text(7)
+      67
+# "trigger"
+         74726967676572
+# map(2) - OffsetTrigger
+      A2
+# text(5)
+         65
+# "@type"
+            4074797065
+# text(13)
+         6D
+# "OffsetTrigger"
+            4F666673657454726967676572
+# text(6)
+         66
+# "offset"
+            6F6666736574
+# text(6)
+         66
+# "-PT15M"
+            2D505431354D
+# text(6)
+      66
+# "action"
+         616374696F6E
+# text(7)
+      67
+# "display"
+         646973706C6179
+        </sourcecode>
+        <t>The offset of an OffsetTrigger is held in the internal representation as a duration text string, such as "-PT15M", preserving its sign and its relation to the start or end of the event. That is an exception to the duration property, which uses the CO-OP Duration type; the two forms MUST NOT be confused. An AbsoluteTrigger is a trigger map whose @type is "AbsoluteTrigger" and whose when value is a CO-OP DateTime in UTC, converted from an iCalendar TRIGGER with VALUE=DATE-TIME. Care: 80.</t>
+      </section>
 
       <section title="categories / CATEGORIES">
         <t>iCalendar object (example):</t>
@@ -151,7 +309,7 @@ CATEGORIES:MEETING,PROJECT,URGENT
 }
         </sourcecode>
         <t>Mapping: CBOR key "categories", type array of text. Parameters: none.</t>
-        <t>Wire format (CBOR binary, hex):</t>
+        <t>Internal representation example (CBOR binary, hex; not transmitted):</t>
         <sourcecode type="cbor-hex">
 # array(3) - three category strings
 83
@@ -175,6 +333,10 @@ CATEGORIES:MEETING,PROJECT,URGENT
         <t>JSCalendar: color. iCalendar: COLOR. Parameters: none. CBOR: text string (valid CSS color). Care: 60.</t>
       </section>
 
+      <section title="completed / COMPLETED">
+        <t>iCalendar: COMPLETED. JSCalendar: (derived from progress). CBOR: DateTime. Care: 90.</t>
+      </section>
+
       <section title="description / DESCRIPTION">
         <t>JSCalendar: description, descriptionContentType. iCalendar: DESCRIPTION.</t>
         <table>
@@ -187,17 +349,122 @@ CATEGORIES:MEETING,PROJECT,URGENT
             </tr>
           </thead>
           <tbody>
-            <tr><td>value</td><td>text</td><td>DESCRIPTION value</td><td>mandatory</td></tr>
+            <tr><td>altrep</td><td>text</td><td>ALTREP</td><td>omit if absent</td></tr>
             <tr><td>contentType</td><td>text</td><td>descriptionContentType</td><td>default "text/plain"</td></tr>
             <tr><td>language</td><td>text</td><td>LANGUAGE</td><td>omit if absent</td></tr>
-            <tr><td>altrep</td><td>text</td><td>ALTREP</td><td>omit if absent</td></tr>
-          </tbody>
+            <tr><td>value</td><td>text</td><td>DESCRIPTION value</td><td>mandatory</td></tr>
+</tbody>
         </table>
-        <t>CBOR: map. Care: 80.</t>
+        <t>CBOR: text when no parameters are present; otherwise a map. A converter MUST accept both forms. Care: 80.</t>
+      </section>
+
+      <section title="due / DUE">
+        <t>iCalendar: DUE. JSCalendar: due. CBOR: DateTime. Parameters: VALUE. Care: 100.</t>
+        <t>The internal representation follows the same DateTime encoding as start / DTSTART.</t>
       </section>
 
       <section title="duration / DURATION">
         <t>JSCalendar: duration. iCalendar: DURATION. Parameters: none. CBOR: CO-OP Duration. Care: 100.</t>
+      </section>
+
+      <section title="estimatedDuration">
+        <t>JSCalendar: estimatedDuration. CBOR: CO-OP Duration. Care: 70.</t>
+      </section>
+
+      <section title="freeBusyStatus / TRANSP">
+        <t>iCalendar object (example):</t>
+        <sourcecode type="icalendar">
+TRANSP:OPAQUE
+        </sourcecode>
+        <t>JSCalendar object (example):</t>
+        <sourcecode type="json">
+{
+  "freeBusyStatus": "busy"
+}
+        </sourcecode>
+        <t>Mapping: CBOR key "freeBusyStatus", type text. Allowed values: "free", "busy". Maps from TRANSP (OPAQUE = busy, TRANSPARENT = free).</t>
+        <t>Internal representation example (CBOR binary, hex; not transmitted):</t>
+        <sourcecode type="cbor-hex">
+# text(4)
+64
+# "busy"
+   62757379
+        </sourcecode>
+        <t>Care: 60.</t>
+      </section>
+
+      <section title="links / ATTACH + URL">
+        <t>iCalendar object (example):</t>
+        <sourcecode type="icalendar">
+ATTACH:https://example.com/agenda.pdf
+URL:https://example.com/event
+        </sourcecode>
+        <t>JSCalendar object (example):</t>
+        <sourcecode type="json">
+{
+  "links": {
+    "link1": {
+      "@type": "Link",
+      "href": "https://example.com/agenda.pdf",
+      "rel": "enclosure"
+    }
+  }
+}
+        </sourcecode>
+        <t>Mapping table:</t>
+        <table>
+          <thead>
+            <tr>
+              <th>CBOR key</th>
+              <th>CBOR type</th>
+              <th>iCalendar source</th>
+              <th>Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>@type</td><td>text</td><td>-</td><td>"Link"</td></tr>
+            <tr><td>contentType</td><td>text</td><td>FMTTYPE</td><td>omit if absent</td></tr>
+            <tr><td>href</td><td>text</td><td>ATTACH / URL</td><td>URI</td></tr>
+            <tr><td>rel</td><td>text</td><td>-</td><td>relation type</td></tr>
+            <tr><td>size</td><td>unsigned</td><td>-</td><td>omit if absent</td></tr>
+</tbody>
+        </table>
+        <t>Internal representation example (CBOR binary, hex; not transmitted):</t>
+        <sourcecode type="cbor-hex">
+# map(1)
+A1
+# text(5)
+   65
+# "link1"
+      6C696E6B31
+# map(3)
+   A3
+# text(5)
+      65
+# "@type"
+         4074797065
+# text(4)
+      64
+# "Link"
+         4C696E6B
+# text(4)
+      64
+# "href"
+         68726566
+# text(30)
+      78 1E
+# "https://example.com/agenda.pdf"
+         68747470733A2F2F6578616D706C652E636F6D2F6167656E64612E706466
+# text(3)
+      63
+# "rel"
+         72656C
+# text(9)
+      69
+# "enclosure"
+         656E636C6F73757265
+        </sourcecode>
+        <t>Care: 70.</t>
       </section>
 
       <section title="locations / LOCATION">
@@ -232,16 +499,16 @@ LOCATION:https://meet.example.com/room
           </thead>
           <tbody>
             <tr><td>@type</td><td>text</td><td>"Location" (mandatory)</td></tr>
-            <tr><td>name</td><td>text</td><td></td></tr>
-            <tr><td>description</td><td>text</td><td></td></tr>
-            <tr><td>coordinates</td><td>text</td><td></td></tr>
-            <tr><td>locationTypes</td><td>map (text to bool)</td><td></td></tr>
-            <tr><td>relativeTo</td><td>text</td><td></td></tr>
-            <tr><td>language</td><td>text</td><td>LANGUAGE; omit if absent</td></tr>
             <tr><td>altrep</td><td>text</td><td>ALTREP; omit if absent</td></tr>
-          </tbody>
+            <tr><td>coordinates</td><td>text</td><td></td></tr>
+            <tr><td>description</td><td>text</td><td></td></tr>
+            <tr><td>language</td><td>text</td><td>LANGUAGE; omit if absent</td></tr>
+            <tr><td>locationTypes</td><td>map (text to bool)</td><td></td></tr>
+            <tr><td>name</td><td>text</td><td></td></tr>
+            <tr><td>relativeTo</td><td>text</td><td></td></tr>
+</tbody>
         </table>
-        <t>Wire format (CBOR binary, hex) showing two locations:</t>
+        <t>Internal representation example (CBOR binary, hex; not transmitted) showing two locations:</t>
         <sourcecode type="cbor-hex">
 # map(2) - two Location entries
 A2
@@ -297,7 +564,7 @@ A2
         <t>iCalendar object (example):</t>
         <sourcecode type="icalendar">
 BEGIN:VEVENT
-ATTENDEE;CN=Alice;ROLE=CHAIR;ROLE=REQ-PARTICIPANT;PARTSTAT=ACCEPTED;RSVP=TRUE:mailto:alice@example.com
+ATTENDEE;CN=Alice;ROLE=CHAIR;PARTSTAT=ACCEPTED;RSVP=TRUE:mailto:alice@example.com
 ORGANIZER;CN=Bob:mailto:bob@example.com
 END:VEVENT
         </sourcecode>
@@ -339,19 +606,19 @@ END:VEVENT
             </tr>
           </thead>
           <tbody>
-            <tr><td>email</td><td>text</td><td>cal-address</td><td>ATTENDEE/ORGANIZER value</td></tr>
-            <tr><td>name</td><td>text</td><td>CN</td><td>omit if absent</td></tr>
-            <tr><td>roles</td><td>single map (text to bool)</td><td>ROLE</td><td>One map. Keys are role names; values are bool. Multiple roles permitted.</td></tr>
-            <tr><td>participationStatus</td><td>text</td><td>PARTSTAT</td><td>needs-action, accepted, declined, tentative, delegated</td></tr>
-            <tr><td>expectReply</td><td>bool</td><td>RSVP</td><td>TRUE maps to true, FALSE maps to false</td></tr>
             <tr><td>delegatedFrom</td><td>text</td><td>DELEGATED-FROM</td><td>omit if absent</td></tr>
             <tr><td>delegatedTo</td><td>text</td><td>DELEGATED-TO</td><td>omit if absent</td></tr>
             <tr><td>directory</td><td>text</td><td>DIR</td><td>omit if absent</td></tr>
-            <tr><td>sentBy</td><td>text</td><td>SENT-BY</td><td>omit if absent</td></tr>
+            <tr><td>email</td><td>text</td><td>cal-address</td><td>ATTENDEE/ORGANIZER value</td></tr>
+            <tr><td>expectReply</td><td>bool</td><td>RSVP</td><td>TRUE maps to true, FALSE maps to false</td></tr>
             <tr><td>language</td><td>text</td><td>LANGUAGE</td><td>omit if absent</td></tr>
-          </tbody>
+            <tr><td>name</td><td>text</td><td>CN</td><td>omit if absent</td></tr>
+            <tr><td>participationStatus</td><td>text</td><td>PARTSTAT</td><td>needs-action, accepted, declined, tentative, delegated</td></tr>
+            <tr><td>roles</td><td>single map (text to bool)</td><td>ROLE</td><td>One map. Keys are role names; values are bool. Multiple roles permitted.</td></tr>
+            <tr><td>sentBy</td><td>text</td><td>SENT-BY</td><td>omit if absent</td></tr>
+</tbody>
         </table>
-        <t>Wire format (CBOR binary, hex). The roles field is one map containing two entries (chair and required):</t>
+        <t>Internal representation example (CBOR binary, hex; not transmitted). The roles field is one map containing two entries (chair and required):</t>
         <sourcecode type="cbor-hex">
 # map(5) - Participant object
 A5
@@ -404,7 +671,68 @@ A5
 # true
    F5
         </sourcecode>
-        <t>ORGANIZER is represented as a Participant whose roles map contains "owner": true. The full participants property is a CBOR map of these Participant maps. Care: 95 (participationStatus: 100).</t>
+        <t>An iCalendar ATTENDEE carries at most one ROLE parameter; a converter MUST NOT repeat ROLE to express more than one JSCalendar role. How a participant holding several JSCalendar roles, such as chair and required together, is written in iCalendar is open in this version. The example above therefore shows ROLE=CHAIR in iCalendar and the chair and required roles in JSCalendar, and the two are not claimed to be exact conversions of each other.</t>
+        <t>ORGANIZER is represented in the internal representation as a Participant whose roles map contains "owner": true. The value "owner" is not a JSCalendar participant role in <xref target="RFC8984"/>; it is an internal marker for the organizer in this conversion guidance. Whether that marker is ever written into a converted JSCalendar object is open in this version. The marker does not state Object Authority: who the Object Authority owner is is stated only by the wrapper ObjectAuthority field, and the organizer is that owner only when ObjectAuthority is Organizer. The full participants property is a CBOR map of these Participant maps. Care: 95 (participationStatus: 100).</t>
+      </section>
+
+      <section title="percentComplete / PERCENT-COMPLETE">
+        <t>iCalendar: PERCENT-COMPLETE. JSCalendar: percentComplete. CBOR: unsigned integer 0-100. Care: 80.</t>
+        <sourcecode type="cbor-hex">
+# unsigned(75)
+18 4B
+        </sourcecode>
+      </section>
+
+      <section title="progress">
+        <t>JSCalendar: progress. CBOR: text. Allowed values: "needs-action", "in-process", "completed", "failed", "cancelled". Care: 80.</t>
+      </section>
+
+      <section title="recurrenceId / RECURRENCE-ID">
+        <t>iCalendar object (example):</t>
+        <sourcecode type="icalendar">
+RECURRENCE-ID:20261215T180000Z
+        </sourcecode>
+        <t>JSCalendar object (example):</t>
+        <sourcecode type="json">
+{
+  "recurrenceId": "2026-12-15T18:00:00",
+  "recurrenceIdTimeZone": "Etc/UTC"
+}
+        </sourcecode>
+        <t>Mapping table:</t>
+        <table>
+          <thead>
+            <tr>
+              <th>CBOR key</th>
+              <th>CBOR type</th>
+              <th>Source</th>
+              <th>Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>recurrenceId</td><td>DateTime</td><td>RECURRENCE-ID</td><td>mandatory for override; in UTC</td></tr>
+          </tbody>
+        </table>
+        <t>Internal representation example (CBOR binary, hex; not transmitted):</t>
+        <sourcecode type="cbor-hex">
+# map(1)
+A1
+# text(12)
+   6C
+# "recurrenceId"
+      726563757272656E63654964
+# array(7) - DateTime: Year Month Day Hour Minute Second Millisecond
+   87
+# 2026-12-15 18:00:00.000 UTC
+      19 07EA
+      0C
+      0F
+      12
+      00
+      00
+      00
+        </sourcecode>
+        <t>Care: 100.</t>
       </section>
 
       <section title="recurrenceRules / RRULE">
@@ -436,18 +764,18 @@ RRULE:FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,WE,FR;COUNT=10
             </tr>
           </thead>
           <tbody>
+            <tr><td>byDay</td><td>array</td><td>BYDAY</td></tr>
+            <tr><td>byMonth</td><td>array of unsigned integers</td><td>BYMONTH</td></tr>
+            <tr><td>byMonthDay</td><td>array of signed integers</td><td>BYMONTHDAY</td></tr>
+            <tr><td>bySetPos</td><td>array of signed integers</td><td>BYSETPOS</td></tr>
+            <tr><td>count</td><td>unsigned integer</td><td>COUNT</td></tr>
+            <tr><td>firstDayOfWeek</td><td>text</td><td>WKST</td></tr>
             <tr><td>frequency</td><td>text</td><td>FREQ</td></tr>
             <tr><td>interval</td><td>unsigned integer</td><td>INTERVAL</td></tr>
-            <tr><td>count</td><td>unsigned integer</td><td>COUNT</td></tr>
             <tr><td>until</td><td>DateTime</td><td>UNTIL</td></tr>
-            <tr><td>byDay</td><td>array</td><td>BYDAY</td></tr>
-            <tr><td>byMonthDay</td><td>array of signed integers</td><td>BYMONTHDAY</td></tr>
-            <tr><td>byMonth</td><td>array of unsigned integers</td><td>BYMONTH</td></tr>
-            <tr><td>bySetPos</td><td>array of signed integers</td><td>BYSETPOS</td></tr>
-            <tr><td>firstDayOfWeek</td><td>text</td><td>WKST</td></tr>
-          </tbody>
+</tbody>
         </table>
-        <t>Wire format (CBOR binary, hex):</t>
+        <t>Internal representation example (CBOR binary, hex; not transmitted):</t>
         <sourcecode type="cbor-hex">
 # array(1) - one RecurrenceRule
 81
@@ -513,435 +841,6 @@ RRULE:FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,WE,FR;COUNT=10
         <t>CBOR: array of RecurrenceRule maps. Care: 100.</t>
       </section>
 
-      <section title="sequence / SEQUENCE">
-        <t>iCalendar object (example):</t>
-        <sourcecode type="icalendar">
-SEQUENCE:2
-        </sourcecode>
-        <t>JSCalendar object (example):</t>
-        <sourcecode type="json">
-{
-  "sequence": 2
-}
-        </sourcecode>
-        <t>Mapping: CBOR key "sequence", type unsigned integer. Parameters: none.</t>
-        <t>Wire format (CBOR binary, hex):</t>
-        <sourcecode type="cbor-hex">
-# unsigned(2) - sequence value
-02
-        </sourcecode>
-        <t>Care: 100.</t>
-      </section>
-
-      <section title="start / DTSTART">
-        <t>iCalendar object (example):</t>
-        <sourcecode type="icalendar">
-DTSTART:20261215T180000Z
-        </sourcecode>
-        <t>JSCalendar object (example):</t>
-        <sourcecode type="json">
-{
-  "start": "2026-12-15T18:00:00",
-  "timeZone": "Etc/UTC"
-}
-        </sourcecode>
-        <t>Mapping table:</t>
-        <table>
-          <thead>
-            <tr>
-              <th>CBOR key</th>
-              <th>CBOR type</th>
-              <th>Source</th>
-              <th>Notes</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr><td>start</td><td>DateTime</td><td>DTSTART value</td><td>mandatory; in UTC</td></tr>
-            <tr><td>valueType</td><td>text</td><td>VALUE</td><td>"date" or "date-time"; omit if absent</td></tr>
-          </tbody>
-        </table>
-        <t>Wire format (CBOR binary, hex):</t>
-        <sourcecode type="cbor-hex">
-# map(1) - start
-A1
-# text(5) - key length
-   65
-# "start"
-      7374617274
-# array(7) - DateTime: Year Month Day Hour Minute Second Millisecond
-   87
-# 2026-12-15 18:00:00.000 UTC
-      19 07EA
-      0C
-      0F
-      12
-      00
-      00
-      00
-        </sourcecode>
-        <t>Care: 100. (DateTime encoding follows the CO-OP core DateTime type.)</t>
-      </section>
-
-      <section title="status / STATUS">
-        <t>iCalendar object (example):</t>
-        <sourcecode type="icalendar">
-STATUS:CONFIRMED
-        </sourcecode>
-        <t>JSCalendar object (example):</t>
-        <sourcecode type="json">
-{
-  "status": "confirmed"
-}
-        </sourcecode>
-        <t>Mapping: CBOR key "status", type text. Allowed values: "confirmed", "cancelled", "tentative". Parameters: none.</t>
-        <t>Wire format (CBOR binary, hex):</t>
-        <sourcecode type="cbor-hex">
-# text(9) - length of status string
-69
-# "confirmed"
-   636F6E6669726D6564
-        </sourcecode>
-        <t>Care: 100.</t>
-      </section>
-
-      <section title="title / SUMMARY">
-        <t>iCalendar object (example):</t>
-        <sourcecode type="icalendar">
-SUMMARY;LANGUAGE=en:Team Sync
-        </sourcecode>
-        <t>JSCalendar object (example):</t>
-        <sourcecode type="json">
-{
-  "title": "Team Sync"
-}
-        </sourcecode>
-        <t>Mapping table:</t>
-        <table>
-          <thead>
-            <tr>
-              <th>CBOR key</th>
-              <th>CBOR type</th>
-              <th>Source</th>
-              <th>Notes</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr><td>value</td><td>text</td><td>SUMMARY value</td><td>mandatory</td></tr>
-            <tr><td>language</td><td>text</td><td>LANGUAGE</td><td>omit if absent</td></tr>
-            <tr><td>altrep</td><td>text</td><td>ALTREP</td><td>omit if absent</td></tr>
-          </tbody>
-        </table>
-        <t>Wire format (CBOR binary, hex) for the title map:</t>
-        <sourcecode type="cbor-hex">
-# map(2) - value + language
-A2
-# text(5) - key length
-   65
-# "value"
-      76616C7565
-# text(9) - value length
-   69
-# "Team Sync"
-      5465616D2053796E63
-# text(8) - key length
-   68
-# "language"
-      6C616E6775616765
-# text(2) - value length
-   62
-# "en"
-      656E
-        </sourcecode>
-        <t>CBOR: text when no parameters are present; otherwise a map. Care: 90.</t>
-      </section>
-
-      <section title="uid / UID">
-        <t>iCalendar object (example):</t>
-        <sourcecode type="icalendar">
-UID:event-123@example.com
-        </sourcecode>
-        <t>JSCalendar object (example):</t>
-        <sourcecode type="json">
-{
-  "uid": "event-123@example.com"
-}
-        </sourcecode>
-        <t>Mapping: CBOR key "uid", type text. Parameters: none. Exact octet sequence MUST be preserved.</t>
-        <t>Wire format (CBOR binary, hex):</t>
-        <sourcecode type="cbor-hex">
-# text(21) - length of UID string
-75
-# "event-123@example.com"
-   6576656E742D313233406578616D706C652E636F6D
-        </sourcecode>
-        <t>Care: 100.</t>
-      </section>
-
-      <section title="updated / LAST-MODIFIED">
-        <t>iCalendar object (example):</t>
-        <sourcecode type="icalendar">
-LAST-MODIFIED:20261211T180000Z
-        </sourcecode>
-        <t>JSCalendar object (example):</t>
-        <sourcecode type="json">
-{
-  "updated": "2026-12-11T18:00:00Z"
-}
-        </sourcecode>
-        <t>Mapping: CBOR key "updated", type CO-OP DateTime (UTC). Parameters: none.</t>
-        <t>Wire format (CBOR binary, hex):</t>
-        <sourcecode type="cbor-hex">
-# array(7) - DateTime: Year Month Day Hour Minute Second Millisecond
-87
-# 2026-12-11 18:00:00.000 UTC
-   19 07EA
-   0C
-   0B
-   12
-   00
-   00
-   00
-        </sourcecode>
-        <t>Care: 95.</t>
-      </section>
-
-      <section title="alerts / VALARM">
-        <t>iCalendar object (example):</t>
-        <sourcecode type="icalendar">
-BEGIN:VALARM
-ACTION:DISPLAY
-TRIGGER:-PT15M
-DESCRIPTION:Reminder
-END:VALARM
-        </sourcecode>
-        <t>JSCalendar object (example):</t>
-        <sourcecode type="json">
-{
-  "alerts": {
-    "alert1": {
-      "@type": "Alert",
-      "trigger": {
-        "@type": "OffsetTrigger",
-        "offset": "-PT15M"
-      },
-      "action": "display"
-    }
-  }
-}
-        </sourcecode>
-        <t>Mapping table:</t>
-        <table>
-          <thead>
-            <tr>
-              <th>CBOR key</th>
-              <th>CBOR type</th>
-              <th>iCalendar source</th>
-              <th>Notes</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr><td>@type</td><td>text</td><td>-</td><td>"Alert"</td></tr>
-            <tr><td>trigger</td><td>map</td><td>TRIGGER</td><td>OffsetTrigger or AbsoluteTrigger</td></tr>
-            <tr><td>action</td><td>text</td><td>ACTION</td><td>display, email, etc.</td></tr>
-            <tr><td>acknowledged</td><td>DateTime</td><td>-</td><td>omit if absent</td></tr>
-          </tbody>
-        </table>
-        <t>Wire format (CBOR binary, hex):</t>
-        <sourcecode type="cbor-hex">
-# map(1) - alerts
-A1
-# text(6)
-   66
-# "alert1"
-      616C65727431
-# map(3) - Alert
-   A3
-# text(5)
-      65
-# "@type"
-         4074797065
-# text(5)
-      65
-# "Alert"
-         416C657274
-# text(7)
-      67
-# "trigger"
-         74726967676572
-# map(2) - OffsetTrigger
-      A2
-# text(5)
-         65
-# "@type"
-            4074797065
-# text(13)
-         6D
-# "OffsetTrigger"
-            4F666673657454726967676572
-# text(6)
-         66
-# "offset"
-            6F6666736574
-# text(6)
-         66
-# "-PT15M"
-            2D505431354D
-# text(6)
-      66
-# "action"
-         616374696F6E
-# text(7)
-      67
-# "display"
-         646973706C6179
-        </sourcecode>
-        <t>Care: 80.</t>
-      </section>
-
-      <section title="links / ATTACH + URL">
-        <t>iCalendar object (example):</t>
-        <sourcecode type="icalendar">
-ATTACH:https://example.com/agenda.pdf
-URL:https://example.com/event
-        </sourcecode>
-        <t>JSCalendar object (example):</t>
-        <sourcecode type="json">
-{
-  "links": {
-    "link1": {
-      "@type": "Link",
-      "href": "https://example.com/agenda.pdf",
-      "rel": "enclosure"
-    }
-  }
-}
-        </sourcecode>
-        <t>Mapping table:</t>
-        <table>
-          <thead>
-            <tr>
-              <th>CBOR key</th>
-              <th>CBOR type</th>
-              <th>iCalendar source</th>
-              <th>Notes</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr><td>@type</td><td>text</td><td>-</td><td>"Link"</td></tr>
-            <tr><td>href</td><td>text</td><td>ATTACH / URL</td><td>URI</td></tr>
-            <tr><td>rel</td><td>text</td><td>-</td><td>relation type</td></tr>
-            <tr><td>contentType</td><td>text</td><td>FMTTYPE</td><td>omit if absent</td></tr>
-            <tr><td>size</td><td>unsigned</td><td>-</td><td>omit if absent</td></tr>
-          </tbody>
-        </table>
-        <t>Wire format (CBOR binary, hex):</t>
-        <sourcecode type="cbor-hex">
-# map(1)
-A1
-# text(5)
-   65
-# "link1"
-      6C696E6B31
-# map(3)
-   A3
-# text(5)
-      65
-# "@type"
-         4074797065
-# text(4)
-      64
-# "Link"
-         4C696E6B
-# text(4)
-      64
-# "href"
-         68726566
-# text(30)
-      78 1E
-# "https://example.com/agenda.pdf"
-         68747470733A2F2F6578616D706C652E636F6D2F6167656E64612E706466
-# text(3)
-      63
-# "rel"
-         72656C
-# text(9)
-      69
-# "enclosure"
-         656E636C6F73757265
-        </sourcecode>
-        <t>Care: 70.</t>
-      </section>
-
-      <section title="freeBusyStatus / TRANSP">
-        <t>iCalendar object (example):</t>
-        <sourcecode type="icalendar">
-TRANSP:OPAQUE
-        </sourcecode>
-        <t>JSCalendar object (example):</t>
-        <sourcecode type="json">
-{
-  "freeBusyStatus": "busy"
-}
-        </sourcecode>
-        <t>Mapping: CBOR key "freeBusyStatus", type text. Allowed values: "free", "busy". Maps from TRANSP (OPAQUE = busy, TRANSPARENT = free).</t>
-        <t>Wire format (CBOR binary, hex):</t>
-        <sourcecode type="cbor-hex">
-# text(4)
-64
-# "busy"
-   62757379
-        </sourcecode>
-        <t>Care: 60.</t>
-      </section>
-
-      <section title="recurrenceId / RECURRENCE-ID">
-        <t>iCalendar object (example):</t>
-        <sourcecode type="icalendar">
-RECURRENCE-ID:20261215T180000Z
-        </sourcecode>
-        <t>JSCalendar object (example):</t>
-        <sourcecode type="json">
-{
-  "recurrenceId": "2026-12-15T18:00:00",
-  "recurrenceIdTimeZone": "Etc/UTC"
-}
-        </sourcecode>
-        <t>Mapping table:</t>
-        <table>
-          <thead>
-            <tr>
-              <th>CBOR key</th>
-              <th>CBOR type</th>
-              <th>Source</th>
-              <th>Notes</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr><td>recurrenceId</td><td>DateTime</td><td>RECURRENCE-ID</td><td>mandatory for override; in UTC</td></tr>
-          </tbody>
-        </table>
-        <t>Wire format (CBOR binary, hex):</t>
-        <sourcecode type="cbor-hex">
-# map(1)
-A1
-# text(12)
-   6C
-# "recurrenceId"
-      726563757272656E63654964
-# array(7) - DateTime: Year Month Day Hour Minute Second Millisecond
-   87
-# 2026-12-15 18:00:00.000 UTC
-      19 07EA
-      0C
-      0F
-      12
-      00
-      00
-      00
-        </sourcecode>
-        <t>Care: 100.</t>
-      </section>
-
       <section title="relatedTo / RELATED-TO">
         <t>iCalendar object (example):</t>
         <sourcecode type="icalendar">
@@ -972,7 +871,7 @@ RELATED-TO;RELTYPE=CHILD:event-456@example.com
             <tr><td>relation</td><td>map text to bool</td><td>RELTYPE</td><td>child, parent, sibling, etc.</td></tr>
           </tbody>
         </table>
-        <t>Wire format (CBOR binary, hex):</t>
+        <t>Internal representation example (CBOR binary, hex; not transmitted):</t>
         <sourcecode type="cbor-hex">
 # map(1)
 A1
@@ -1006,29 +905,196 @@ A1
         <t>Care: 70.</t>
       </section>
 
-      <section title="due / DUE">
-        <t>iCalendar: DUE. JSCalendar: due. CBOR: DateTime. Parameters: VALUE. Care: 100.</t>
-        <t>Wire format follows the same DateTime encoding as start / DTSTART.</t>
-      </section>
-
-      <section title="percentComplete / PERCENT-COMPLETE">
-        <t>iCalendar: PERCENT-COMPLETE. JSCalendar: percentComplete. CBOR: unsigned integer 0-100. Care: 80.</t>
-        <sourcecode type="cbor-hex">
-# unsigned(75)
-18 4B
+      <section title="sequence / SEQUENCE">
+        <t>iCalendar object (example):</t>
+        <sourcecode type="icalendar">
+SEQUENCE:2
         </sourcecode>
+        <t>JSCalendar object (example):</t>
+        <sourcecode type="json">
+{
+  "sequence": 2
+}
+        </sourcecode>
+        <t>Mapping: CBOR key "sequence", type unsigned integer. Parameters: none.</t>
+        <t>Internal representation example (CBOR binary, hex; not transmitted):</t>
+        <sourcecode type="cbor-hex">
+# unsigned(2) - sequence value
+02
+        </sourcecode>
+        <t>Care: 100.</t>
       </section>
 
-      <section title="progress">
-        <t>JSCalendar: progress. CBOR: text. Allowed values: "needs-action", "in-process", "completed", "failed", "cancelled". Care: 80.</t>
+      <section title="start / DTSTART">
+        <t>iCalendar object (example):</t>
+        <sourcecode type="icalendar">
+DTSTART:20261215T180000Z
+        </sourcecode>
+        <t>JSCalendar object (example):</t>
+        <sourcecode type="json">
+{
+  "start": "2026-12-15T18:00:00",
+  "timeZone": "Etc/UTC"
+}
+        </sourcecode>
+        <t>Mapping table:</t>
+        <table>
+          <thead>
+            <tr>
+              <th>CBOR key</th>
+              <th>CBOR type</th>
+              <th>Source</th>
+              <th>Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>start</td><td>DateTime</td><td>DTSTART value</td><td>mandatory; in UTC</td></tr>
+            <tr><td>valueType</td><td>text</td><td>VALUE</td><td>"date" or "date-time"; omit if absent</td></tr>
+</tbody>
+        </table>
+        <t>Internal representation example (CBOR binary, hex; not transmitted):</t>
+        <sourcecode type="cbor-hex">
+# map(1) - start
+A1
+# text(5) - key length
+   65
+# "start"
+      7374617274
+# array(7) - DateTime: Year Month Day Hour Minute Second Millisecond
+   87
+# 2026-12-15 18:00:00.000 UTC
+      19 07EA
+      0C
+      0F
+      12
+      00
+      00
+      00
+        </sourcecode>
+        <t>Care: 100. (DateTime encoding follows the CO-OP core DateTime type.)</t>
       </section>
 
-      <section title="estimatedDuration">
-        <t>JSCalendar: estimatedDuration. CBOR: CO-OP Duration. Care: 70.</t>
+      <section title="status / STATUS">
+        <t>iCalendar object (example):</t>
+        <sourcecode type="icalendar">
+STATUS:CONFIRMED
+        </sourcecode>
+        <t>JSCalendar object (example):</t>
+        <sourcecode type="json">
+{
+  "status": "confirmed"
+}
+        </sourcecode>
+        <t>Mapping: CBOR key "status", type text. Allowed values: "confirmed", "cancelled", "tentative". Parameters: none.</t>
+        <t>Internal representation example (CBOR binary, hex; not transmitted):</t>
+        <sourcecode type="cbor-hex">
+# text(9) - length of status string
+69
+# "confirmed"
+   636F6E6669726D6564
+        </sourcecode>
+        <t>Care: 100.</t>
       </section>
 
-      <section title="completed / COMPLETED">
-        <t>iCalendar: COMPLETED. JSCalendar: (derived from progress). CBOR: DateTime. Care: 90.</t>
+      <section title="title / SUMMARY">
+        <t>iCalendar object (example):</t>
+        <sourcecode type="icalendar">
+SUMMARY;LANGUAGE=en:Team Sync
+        </sourcecode>
+        <t>JSCalendar object (example):</t>
+        <sourcecode type="json">
+{
+  "title": "Team Sync"
+}
+        </sourcecode>
+        <t>Mapping table:</t>
+        <table>
+          <thead>
+            <tr>
+              <th>CBOR key</th>
+              <th>CBOR type</th>
+              <th>Source</th>
+              <th>Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>altrep</td><td>text</td><td>ALTREP</td><td>omit if absent</td></tr>
+            <tr><td>language</td><td>text</td><td>LANGUAGE</td><td>omit if absent</td></tr>
+            <tr><td>value</td><td>text</td><td>SUMMARY value</td><td>mandatory</td></tr>
+</tbody>
+        </table>
+        <t>Internal representation example (CBOR binary, hex; not transmitted) for the title map:</t>
+        <sourcecode type="cbor-hex">
+# map(2) - value + language
+A2
+# text(5) - key length
+   65
+# "value"
+      76616C7565
+# text(9) - value length
+   69
+# "Team Sync"
+      5465616D2053796E63
+# text(8) - key length
+   68
+# "language"
+      6C616E6775616765
+# text(2) - value length
+   62
+# "en"
+      656E
+        </sourcecode>
+        <t>CBOR: text when no parameters are present; otherwise a map. A converter MUST accept both forms. Care: 90.</t>
+      </section>
+
+      <section title="uid / UID">
+        <t>iCalendar object (example):</t>
+        <sourcecode type="icalendar">
+UID:event-123@example.com
+        </sourcecode>
+        <t>JSCalendar object (example):</t>
+        <sourcecode type="json">
+{
+  "uid": "event-123@example.com"
+}
+        </sourcecode>
+        <t>Mapping: CBOR key "uid", type text. Parameters: none. Exact octet sequence MUST be preserved.</t>
+        <t>Internal representation example (CBOR binary, hex; not transmitted):</t>
+        <sourcecode type="cbor-hex">
+# text(21) - length of UID string
+75
+# "event-123@example.com"
+   6576656E742D313233406578616D706C652E636F6D
+        </sourcecode>
+        <t>Care: 100.</t>
+      </section>
+
+      <section title="updated / LAST-MODIFIED">
+        <t>iCalendar object (example):</t>
+        <sourcecode type="icalendar">
+LAST-MODIFIED:20261211T180000Z
+        </sourcecode>
+        <t>JSCalendar object (example):</t>
+        <sourcecode type="json">
+{
+  "updated": "2026-12-11T18:00:00Z"
+}
+        </sourcecode>
+        <t>Mapping: CBOR key "updated", type CO-OP DateTime (UTC). Parameters: none.</t>
+        <t>Internal representation example (CBOR binary, hex; not transmitted):</t>
+        <sourcecode type="cbor-hex">
+# array(7) - DateTime: Year Month Day Hour Minute Second Millisecond
+87
+# 2026-12-11 18:00:00.000 UTC
+   19 07EA
+   0C
+   0B
+   12
+   00
+   00
+   00
+        </sourcecode>
+        <t>Care: 95.</t>
       </section>
 
       <section title="Other Properties">
@@ -1043,38 +1109,38 @@ A1
           </thead>
           <tbody>
             <tr><td>@type</td><td>-</td><td>text</td></tr>
-            <tr><td>prodId</td><td>PRODID</td><td>text</td></tr>
             <tr><td>created</td><td>CREATED</td><td>DateTime</td></tr>
-            <tr><td>method</td><td>METHOD</td><td>text</td></tr>
             <tr><td>descriptionContentType</td><td>-</td><td>text</td></tr>
-            <tr><td>showWithoutTime</td><td>-</td><td>bool</td></tr>
-            <tr><td>virtualLocations</td><td>-</td><td>map of VirtualLocation</td></tr>
-            <tr><td>locale</td><td>-</td><td>text</td></tr>
-            <tr><td>keywords</td><td>-</td><td>map text to bool</td></tr>
-            <tr><td>excludedRecurrenceRules</td><td>EXRULE</td><td>array of RecurrenceRule</td></tr>
-            <tr><td>recurrenceOverrides</td><td>-</td><td>map</td></tr>
+            <tr><td>end</td><td>DTEND</td><td>DateTime</td></tr>
+            <tr><td>entries</td><td>-</td><td>array (Group)</td></tr>
             <tr><td>excluded</td><td>EXDATE</td><td>array of DateTime</td></tr>
+            <tr><td>excludedRecurrenceRules</td><td>EXRULE</td><td>array of RecurrenceRule</td></tr>
+            <tr><td>extensions</td><td>-</td><td>map</td></tr>
             <tr><td>included</td><td>RDATE</td><td>array of DateTime</td></tr>
+            <tr><td>keywords</td><td>-</td><td>map text to bool</td></tr>
+            <tr><td>locale</td><td>-</td><td>text</td></tr>
+            <tr><td>localizations</td><td>-</td><td>map</td></tr>
+            <tr><td>method</td><td>METHOD</td><td>text</td></tr>
+            <tr><td>priority</td><td>PRIORITY</td><td>unsigned integer</td></tr>
+            <tr><td>prodId</td><td>PRODID</td><td>text</td></tr>
+            <tr><td>recurrenceOverrides</td><td>-</td><td>map</td></tr>
             <tr><td>replyTo</td><td>-</td><td>map</td></tr>
             <tr><td>requestStatus</td><td>REQUEST-STATUS</td><td>text</td></tr>
-            <tr><td>useDefaultAlerts</td><td>-</td><td>bool</td></tr>
-            <tr><td>localizations</td><td>-</td><td>map</td></tr>
-            <tr><td>end</td><td>DTEND</td><td>DateTime</td></tr>
-            <tr><td>priority</td><td>PRIORITY</td><td>unsigned integer</td></tr>
-            <tr><td>entries</td><td>-</td><td>array (Group)</td></tr>
+            <tr><td>showWithoutTime</td><td>-</td><td>bool</td></tr>
             <tr><td>source</td><td>-</td><td>text</td></tr>
-            <tr><td>extensions</td><td>-</td><td>map</td></tr>
-          </tbody>
+            <tr><td>useDefaultAlerts</td><td>-</td><td>bool</td></tr>
+            <tr><td>virtualLocations</td><td>-</td><td>map of VirtualLocation</td></tr>
+</tbody>
         </table>
-        <t>Each of these will receive a full subsection (iCalendar example, JSCalendar example, mapping table, and CBOR wire format) in a subsequent revision. Until then the types above are normative.</t>
+        <t>Each of these will receive a full subsection (iCalendar example, JSCalendar example, mapping table, and internal representation example) in a subsequent revision. Until then the types above are the conversion guidance.</t>
       </section>
     </section>
 
     <section title="Complete Inventory of Containers, Properties, and Parameters">
-      <t>This section enumerates every container, property, and parameter that this specification supports. The set is closed. Serialization and deserialization rules for each item are defined in subsequent sections. A receiver identifies the type of each object by the mandatory @type (or equivalent) field and identifies each property by its fixed CBOR key.</t>
+      <t>This section enumerates every container, property, and parameter that the conversion guidance in this specification covers. The set is closed for that guidance. It does not limit what a transmitted MIME object may contain, because the object is carried unchanged. A converter identifies the type of each object by the mandatory @type (or equivalent) field and identifies each property by its fixed internal key.</t>
 
       <section title="Containers (Object Types)">
-        <t>The following containers MUST be supported:</t>
+        <t>The conversion guidance covers the following containers. Card, FreeBusy, and Journal are named here so the inventory is complete; their conversion guidance is open in this version, as stated in the conversion guidance section, and no property definitions for them are given yet:</t>
         <table>
           <thead>
             <tr>
@@ -1084,23 +1150,26 @@ A1
             </tr>
           </thead>
           <tbody>
-            <tr><td>Event</td><td>Event</td><td>VEVENT</td></tr>
-            <tr><td>Task</td><td>Task</td><td>VTODO</td></tr>
-            <tr><td>Group</td><td>Group</td><td>-</td></tr>
-            <tr><td>CalendarCollection</td><td>-</td><td>-</td></tr>
-            <tr><td>Participant</td><td>Participant</td><td>ATTENDEE / ORGANIZER</td></tr>
-            <tr><td>Location</td><td>Location</td><td>LOCATION</td></tr>
-            <tr><td>VirtualLocation</td><td>VirtualLocation</td><td>-</td></tr>
-            <tr><td>RecurrenceRule</td><td>RecurrenceRule</td><td>RRULE</td></tr>
             <tr><td>Alert</td><td>Alert</td><td>VALARM</td></tr>
+            <tr><td>CalendarCollection</td><td>-</td><td>-</td></tr>
+            <tr><td>Card</td><td>JSContact Card</td><td>vCard</td></tr>
+            <tr><td>Event</td><td>Event</td><td>VEVENT</td></tr>
+            <tr><td>FreeBusy</td><td>-</td><td>VFREEBUSY</td></tr>
+            <tr><td>Group</td><td>Group</td><td>-</td></tr>
+            <tr><td>Journal</td><td>-</td><td>VJOURNAL</td></tr>
             <tr><td>Link</td><td>Link</td><td>ATTACH / URL</td></tr>
+            <tr><td>Location</td><td>Location</td><td>LOCATION</td></tr>
+            <tr><td>Participant</td><td>Participant</td><td>ATTENDEE / ORGANIZER</td></tr>
+            <tr><td>RecurrenceRule</td><td>RecurrenceRule</td><td>RRULE</td></tr>
             <tr><td>Relation</td><td>Relation</td><td>RELATED-TO</td></tr>
-          </tbody>
+            <tr><td>Task</td><td>Task</td><td>VTODO</td></tr>
+            <tr><td>VirtualLocation</td><td>VirtualLocation</td><td>-</td></tr>
+</tbody>
         </table>
       </section>
 
       <section title="Properties">
-        <t>The following properties MUST be supported. Each will receive exact serialization rules:</t>
+        <t>The conversion guidance covers the following properties. Each will receive exact internal representation rules:</t>
         <table>
           <thead>
             <tr>
@@ -1110,56 +1179,56 @@ A1
           </thead>
           <tbody>
             <tr><td>@type</td><td>-</td></tr>
-            <tr><td>uid</td><td>UID</td></tr>
-            <tr><td>relatedTo</td><td>RELATED-TO</td></tr>
-            <tr><td>prodId</td><td>PRODID</td></tr>
-            <tr><td>created</td><td>CREATED</td></tr>
-            <tr><td>updated</td><td>LAST-MODIFIED</td></tr>
-            <tr><td>sequence</td><td>SEQUENCE</td></tr>
-            <tr><td>method</td><td>METHOD</td></tr>
-            <tr><td>title</td><td>SUMMARY</td></tr>
-            <tr><td>description</td><td>DESCRIPTION</td></tr>
-            <tr><td>descriptionContentType</td><td>-</td></tr>
-            <tr><td>showWithoutTime</td><td>-</td></tr>
-            <tr><td>locations</td><td>LOCATION</td></tr>
-            <tr><td>virtualLocations</td><td>-</td></tr>
-            <tr><td>links</td><td>ATTACH, URL</td></tr>
-            <tr><td>locale</td><td>-</td></tr>
-            <tr><td>keywords</td><td>-</td></tr>
+            <tr><td>alerts</td><td>VALARM</td></tr>
             <tr><td>categories</td><td>CATEGORIES</td></tr>
             <tr><td>color</td><td>COLOR</td></tr>
-            <tr><td>recurrenceId</td><td>RECURRENCE-ID</td></tr>
-            <tr><td>recurrenceRules</td><td>RRULE</td></tr>
-            <tr><td>excludedRecurrenceRules</td><td>EXRULE</td></tr>
-            <tr><td>recurrenceOverrides</td><td>-</td></tr>
-            <tr><td>excluded</td><td>EXDATE</td></tr>
-            <tr><td>included</td><td>RDATE</td></tr>
-            <tr><td>participants</td><td>ATTENDEE, ORGANIZER</td></tr>
-            <tr><td>replyTo</td><td>-</td></tr>
-            <tr><td>requestStatus</td><td>REQUEST-STATUS</td></tr>
-            <tr><td>useDefaultAlerts</td><td>-</td></tr>
-            <tr><td>alerts</td><td>VALARM</td></tr>
-            <tr><td>localizations</td><td>-</td></tr>
-            <tr><td>start</td><td>DTSTART</td></tr>
+            <tr><td>completed</td><td>COMPLETED</td></tr>
+            <tr><td>created</td><td>CREATED</td></tr>
+            <tr><td>description</td><td>DESCRIPTION</td></tr>
+            <tr><td>descriptionContentType</td><td>-</td></tr>
+            <tr><td>due</td><td>DUE</td></tr>
             <tr><td>duration</td><td>DURATION</td></tr>
             <tr><td>end</td><td>DTEND</td></tr>
-            <tr><td>status</td><td>STATUS</td></tr>
-            <tr><td>freeBusyStatus</td><td>TRANSP</td></tr>
-            <tr><td>priority</td><td>PRIORITY</td></tr>
-            <tr><td>percentComplete</td><td>PERCENT-COMPLETE</td></tr>
-            <tr><td>progress</td><td>-</td></tr>
-            <tr><td>due</td><td>DUE</td></tr>
-            <tr><td>estimatedDuration</td><td>-</td></tr>
-            <tr><td>completed</td><td>COMPLETED</td></tr>
             <tr><td>entries</td><td>-</td></tr>
-            <tr><td>source</td><td>-</td></tr>
+            <tr><td>estimatedDuration</td><td>-</td></tr>
+            <tr><td>excluded</td><td>EXDATE</td></tr>
+            <tr><td>excludedRecurrenceRules</td><td>EXRULE</td></tr>
             <tr><td>extensions</td><td>-</td></tr>
-          </tbody>
+            <tr><td>freeBusyStatus</td><td>TRANSP</td></tr>
+            <tr><td>included</td><td>RDATE</td></tr>
+            <tr><td>keywords</td><td>-</td></tr>
+            <tr><td>links</td><td>ATTACH, URL</td></tr>
+            <tr><td>locale</td><td>-</td></tr>
+            <tr><td>localizations</td><td>-</td></tr>
+            <tr><td>locations</td><td>LOCATION</td></tr>
+            <tr><td>method</td><td>METHOD</td></tr>
+            <tr><td>participants</td><td>ATTENDEE, ORGANIZER</td></tr>
+            <tr><td>percentComplete</td><td>PERCENT-COMPLETE</td></tr>
+            <tr><td>priority</td><td>PRIORITY</td></tr>
+            <tr><td>prodId</td><td>PRODID</td></tr>
+            <tr><td>progress</td><td>-</td></tr>
+            <tr><td>recurrenceId</td><td>RECURRENCE-ID</td></tr>
+            <tr><td>recurrenceOverrides</td><td>-</td></tr>
+            <tr><td>recurrenceRules</td><td>RRULE</td></tr>
+            <tr><td>relatedTo</td><td>RELATED-TO</td></tr>
+            <tr><td>replyTo</td><td>-</td></tr>
+            <tr><td>requestStatus</td><td>REQUEST-STATUS</td></tr>
+            <tr><td>sequence</td><td>SEQUENCE</td></tr>
+            <tr><td>showWithoutTime</td><td>-</td></tr>
+            <tr><td>source</td><td>-</td></tr>
+            <tr><td>start</td><td>DTSTART</td></tr>
+            <tr><td>status</td><td>STATUS</td></tr>
+            <tr><td>title</td><td>SUMMARY</td></tr>
+            <tr><td>uid</td><td>UID</td></tr>
+            <tr><td>updated</td><td>LAST-MODIFIED</td></tr>
+            <tr><td>useDefaultAlerts</td><td>-</td></tr>
+            <tr><td>virtualLocations</td><td>-</td></tr>
+</tbody>
         </table>
       </section>
 
       <section title="Parameters">
-        <t>The following iCalendar parameters MUST be supported and mapped to fixed CBOR keys (omit key when absent):</t>
+        <t>The conversion guidance covers the following iCalendar parameters, mapped to fixed internal keys (omit key when absent):</t>
         <table>
           <thead>
             <tr>
@@ -1175,8 +1244,8 @@ A1
             <tr><td>DELEGATED-TO</td><td>Delegatee</td></tr>
             <tr><td>DIR</td><td>Directory reference</td></tr>
             <tr><td>ENCODING</td><td>Inline encoding</td></tr>
-            <tr><td>FMTTYPE</td><td>Format type</td></tr>
             <tr><td>FBTYPE</td><td>Free/busy type</td></tr>
+            <tr><td>FMTTYPE</td><td>Format type</td></tr>
             <tr><td>LANGUAGE</td><td>Language tag</td></tr>
             <tr><td>MEMBER</td><td>Group membership</td></tr>
             <tr><td>PARTSTAT</td><td>Participation status</td></tr>
@@ -1187,28 +1256,28 @@ A1
             <tr><td>RSVP</td><td>RSVP expectation</td></tr>
             <tr><td>SENT-BY</td><td>Sent-by address</td></tr>
             <tr><td>VALUE</td><td>Value data type</td></tr>
-          </tbody>
+</tbody>
         </table>
-        <t>Each parameter listed above will be given an exact CBOR key name, major type, and allowed values in the serialization sections that follow.</t>
-        <t>A receiver identifies the type of each object by the mandatory @type text field (or the CO-OP record type). It identifies each property by its fixed CBOR key. Dictionary integer keys are assigned by the FDL; text keys MAY be used only for extensions. No property is identified by position alone.</t>
+        <t>Each parameter listed above will be given an exact internal key name, major type, and allowed values in the conversion sections that follow.</t>
+        <t>A converter identifies the type of each object by the mandatory @type text field, or by the iCalendar component name. It identifies each property by its fixed internal key. No property is identified by position alone. None of this is visible in transmission, where the object is the MIME object and its media type is in the wrapper ContentType field.</t>
       </section>
     </section>
 
-    <section title="String References (CBOR Tags 25 and 256)">
-      <t>Large calendars frequently repeat the same strings (status values, location names, participant addresses, and others). This specification uses the standard CBOR string reference mechanism (tags 25 and 256) defined at http://cbor.schmorp.de/stringref to share those strings.</t>
+    <section title="String References in the Internal Representation (CBOR Tags 25 and 256)">
+      <t>Large calendars frequently repeat the same strings (status values, location names, participant addresses, and others). A converter using the internal representation may use the standard CBOR string reference mechanism (tags 25 and 256) defined in <xref target="STRINGREF"/> to share those strings inside that representation. String references are never transmitted. The transmitted form is the MIME object, unchanged.</t>
 
       <section title="Mechanism">
-        <t>A calendar object (or batch of objects) that benefits from string sharing MUST be wrapped in CBOR tag 256 (stringref-namespace). Inside that namespace:</t>
+        <t>An internal representation that benefits from string sharing is wrapped in CBOR tag 256 (stringref-namespace). Inside that namespace:</t>
         <ul>
           <li>Every definite-length text string that meets the minimum length for the next index is automatically assigned the next index, starting at 0.</li>
           <li>A later occurrence of the same string MAY be replaced by CBOR tag 25 (stringref) whose content is the unsigned integer index of the earlier string.</li>
           <li>The encoder MUST include a string reference only when it is shorter than repeating the string.</li>
-          <li>When no sharing is beneficial, the tag 256 wrapper MAY be omitted and all strings are sent in full.</li>
+          <li>When no sharing is beneficial, the tag 256 wrapper MAY be omitted and all strings are held in full.</li>
         </ul>
-        <t>The minimum string length required to receive an index follows the rules in the stringref specification (3 octets for indices 0-23, 4 octets for 24-255, and so on) so that a reference is never longer than the string it replaces.</t>
+        <t>The minimum string length required to receive an index follows the rules in <xref target="STRINGREF"/> (3 octets for indices 0-23, 4 octets for 24-255, and so on) so that a reference is never longer than the string it replaces.</t>
       </section>
 
-      <section title="Wire example">
+      <section title="Conversion example">
         <t>A participant whose email address is repeated in sentBy:</t>
         <sourcecode type="cbor-hex">
 # tag(256) - stringref-namespace
@@ -1231,7 +1300,7 @@ D9 0100
       D8 19
          01
         </sourcecode>
-        <t>A receiver that encounters tag 256 MUST maintain the string table for the duration of the tagged value and MUST expand every tag 25 back to the referenced string before presenting the object to the application. An out-of-range index MUST cause the object to be rejected.</t>
+        <t>A converter that encounters tag 256 in an internal representation MUST maintain the string table for the duration of the tagged value and MUST expand every tag 25 back to the referenced string before writing the converted object. An out-of-range index MUST cause the conversion to be rejected. It does not affect a transmitted MIME object, which contains no string references.</t>
       </section>
 
       <section title="Rules">
@@ -1239,29 +1308,29 @@ D9 0100
           <li>String references are valid only inside a tag 256 namespace.</li>
           <li>Byte strings and text strings share the same index space but remain distinct.</li>
           <li>Indefinite-length strings are never assigned an index.</li>
-          <li>The namespace applies only to the tagged value; it does not persist across separate CO-OP messages.</li>
+          <li>The namespace applies only to the tagged value; it does not persist across separate conversions.</li>
           <li>Implementations MAY choose not to emit string references for strings that occur only once.</li>
         </ul>
       </section>
     </section>
 
     <section title="Relationship to WebDAV and CalDAV">
-      <t>CalDAV <xref target="RFC4791"/> is a WebDAV-based protocol for accessing and managing calendar data. It uses HTTP methods (PROPFIND, REPORT, PUT, etc.) and stores iCalendar objects as WebDAV resources. Many existing clients (including Outlook and Thunderbird via add-ons) speak CalDAV.</t>
-      <t>This specification does not replace CalDAV. It defines a CO-OP-based synchronization transport for the same calendar object models. Implementations that need to interoperate with CalDAV servers or clients MUST provide a converter:</t>
+      <t>CalDAV <xref target="RFC4791"/> is a WebDAV <xref target="RFC4918"/>-based protocol for accessing and managing calendar data. It uses HTTP methods (PROPFIND, REPORT, PUT, etc.) and stores iCalendar objects as WebDAV resources. Many existing clients (including Outlook and Thunderbird via add-ons) speak CalDAV.</t>
+      <t>This specification defines a CO-OP-based transport for the same calendar objects that CalDAV accesses over WebDAV. The objects are the same MIME objects in both cases. An implementation that interoperates with CalDAV servers or clients converts only the carrying mechanism:</t>
       <ul>
-        <li>From CalDAV/iCalendar resources to CO-OP CalendarEvent records (and vice versa).</li>
-        <li>From CalDAV scheduling (iTIP over HTTP) to CO-OP record updates (and vice versa).</li>
+        <li>From a CalDAV iCalendar resource to the same object as text/calendar in a CO-OP calendaring wrapper, and back.</li>
+        <li>From CalDAV scheduling (iTIP over HTTP) to the same iTIP object carried by CO-OP, and back.</li>
       </ul>
-      <t>The converter operates on the object model before or after the CBOR step. CO-OP itself does not carry WebDAV methods or HTTP headers. When a CO-OP participant is also a CalDAV client, it MAY use CalDAV for legacy servers and CO-OP for peers that support this specification.</t>
+      <t>CO-OP itself does not carry WebDAV methods or HTTP headers. The calendar object bytes do not change between the two. When a CO-OP participant is also a CalDAV client, it MAY use CalDAV for legacy servers and CO-OP for peers that support this specification.</t>
     </section>
 
     <section title="Calendar Extensions">
       <t>Both iCalendar and JSCalendar allow extensions (X- properties, vendor-specific properties, and IANA-registered extensions). This specification preserves unknown and extension properties so that round-tripping is possible.</t>
       <ul>
-        <li>Unknown iCalendar properties and parameters MUST be placed in the extensions map of the corresponding CO-OP record, using the original property name as the key and a text or binary representation of the value.</li>
+        <li>Unknown iCalendar properties and parameters stay in the transmitted object, unchanged. In a converter internal representation they are placed in the extensions map, using the original property name as the key and a text or binary representation of the value.</li>
         <li>Unknown JSCalendar properties MUST likewise be preserved in the extensions map.</li>
-        <li>A receiver that does not understand an extension MUST retain it and MUST include it when re-encoding the object.</li>
-        <li>Extensions that have been standardized (for example, new JSCalendar properties registered with IANA) SHOULD be given explicit CBOR mappings in a future revision of this specification. Until that occurs they are carried in the extensions map.</li>
+        <li>A participant that does not understand an extension retains it by carrying the object bytes unchanged. A converter MUST include it in the object it produces.</li>
+        <li>Extensions that have been standardized (for example, new JSCalendar properties registered with IANA) SHOULD be given explicit conversion mappings in a future revision of this specification. Until that occurs a converter carries them in the extensions map, and transmission carries them inside the object, unchanged.</li>
       </ul>
       <t>CalDAV extensions (for example, calendar-availability, calendar-auto-schedule, or managed attachments) are handled by the CalDAV converter layer. They do not appear as CO-OP protocol elements unless an explicit mapping is defined.</t>
 
@@ -1296,7 +1365,7 @@ END:VCALENDAR
   }
 }
         </sourcecode>
-        <t>Complete wire format (CBOR binary, hex) for the VEVENT above. The receiver identifies the object as an Event from the @type field:</t>
+        <t>Complete internal representation example (CBOR binary, hex; not transmitted) for the VEVENT above. A converter identifies the object as an Event from the @type field:</t>
         <sourcecode type="cbor-hex">
 # map(5) - Event object
 A5
@@ -1373,12 +1442,12 @@ A5
 # "engineering"
             656E67696E656572696E67
         </sourcecode>
-        <t>Property names and parameter names are always text strings. The value may be any CBOR type that preserves the original data (integer, text, map, array, or byte string). A receiver MUST retain unrecognized extensions and MUST re-encode them unchanged.</t>
+        <t>Property names and parameter names are always text strings. The value may be any CBOR type that preserves the original data (integer, text, map, array, or byte string). A converter MUST retain unrecognized extensions and MUST write them unchanged into the object it produces. A participant that does not convert retains them by carrying the original object bytes unchanged.</t>
       </section>
     </section>
 
-    <section title="Complete Wire Examples by Container">
-      <t>Each container type is identified by its @type field. The following are short, complete wire encodings.</t>
+    <section title="Complete Conversion Examples by Container">
+      <t>Each container type is identified by its @type field. The following are short, complete internal representation examples for a converter. None of them is transmitted. What is transmitted is the MIME object, unchanged, in the wrapper defined in <xref target="MimeObjects"/>.</t>
 
       <section title="Event">
         <sourcecode type="cbor-hex">
@@ -1571,12 +1640,12 @@ A2
     </section>
 
     <section title="Ownership and Authority">
-      <t>Private calendars: Client-owned or Object-owned by the owning participant. Shared calendars: Object-owned or Host-owned. Individual events: Object-owned by the organizer or creator. Ownership transfer is available for delegation scenarios.</t>
-      <t>When a participant proposes a change to a record for which it is not the authority, the change is sent to the authority via the normal CO-OP SYNC mechanism. The authority accepts or rejects the change and propagates the result.</t>
+      <t>Private calendars: Client-owned or Object-owned by the owning participant. Shared calendars: Object-owned or Host-owned. Individual events: the Object Authority owner is the one named by the ObjectAuthority field in the CO-OP calendaring wrapper, as defined in <xref target="CalendaringAuthority"/>; the organizer is that owner only when ObjectAuthority is Organizer, and at other times the organizer is not the authority for that copy. Ownership transfer is available for delegation scenarios, and is stated by a new ObjectAuthority value.</t>
+      <t>When a participant proposes a change to an object for which it is not the authority, the proposal is an iTIP object carried to the authority in the same way as any other calendar object. The authority accepts or rejects the proposal. Accepting it produces a new object from the authority; it does not edit the proposer copy in place.</t>
     </section>
 
     <section title="Care Factors">
-      <t>Recommended care factors (normative guidance):</t>
+      <t>Care factors apply to CO-OP wrapper and collection metadata, and to how carefully a participant treats a change to an object it holds. They do not turn calendar properties into Record variables. A Care number given with a property in the property definitions is the exact recommended care for that property and governs over these ranges, which are a summary. Recommended care factors:</t>
       <table>
         <thead>
           <tr>
@@ -1585,28 +1654,38 @@ A2
           </tr>
         </thead>
         <tbody>
-          <tr><td>90-100 (high)</td><td>Event creation/deletion, start, duration/end, status, sequence, recurrenceRules, participationStatus, organizer</td></tr>
-          <tr><td>75-90 (medium-high)</td><td>title, description, locations, alerts, collection DisplayName/Color/SharingPolicy</td></tr>
-          <tr><td>50-75 (medium)</td><td>freeBusyStatus aggregates, non-critical extensions, embedded contact details</td></tr>
-          <tr><td>0-40 (low)</td><td>Transient UI state, derived free/busy views</td></tr>
+          <tr><td>90-100 (high)</td><td>completed, duration, end, event creation and deletion, organizer, participationStatus, recurrenceRules, sequence, start, status, title, uid, updated</td></tr>
+          <tr><td>75-90 (medium-high)</td><td>alerts, collection color, collection display name, collection sharing policy, description, locations, percentComplete, progress</td></tr>
+          <tr><td>50-75 (medium)</td><td>categories, color, embedded contact details, estimatedDuration, freeBusyStatus, links, non-critical extensions, relatedTo</td></tr>
+          <tr><td>0-40 (low)</td><td>derived free/busy views, transient user interface state</td></tr>
         </tbody>
       </table>
     </section>
 
     <section title="Interoperability Considerations">
-      <t>Implementations SHOULD be able to import and export both iCalendar and JSCalendar data. Mapping to JSCalendar properties is preferred for new implementations. Conversion to/from iCalendar MUST follow <xref target="I-D.ietf-calext-jscalendar-icalendar"/>. Contact information SHOULD be interoperable with JSContact <xref target="RFC9553"/> and convertible via <xref target="RFC9555"/>.</t>
+      <t>Implementations SHOULD be able to import and export both iCalendar and JSCalendar data, as MIME objects. Conversion between them, where a participant needs the other form, MUST follow <xref target="I-D.ietf-calext-jscalendar-icalendar"/> and the guidance in this specification. Contact information SHOULD be interoperable with JSContact <xref target="RFC9553"/> and convertible via <xref target="RFC9555"/>. Neither form is preferred on the wire; the form the sender holds is the form CO-OP carries.</t>
     </section>
 
     <section title="Security Considerations">
-      <t>Calendar data often contains sensitive personal and organizational information (meeting titles, participant lists, locations, and free/busy status). Implementations MUST rely on the security properties of the underlying CO-OP transport for confidentiality and integrity of the CBOR-encoded objects.</t>
-      <t>Authorization is an application responsibility. The CO-OP ownership model provides the mechanism for determining who may update a record; the application MUST enforce that only the current owner (or an entity the owner has authorized) can commit changes to high-care properties such as start, status, and participationStatus.</t>
-      <t>Ownership transfer MUST be authenticated and authorized by the current owner. A participant that is not the owner MUST NOT be able to seize ownership of a calendar or event record.</t>
-      <t>String reference indices (CBOR tag 25) that are out of range MUST cause the entire object to be rejected. An implementation MUST NOT attempt to guess or substitute a string for an invalid index.</t>
-      <t>When bridging to iMIP, CalDAV, or JMAP, the implementation MUST NOT leak information from CO-OP records into external messages beyond what the sender is authorized to disclose.</t>
+      <t>Calendar data often contains sensitive personal and organizational information (meeting titles, participant lists, locations, and free/busy status). Implementations MUST rely on the security properties of the underlying CO-OP transport for confidentiality and integrity of the MIME objects and their wrappers.</t>
+      <t>Authorization is an application responsibility. The CO-OP ownership model provides the mechanism for determining who may issue a new version of an object; the application MUST enforce that only the current owner (or an entity the owner has authorized) can commit changes to high-care properties such as start, status, and participationStatus. For a calendar object, that owner is the one stated by ObjectAuthority, as defined in <xref target="CalendaringAuthority"/>. Holding or forwarding a copy, and being authenticated for a CO-OP session, grant no authority over the object, and no credential appears in the calendaring wrapper.</t>
+      <t>Ownership transfer MUST be authenticated and authorized by the current owner, and is stated by a new ObjectAuthority value in the wrapper. A participant that is not the owner MUST NOT be able to seize ownership of a calendar or an event copy. Forwarding a copy, including a public meeting object the forwarder does not own and is not a participant in, transfers no ownership and changes no organizer or participant.</t>
+      <t>String reference indices (CBOR tag 25) exist only in a converter internal representation. An out-of-range index MUST cause that conversion to be rejected. An implementation MUST NOT attempt to guess or substitute a string for an invalid index. A transmitted MIME object contains no string references.</t>
+      <t>When bridging to iMIP <xref target="RFC6047"/>, CalDAV <xref target="RFC4791"/>, or JMAP <xref target="RFC8620"/>, the implementation MUST NOT leak information from CO-OP calendaring into external messages beyond what the sender is authorized to disclose.</t>
+      <t>This section is not complete. The following topics are open and are named here so they are not read as settled by silence:</t>
+      <ul>
+        <li>Existence leak in sharing. A participant with no access to a calendar or an object should not learn from a listing, a notification, or a differing refusal whether that calendar or object exists. The exact refusal behaviour is open.</li>
+        <li>Free/busy and location privacy. Busy status, titles, locations, and participant lists reveal where a participant will be and with whom. Who may see each of those, and at what detail, is application policy applied equally; the policy language is open.</li>
+        <li>Identity spoofing. Organizer and participant keep their iCalendar and iTIP meaning, and an address written in an object is not proof that the authenticated session participant is that organizer or participant. Session authentication is for session access only, as defined in <xref target="CalendaringAuthority"/>. Object authentication, when wanted, is signing with S/MIME or PGP, as iMIP <xref target="RFC6047"/> provides. How an application decides that a reply, a delegation, or a sentBy claim comes from the participant it names, without changing organizer or participant meaning, is open. A delegation or sentBy value inside an object grants no Object Authority by itself.</li>
+        <li>Invitation spam. Unsolicited invitations and objects can be sent to a participant who never asked for them. Acceptance policy, rate limits, and holding unsolicited objects apart from a participant calendar are open.</li>
+        <li>Malicious content. Links, attachments, HTML descriptions, and extension properties inside an object are untrusted content from whoever produced the object. An implementation MUST NOT fetch a link, open an attachment, or render HTML merely because an object arrived. Safe handling rules beyond that are open.</li>
+        <li>Notification metadata. A change notification can reveal that a calendar changed, when, and how often, even when it carries no object. Who may register for notifications about a calendar, and what a notification may state, is open.</li>
+        <li>Resource exhaustion. Recurrence expansion, string reference expansion in a converter, very large collections, long participant lists, and many alerts can each consume unbounded work or storage. An implementation MUST place limits on expansion and on object and collection size, and MUST reject work past those limits rather than exhaust itself. The limit values are open.</li>
+      </ul>
     </section>
 
     <section title="IANA Considerations">
-      <t>This specification does not require any IANA actions at this time. Future revisions MAY request registration of application identities or dictionary namespaces for calendaring.</t>
+      <t>This specification does not require any IANA actions at this time. It uses the existing text/calendar and application/jscalendar+json media types, and defines no new media type and no dictionary namespace for calendar properties.</t>
     </section>
   </middle>
 
@@ -1656,6 +1735,14 @@ A2
         </front>
         <seriesInfo name="RFC" value="5546"/>
       </reference>
+      <reference anchor="RFC6047">
+        <front>
+          <title>iCalendar Message-Based Interoperability Protocol (iMIP)</title>
+          <author fullname="A. Melnikov" initials="A." surname="Melnikov"/>
+          <date month="December" year="2010"/>
+        </front>
+        <seriesInfo name="RFC" value="6047"/>
+      </reference>
       <reference anchor="RFC8984">
         <front>
           <title>JSCalendar: A JSON Representation of Calendar Data</title>
@@ -1673,33 +1760,6 @@ A2
           <date month="May" year="2024"/>
         </front>
         <seriesInfo name="RFC" value="9553"/>
-      </reference>
-    </references>
-
-    <references title="Informative References">
-      <reference anchor="RFC4791">
-        <front>
-          <title>Calendaring Extensions to WebDAV (CalDAV)</title>
-          <author fullname="C. Daboo" initials="C." surname="Daboo"/>
-          <date month="March" year="2007"/>
-        </front>
-        <seriesInfo name="RFC" value="4791"/>
-      </reference>
-      <reference anchor="RFC7095">
-        <front>
-          <title>jCard: The JSON Format for vCard</title>
-          <author fullname="P. Kewisch" initials="P." surname="Kewisch"/>
-          <date month="January" year="2014"/>
-        </front>
-        <seriesInfo name="RFC" value="7095"/>
-      </reference>
-      <reference anchor="RFC7265">
-        <front>
-          <title>jCal: The JSON Format for iCalendar</title>
-          <author fullname="P. Kewisch" initials="P." surname="Kewisch"/>
-          <date month="May" year="2014"/>
-        </front>
-        <seriesInfo name="RFC" value="7265"/>
       </reference>
       <reference anchor="RFC9555">
         <front>
@@ -1719,13 +1779,123 @@ A2
       </reference>
     </references>
 
-    <section title="Property-by-Property CBOR Mappings" anchor="appendix-a">
-      <t>This appendix provides a compact quick-reference for the major mappings. The definitive rules are in the Alphabetized Property Definitions section.</t>
+    <references title="Informative References">
+      <reference anchor="RFC4791">
+        <front>
+          <title>Calendaring Extensions to WebDAV (CalDAV)</title>
+          <author fullname="C. Daboo" initials="C." surname="Daboo"/>
+          <date month="March" year="2007"/>
+        </front>
+        <seriesInfo name="RFC" value="4791"/>
+      </reference>
+      <reference anchor="RFC4918">
+        <front>
+          <title>HTTP Extensions for Web Distributed Authoring and Versioning (WebDAV)</title>
+          <author fullname="L. Dusseault" initials="L." surname="Dusseault"/>
+          <date month="June" year="2007"/>
+        </front>
+        <seriesInfo name="RFC" value="4918"/>
+      </reference>
+      <reference anchor="RFC6350">
+        <front>
+          <title>vCard Format Specification</title>
+          <author fullname="S. Perreault" initials="S." surname="Perreault"/>
+          <date month="August" year="2011"/>
+        </front>
+        <seriesInfo name="RFC" value="6350"/>
+      </reference>
+      <reference anchor="RFC8620">
+        <front>
+          <title>The JSON Meta Application Protocol (JMAP)</title>
+          <author fullname="N. Jenkins" initials="N." surname="Jenkins"/>
+          <author fullname="C. Newman" initials="C." surname="Newman"/>
+          <date month="July" year="2019"/>
+        </front>
+        <seriesInfo name="RFC" value="8620"/>
+      </reference>
+      <reference anchor="STRINGREF" target="http://cbor.schmorp.de/stringref">
+        <front>
+          <title>CBOR String References</title>
+          <author>
+            <organization>CBOR String References</organization>
+          </author>
+        </front>
+      </reference>
+      <reference anchor="RFC7095">
+        <front>
+          <title>jCard: The JSON Format for vCard</title>
+          <author fullname="P. Kewisch" initials="P." surname="Kewisch"/>
+          <date month="January" year="2014"/>
+        </front>
+        <seriesInfo name="RFC" value="7095"/>
+      </reference>
+      <reference anchor="RFC7265">
+        <front>
+          <title>jCal: The JSON Format for iCalendar</title>
+          <author fullname="P. Kewisch" initials="P." surname="Kewisch"/>
+          <date month="May" year="2014"/>
+        </front>
+        <seriesInfo name="RFC" value="7265"/>
+      </reference>
+      <reference anchor="I-D.royer-coop-auth">
+        <front>
+          <title>Internet Coordination Protocol (CO-OP) Authentication</title>
+          <author fullname="Doug Royer" initials="D." surname="Royer">
+            <organization>RiverExplorer LLC</organization>
+          </author>
+          <date month="December" year="2026"/>
+        </front>
+        <seriesInfo name="Internet-Draft" value="draft-royer-coop-auth-00"/>
+      </reference>
+      <reference anchor="I-D.royer-coop-fdl">
+        <front>
+          <title>Internet Coordination Protocol (CO-OP) Flow Definition Language</title>
+          <author fullname="Doug Royer" initials="D." surname="Royer">
+            <organization>RiverExplorer LLC</organization>
+          </author>
+          <date month="December" year="2026"/>
+        </front>
+        <seriesInfo name="Internet-Draft" value="draft-royer-coop-fdl-00"/>
+      </reference>
+      <reference anchor="I-D.royer-coop-notify">
+        <front>
+          <title>Internet Coordination Protocol (CO-OP) Notifications</title>
+          <author fullname="Doug Royer" initials="D." surname="Royer">
+            <organization>RiverExplorer LLC</organization>
+          </author>
+          <date month="December" year="2026"/>
+        </front>
+        <seriesInfo name="Internet-Draft" value="draft-royer-coop-notify-00"/>
+      </reference>
+      <reference anchor="I-D.royer-coop-quic">
+        <front>
+          <title>Internet Coordination Protocol (CO-OP) over QUIC</title>
+          <author fullname="Doug Royer" initials="D." surname="Royer">
+            <organization>RiverExplorer LLC</organization>
+          </author>
+          <date month="December" year="2026"/>
+        </front>
+        <seriesInfo name="Internet-Draft" value="draft-royer-coop-quic-00"/>
+      </reference>
+      <reference anchor="draft-royer-coop-transport">
+        <front>
+          <title>Internet Coordination Protocol (CO-OP) Transport</title>
+          <author fullname="Doug Royer" initials="D." surname="Royer">
+            <organization>RiverExplorer LLC</organization>
+          </author>
+          <date month="December" year="2026"/>
+        </front>
+        <seriesInfo name="Internet-Draft" value="draft-royer-coop-transport-00"/>
+      </reference>
+    </references>
+
+    <section title="Property-by-Property Conversion Mappings" anchor="appendix-a">
+      <t>This appendix provides a compact quick-reference for the major conversion mappings, in the internal representation a converter may use. It is not a transmitted form. The definitive guidance is in the Alphabetized Property Definitions section.</t>
       <section title="Event Object">
-        <t>CBOR map. Key properties and types: @type (text "Event"), uid (text), title (text), description (text or map), start (DateTime), duration (Duration), status (text), sequence (uint), participants (map of maps), locations (map of maps), recurrenceRules (array of maps), extensions (map).</t>
+        <t>Internal representation map. Key properties and types, alphabetical: @type (text "Event"), description (text or map), duration (Duration), extensions (map), locations (map of maps), participants (map of maps), recurrenceRules (array of maps), sequence (uint), start (DateTime), status (text), title (text or map), uid (text).</t>
       </section>
       <section title="Participant Object">
-        <t>Maps to ATTENDEE/ORGANIZER parameters. Fields: email (text, cal-address), name (text, CN), roles (map text to bool, ROLE), participationStatus (text, PARTSTAT), expectReply (bool, RSVP), delegatedFrom (text, DELEGATED-FROM), delegatedTo (text, DELEGATED-TO), directory (text, DIR), sentBy (text, SENT-BY), language (text, LANGUAGE). Optional keys omitted when the corresponding parameter is absent.</t>
+        <t>Maps to ATTENDEE/ORGANIZER parameters. Fields, alphabetical: delegatedFrom (text, DELEGATED-FROM), delegatedTo (text, DELEGATED-TO), directory (text, DIR), email (text, cal-address), expectReply (bool, RSVP), language (text, LANGUAGE), name (text, CN), participationStatus (text, PARTSTAT), roles (map text to bool, ROLE), sentBy (text, SENT-BY). Optional keys omitted when the corresponding parameter is absent.</t>
       </section>
     </section>
   </back>
