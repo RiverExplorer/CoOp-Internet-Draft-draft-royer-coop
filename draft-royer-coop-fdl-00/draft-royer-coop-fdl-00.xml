@@ -6261,6 +6261,34 @@ to fit, and never wrapped around: 500 into a variable declared
                 <t>After the Wait, the Event Params are read as ${EventArg:Display}, ${EventArg:Action}, ${EventArg:Id}, and ${EventArg:Value}, as for any Event.</t>
             </section>
         </section>
+        <section anchor="InputLibrary">
+            <name>The Input library</name>
+            <t>The Input library, Flow.Input, is an optional library (<xref target="Files-Require"/>) for gating the application input actions. Flow can turn a named input action on or off, so a storyline can stop a person using an action until the story allows it, and allow it again. It is made of one Callable with no body (<xref target="AppInterface-Native"/>); it adds no new elements to the language.</t>
+            <sourcecode>&lt;Require Library="Flow.Input" As="Input"/&gt;</sourcecode>
+            <table anchor="InputLibrary-Table">
+                <name>Flow.Input Callables</name>
+                <thead>
+                    <tr>
+                        <th align="left">Callable</th>
+                        <th align="left">Params, with defaults</th>
+                        <th align="left">What it does</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>SetActionEnabled</td>
+                        <td>Action; Enabled</td>
+                        <td>Enables Action when Enabled is true, and disables it when Enabled is false, before the next Flow statement runs.</td>
+                    </tr>
+                </tbody>
+            </table>
+            <t>Action is a String naming an input action the application registers. The application defines its action names; this document does not list them. Enabled is a Bool, and it has no default. A Call with no Enabled is an error, and nothing is changed.</t>
+            <t>An Action that is not registered yet is not an error. The asked state is remembered, and it applies as soon as the application registers that name, because the application may register its actions after Flow first gates one. A name that is never registered never applies. Only an unusable name is an error: an empty Action, or an Action holding a colon, fires Error with Kind NoValue (<xref target="Statements-Errors"/>), and nothing is changed.</t>
+            <sourcecode>&lt;Call CallableRef="Input.SetActionEnabled"&gt;
+    &lt;Param Name="Action" Value="SitStand"/&gt;
+    &lt;Param Name="Enabled" Value="false"/&gt;
+&lt;/Call&gt;</sourcecode>
+        </section>
         <section anchor="System">
             <name>Built-in System definitions</name>
             <t>The Flow implementation provides a small set of built-in definitions in the Flow.System namespace, so Flow code can learn what it is running on and what devices are connected, without the developer declaring any of it. Flow code reads them as it reads its own variables. They need no &lt;Require&gt; or &lt;Include&gt;: they are always in scope.</t>
