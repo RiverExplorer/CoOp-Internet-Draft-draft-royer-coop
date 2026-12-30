@@ -5366,14 +5366,12 @@ to fit, and never wrapped around: 500 into a variable declared
                     <li>A path that is one name, such as SitPoint, matches each object with that name, wherever it is.</li>
                     <li>A path that does not start with "/" matches at any depth: in CaptainChair/SitPoint, CaptainChair can be at the top of the scene or any number of levels below it, and SitPoint is a child of CaptainChair.</li>
                     <li>A path that starts with "/" starts at the top of the scene: in /Ship2/Bridge/CaptainChair, Ship2 has no parent.</li>
-                    <li>"..." between two names matches any number of levels, none included: CaptainChair/.../SitPoint matches a SitPoint that is a child of CaptainChair, or a grandchild, or further down.</li>
-                    <li>A "/" that is part of a name is written twice, as in Door//Window, for an object named Door/Window. A name cannot be "...".</li>
+                    <li>A "/" that is part of a name is written twice, as in Door//Window, for an object named Door/Window.</li>
                 </ul>
                 <t>When exactly one object matches, Find gives an ObjectRef to it. When none matches, Find gives an empty ObjectRef, and no Error is fired, so that Flow code can test the Exists member. When more than one matches, Find gives an empty ObjectRef and fires Error with Kind Ambiguous (<xref target="Statements-Errors"/>): a longer path then names the one wanted. Names and paths are matched with the case of each letter, as identifiers are.</t>
                 <t>The Path argument is text in single quotes or a ${Name} reference to a String, as for any library function (<xref target="MathLibrary-Function"/>), so a path can be built from variables:</t>
                 <sourcecode>&lt;Set VarRef="Seat" Value="Place.Find('SitPoint')"/&gt;
 &lt;Set VarRef="Seat" Value="Place.Find('CaptainChair/SitPoint')"/&gt;
-&lt;Set VarRef="Seat" Value="Place.Find('CaptainChair/.../SitPoint')"/&gt;
 &lt;Set VarRef="Seat" Value="Place.Find('/Ship2/Bridge/CaptainChair')"/&gt;
 &lt;Set VarRef="Seat" 
     Value="Place.Find('Ship${N}/Bridge/CaptainChair')"/&gt;
