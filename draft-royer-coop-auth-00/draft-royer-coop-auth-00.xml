@@ -588,6 +588,10 @@
                         <td>An OAuth 2.0 access token.</td>
                     </tr>
                     <tr>
+                        <td>provider</td>
+                        <td>The transport or session provider has already authenticated the participant and asserts that identity to the server. Which providers an application accepts depends on the application; Meta and Epic are examples, not a fixed list in this specification.</td>
+                    </tr>
+                    <tr>
                         <td>scram-sha-256</td>
                         <td>SCRAM without channel binding.</td>
                     </tr>
@@ -597,6 +601,7 @@
                     </tr>
                 </tbody>
             </table>
+            <t>With the provider method, the server takes the participant identity only from the provider assertion for that connection or session. It <bcp14>MUST NOT</bcp14> take that identity from a value the client states in a Record, because a client could state another participant's identity. No token or other credential for the provider enters Flow, as defined in <xref target="Records"/>. How a provider assertion is verified depends on the provider and the application, and is not defined here.</t>
         </section>
         <section anchor="Reauth">
             <name>Re-authentication</name>
@@ -636,7 +641,7 @@
             <name>Session</name>
             <t>CO-OP sends a shared change to every participant in a session. Tokens and other authentication data are private, so the Records in this specification MUST be used only in a session that has exactly two participants: one client and one server. The server is the host of that session. The server MUST NOT admit a third participant to it.</t>
             <t>Once the client is authenticated, the same session MAY be used for other purposes that need two participants, such as messaging <xref target="I-D.royer-coop-msg"/>.</t>
-            <t>A participant that joins a session with more than two participants, such as a game, MUST already be authenticated by the transport, as described in <xref target="I-D.royer-coop"/>. A certificate, including one issued as described in <xref target="Issuing"/>, does that.</t>
+            <t>A participant that joins a session with more than two participants, such as a game, MUST already be authenticated by the transport or session provider, as described in <xref target="I-D.royer-coop"/>. A certificate, including one issued as described in <xref target="Issuing"/>, does that. So does the provider method in <xref target="Negotiation"/>, when the provider asserts the participant identity to the server.</t>
             <t>Until the client is authenticated, the server MUST NOT act on any request from it except those in Auth.Request and Auth.CertificateRequest, and MUST refuse any other. It MUST NOT set any Record to a value that the client would need to be authenticated to see. It SHOULD end the session if the client does not authenticate within a time the application chooses.</t>
         </section>
         <section anchor="Records">
@@ -793,7 +798,7 @@
                         <tr>
                             <td>SignedIn</td>
                             <td>Bool</td>
-                            <td>True if the client was authenticated by its certificate when the connection was set up.</td>
+                            <td>True if the client was already authenticated when the session was set up, by its certificate or by a provider assertion.</td>
                         </tr>
                         <tr>
                             <td>Identity</td>
@@ -818,7 +823,7 @@
                         <tr>
                             <td>Method</td>
                             <td>String</td>
-                            <td>The method, from <xref target="Negotiation"/>. "mtls" is not used here: the transport does that.</td>
+                            <td>The method, from <xref target="Negotiation"/>. "mtls" and "provider" are not used here: the transport or provider does that before the session is set up.</td>
                         </tr>
                         <tr>
                             <td>Data</td>
