@@ -6231,6 +6231,36 @@ to fit, and never wrapped around: 500 into a variable declared
                 <t>A Position that a MoveTo cannot reach is not an error; it is reported by the Arrived Event with Ok false. In the same way, a seat that a SitOn cannot reach, or a Target that cannot be sat on, is reported by the Seated Event with Ok false.</t>
             </section>
         </section>
+        <section anchor="WebLibrary">
+            <name>The Web library</name>
+            <t>The Web library, Flow.Web, is an optional library (<xref target="Files-Require"/>) for web pages the application shows as displays. A page is a view. When a person clicks in a page, the library fires one Event, and Flow decides what the click means. The library declares no Callables; a Call to Flow.Web is an error. It adds no new elements to the language.</t>
+            <sourcecode>&lt;Require Library="Flow.Web" As="Web"/&gt;</sourcecode>
+            <section anchor="WebLibrary-Action">
+                <name>The Action Event</name>
+                <table anchor="WebLibrary-EventTable">
+                    <name>Flow.Web Events</name>
+                    <thead>
+                        <tr>
+                            <th align="left">Event</th>
+                            <th align="left">Params</th>
+                            <th align="left">When it fires</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Flow.Web.Action</td>
+                            <td>Display; Action; Id; Value</td>
+                            <td>A person clicked in a display page, and the application allowed the action.</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <t>Display is the name the application gives the display, such as ShipDisplay. The same page shown on another display reports that display name. Action is the stable action name the page names, such as tab. Id is the element id within the action, or "" when there is none. Value is any value carried with the click, or "" when there is none. Display and Action are never empty; a click with an empty Display or Action is refused, and no Event fires.</t>
+                <t>The application defines which actions are allowed. The host checks Action against the application allowed list before anything reaches Flow, so a page can never fire an action the application did not allow. An action that is not allowed is refused, and no Event fires. This document does not list the allowed actions, because they are the application actions, not library actions. Adding an allowed action is an application change, in the host list and in the page.</t>
+                <t>How the click reached the page, by mouse, poke, or ray, is not reported. A page can answer a click at once in the page itself, such as changing a tab; the Event is Flow being notified. What the click does in the application stays with Flow and the host. The page is a view, not the authority.</t>
+                <sourcecode>&lt;Wait EventRef="Web.Action"/&gt;</sourcecode>
+                <t>After the Wait, the Event Params are read as ${EventArg:Display}, ${EventArg:Action}, ${EventArg:Id}, and ${EventArg:Value}, as for any Event.</t>
+            </section>
+        </section>
         <section anchor="System">
             <name>Built-in System definitions</name>
             <t>The Flow implementation provides a small set of built-in definitions in the Flow.System namespace, so Flow code can learn what it is running on and what devices are connected, without the developer declaring any of it. Flow code reads them as it reads its own variables. They need no &lt;Require&gt; or &lt;Include&gt;: they are always in scope.</t>
