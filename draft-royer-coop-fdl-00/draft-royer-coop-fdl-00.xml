@@ -4659,8 +4659,8 @@ to fit, and never wrapped around: 500 into a variable declared
                     <tbody>
                         <tr>
                             <td>Register</td>
-                            <td>Object</td>
-                            <td>Reports interactions involving Object, when the other object is registered too.</td>
+                            <td>Object; Name = ""</td>
+                            <td>Reports interactions involving Object, when the other object is registered too. Name, when given, is the identity the Events report for Object.</td>
                         </tr>
                         <tr>
                             <td>Unregister</td>
@@ -4669,6 +4669,7 @@ to fit, and never wrapped around: 500 into a variable declared
                         </tr>
                     </tbody>
                 </table>
+                <t>Name is the unique identity for Object in the Events, as in Interaction.Clicked:StationPowerButton. Without Name, Object stands under its own name, so two objects with the same name would share one Clicked identity. Flow code that uses more than one object with the same scene name gives each one a unique Name. One object has one Interaction identity: registering it again with a Name replaces the identity it had, and a plain Register of an object that already has a Name stands under that Name. A Name must not contain a colon, as for the one-object and two-object Wait forms (<xref target="InteractionLibrary-Pairs"/>).</t>
                 <t>Registering an Object that is already registered, or unregistering one that is not, does nothing. A registration made by code in a &lt;Local&gt; ends when that Local is unloaded (<xref target="Files"/>); one made by code in a &lt;Global&gt; lasts until Flow ends.</t>
             </section>
             <section anchor="InteractionLibrary-Events">
