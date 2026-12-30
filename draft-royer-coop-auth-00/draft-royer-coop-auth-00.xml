@@ -147,7 +147,7 @@
         </section>
         <section>
             <name>Mutual TLS Process</name>
-            <t>Mutual TLS takes place while the transport connection is being set up, whether the transport is QUIC or TLS over TCP:</t>
+            <t>Mutual TLS takes place while the transport connection is being set up, whether the transport is QUIC <xref target="I-D.royer-coop-quic"/> or TLS over TCP. How CO-OP runs over a transport in general is defined in <xref target="draft-royer-coop-transport"/>:</t>
             <ol>
                 <li>The client opens a connection to the server.</li>
                 <li>During the TLS handshake, the server sends its own certificate and asks for the client's with a CertificateRequest.</li>
@@ -267,7 +267,7 @@
                 <li>The authorization server validates the code and verifier, then returns an access token (and optionally a refresh token and an ID token).</li>
                 <li>The client connects to the CO-OP server and sets Auth.Request (<xref target="Request"/>) with the access token.</li>
                 <li>The CO-OP server validates the token: it checks the signature against the authorization server's keys, verifies the issuer, audience, and expiry, and, if the token is bound to a client certificate <xref target="RFC8705"/>, checks that the client used that certificate for this connection.</li>
-                <li>If the token is valid, the server extracts the participant identity from the token claims (for example the "sub" claim) and sets Auth.Reply with State Accepted.</li>
+                <li>If the token is valid, the server extracts the participant identity from the token claims (the "iss" and "sub" claims together, as defined in <xref target="Extraction"/>) and sets Auth.Reply with State Accepted.</li>
                 <li>If any validation step fails, the server sets Auth.Reply with State Refused and a Reason, which the client can use to decide whether to obtain a fresh token.</li>
             </ol>
             <t>When the access token nears expiry, the client uses the refresh token (if issued) to obtain a new access token from the authorization server. The CO-OP server does not issue or refresh tokens; it only validates them.</t>
@@ -479,7 +479,7 @@
             <t>The server extracts the participant identity from the authentication credential as follows:</t>
             <ul>
                 <li>Mutual TLS: the identity is taken from the certificate subjectAltName. If multiple names are present, the application defines which name form has priority. If no usable name is present, authentication fails with reason "unknown-identity".</li>
-                <li>OAuth: the identity is taken from the "sub" claim. If the claim is absent, authentication fails with reason "unknown-identity".</li>
+                <li>OAuth and OpenID Connect <xref target="OpenIDConnect"/>: the raw identifier is the issuer and subject pair, the "iss" and "sub" claims together, because "sub" is unique only for one issuer. If either claim is absent, authentication fails with reason "unknown-identity".</li>
                 <li>SCRAM: the identity is the username supplied in the client-first message, once the proof has been verified and the application has applied its mapping rules.</li>
             </ul>
             <t>The extracted value is then mapped to a CO-OP participant identity by the application. The mapping MUST be deterministic: the same credential always produces the same participant identity.</t>
@@ -504,7 +504,7 @@
         </section>
         <section>
             <name>Identity Binding</name>
-            <t>Each authentication method produces a raw identifier (a certificate subject or subjectAltName, an OAuth "sub" claim, or a SCRAM username). The application maps this raw identifier to a stable CO-OP participant identity. The mapping rules are application-specific, but the result MUST be a single participant identity that remains constant across sessions for the same underlying principal.</t>
+            <t>Each authentication method produces a raw identifier (a certificate subject or subjectAltName, an OAuth or OpenID Connect issuer and subject pair, a provider identifier, or a SCRAM username). The application maps this raw identifier to a stable CO-OP participant identity. The mapping rules are application-specific, but the result MUST be a single participant identity that remains constant across sessions for the same underlying principal.</t>
             <t>If the same human or application holds multiple certificates or tokens, the application decides whether they map to one participant identity or to several. Once the mapping is established, all CO-OP operations use the participant identity, not the raw authentication identifier.</t>
         </section>
         <section anchor="Lifetime">
@@ -1208,6 +1208,7 @@
             <t>A server that issues certificates is a certificate authority. Anyone who obtains its signing key can impersonate any of its clients. The signing key MUST NOT be the key of the server's own TLS certificate, and SHOULD be kept where a compromise of the application server does not expose it.</t>
             <t>A server that issues certificates to clients that are not authenticated lets anyone create participant identities. It SHOULD limit how many it issues, for example for each network address, and MUST NOT treat such a certificate as proof of anything more than that this is the same participant as before.</t>
             <t>A server SHOULD limit the rate of failed authentication attempts, for each participant identity and for each network address, to slow the guessing of passwords.</t>
+            <t>This section is not complete. Topics still to be specified include linking identities from different providers without account takeover, display-name impersonation, correlation of one participant across providers, provider secrets that must never ship in a client, and the limits of provider device and anonymous identities that an application accepts.</t>
         </section>
         <section>
             <name>IANA Considerations</name>
@@ -1395,6 +1396,40 @@
                     <date year="2026"/>
                 </front>
                 <seriesInfo name="Internet-Draft" value="draft-royer-coop-msg-00"/>
+            </reference>
+            <reference anchor="OpenIDConnect" target="https://openid.net/specs/openid-connect-core-1_0.html">
+                <front>
+                    <title>OpenID Connect Core 1.0</title>
+                    <author fullname="Nat Sakimura" initials="N." surname="Sakimura"/>
+                    <author fullname="John Bradley" initials="J." surname="Bradley"/>
+                    <author fullname="Michael B. Jones" initials="M. B." surname="Jones"/>
+                    <author fullname="Brennan de Medeiros" initials="B." surname="de Medeiros"/>
+                    <author fullname="Chuck Mortimore" initials="C." surname="Mortimore"/>
+                    <date month="November" year="2014"/>
+                </front>
+                <seriesInfo name="OpenID Foundation" value="openid-connect-core-1_0"/>
+            </reference>
+            <reference anchor="I-D.royer-coop-quic">
+                <front>
+                    <title>Internet Coordination Protocol (CO-OP) over QUIC</title>
+                    <author fullname="Doug Royer" initials="D." surname="Royer">
+                        <organization>RiverExplorer LLC</organization>
+                    </author>
+                    <date year="2026"/>
+                </front>
+                <seriesInfo name="Internet-Draft" value="draft-royer-coop-quic-00"/>
+                <annotation>Work in progress. Defines the QUIC transport mapping for CO-OP.</annotation>
+            </reference>
+            <reference anchor="draft-royer-coop-transport">
+                <front>
+                    <title>Internet Coordination Protocol (CO-OP) Transport</title>
+                    <author fullname="Doug Royer" initials="D." surname="Royer">
+                        <organization>RiverExplorer LLC</organization>
+                    </author>
+                    <date year="2026"/>
+                </front>
+                <seriesInfo name="Internet-Draft" value="draft-royer-coop-transport-00"/>
+                <annotation>Work in progress. Will define how CO-OP runs over a transport in general; QUIC will not be the only transport.</annotation>
             </reference>
         </references>
     </back>
