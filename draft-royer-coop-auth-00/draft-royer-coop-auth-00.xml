@@ -122,8 +122,8 @@
                         <td>A DPoP proof is bound to an HTTP method and URI, which CO-OP does not have. Access tokens bound to a client certificate are used instead.</td>
                     </tr>
                     <tr>
-                        <td>Anonymous / unauthenticated</td>
-                        <td>Insufficient for any operation that requires accountability.</td>
+                        <td>Anonymous with no identity</td>
+                        <td>Insufficient for any operation that requires accountability. A provider device or anonymous account that is given an identifier is not this case; it is the provider method in <xref target="Negotiation"/>, and the application decides whether to accept that identity.</td>
                     </tr>
                 </tbody>
             </table>
@@ -601,7 +601,7 @@
                     </tr>
                 </tbody>
             </table>
-            <t>With the provider method, the server takes the participant identity only from the provider assertion for that connection or session. It <bcp14>MUST NOT</bcp14> take that identity from a value the client states in a Record, because a client could state another participant's identity. No token or other credential for the provider enters Flow, as defined in <xref target="Records"/>. How a provider assertion is verified depends on the provider and the application, and is not defined here.</t>
+            <t>With the provider method, the server takes the participant identity only from the provider assertion for that connection or session. It <bcp14>MUST NOT</bcp14> take that identity from a value the client states in a Record, because a client could state another participant's identity. No token or other credential for the provider enters Flow, as defined in <xref target="Records"/>. How a provider assertion is verified depends on the provider and the application, and is not defined here. A provider may give an identifier to a device account or to an anonymous account. If the application and the peer applications agree to accept that provider identity, the participant is authenticated under that identifier, and the host treats that participant equally with every other authenticated participant. If they do not agree, that identity is not accepted for that session.</t>
         </section>
         <section anchor="Reauth">
             <name>Re-authentication</name>
