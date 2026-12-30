@@ -15,13 +15,13 @@
     <keyword>CO-OP</keyword>
     <keyword>messaging</keyword>
     <abstract>
-      <t>This specification defines a messaging system: submission of messages, storage of messages in named stores, and retrieval and management of stored messages, using the Internet Coordination Protocol (CO-OP) as the transport. It lists the features required to submit a message, to fetch messages, to copy and move messages between stores, to manage stores, to append messages to stores, and to record the state of stored messages, derived from the operations commonly performed by widely deployed clients.</t>
+      <t>This specification defines a messaging system: submission of messages, storage of messages in named stores, and retrieval and management of stored messages, using the Internet Coordination Protocol (CO-OP) as the transport. It lists the features required to submit a message, to fetch messages, to copy and move messages between stores, to manage stores, to append messages to stores, to search and sort stored messages, and to record the state of stored messages, derived from the operations commonly performed by widely deployed clients.</t>
     </abstract>
   </front>
   <middle>
     <section title="Introduction">
       <t>This specification defines a messaging system. Participants submit messages and fetch messages using the Internet Coordination Protocol (CO-OP) <xref target="I-D.royer-coop"/> as the sole transport. Message objects are carried in shared Records, declared in the Flow Definition Language (FDL) <xref target="I-D.royer-coop-fdl"/>. A participant sets the variables of a Record, and CO-OP synchronizes them to the other participant, encoded in CBOR.</t>
-      <t>The feature set in this version is limited to the operations required to submit a message, to fetch messages, to copy and move messages between stores, to manage stores, to append messages to stores, and to record the state of stored messages. Later versions may add search and other capabilities.</t>
+      <t>The feature set in this version is limited to the operations required to submit a message, to fetch messages, to copy and move messages between stores, to manage stores, to append messages to stores, to search and sort stored messages, and to record the state of stored messages. Later versions may add other capabilities.</t>
     </section>
 
     <section title="Terminology and Conventions">
@@ -98,6 +98,8 @@
           <tr><td>IMAP</td><td>Subscribe and unsubscribe stores, list subscribed stores</td><td>MUST</td><td>Yes</td></tr>
           <tr><td>IMAP</td><td>Examine a store read-only</td><td>MUST</td><td>Yes (StoreStatus ReadOnly)</td></tr>
           <tr><td>IMAP</td><td>Append a message to a store, with flags and internal date</td><td>MUST</td><td>Yes</td></tr>
+          <tr><td>IMAP</td><td>Search a store by flags, dates, headers, text, keyword, and size</td><td>MUST</td><td>Yes</td></tr>
+          <tr><td>IMAP</td><td>Sort listed and searched messages</td><td>MUST</td><td>Yes</td></tr>
           <tr><td>POP</td><td>Retrieve complete message</td><td>MUST</td><td>Yes</td></tr>
           <tr><td>POP</td><td>Delete after retrieval</td><td>MAY</td><td>Yes (optional)</td></tr>
         </tbody>
@@ -119,7 +121,7 @@
           <tbody>
             <tr><td>Msg.Submission</td><td>Client</td><td>Submits a message.</td></tr>
             <tr><td>Msg.SubmitResult</td><td>Server</td><td>Says whether the submission was accepted.</td></tr>
-            <tr><td>Msg.FetchRequest</td><td>Client</td><td>Acknowledges, appends, copies, creates, deletes, gets, gets information about, lists, marks, moves, renames, and subscribes to stores and messages, and reports store status.</td></tr>
+            <tr><td>Msg.FetchRequest</td><td>Client</td><td>Acknowledges, appends, copies, creates, deletes, gets, gets information about, lists, marks, moves, renames, searches, and subscribes to stores and messages, and reports store status.</td></tr>
             <tr><td>Msg.FetchResult</td><td>Server</td><td>Answers the fetch request.</td></tr>
           </tbody>
         </table>
@@ -162,6 +164,7 @@
     &lt;Member Name="SubscribeStore" Value="13"/&gt;
     &lt;Member Name="UnsubscribeStore" Value="14"/&gt;
     &lt;Member Name="AppendMessage" Value="15"/&gt;
+    &lt;Member Name="SearchMessages" Value="16"/&gt;
   &lt;/Enum&gt;
 
   &lt;Enum Name="FlagMode" Type="UInt8"&gt;
@@ -195,6 +198,8 @@
     &lt;V Name="Content" Type="Blob" MaxSize="50000000"/&gt;
     &lt;V Name="Size" Type="UInt32"/&gt;
     &lt;V Name="Date" Type="String"/&gt;
+    &lt;V Name="Search" Type="String"/&gt;
+    &lt;V Name="Sort" Type="String"/&gt;
     &lt;V Name="RequestID" Type="UInt32" Default="0"
        BroadcastOnChange="true"/&gt;
   &lt;/Record&gt;
@@ -410,7 +415,7 @@
     </section>
 
     <section title="Fetch" anchor="Fetch">
-      <t>A client acknowledges, appends, copies, creates, deletes, gets, gets information about, lists, marks, moves, renames, and subscribes to stores and messages, and obtains store status, by setting Msg.FetchRequest. The server answers by setting Msg.FetchResult. The rules in <xref target="Requests"/> apply. Message state and flags are defined in <xref target="MessageState"/>. Copy, move, archive, and retention are defined in <xref target="CopyMove"/>. Partial retrieval and message information are defined in <xref target="PartialRetrieval"/>. Store management and status are defined in <xref target="StoreManagement"/>. Append is defined in <xref target="Append"/>.</t>
+      <t>A client acknowledges, appends, copies, creates, deletes, gets, gets information about, lists, marks, moves, renames, searches, and subscribes to stores and messages, and obtains store status, by setting Msg.FetchRequest. The server answers by setting Msg.FetchResult. The rules in <xref target="Requests"/> apply. Message state and flags are defined in <xref target="MessageState"/>. Copy, move, archive, and retention are defined in <xref target="CopyMove"/>. Partial retrieval and message information are defined in <xref target="PartialRetrieval"/>. Store management and status are defined in <xref target="StoreManagement"/>. Append is defined in <xref target="Append"/>. Search and sort are defined in <xref target="SearchSort"/>.</t>
 
       <section title="Msg.FetchRequest">
         <t>Set by the client. Action says what is wanted:</t>
@@ -428,6 +433,7 @@
           <li>MarkMessage: add, remove, or set flags on one message or a set of messages.</li>
           <li>MoveMessage: move one message or a set of messages to another store.</li>
           <li>RenameStore: rename a store.</li>
+          <li>SearchMessages: the identifiers and state of the messages in a store that match the search terms.</li>
           <li>StoreStatus: counts, total size, generation, next message number, and read-only indication for one store.</li>
           <li>SubscribeStore: add a store to the participant's subscribed stores.</li>
           <li>UnsubscribeStore: remove a store from the participant's subscribed stores.</li>
@@ -435,10 +441,10 @@
         <table>
           <thead><tr><th>Variable</th><th>Type</th><th>Meaning</th></tr></thead>
           <tbody>
-            <tr><td>Action</td><td>FetchAction</td><td>One of AcknowledgeMessage (3), AppendMessage (15), CopyMessage (5), CreateStore (8), DeleteMessage (2), DeleteStore (9), GetMessage (1), GetMessageInfo (7), ListMessages (0), ListStores (10), MarkMessage (4), MoveMessage (6), RenameStore (11), StoreStatus (12), SubscribeStore (13), and UnsubscribeStore (14).</td></tr>
+            <tr><td>Action</td><td>FetchAction</td><td>One of AcknowledgeMessage (3), AppendMessage (15), CopyMessage (5), CreateStore (8), DeleteMessage (2), DeleteStore (9), GetMessage (1), GetMessageInfo (7), ListMessages (0), ListStores (10), MarkMessage (4), MoveMessage (6), RenameStore (11), SearchMessages (16), StoreStatus (12), SubscribeStore (13), and UnsubscribeStore (14).</td></tr>
             <tr><td>Content</td><td>Blob</td><td>For AppendMessage, the complete RFC 5322 message to file in Store. Maximum 50,000,000 octets. It is filed as given and is not delivered to its recipients, as defined in <xref target="Append"/>.</td></tr>
             <tr><td>CreateDestination</td><td>Bool</td><td>For CopyMessage and MoveMessage, true to create DestinationStore as a personal store of the participant if it does not exist. Default false. When false and DestinationStore does not exist, the request is refused with Reason "invalid-store".</td></tr>
-            <tr><td>Cursor</td><td>String</td><td>Empty to list from the start. To continue a listing, the Cursor from the previous Msg.FetchResult, with the same Store and Filter for ListMessages, or the same SubscribedOnly for ListStores. Used only by ListMessages and ListStores.</td></tr>
+            <tr><td>Cursor</td><td>String</td><td>Empty to list from the start. To continue a listing, the Cursor from the previous Msg.FetchResult, with the same Store, Filter, and Sort for ListMessages, the same Store, Search, and Sort for SearchMessages, or the same SubscribedOnly for ListStores. Used only by ListMessages, ListStores, and SearchMessages.</td></tr>
             <tr><td>Date</td><td>String</td><td>For AppendMessage, the internal date to record for the new store entry, as a date-time string in UTC. Empty records the server time when the message is appended.</td></tr>
             <tr><td>DestinationStore</td><td>String</td><td>For CopyMessage and MoveMessage, the store to copy or move to, 1 to 64 octets. It MUST be a store the participant is authorized to write, or a store created as described for CreateDestination.</td></tr>
             <tr><td>Filter</td><td>String</td><td>For ListMessages, which store entries to list. One of, in alphabetical order: Acknowledged, All, Answered, Deleted, Draft, Flagged, NotDeleted, Read, Recent, Seen, Unacknowledged, Unread, and Unseen. Empty means All. A keyword name, as defined in <xref target="MessageState"/>, lists the entries carrying that keyword. Filter names are compared without regard to case. Any other value is refused with Reason "invalid-filter".</td></tr>
@@ -448,7 +454,7 @@
             <tr><td>HeadersOnly</td><td>Bool</td><td>True to get the headers only, false to get the full message or the part named by Part. Used only by GetMessage.</td></tr>
             <tr><td>Length</td><td>UInt32</td><td>For GetMessage, the number of octets to return from Offset. Zero returns to the end of the selected content. Default 0.</td></tr>
             <tr><td>LineCount</td><td>UInt32</td><td>For GetMessage with HeadersOnly true, also return the first LineCount lines of the body. Zero returns headers only. Default 0. Ignored otherwise.</td></tr>
-            <tr><td>MessageID</td><td>String</td><td>The identifier of one message, 1 to 128 octets. Used by GetMessage and GetMessageInfo, and by AcknowledgeMessage, CopyMessage, DeleteMessage, MarkMessage, and MoveMessage when one message is named. Not used by ListMessages.</td></tr>
+            <tr><td>MessageID</td><td>String</td><td>The identifier of one message, 1 to 128 octets. Used by GetMessage and GetMessageInfo, and by AcknowledgeMessage, CopyMessage, DeleteMessage, MarkMessage, and MoveMessage when one message is named. Not used by ListMessages or SearchMessages.</td></tr>
             <tr><td>MessageIDs</td><td>String array</td><td>The identifiers of a set of messages, 1 to 128 octets each, maximum 1000. Used by AcknowledgeMessage, CopyMessage, DeleteMessage, MarkMessage, and MoveMessage when more than one message is named.</td></tr>
             <tr><td>NewStore</td><td>String</td><td>For RenameStore, the new store name, 1 to 64 octets, as defined in <xref target="StoreManagement"/>. Renaming to an existing store name is refused with Reason "already-exists".</td></tr>
             <tr><td>Offset</td><td>UInt32</td><td>For GetMessage, the first octet of the selected content to return, counting from 0. Default 0.</td></tr>
@@ -456,12 +462,14 @@
             <tr><td>Peek</td><td>Bool</td><td>For GetMessage and GetMessageInfo, true to fetch without setting Seen or Read. Default false.</td></tr>
             <tr><td>ReadOnly</td><td>Bool</td><td>For StoreStatus, true to report the store as it would be opened read-only. Default false. It changes nothing about the store or the session, as defined in <xref target="StoreManagement"/>.</td></tr>
             <tr><td>RequestID</td><td>UInt32</td><td>Identifies the request.</td></tr>
+            <tr><td>Search</td><td>String</td><td>For SearchMessages, the search terms, separated by spaces, all of which a store entry MUST match, as defined in <xref target="SearchSort"/>. Empty matches every entry in the store. A term the server does not understand refuses the whole search with Reason "invalid-search".</td></tr>
             <tr><td>Size</td><td>UInt32</td><td>For AppendMessage, the size of Content in octets. It MUST equal the number of octets in Content, so the server can check that the content is complete.</td></tr>
+            <tr><td>Sort</td><td>String</td><td>For ListMessages and SearchMessages, the order of the results. One of, in alphabetical order: Arrival, Date, From, Size, and Subject. Empty means Arrival, oldest first. A leading "-" reverses the order, for example "-Date" for newest first. Any other value is refused with Reason "invalid-sort", as defined in <xref target="SearchSort"/>.</td></tr>
             <tr><td>Store</td><td>String</td><td>The store name, 1 to 64 octets, as defined in <xref target="StoreManagement"/>. For CopyMessage and MoveMessage, the source store. For AppendMessage, the store to file the message in. For CreateStore, the store to create. Not used by ListStores. For every other action, it MUST be a store the participant is authorized to access.</td></tr>
             <tr><td>SubscribedOnly</td><td>Bool</td><td>For ListStores, true to list only stores the participant is subscribed to. Default false.</td></tr>
           </tbody>
         </table>
-        <t>The server MUST ignore a variable that the Action does not use. For AcknowledgeMessage, CopyMessage, DeleteMessage, MarkMessage, and MoveMessage, exactly one of MessageID and MessageIDs MUST name the messages: MessageID for one message, MessageIDs for a set. A request that names both, or neither, or that continues a listing with a different Store or Filter, or a different SubscribedOnly, from the one its Cursor came from, is refused with Reason "invalid-request". A message identifier named more than once in MessageIDs is acted on once.</t>
+        <t>The server MUST ignore a variable that the Action does not use. For AcknowledgeMessage, CopyMessage, DeleteMessage, MarkMessage, and MoveMessage, exactly one of MessageID and MessageIDs MUST name the messages: MessageID for one message, MessageIDs for a set. A request that names both, or neither, or that continues a listing with a different Store, Filter, Search, or Sort, or a different SubscribedOnly, from the one its Cursor came from, is refused with Reason "invalid-request". A message identifier named more than once in MessageIDs is acted on once.</t>
       </section>
 
       <section title="Msg.FetchResult">
@@ -474,8 +482,8 @@
             <tr><td>Content</td><td>Blob</td><td>For GetMessage, the selected content: the headers, the named header fields, the headers and first body lines, one MIME body part, or the full RFC 5322 message, narrowed by Offset and Length when given, as defined in <xref target="PartialRetrieval"/>. Maximum 50,000,000 octets.</td></tr>
             <tr><td>Cursor</td><td>String</td><td>When More is true, an opaque token, 1 to 128 octets, that the client puts in its next request to get the identifiers that follow. Otherwise empty.</td></tr>
             <tr><td>Date</td><td>String</td><td>For GetMessageInfo, the internal date of the message, when it entered the store, as a date-time string in UTC.</td></tr>
-            <tr><td>Dates</td><td>String array</td><td>For ListMessages, the internal date of each listed message, when it entered the store, as a date-time string in UTC. Dates has the same number of entries as Identifiers, in the same order.</td></tr>
-            <tr><td>Deletable</td><td>Bool array</td><td>For ListMessages, whether each listed store entry can be deleted, as defined in <xref target="CopyMove"/>, with the same number of entries as Identifiers, in the same order. For GetMessageInfo, Deletable holds one entry, whether that store entry can be deleted.</td></tr>
+            <tr><td>Dates</td><td>String array</td><td>For ListMessages and SearchMessages, the internal date of each listed message, when it entered the store, as a date-time string in UTC. Dates has the same number of entries as Identifiers, in the same order.</td></tr>
+            <tr><td>Deletable</td><td>Bool array</td><td>For ListMessages and SearchMessages, whether each listed store entry can be deleted, as defined in <xref target="CopyMove"/>, with the same number of entries as Identifiers, in the same order. For GetMessageInfo, Deletable holds one entry, whether that store entry can be deleted.</td></tr>
             <tr><td>DeletedCount</td><td>UInt32</td><td>For StoreStatus, the number of entries marked Deleted.</td></tr>
             <tr><td>DestinationIdentifiers</td><td>String array</td><td>For AppendMessage, one entry, the message identifier the server assigned to the appended message. For CopyMessage and MoveMessage, the message identifier of each message copied or moved into DestinationStore, in request order, for the messages that succeeded. Maximum 1000.</td></tr>
             <tr><td>EnvelopeDate</td><td>String</td><td>For GetMessageInfo, the Date header field, as written. Empty if absent.</td></tr>
@@ -485,21 +493,21 @@
             <tr><td>EnvelopeTo</td><td>String array</td><td>For GetMessageInfo, the To and Cc addresses, as written, maximum 100. Empty if there are none.</td></tr>
             <tr><td>FailedIdentifiers</td><td>String array</td><td>For AcknowledgeMessage, CopyMessage, DeleteMessage, MarkMessage, and MoveMessage, the identifiers the request could not be performed for, in request order, whether one message or a set was named. Empty when it was performed for every named message.</td></tr>
             <tr><td>FailedReasons</td><td>String array</td><td>The Reason for each entry in FailedIdentifiers, in the same order. FailedReasons has the same number of entries as FailedIdentifiers.</td></tr>
-            <tr><td>Flags</td><td>String array</td><td>For ListMessages, the flags and keywords of each listed store entry, as one string of names separated by one space, in alphabetical order, with the same number of entries as Identifiers, in the same order. For GetMessageInfo, Flags holds one string, the flags and keywords of that store entry. An empty string means no flags.</td></tr>
-            <tr><td>Identifiers</td><td>String array</td><td>For ListMessages, the message identifiers, 1 to 128 octets each. Maximum 1000 in one result. Empty if no store entry matches.</td></tr>
+            <tr><td>Flags</td><td>String array</td><td>For ListMessages and SearchMessages, the flags and keywords of each listed store entry, as one string of names separated by one space, in alphabetical order, with the same number of entries as Identifiers, in the same order. For GetMessageInfo, Flags holds one string, the flags and keywords of that store entry. An empty string means no flags.</td></tr>
+            <tr><td>Identifiers</td><td>String array</td><td>For ListMessages and SearchMessages, the message identifiers, 1 to 128 octets each. Maximum 1000 in one result. Empty if no store entry matches.</td></tr>
             <tr><td>InReplyTo</td><td>String</td><td>For GetMessageInfo, the In-Reply-To header field, as written. Empty if absent. With References, it lets a client thread messages locally.</td></tr>
-            <tr><td>More</td><td>Bool</td><td>For ListMessages and ListStores, true if there are more entries after these.</td></tr>
+            <tr><td>More</td><td>Bool</td><td>For ListMessages, ListStores, and SearchMessages, true if there are more entries after these.</td></tr>
             <tr><td>NextMessageNumber</td><td>UInt64</td><td>For StoreStatus, a number greater than any the server has used in this store generation, for clients that track arrival order.</td></tr>
             <tr><td>PartList</td><td>String array</td><td>For GetMessageInfo, one entry for each MIME body part, in part-number order, maximum 1000. Each entry is the part number, the content type, and the size in octets, separated by one space, for example "1.2 text/plain 4812". A message with no MIME parts has one entry, for the body.</td></tr>
             <tr><td>ReadCount</td><td>UInt32</td><td>For StoreStatus, the number of entries read.</td></tr>
             <tr><td>ReadOnly</td><td>Bool</td><td>For StoreStatus, true when the participant cannot write the store, or when ReadOnly was true in the request and the store is reported as it would be opened read-only.</td></tr>
-            <tr><td>Reason</td><td>String</td><td>When Success is false, one of, in alphabetical order: "already-exists", "invalid-filter", "invalid-flag", "invalid-part", "invalid-request", "invalid-store", "not-deletable", "not-found", "read-only", and "unauthorized". Maximum 256 octets. Otherwise empty. The values in FailedReasons are from the same list.</td></tr>
+            <tr><td>Reason</td><td>String</td><td>When Success is false, one of, in alphabetical order: "already-exists", "invalid-filter", "invalid-flag", "invalid-part", "invalid-request", "invalid-search", "invalid-sort", "invalid-store", "not-deletable", "not-found", "read-only", and "unauthorized". Maximum 256 octets. Otherwise empty. The values in FailedReasons are from the same list.</td></tr>
             <tr><td>RecentCount</td><td>UInt32</td><td>For StoreStatus, the number of entries with Recent set.</td></tr>
             <tr><td>References</td><td>String array</td><td>For GetMessageInfo, the message identifiers in the References header field, in the order written, maximum 100. Empty if absent. With InReplyTo, it lets a client thread messages locally.</td></tr>
             <tr><td>RequestID</td><td>UInt32</td><td>The RequestID of the request being answered.</td></tr>
             <tr><td>RetainUntil</td><td>String</td><td>For GetMessageInfo, the retention time of the store entry, as a date-time string in UTC. Empty when the entry is not held under retention, as defined in <xref target="CopyMove"/>.</td></tr>
             <tr><td>Size</td><td>UInt32</td><td>For GetMessageInfo, the content size of the message in octets.</td></tr>
-            <tr><td>Sizes</td><td>UInt32 array</td><td>For ListMessages, the content size in octets of each listed message. Sizes has the same number of entries as Identifiers, in the same order.</td></tr>
+            <tr><td>Sizes</td><td>UInt32 array</td><td>For ListMessages and SearchMessages, the content size in octets of each listed message. Sizes has the same number of entries as Identifiers, in the same order.</td></tr>
             <tr><td>StoreGeneration</td><td>String</td><td>For StoreStatus, an opaque value that changes if the store identifiers are ever reassigned. A client that sees a new generation MUST list the store again and discard cached state for it.</td></tr>
             <tr><td>StoreGenerations</td><td>String array</td><td>For ListStores, the store generation of each listed store, with the same number of entries as StoreNames, in the same order.</td></tr>
             <tr><td>StoreNames</td><td>String array</td><td>For ListStores, the store names, in alphabetical order, maximum 1000 in one result.</td></tr>
@@ -627,12 +635,12 @@
           <tr><td>Draft</td><td>Client marking</td><td>The message is a draft being composed.</td></tr>
           <tr><td>Flagged</td><td>Client marking</td><td>Marked for attention.</td></tr>
           <tr><td>Read</td><td>Full GetMessage, whole-body part, or client marking</td><td>Full content opened. Implies Seen.</td></tr>
-          <tr><td>Recent</td><td>Server only</td><td>Arrived since the participant last listed the store. The server clears Recent after the final result of a listing that included the entry. Client marking of Recent is ignored.</td></tr>
+          <tr><td>Recent</td><td>Server only</td><td>Arrived since the participant last listed the store. The server clears Recent after the final result of a listing or search that included the entry. Client marking of Recent is ignored.</td></tr>
           <tr><td>Seen</td><td>GetMessage, GetMessageInfo, or client marking</td><td>Shown to the participant.</td></tr>
         </tbody>
       </table>
       <t>A keyword is a flag name other than the names above: letters, digits, and hyphen, 1 to 32 octets. Flag and keyword names are compared without regard to case. The server reports the flag names above in the spelling shown, and a keyword in the spelling first written for that store entry. A Flags name that is neither a flag name above nor a valid keyword is refused with Reason "invalid-flag", and no named message is marked.</t>
-      <t>ListMessages alone sets no flag, so a client that lists a store in the background does not mark its messages Seen. A client that displays a listing marks the displayed entries Seen with MarkMessage. GetMessage with HeadersOnly true sets Seen, unless Peek is true. GetMessage with HeadersOnly false and no Part named sets Seen and Read, unless Peek is true. GetMessage of a named Part sets Seen, and sets Read only when that part is the whole body, unless Peek is true; fetching one attachment does not by itself mark the message Read. GetMessageInfo sets Seen, unless Peek is true, and never sets Read or Acknowledged. A fetch with Peek true sets neither Seen nor Read.</t>
+      <t>ListMessages and SearchMessages alone set no flag, so a client that lists or searches a store in the background does not mark its messages Seen. A client that displays a listing marks the displayed entries Seen with MarkMessage. GetMessage with HeadersOnly true sets Seen, unless Peek is true. GetMessage with HeadersOnly false and no Part named sets Seen and Read, unless Peek is true. GetMessage of a named Part sets Seen, and sets Read only when that part is the whole body, unless Peek is true; fetching one attachment does not by itself mark the message Read. GetMessageInfo sets Seen, unless Peek is true, and never sets Read or Acknowledged. A fetch with Peek true sets neither Seen nor Read.</t>
       <t>MarkMessage with FlagMode Add adds the named flags. Adding Read also adds Seen. MarkMessage with FlagMode Remove removes the named flags. Removing Seen also removes Read, unless Read is named in the same request, in which case Seen stays. MarkMessage with FlagMode Set replaces the flags of each named store entry with exactly the named set, except that Acknowledged and Recent are kept as they were; a Set that names Read and not Seen also sets Seen. Acknowledged and Recent named in Flags are ignored by MarkMessage in every mode, and are not an error, so a client can send back a flag set it read from a listing. MarkMessage with no names in Flags adds and removes nothing in Add and Remove modes, and clears every flag except Acknowledged and Recent in Set mode. A MarkMessage request that would set Deleted on an entry held under retention fails for that entry with Reason "not-deletable", and changes no flag of that entry; removing Deleted from such an entry is allowed.</t>
       <t>AcknowledgeMessage sets Acknowledged, Read, and Seen on each named store entry, and the server records the time of acknowledgement. Acknowledging an entry that is already acknowledged succeeds and does not change the recorded time. There is no action that clears Acknowledged. When acknowledgement is recorded, the server sends a notification for the message, with Change "acknowledged", as defined in <xref target="MessageNotifications"/>, to registrants authorized for that store.</t>
       <t>These operations are available to every authenticated participant on the same terms. Authorization is per store, applied equally whatever method authenticated the participant, and no credential appears in a messaging Record.</t>
@@ -772,12 +780,68 @@
       </section>
     </section>
 
+    <section title="Search and Sort" anchor="SearchSort">
+      <t>SearchMessages searches the store named by Store, which the participant MUST be authorized to access. Search holds the search terms, separated by spaces. A store entry matches only when it matches every term. Empty Search matches every entry in the store. Term names are compared without regard to case. The terms are, in alphabetical order:</t>
+      <table>
+        <thead><tr><th>Term</th><th>Matches</th></tr></thead>
+        <tbody>
+          <tr><td>acknowledged</td><td>The Acknowledged flag is set.</td></tr>
+          <tr><td>answered</td><td>The Answered flag is set.</td></tr>
+          <tr><td>before:date</td><td>The internal date of the entry is before the date, given as a date in UTC in the form YYYY-MM-DD.</td></tr>
+          <tr><td>deleted</td><td>The Deleted flag is set.</td></tr>
+          <tr><td>draft</td><td>The Draft flag is set.</td></tr>
+          <tr><td>flagged</td><td>The Flagged flag is set.</td></tr>
+          <tr><td>from:text</td><td>The From header field contains the text, compared without regard to case.</td></tr>
+          <tr><td>keyword:name</td><td>The entry carries the keyword named, as defined in <xref target="MessageState"/>.</td></tr>
+          <tr><td>larger:number</td><td>The content size of the message is more than the number of octets given.</td></tr>
+          <tr><td>notdeleted</td><td>The Deleted flag is not set.</td></tr>
+          <tr><td>notdraft</td><td>The Draft flag is not set.</td></tr>
+          <tr><td>read</td><td>The Read flag is set.</td></tr>
+          <tr><td>recent</td><td>The Recent flag is set.</td></tr>
+          <tr><td>seen</td><td>The Seen flag is set.</td></tr>
+          <tr><td>since:date</td><td>The internal date of the entry is on or after the date, given as a date in UTC in the form YYYY-MM-DD.</td></tr>
+          <tr><td>smaller:number</td><td>The content size of the message is fewer than the number of octets given.</td></tr>
+          <tr><td>subject:text</td><td>The Subject header field contains the text, compared without regard to case.</td></tr>
+          <tr><td>text:text</td><td>The header fields or the body contain the text, compared without regard to case.</td></tr>
+          <tr><td>to:text</td><td>The To or Cc header field contains the text, compared without regard to case.</td></tr>
+          <tr><td>unacknowledged</td><td>The Acknowledged flag is not set.</td></tr>
+          <tr><td>unanswered</td><td>The Answered flag is not set.</td></tr>
+          <tr><td>unflagged</td><td>The Flagged flag is not set.</td></tr>
+          <tr><td>unread</td><td>The Read flag is not set.</td></tr>
+          <tr><td>unseen</td><td>The Seen flag is not set.</td></tr>
+        </tbody>
+      </table>
+      <t>The text after the colon in a from, subject, text, or to term is the rest of that term, so it cannot contain a space. A client that needs a phrase with spaces searches on the words as separate terms, which an entry must all match. A term the server does not understand, a date that is not a date in the form above, a number that is not a non-negative whole number, or a keyword name that is not a valid keyword refuses the whole search with Reason "invalid-search", and no results are returned, so a client never gets a silently wrong result set. A store that does not exist is refused with Reason "invalid-store", and a store the participant is not authorized to access is refused with Reason "unauthorized".</t>
+      <t>The results come back in the same arrays as ListMessages: Identifiers, with Flags, Sizes, Dates, and Deletable in the same order, index by index, at most 1000 in one result, with More and Cursor to continue, as defined in Msg.FetchResult. To continue a search, the client repeats the same Store, Search, and Sort with the Cursor from the previous result. Searching alone sets no flag, as defined in <xref target="MessageState"/>.</t>
+      <t>Sort orders the results of ListMessages and SearchMessages. Sort is one of, in alphabetical order: Arrival, Date, From, Size, and Subject. Empty Sort means Arrival. Arrival is the order the entries entered the store, oldest first. Date is the Date header field, oldest first; an entry with no Date header field, or one that cannot be read as a date, sorts by its internal date. From is the From header field, in alphabetical order without regard to case, with an entry that has no From header field first. Size is the content size in octets, smallest first. Subject is the Subject header field, decoded for display, in alphabetical order without regard to case, with an entry that has no Subject header field first. Entries that compare equal keep arrival order. A leading "-" reverses the order, for example "-Date" for newest first and "-Size" for largest first. Any other Sort value is refused with Reason "invalid-sort", and no results are returned.</t>
+      <t>There is no server threading action in this version. A client threads messages itself from the InReplyTo and References returned by GetMessageInfo, as defined in <xref target="PartialRetrieval"/>. Server-side threading is left for a later revision.</t>
+      <t>These operations are available to every authenticated participant on the same terms. Authorization is per store, applied equally whatever method authenticated the participant, and no credential appears in a messaging Record.</t>
+
+      <section title="Example: search a store">
+        <t>The client asks for the unseen messages from one sender in the store named "inbox", newest first:</t>
+        <sourcecode type="xml">
+&lt;Task Name="SearchInbox"&gt;
+  &lt;Begin/&gt;
+  &lt;Set VarRef="Msg.FetchRequest.Action" Value="SearchMessages"/&gt;
+  &lt;Set VarRef="Msg.FetchRequest.Store" Value="inbox"/&gt;
+  &lt;Set VarRef="Msg.FetchRequest.Search"
+       Value="unseen from:river@example.com"/&gt;
+  &lt;Set VarRef="Msg.FetchRequest.Sort" Value="-Date"/&gt;
+  &lt;Set VarRef="Msg.FetchRequest.Cursor" Value=""/&gt;
+  &lt;Set VarRef="Msg.FetchRequest.RequestID" Value="++"/&gt;
+  &lt;Commit/&gt;
+&lt;/Task&gt;
+        </sourcecode>
+        <t>The Task then waits for Msg.FetchResult with the same RequestID, as in the examples above. Identifiers holds the matching messages, newest first, with Flags, Sizes, Dates, and Deletable in the same order. A search term the server does not understand is refused with Reason "invalid-search" and returns no results.</t>
+      </section>
+    </section>
+
     <section title="Store Selection">
       <t>A participant MUST be able to name a message store in each request, as defined in <xref target="StoreManagement"/>. The store name is an identifier that resolves to a collection of messages the participant is authorized to access. There is no selected-store session state to set or to lose.</t>
     </section>
 
     <section title="Message Listing">
-      <t>A participant MUST be able to obtain the set of message identifiers present in a selected store, with the flags, size, internal date, and deletable indication of each listed entry. The listing is filtered by Filter, for example Unseen for only unseen messages, or a keyword for only the entries carrying that keyword. The identifiers are stable. Listing alone sets no flag, as defined in <xref target="MessageState"/>.</t>
+      <t>A participant MUST be able to obtain the set of message identifiers present in a selected store, with the flags, size, internal date, and deletable indication of each listed entry. The listing is filtered by Filter, for example Unseen for only unseen messages, or a keyword for only the entries carrying that keyword, and ordered by Sort. SearchMessages finds the entries matching search terms, in the same result arrays and the same order, as defined in <xref target="SearchSort"/>. The identifiers are stable. Listing alone sets no flag, as defined in <xref target="MessageState"/>.</t>
     </section>
 
     <section title="Partial Retrieval and Message Information" anchor="PartialRetrieval">
@@ -816,7 +880,7 @@
     </section>
 
     <section title="Goals">
-      <t>This version of the specification has six goals:</t>
+      <t>This version of the specification has seven goals:</t>
       <ul>
         <li>Enable a participant to submit a message to one or more recipients.</li>
         <li>Enable a participant to fetch messages from a store, including partial retrieval of message content.</li>
@@ -824,6 +888,7 @@
         <li>Enable a participant to copy and move messages between stores, including archiving by moving to the archive store.</li>
         <li>Enable a participant to create, delete, list, rename, and subscribe to stores, and to obtain the status of a store.</li>
         <li>Enable a participant to append a message directly to a store, for drafts, sent copies, and imported messages, without delivering it.</li>
+        <li>Enable a participant to search a store by flags, dates, headers, text, keyword, and size, and to sort listed and searched messages.</li>
       </ul>
       <t>All other messaging operations are out of scope for this version.</t>
     </section>
@@ -876,6 +941,7 @@
           <tr><td>Store selection</td><td>The fetcher MUST be able to select a store by name.</td></tr>
           <tr><td>Store management and status</td><td>The fetcher MUST be able to create, delete, list, rename, and subscribe to stores, and to obtain counts, total size, generation, next message number, owner, special use, subscribed, and read-only indication for stores, as defined in <xref target="StoreManagement"/>.</td></tr>
           <tr><td>Message listing</td><td>The fetcher MUST be able to obtain the set of message identifiers present in the store, with flags, size, and internal date, filtered by state or keyword.</td></tr>
+          <tr><td>Search and sort</td><td>The fetcher MUST be able to search a store by flags, dates, headers, text, keyword, and size, with an unknown term refusing the whole search, and to sort listed and searched messages by arrival, date, sender, size, or subject, in either direction, as defined in <xref target="SearchSort"/>.</td></tr>
           <tr><td>Append</td><td>The fetcher MUST be able to file a complete message directly in a store it can write, with flags and internal date, for drafts, sent copies, and imported messages, without delivering it to its recipients, as defined in <xref target="Append"/>.</td></tr>
           <tr><td>Copy and move</td><td>The fetcher MUST be able to copy and move messages between stores, including archiving by moving to the archive store, and to learn which listed entries cannot be deleted, as defined in <xref target="CopyMove"/>.</td></tr>
           <tr><td>Message state</td><td>The fetcher MUST be able to mark flags and keywords, and to acknowledge a message explicitly. Seen, read, and acknowledged are distinct states, as defined in <xref target="MessageState"/>.</td></tr>
@@ -893,7 +959,7 @@
       <t>The following are explicitly out of scope for this version and will be addressed in later revisions if needed:</t>
       <ul>
         <li>Delivery status notifications</li>
-        <li>Server-side search and sort</li>
+        <li>Server-side threading</li>
         <li>Shared store access control lists</li>
       </ul>
     </section>
