@@ -9,19 +9,19 @@
         <email>DouglasRoyer@gmail.com</email>
       </address>
     </author>
-    <date year="2026"/>
+    <date day="30" month="December" year="2026"/>
     <area>art</area>
     <workgroup>Independent Submission</workgroup>
     <keyword>CO-OP</keyword>
     <keyword>messaging</keyword>
     <abstract>
-      <t>This specification defines a messaging system that uses the Internet Coordination Protocol (CO-OP) as its transport. It lists the features required to submit a message and to fetch messages, derived from the operations commonly performed by widely deployed clients. The system is presented as a complete messaging service; it does not describe itself as a replacement for any existing protocol.</t>
+      <t>This specification defines a messaging system: submission of messages, storage of messages in named stores, and retrieval and management of stored messages, using the Internet Coordination Protocol (CO-OP) as the transport. It lists the features required to submit a message, to fetch messages, and to record the state of stored messages, derived from the operations commonly performed by widely deployed clients.</t>
     </abstract>
   </front>
   <middle>
     <section title="Introduction">
       <t>This specification defines a messaging system. Participants submit messages and fetch messages using the Internet Coordination Protocol (CO-OP) <xref target="I-D.royer-coop"/> as the sole transport. Message objects are carried in shared Records, declared in the Flow Definition Language (FDL) <xref target="I-D.royer-coop-fdl"/>. A participant sets the variables of a Record, and CO-OP synchronizes them to the other participant, encoded in CBOR.</t>
-      <t>The feature set in this version is limited to the operations required to submit a message and to fetch messages. Later versions may add store management, search, and other capabilities. The system is a messaging service; this document does not frame it as a substitute for any other protocol.</t>
+      <t>The feature set in this version is limited to the operations required to submit a message, to fetch messages, and to record the state of stored messages. Later versions may add store management, search, and other capabilities.</t>
     </section>
 
     <section title="Terminology and Conventions">
@@ -33,6 +33,7 @@
       <t>Message store (or store): a named collection of messages belonging to a participant or a group.</t>
       <t>Submit: the act of introducing a new message into the system so that it becomes available for fetch by the intended recipients.</t>
       <t>Fetch: the act of retrieving one or more messages (or portions of messages) from a store.</t>
+      <t>Store entry: a message in one store, identified by the pair of the store name and the message identifier. State such as flags belongs to a store entry, not to the message in every store.</t>
     </section>
 
     <section title="Participants">
@@ -59,7 +60,7 @@
 
     <section title="Chat">
       <t>Chat is a real-time or near-real-time exchange of messages among one or more participants. A chat message MAY contain MIME content <xref target="RFC2045"/>. The content may be text, one or more body parts, or any other MIME type the participants agree to exchange.</t>
-      <t>Chat messages are submitted and fetched using the same Records as other messages. The distinction between a chat message and a stored message is a matter of presentation and lifetime; both are message objects in this specification. Detailed chat semantics (threading, typing indicators, read receipts, and so on) are left for a later revision.</t>
+      <t>Chat messages are submitted and fetched using the same Records as other messages. The distinction between a chat message and a stored message is a matter of presentation and lifetime; both are message objects in this specification. Detailed chat semantics (threading, typing indicators, and so on) are left for a later revision.</t>
     </section>
 
     <section title="Feature Mapping from Existing Specifications">
@@ -88,6 +89,7 @@
           <tr><td>IMAP</td><td>Full message fetch</td><td>MUST</td><td>Yes</td></tr>
           <tr><td>IMAP</td><td>Stable message identifiers</td><td>MUST</td><td>Yes</td></tr>
           <tr><td>IMAP</td><td>Change notification without full poll</td><td>SHOULD</td><td>Yes</td></tr>
+          <tr><td>IMAP</td><td>Flags and keywords, seen / read / acknowledged state</td><td>MUST</td><td>Yes</td></tr>
           <tr><td>POP</td><td>Retrieve complete message</td><td>MUST</td><td>Yes</td></tr>
           <tr><td>POP</td><td>Delete after retrieval</td><td>MAY</td><td>Yes (optional)</td></tr>
         </tbody>
@@ -109,7 +111,7 @@
           <tbody>
             <tr><td>Msg.Submission</td><td>Client</td><td>Submits a message.</td></tr>
             <tr><td>Msg.SubmitResult</td><td>Server</td><td>Says whether the submission was accepted.</td></tr>
-            <tr><td>Msg.FetchRequest</td><td>Client</td><td>Lists, gets, or deletes messages.</td></tr>
+            <tr><td>Msg.FetchRequest</td><td>Client</td><td>Acknowledges, deletes, gets, lists, or marks messages.</td></tr>
             <tr><td>Msg.FetchResult</td><td>Server</td><td>Answers the fetch request.</td></tr>
           </tbody>
         </table>
@@ -139,6 +141,14 @@
     &lt;Member Name="ListMessages" Value="0"/&gt;
     &lt;Member Name="GetMessage" Value="1"/&gt;
     &lt;Member Name="DeleteMessage" Value="2"/&gt;
+    &lt;Member Name="AcknowledgeMessage" Value="3"/&gt;
+    &lt;Member Name="MarkMessage" Value="4"/&gt;
+  &lt;/Enum&gt;
+
+  &lt;Enum Name="FlagMode" Type="UInt8"&gt;
+    &lt;Member Name="Add" Value="0"/&gt;
+    &lt;Member Name="Remove" Value="1"/&gt;
+    &lt;Member Name="Set" Value="2"/&gt;
   &lt;/Enum&gt;
 
   &lt;!-- Set by the client --&gt;
@@ -148,6 +158,11 @@
     &lt;V Name="MessageID" Type="String"/&gt;
     &lt;V Name="HeadersOnly" Type="Bool" Default="false"/&gt;
     &lt;V Name="Cursor" Type="String"/&gt;
+    &lt;V Name="Filter" Type="String"/&gt;
+    &lt;V Name="FlagMode" Type="FlagMode" Default="Add"/&gt;
+    &lt;V Name="Flags" Type="String" MaxSize="32"/&gt;
+    &lt;V Name="MessageIDs" Type="String" MaxSize="1000"/&gt;
+    &lt;V Name="Peek" Type="Bool" Default="false"/&gt;
     &lt;V Name="RequestID" Type="UInt32" Default="0"
        BroadcastOnChange="true"/&gt;
   &lt;/Record&gt;
@@ -160,6 +175,11 @@
     &lt;V Name="Cursor" Type="String"/&gt;
     &lt;V Name="Content" Type="Blob" MaxSize="50000000"/&gt;
     &lt;V Name="Reason" Type="String"/&gt;
+    &lt;V Name="Dates" Type="String" MaxSize="1000"/&gt;
+    &lt;V Name="FailedIdentifiers" Type="String" MaxSize="1000"/&gt;
+    &lt;V Name="FailedReasons" Type="String" MaxSize="1000"/&gt;
+    &lt;V Name="Flags" Type="String" MaxSize="1000"/&gt;
+    &lt;V Name="Sizes" Type="UInt32" MaxSize="1000"/&gt;
     &lt;V Name="RequestID" Type="UInt32" Default="0"/&gt;
   &lt;/Record&gt;
 
@@ -327,27 +347,34 @@
     </section>
 
     <section title="Fetch" anchor="Fetch">
-      <t>A client lists, gets, and deletes messages by setting Msg.FetchRequest. The server answers by setting Msg.FetchResult. The rules in <xref target="Requests"/> apply.</t>
+      <t>A client acknowledges, deletes, gets, lists, and marks messages by setting Msg.FetchRequest. The server answers by setting Msg.FetchResult. The rules in <xref target="Requests"/> apply. Message state and flags are defined in <xref target="MessageState"/>.</t>
 
       <section title="Msg.FetchRequest">
         <t>Set by the client. Action says what is wanted:</t>
         <ul>
-          <li>ListMessages: the identifiers of the messages in a store.</li>
+          <li>AcknowledgeMessage: explicitly acknowledge one message or a set of messages.</li>
+          <li>DeleteMessage: remove one message or a set of messages from a store.</li>
           <li>GetMessage: one message.</li>
-          <li>DeleteMessage: remove one message from a store.</li>
+          <li>ListMessages: the identifiers and state of the messages in a store.</li>
+          <li>MarkMessage: add, remove, or set flags on one message or a set of messages.</li>
         </ul>
         <table>
           <thead><tr><th>Variable</th><th>Type</th><th>Meaning</th></tr></thead>
           <tbody>
-            <tr><td>Action</td><td>FetchAction</td><td>ListMessages, GetMessage, or DeleteMessage.</td></tr>
-            <tr><td>Store</td><td>String</td><td>The store name, 1 to 64 octets. MUST be a store the participant is authorized to access.</td></tr>
-            <tr><td>MessageID</td><td>String</td><td>The identifier of the message to get or delete, 1 to 128 octets. Not used by ListMessages.</td></tr>
+            <tr><td>Action</td><td>FetchAction</td><td>One of AcknowledgeMessage (3), DeleteMessage (2), GetMessage (1), ListMessages (0), and MarkMessage (4).</td></tr>
+            <tr><td>Cursor</td><td>String</td><td>Empty to list from the start. To continue a listing, the Cursor from the previous Msg.FetchResult, with the same Store and Filter. Used only by ListMessages.</td></tr>
+            <tr><td>Filter</td><td>String</td><td>For ListMessages, which store entries to list. One of, in alphabetical order: Acknowledged, All, Answered, Deleted, Draft, Flagged, NotDeleted, Read, Recent, Seen, Unacknowledged, Unread, and Unseen. Empty means All. A keyword name, as defined in <xref target="MessageState"/>, lists the entries carrying that keyword. Filter names are compared without regard to case. Any other value is refused with Reason "invalid-filter".</td></tr>
+            <tr><td>FlagMode</td><td>FlagMode</td><td>For MarkMessage, one of Add (0), Remove (1), and Set (2): add the named flags, remove them, or replace the flags of each named store entry with exactly the named set, subject to <xref target="MessageState"/>.</td></tr>
+            <tr><td>Flags</td><td>String array</td><td>For MarkMessage, the flag and keyword names to add, remove, or set. Maximum 32 names. An invalid name is refused with Reason "invalid-flag".</td></tr>
             <tr><td>HeadersOnly</td><td>Bool</td><td>True to get the headers only, false to get the full message. Used only by GetMessage.</td></tr>
-            <tr><td>Cursor</td><td>String</td><td>Empty to list from the start. To continue a listing, the Cursor from the previous Msg.FetchResult. Used only by ListMessages.</td></tr>
+            <tr><td>MessageID</td><td>String</td><td>The identifier of one message, 1 to 128 octets. Used by GetMessage, and by AcknowledgeMessage, DeleteMessage, and MarkMessage when one message is named. Not used by ListMessages.</td></tr>
+            <tr><td>MessageIDs</td><td>String array</td><td>The identifiers of a set of messages, 1 to 128 octets each, maximum 1000. Used by AcknowledgeMessage, DeleteMessage, and MarkMessage when more than one message is named.</td></tr>
+            <tr><td>Peek</td><td>Bool</td><td>For GetMessage, true to fetch without setting Seen or Read. Default false.</td></tr>
             <tr><td>RequestID</td><td>UInt32</td><td>Identifies the request.</td></tr>
+            <tr><td>Store</td><td>String</td><td>The store name, 1 to 64 octets. MUST be a store the participant is authorized to access.</td></tr>
           </tbody>
         </table>
-        <t>The server MUST ignore a variable that the Action does not use.</t>
+        <t>The server MUST ignore a variable that the Action does not use. For AcknowledgeMessage, DeleteMessage, and MarkMessage, exactly one of MessageID and MessageIDs MUST name the messages: MessageID for one message, MessageIDs for a set. A request that names both, or neither, or that continues a listing with a different Store or Filter from the one its Cursor came from, is refused with Reason "invalid-request". A message identifier named more than once in MessageIDs is acted on once.</t>
       </section>
 
       <section title="Msg.FetchResult">
@@ -355,16 +382,21 @@
         <table>
           <thead><tr><th>Variable</th><th>Type</th><th>Meaning</th></tr></thead>
           <tbody>
-            <tr><td>Success</td><td>Bool</td><td>True if the request succeeded.</td></tr>
-            <tr><td>Identifiers</td><td>String array</td><td>For ListMessages, the message identifiers, 1 to 128 octets each. Maximum 1000 in one result. Empty if the store has no messages.</td></tr>
-            <tr><td>More</td><td>Bool</td><td>For ListMessages, true if there are more identifiers after these.</td></tr>
-            <tr><td>Cursor</td><td>String</td><td>When More is true, an opaque token, 1 to 128 octets, that the client puts in its next request to get the identifiers that follow. Otherwise empty.</td></tr>
             <tr><td>Content</td><td>Blob</td><td>For GetMessage, the headers only if HeadersOnly was true; otherwise the full RFC 5322 message. Maximum 50,000,000 octets.</td></tr>
-            <tr><td>Reason</td><td>String</td><td>On failure, one of: "not-found", "unauthorized", "invalid-store". Maximum 256 octets. Otherwise empty.</td></tr>
+            <tr><td>Cursor</td><td>String</td><td>When More is true, an opaque token, 1 to 128 octets, that the client puts in its next request to get the identifiers that follow. Otherwise empty.</td></tr>
+            <tr><td>Dates</td><td>String array</td><td>For ListMessages, the internal date of each listed message, when it entered the store, as a date-time string in UTC. Dates has the same number of entries as Identifiers, in the same order.</td></tr>
+            <tr><td>FailedIdentifiers</td><td>String array</td><td>For AcknowledgeMessage, DeleteMessage, and MarkMessage on a set of messages, the identifiers the request could not be performed for, in request order. Empty when it was performed for every named message.</td></tr>
+            <tr><td>FailedReasons</td><td>String array</td><td>The Reason for each entry in FailedIdentifiers, in the same order. FailedReasons has the same number of entries as FailedIdentifiers.</td></tr>
+            <tr><td>Flags</td><td>String array</td><td>For ListMessages, the flags and keywords of each listed store entry, as one string of names separated by one space, in alphabetical order. An empty string means no flags. Flags has the same number of entries as Identifiers, in the same order.</td></tr>
+            <tr><td>Identifiers</td><td>String array</td><td>For ListMessages, the message identifiers, 1 to 128 octets each. Maximum 1000 in one result. Empty if no store entry matches.</td></tr>
+            <tr><td>More</td><td>Bool</td><td>For ListMessages, true if there are more identifiers after these.</td></tr>
+            <tr><td>Reason</td><td>String</td><td>When Success is false, one of, in alphabetical order: "invalid-filter", "invalid-flag", "invalid-request", "invalid-store", "not-found", and "unauthorized". Maximum 256 octets. Otherwise empty. The values in FailedReasons are from the same list.</td></tr>
             <tr><td>RequestID</td><td>UInt32</td><td>The RequestID of the request being answered.</td></tr>
+            <tr><td>Sizes</td><td>UInt32 array</td><td>For ListMessages, the content size in octets of each listed message. Sizes has the same number of entries as Identifiers, in the same order.</td></tr>
+            <tr><td>Success</td><td>Bool</td><td>True if the request was performed. For a set of messages, Success is true when the request was performed, and FailedIdentifiers names any messages it could not be performed for. Success is false only when the request itself was refused.</td></tr>
           </tbody>
         </table>
-        <t>For DeleteMessage, when Success is true the message has been removed from the store.</t>
+        <t>For DeleteMessage, a named message that is not in FailedIdentifiers, and a single named message when Success is true, has been removed from the store.</t>
       </section>
 
       <section title="Example: list a store">
@@ -378,6 +410,7 @@
     &lt;Begin/&gt;
     &lt;Set VarRef="Msg.FetchRequest.Action" Value="ListMessages"/&gt;
     &lt;Set VarRef="Msg.FetchRequest.Store" Value="inbox"/&gt;
+    &lt;Set VarRef="Msg.FetchRequest.Filter" Value="All"/&gt;
     &lt;Set VarRef="Msg.FetchRequest.Cursor" Value="${NextCursor}"/&gt;
     &lt;Set VarRef="Msg.FetchRequest.RequestID" Value="++"/&gt;
     &lt;Commit/&gt;
@@ -403,6 +436,12 @@
       &lt;Call CallableRef="ShowMessage"&gt;
         &lt;Param Name="MessageID"
                Value="${Msg.FetchResult.Identifiers[${I}]}"/&gt;
+        &lt;Param Name="Flags"
+               Value="${Msg.FetchResult.Flags[${I}]}"/&gt;
+        &lt;Param Name="Size"
+               Value="${Msg.FetchResult.Sizes[${I}]}"/&gt;
+        &lt;Param Name="Date"
+               Value="${Msg.FetchResult.Dates[${I}]}"/&gt;
       &lt;/Call&gt;
     &lt;/ForEach&gt;
 
@@ -418,7 +457,7 @@
       </section>
 
       <section title="Example: get a message">
-        <t>The application starts this Task with the identifier of the message it wants. Deleting a message is the same, with the Action DeleteMessage:</t>
+        <t>The application starts this Task with the identifier of the message it wants. This fetch is not a peek, so it marks the message Seen and Read, as defined in <xref target="MessageState"/>. Deleting a message is the same, with the Action DeleteMessage:</t>
         <sourcecode type="xml">
 &lt;Task Name="GetMessage"&gt;
   &lt;Param Name="MessageID" Type="String"/&gt;
@@ -427,6 +466,7 @@
   &lt;Set VarRef="Msg.FetchRequest.Store" Value="inbox"/&gt;
   &lt;Set VarRef="Msg.FetchRequest.MessageID" Value="${MessageID}"/&gt;
   &lt;Set VarRef="Msg.FetchRequest.HeadersOnly" Value="false"/&gt;
+  &lt;Set VarRef="Msg.FetchRequest.Peek" Value="false"/&gt;
   &lt;Set VarRef="Msg.FetchRequest.RequestID" Value="++"/&gt;
   &lt;Commit/&gt;
 
@@ -456,20 +496,74 @@
       </section>
     </section>
 
+    <section title="Message State and Flags" anchor="MessageState">
+      <t>Each message in a store carries flags. Seen means the participant has been shown the message or its headers. Read means the participant has opened the full content, and implies Seen. Acknowledged means the participant has explicitly acknowledged the message, and implies Read and Seen. Acknowledgement happens only when the participant asks for it with AcknowledgeMessage; listing or fetching a message never acknowledges it. Answered, Deleted, Draft, and Flagged record what the participant has done with the message. Recent is set by the server on arrival and cleared by the server; a client cannot set or clear it. Any other flag name is a keyword, a label the client chooses. Flags belong to the message in one store: the same message in another store has its own flags.</t>
+      <table>
+        <thead><tr><th>Flag</th><th>Set by</th><th>Meaning</th></tr></thead>
+        <tbody>
+          <tr><td>Acknowledged</td><td>AcknowledgeMessage only</td><td>Explicitly acknowledged. Implies Read and Seen. Cannot be cleared.</td></tr>
+          <tr><td>Answered</td><td>Client marking</td><td>The participant has replied to the message.</td></tr>
+          <tr><td>Deleted</td><td>Client marking</td><td>Marked for deletion. Marking a message Deleted does not remove it from the store; DeleteMessage removes it.</td></tr>
+          <tr><td>Draft</td><td>Client marking</td><td>The message is a draft being composed.</td></tr>
+          <tr><td>Flagged</td><td>Client marking</td><td>Marked for attention.</td></tr>
+          <tr><td>Read</td><td>Full GetMessage, or client marking</td><td>Full content opened. Implies Seen.</td></tr>
+          <tr><td>Recent</td><td>Server only</td><td>Arrived since the participant last listed the store. The server clears Recent after the final result of a listing that included the entry. Client marking of Recent is ignored.</td></tr>
+          <tr><td>Seen</td><td>Headers GetMessage, or client marking</td><td>Shown to the participant.</td></tr>
+        </tbody>
+      </table>
+      <t>A keyword is a flag name other than the names above: letters, digits, and hyphen, 1 to 32 octets. Flag and keyword names are compared without regard to case. The server reports the flag names above in the spelling shown, and a keyword in the spelling first written for that store entry. A Flags name that is neither a flag name above nor a valid keyword is refused with Reason "invalid-flag", and no named message is marked.</t>
+      <t>ListMessages alone sets no flag, so a client that lists a store in the background does not mark its messages Seen. A client that displays a listing marks the displayed entries Seen with MarkMessage. GetMessage with HeadersOnly true sets Seen, unless Peek is true. GetMessage with HeadersOnly false sets Seen and Read, unless Peek is true. A fetch with Peek true sets neither Seen nor Read.</t>
+      <t>MarkMessage with FlagMode Add adds the named flags. Adding Read also adds Seen. MarkMessage with FlagMode Remove removes the named flags. Removing Seen also removes Read, unless Read is named in the same request, in which case Seen stays. MarkMessage with FlagMode Set replaces the flags of each named store entry with exactly the named set, except that Acknowledged and Recent are kept as they were; a Set that names Read and not Seen also sets Seen. Acknowledged and Recent named in Flags are ignored by MarkMessage in every mode, and are not an error, so a client can send back a flag set it read from a listing. MarkMessage with no names in Flags adds and removes nothing in Add and Remove modes, and clears every flag except Acknowledged and Recent in Set mode.</t>
+      <t>AcknowledgeMessage sets Acknowledged, Read, and Seen on each named store entry, and the server records the time of acknowledgement. Acknowledging an entry that is already acknowledged succeeds and does not change the recorded time. There is no action that clears Acknowledged. When acknowledgement is recorded, the server sends a notification for the message, with Change "acknowledged", as defined in <xref target="MessageNotifications"/>, to registrants authorized for that store.</t>
+      <t>These operations are available to every authenticated participant on the same terms. Authorization is per store, applied equally whatever method authenticated the participant, and no credential appears in a messaging Record.</t>
+
+      <section title="Example: mark and acknowledge messages">
+        <t>The client marks two messages Seen, then acknowledges one of them. Marking and acknowledgement are separate requests, because acknowledgement is explicit:</t>
+        <sourcecode type="xml">
+&lt;Task Name="MarkSeen"&gt;
+  &lt;Begin/&gt;
+  &lt;Set VarRef="Msg.FetchRequest.Action" Value="MarkMessage"/&gt;
+  &lt;Set VarRef="Msg.FetchRequest.Store" Value="inbox"/&gt;
+  &lt;Set VarRef="Msg.FetchRequest.MessageID" Remove="true"/&gt;
+  &lt;Set VarRef="Msg.FetchRequest.MessageIDs" Remove="true"/&gt;
+  &lt;Append VarRef="Msg.FetchRequest.MessageIDs" Value="abc123"/&gt;
+  &lt;Append VarRef="Msg.FetchRequest.MessageIDs" Value="def456"/&gt;
+  &lt;Set VarRef="Msg.FetchRequest.Flags" Remove="true"/&gt;
+  &lt;Append VarRef="Msg.FetchRequest.Flags" Value="Seen"/&gt;
+  &lt;Set VarRef="Msg.FetchRequest.FlagMode" Value="Add"/&gt;
+  &lt;Set VarRef="Msg.FetchRequest.RequestID" Value="++"/&gt;
+  &lt;Commit/&gt;
+&lt;/Task&gt;
+
+&lt;Task Name="AcknowledgeOne"&gt;
+  &lt;Begin/&gt;
+  &lt;Set VarRef="Msg.FetchRequest.Action"
+       Value="AcknowledgeMessage"/&gt;
+  &lt;Set VarRef="Msg.FetchRequest.Store" Value="inbox"/&gt;
+  &lt;Set VarRef="Msg.FetchRequest.MessageID" Value="abc123"/&gt;
+  &lt;Set VarRef="Msg.FetchRequest.MessageIDs" Remove="true"/&gt;
+  &lt;Set VarRef="Msg.FetchRequest.RequestID" Value="++"/&gt;
+  &lt;Commit/&gt;
+&lt;/Task&gt;
+        </sourcecode>
+        <t>Each Task then waits for Msg.FetchResult with the same RequestID, as in the examples above. For MarkSeen, FailedIdentifiers names any of the two messages that could not be marked, with the reason for each in FailedReasons.</t>
+      </section>
+    </section>
+
     <section title="Store Selection">
       <t>A participant MUST be able to select a message store by name. The store name is an identifier that resolves to a collection of messages the participant is authorized to access.</t>
     </section>
 
     <section title="Message Listing">
-      <t>A participant MUST be able to obtain the set of message identifiers present in a selected store. The listing MAY be filtered by the participant (for example, only unseen messages). The identifiers are stable.</t>
+      <t>A participant MUST be able to obtain the set of message identifiers present in a selected store, with the flags, size, and internal date of each listed entry. The listing is filtered by Filter, for example Unseen for only unseen messages, or a keyword for only the entries carrying that keyword. The identifiers are stable. Listing alone sets no flag, as defined in <xref target="MessageState"/>.</t>
     </section>
 
     <section title="Partial Retrieval">
-      <t>A participant MUST be able to retrieve selected portions of a message without transferring the entire message. Portions include the header section and individual MIME body parts. The request identifies the message and the desired portions.</t>
+      <t>A participant MUST be able to retrieve selected portions of a message without transferring the entire message. Portions include the header section and individual MIME body parts. The request identifies the message and the desired portions. Retrieving the headers sets Seen, unless Peek is true, as defined in <xref target="MessageState"/>.</t>
     </section>
 
     <section title="Full Retrieval">
-      <t>A participant MUST be able to retrieve the complete message, including all headers and body parts.</t>
+      <t>A participant MUST be able to retrieve the complete message, including all headers and body parts. Retrieving the complete message sets Seen and Read, unless Peek is true, as defined in <xref target="MessageState"/>.</t>
     </section>
 
     <section title="Stable Identifiers">
@@ -496,10 +590,11 @@
     </section>
 
     <section title="Goals">
-      <t>This version of the specification has two goals:</t>
+      <t>This version of the specification has three goals:</t>
       <ul>
         <li>Enable a participant to submit a message to one or more recipients.</li>
         <li>Enable a participant to fetch messages from a store, including partial retrieval of message content.</li>
+        <li>Enable a participant to record and read the state of stored messages, including seen, read, and acknowledged.</li>
       </ul>
       <t>All other messaging operations are out of scope for this version.</t>
     </section>
@@ -550,7 +645,8 @@
         <tbody>
           <tr><td>Authentication</td><td>The fetcher MUST be authenticated and authorized for the store.</td></tr>
           <tr><td>Store selection</td><td>The fetcher MUST be able to select a store by name.</td></tr>
-          <tr><td>Message listing</td><td>The fetcher MUST be able to obtain the set of message identifiers present in the store.</td></tr>
+          <tr><td>Message listing</td><td>The fetcher MUST be able to obtain the set of message identifiers present in the store, with flags, size, and internal date, filtered by state or keyword.</td></tr>
+          <tr><td>Message state</td><td>The fetcher MUST be able to mark flags and keywords, and to acknowledge a message explicitly. Seen, read, and acknowledged are distinct states, as defined in <xref target="MessageState"/>.</td></tr>
           <tr><td>Partial retrieval</td><td>The fetcher MUST be able to retrieve only selected portions of a message (for example headers, or a single body part) without transferring the entire message.</td></tr>
           <tr><td>Full retrieval</td><td>The fetcher MUST be able to retrieve the complete message.</td></tr>
           <tr><td>Stable identifiers</td><td>Each message MUST have an identifier that remains stable across sessions so that a client can avoid re-fetching content it already holds.</td></tr>
@@ -563,12 +659,11 @@
     <section title="Out of Scope for This Version">
       <t>The following are explicitly out of scope for this version and will be addressed in later revisions if needed:</t>
       <ul>
-        <li>Folder creation, deletion, and renaming</li>
-        <li>Server-side search and sort</li>
-        <li>Message flags and keywords beyond a minimal seen/unseen state</li>
-        <li>Message move and copy between stores</li>
-        <li>Shared store access control lists</li>
         <li>Delivery status notifications</li>
+        <li>Folder creation, deletion, and renaming</li>
+        <li>Message move and copy between stores</li>
+        <li>Server-side search and sort</li>
+        <li>Shared store access control lists</li>
       </ul>
     </section>
 
