@@ -9,7 +9,7 @@
         <email>DouglasRoyer@gmail.com</email>
       </address>
     </author>
-    <date year="2026"/>
+    <date day="30" month="December" year="2026"/>
     <area>art</area>
     <workgroup>Independent Submission</workgroup>
     <keyword>CO-OP</keyword>
@@ -59,6 +59,11 @@
       <t>An Event never crosses the network, as defined in <xref target="I-D.royer-coop-fdl"/>. When a change to one of these Records arrives, the receiver's own Flow implementation fires a VariableChanged Event, and a Task waiting for it runs.</t>
     </section>
 
+    <section title="Authentication" anchor="Authentication">
+      <t>Participants are authenticated as defined in the authentication companion <xref target="I-D.royer-coop-auth"/>. Any authentication method may be used. Which providers an application accepts depends on the application; Meta and Epic are examples, not a fixed list. A provider may give an identifier to a device account or an anonymous account; if the application and peer applications agree to accept that identity, the participant is authenticated under it and is treated equally with every other authenticated participant. A server must include the certificate method in the methods it offers, so at least one method is available for interoperability; that does not mean the certificate method must be used. The host must treat all authenticated participants equally, whatever method authenticated them.</t>
+      <t>Session authentication is for session access and for deciding whose interest a registration is. It does not make the registrant the owner of a target, and registering interest grants no authority over the target. No credential enters Flow, and no credential appears in a Notify Record, including Notify.Notice.Body.</t>
+    </section>
+
     <section title="Session" anchor="Session">
       <t>CO-OP sends a shared change to every participant in a session. Notifications are private to one client, so the Records in this specification MUST be used only in a session that has exactly two participants: one client and one server. The server is the host of that session. The server MUST NOT admit a third participant to it.</t>
       <t>A server that serves several clients has a separate session, with its own copy of these Records, for each of them.</t>
@@ -72,7 +77,7 @@
         <li>A collection name: the name of a store or other collection (for example a message store name).</li>
         <li>An occurrence name: a name the application defines for something that happens, such as "Msg.Submitted", when the client wants to know each time it does.</li>
       </ul>
-      <t>The application defines which forms it accepts and how a target string is resolved. The server MUST refuse a registration for a target it does not recognize.</t>
+      <t>The application defines which forms it accepts and how a target string is resolved. A registration or poll is accepted only for a target the registrant is authorized to observe, under the authorization restriction of the companion that defines the target. A target the registrant may not observe and a target that does not exist MUST NOT be distinguishable through Reason, timing, or notification behaviour. The refusal reasons are defined in <xref target="Reply"/>.</t>
     </section>
 
     <section title="Record Definitions" anchor="Records">
@@ -156,11 +161,17 @@
           <thead><tr><th>Variable</th><th>Meaning</th></tr></thead>
           <tbody>
             <tr><td>Accepted</td><td>True if the request was accepted, false if it was refused.</td></tr>
-            <tr><td>Reason</td><td>When Accepted is false, why the request was refused. Otherwise empty.</td></tr>
+            <tr><td>Reason</td><td>When Accepted is false, one of the closed alphabetical list of refusal reasons below. When Accepted is true, empty.</td></tr>
             <tr><td>RequestID</td><td>The RequestID of the request being answered.</td></tr>
           </tbody>
         </table>
         <t>The server MUST answer every request, and MUST set all three variables between one Begin and Commit. The client MUST ignore a reply whose RequestID is not that of the request it is waiting on.</t>
+        <t>Reason is one of these values, in alphabetical order, and no other value is used:</t>
+        <ul>
+          <li>invalid-request: the request itself is not well formed, for example a variable its Action uses was not set.</li>
+          <li>invalid-target: the target string is malformed. This value is only for a malformed target string, never for a well-formed target that is absent or forbidden.</li>
+          <li>unauthorized: the target does not exist, or the registrant may not observe it. The same value is used for both, so the two cases are not distinguishable.</li>
+        </ul>
       </section>
 
       <section title="Notify.Notice" anchor="Notice">
@@ -171,7 +182,7 @@
             <tr><td>Target</td><td>The target that changed, as the client registered it.</td></tr>
             <tr><td>Change</td><td>The nature of the change, from <xref target="ChangeValues"/>.</td></tr>
             <tr><td>Timestamp</td><td>When the change happened.</td></tr>
-            <tr><td>Body</td><td>Optional application-specific content.</td></tr>
+            <tr><td>Body</td><td>Optional application-specific content. It MUST NOT contain a credential, as stated in <xref target="Authentication"/>.</td></tr>
             <tr><td>Number</td><td>Identifies the notification. The server adds 1 to it for each one.</td></tr>
           </tbody>
         </table>
@@ -312,7 +323,7 @@
     </section>
 
     <section title="Security Considerations">
-      <t>CO-OP does not authenticate participants; the client is authenticated as defined in <xref target="I-D.royer-coop-auth"/>. A server MUST know the authenticated identity of the client before it accepts a request, and MUST refuse a registration or poll for a target that client is not permitted to observe. If the client later loses that permission, the server MUST stop sending notifications for the target.</t>
+      <t>CO-OP does not authenticate participants; the client is authenticated as defined in <xref target="I-D.royer-coop-auth"/> and <xref target="Authentication"/>. A server MUST know the authenticated identity of the client before it accepts a request. A registration or poll is accepted only for a target the registrant is authorized to observe, under the authorization restriction of the companion that defines the target. A target the registrant may not observe and a target that does not exist MUST NOT be distinguishable through Reason, timing, or notification behaviour: both are refused with Reason "unauthorized", and "invalid-target" is used only for a malformed target string. If the client later loses permission to observe a target, the server MUST stop sending notifications for the target.</t>
       <t>Every participant in a session receives its shared Records. The rule in <xref target="Session"/> that a session has only one client and one server is what keeps one client's interests and notifications from being seen by another.</t>
       <t>The transport MUST provide confidentiality and integrity.</t>
       <t>A client that registers many targets, or that never sets Notify.Received, causes the server to store notifications. A server SHOULD limit the number of interests and outstanding notifications it holds for each client. When it discards notifications because of such a limit, it SHOULD discard the oldest first.</t>
