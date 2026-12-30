@@ -643,6 +643,7 @@
             <name>Record Definitions</name>
             <t>Events are local: an Event never crosses the network, as defined in <xref target="I-D.royer-coop-fdl"/>. What crosses the network is a change to a shared Record. When a change arrives, the receiver's own Flow implementation fires a VariableChanged Event, and a Task waiting for it runs.</t>
             <t>Authentication uses six shared Records. Each is set by one side and read by the other:</t>
+            <t>Authentication data does not enter Flow. A token, a SCRAM message, and any other credential in Auth.Request.Data or Auth.Reply.Data are set and read only by the host application, outside Flow, through the CO-OP interface. Flow code <bcp14>MUST NOT</bcp14> read, set, copy, or pass such data, and no Flow Param, variable, or Event carries it. Flow sees only the outcome: whether the participant is signed in, the participant identity, whether a request was accepted or refused, the reason, and notices. An application that needs Flow to start sign-in asks the host by provider and purpose only, as in the examples.</t>
             <table>
                 <thead>
                     <tr>
@@ -822,7 +823,7 @@
                         <tr>
                             <td>Data</td>
                             <td>String</td>
-                            <td>For oauth, the access token. For SCRAM, the client-first or client-final message.</td>
+                            <td>For oauth, the access token. For SCRAM, the client-first or client-final message. Host application only; it does not enter Flow.</td>
                         </tr>
                         <tr>
                             <td>RequestID</td>
@@ -853,7 +854,7 @@
                         <tr>
                             <td>Data</td>
                             <td>String</td>
-                            <td>For SCRAM, the server-first or server-final message. Otherwise empty.</td>
+                            <td>For SCRAM, the server-first or server-final message. Otherwise empty. Host application only; it does not enter Flow.</td>
                         </tr>
                         <tr>
                             <td>Identity</td>
@@ -987,7 +988,7 @@
         </section>
         <section anchor="Examples">
             <name>Examples</name>
-            <t>In these examples, AuthSucceeded, AuthFailed, NoAnswer, ChooseMethod, SaveCertificateAndReconnect, RenewCertificate, ProcessSigningRequest, and CheckCredential are Callables that the application provides.</t>
+            <t>In these examples, AuthSucceeded, AuthFailed, NoAnswer, ChooseMethod, SaveCertificateAndReconnect, RenewCertificate, ProcessSigningRequest, CheckCredential, and SignInWithProvider are Callables that the application provides.</t>
             <section>
                 <name>Client: start</name>
                 <t>When the client joins, Auth.Offer says whether its certificate has already signed it in. If not, the application chooses what to do:</t>
@@ -1088,28 +1089,24 @@
                 <t>ProcessSigningRequest reads Auth.CertificateRequest[${ClientID}].SigningRequest, checks it, issues the certificate or decides not to, and calls SendCertificateReply.</t>
             </section>
             <section>
-                <name>Client: sign in with a token</name>
-                <t>The application obtains an access token and starts this Task with it:</t>
+                <name>Client: sign in with a provider</name>
+                <t>Flow asks the host application to sign in by provider and purpose only. The host obtains and presents the token outside Flow, sets Auth.Request outside Flow, and removes Auth.Request.Data when the exchange ends. Flow waits only for the outcome:</t>
                 <sourcecode type="xml">
-&lt;Task Name="SignInWithToken"&gt;
-  &lt;Param Name="Token" Type="String"/&gt;
+&lt;Task Name="SignIn"&gt;
+  &lt;Param Name="Provider" Type="String"/&gt;
+  &lt;Param Name="Purpose" Type="String"/&gt;
   &lt;Begin/&gt;
-  &lt;Set VarRef="Auth.Request.Method" Value="oauth"/&gt;
-  &lt;Set VarRef="Auth.Request.Data" Value="${Token}"/&gt;
-  &lt;Set VarRef="Auth.Request.RequestID" Value="++"/&gt;
-  &lt;Commit/&gt;
+  &lt;Call CallableRef="SignInWithProvider"&gt;
+    &lt;Param Name="Provider" Value="${Provider}"/&gt;
+    &lt;Param Name="Purpose" Value="${Purpose}"/&gt;
+  &lt;/Call&gt;
 
-  &lt;Wait VarRef="Auth.Reply.RequestID"
-        Op="=${Auth.Request.RequestID}" Timeout="30"&gt;
+  &lt;Wait VarRef="Auth.Reply.State" Timeout="30"&gt;
     &lt;OnTimeout&gt;
-      &lt;Set VarRef="Auth.Request.Data" Remove="true"/&gt;
       &lt;Call CallableRef="NoAnswer"/&gt;
       &lt;Return/&gt;
     &lt;/OnTimeout&gt;
   &lt;/Wait&gt;
-
-  &lt;!-- Do not leave the token in the shared Record --&gt;
-  &lt;Set VarRef="Auth.Request.Data" Remove="true"/&gt;
 
   &lt;If VarRef="Auth.Reply.State" Op="=Accepted"&gt;
     &lt;Then&gt;
@@ -1149,13 +1146,11 @@
 &lt;Callable Name="SendAuthReply"&gt;
   &lt;Param Name="RequestID" Type="UInt32"/&gt;
   &lt;Param Name="State" Type="Auth.AuthState"/&gt;
-  &lt;Param Name="Data" Type="String" Default=""/&gt;
   &lt;Param Name="Identity" Type="String" Default=""/&gt;
   &lt;Param Name="Reason" Type="String" Default=""/&gt;
   &lt;Param Name="URL" Type="String" Default=""/&gt;
   &lt;Begin/&gt;
   &lt;Set VarRef="Auth.Reply.State" Value="${State}"/&gt;
-  &lt;Set VarRef="Auth.Reply.Data" Value="${Data}"/&gt;
   &lt;Set VarRef="Auth.Reply.Identity" Value="${Identity}"/&gt;
   &lt;Set VarRef="Auth.Reply.Reason" Value="${Reason}"/&gt;
   &lt;Set VarRef="Auth.Reply.URL" Value="${URL}"/&gt;
@@ -1163,7 +1158,7 @@
   &lt;Commit/&gt;
 &lt;/Callable&gt;
         </sourcecode>
-                <t>CheckCredential reads Auth.Request[${ClientID}].Method and Data, checks them, and calls SendAuthReply.</t>
+                <t>CheckCredential is host application code, outside Flow. It reads Auth.Request[${ClientID}].Method and Data, checks them, sets Auth.Reply.Data outside Flow when the exchange continues, and calls SendAuthReply for the outcome. The Flow Task passes only the client and request identifiers.</t>
             </section>
             <section>
                 <name>Client: watch for notices</name>
@@ -1204,7 +1199,7 @@
         <section>
             <name>Security Considerations</name>
             <t>Methods that transmit a reusable password are not used. TLS 1.3 or later is required for transport protection. Certificate validation, revocation checking, audience restriction, replay protection, and identity-change handling are normative requirements of this specification.</t>
-            <t>The rule in <xref target="Session"/> that a session has only one client and one server is what keeps a client's token or SCRAM messages from being seen by another participant.</t>
+            <t>The rule in <xref target="Session"/> that a session has only one client and one server is what keeps a client's token or SCRAM messages from being seen by another participant. The rule in <xref target="Records"/> that authentication data does not enter Flow keeps it out of Flow code, Flow variables, and Flow Events on both sides.</t>
             <t>A server that issues certificates is a certificate authority. Anyone who obtains its signing key can impersonate any of its clients. The signing key MUST NOT be the key of the server's own TLS certificate, and SHOULD be kept where a compromise of the application server does not expose it.</t>
             <t>A server that issues certificates to clients that are not authenticated lets anyone create participant identities. It SHOULD limit how many it issues, for example for each network address, and MUST NOT treat such a certificate as proof of anything more than that this is the same participant as before.</t>
             <t>A server SHOULD limit the rate of failed authentication attempts, for each participant identity and for each network address, to slow the guessing of passwords.</t>
