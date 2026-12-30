@@ -22,6 +22,8 @@
     <section title="Introduction">
       <t>This specification defines a messaging system. Participants submit messages and fetch messages using the Internet Coordination Protocol (CO-OP) <xref target="I-D.royer-coop"/> as the sole transport. Message objects are carried in shared Records, declared in the Flow Definition Language (FDL) <xref target="I-D.royer-coop-fdl"/>. A participant sets the variables of a Record, and CO-OP synchronizes them to the other participant, encoded in CBOR.</t>
       <t>The feature set in this version is limited to the operations required to submit a message, to fetch messages, to copy and move messages between stores, to manage stores, to append messages to stores, to search and sort stored messages, to delete messages immediately or by marking and expunging them, to record the state of stored messages, to report per-recipient submission results and delivery outcomes, to discover the limits, quota, and supported actions of a server, and to share stores by granting access rights to participants. Later versions may add other capabilities.</t>
+      <t>Addresses and message content are Unicode and binary-safe. No 7-bit or ASCII-only restriction applies to an address, a header field, or message content carried by this specification.</t>
+      <t>The authenticated identity of a participant is whatever the authentication companion <xref target="I-D.royer-coop-auth"/> established, by any method it offers. Which providers an application accepts depends on the application. A provider device or anonymous identity that the application and peer applications agree to accept is an authenticated identity, and it stands the same as any other authenticated identity. The certificate method is available for interoperability; it does not have to be the method used. Messaging authorization, such as which Sender addresses a participant may use and which stores a participant may access, is application policy, applied equally to every authenticated participant whatever method authenticated that participant. How a message address maps to an authenticated participant identity is likewise application policy, applied equally. No credential enters Flow through a messaging Record, and no credential appears in a messaging Record.</t>
     </section>
 
     <section title="Terminology and Conventions">
@@ -63,58 +65,53 @@
       <t>Chat messages are submitted and fetched using the same Records as other messages. The distinction between a chat message and a stored message is a matter of presentation and lifetime; both are message objects in this specification. Detailed chat semantics (threading, typing indicators, and so on) are left for a later revision.</t>
     </section>
 
-    <section title="Feature Mapping from Existing Specifications">
-      <t>The following table lists requirements from RFC 5321, RFC 6409, and related specifications that are commonly implemented by messaging clients. For each requirement the table indicates whether this specification provides an equivalent.</t>
+    <section title="Operations">
+      <t>This specification provides the following operations, in alphabetical order. Each operation is defined by the Records and sections that follow.</t>
       <table>
         <thead>
           <tr>
-            <th>Source</th>
-            <th>Requirement</th>
-            <th>Level</th>
-            <th>In this specification</th>
+            <th>Operation</th>
+            <th>Description</th>
           </tr>
         </thead>
         <tbody>
-          <tr><td>RFC 5321</td><td>Authenticated submission</td><td>MUST (via RFC 6409)</td><td>Yes</td></tr>
-          <tr><td>RFC 5321</td><td>Envelope sender (reverse path)</td><td>MUST</td><td>Yes</td></tr>
-          <tr><td>RFC 5321</td><td>One or more recipients</td><td>MUST</td><td>Yes</td></tr>
-          <tr><td>RFC 5321</td><td>Message content transfer</td><td>MUST</td><td>Yes</td></tr>
-          <tr><td>RFC 5321</td><td>Responsibility handoff on success</td><td>MUST</td><td>Yes</td></tr>
-          <tr><td>RFC 5321</td><td>Size declaration before content</td><td>SHOULD</td><td>No (sent with the content)</td></tr>
-          <tr><td>RFC 6409</td><td>Separate submission from relay</td><td>MUST</td><td>Yes</td></tr>
-          <tr><td>RFC 6409</td><td>Reject unauthenticated submission</td><td>MUST</td><td>Yes</td></tr>
-          <tr><td>RFC 5321</td><td>Per-recipient acceptance and refusal</td><td>MUST</td><td>Yes</td></tr>
-          <tr><td>RFC 3461</td><td>Delivery reports: delay, failure, and success, with return content and envelope identifier</td><td>MUST</td><td>Yes</td></tr>
-          <tr><td>RFC 5321</td><td>Duplicate submission protection on retry</td><td>MUST</td><td>Yes (ClientSubmissionID)</td></tr>
-          <tr><td>RFC 6710</td><td>Message priority</td><td>MAY</td><td>Yes (Priority)</td></tr>
-          <tr><td>RFC 8689</td><td>Require protected delivery</td><td>MAY</td><td>Yes (RequireProtected)</td></tr>
-          <tr><td>RFC 6409</td><td>Add missing Date and Message-ID header fields on submission</td><td>SHOULD</td><td>Yes</td></tr>
-          <tr><td>IMAP</td><td>Select mailbox by name</td><td>MUST</td><td>Yes (store)</td></tr>
-          <tr><td>IMAP</td><td>List message identifiers</td><td>MUST</td><td>Yes</td></tr>
-          <tr><td>IMAP</td><td>Partial fetch (headers or body part)</td><td>MUST</td><td>Yes</td></tr>
-          <tr><td>IMAP</td><td>Full message fetch</td><td>MUST</td><td>Yes</td></tr>
-          <tr><td>IMAP</td><td>Stable message identifiers</td><td>MUST</td><td>Yes</td></tr>
-          <tr><td>IMAP</td><td>Change notification without full poll</td><td>SHOULD</td><td>Yes</td></tr>
-          <tr><td>IMAP</td><td>Flags and keywords, seen / read / acknowledged state</td><td>MUST</td><td>Yes</td></tr>
-          <tr><td>IMAP</td><td>Copy messages between stores</td><td>MUST</td><td>Yes</td></tr>
-          <tr><td>IMAP</td><td>Move messages between stores</td><td>MUST</td><td>Yes</td></tr>
-          <tr><td>IMAP</td><td>Create, delete, and rename stores</td><td>MUST</td><td>Yes</td></tr>
-          <tr><td>IMAP</td><td>List stores, with owner, special use, and subscribed indication</td><td>MUST</td><td>Yes</td></tr>
-          <tr><td>IMAP</td><td>Store status: counts, total size, generation, and next message number</td><td>MUST</td><td>Yes</td></tr>
-          <tr><td>IMAP</td><td>Subscribe and unsubscribe stores, list subscribed stores</td><td>MUST</td><td>Yes</td></tr>
-          <tr><td>IMAP</td><td>Examine a store read-only</td><td>MUST</td><td>Yes (StoreStatus ReadOnly)</td></tr>
-          <tr><td>IMAP</td><td>Append a message to a store, with flags and internal date</td><td>MUST</td><td>Yes</td></tr>
-          <tr><td>IMAP</td><td>Search a store by flags, dates, headers, text, keyword, and size</td><td>MUST</td><td>Yes</td></tr>
-          <tr><td>IMAP</td><td>Sort listed and searched messages</td><td>MUST</td><td>Yes</td></tr>
-          <tr><td>IMAP</td><td>Mark messages deleted, expunge marked messages, and clear deleted marks</td><td>MUST</td><td>Yes</td></tr>
-          <tr><td>POP</td><td>Retrieve complete message</td><td>MUST</td><td>Yes</td></tr>
-          <tr><td>POP</td><td>Delete after retrieval</td><td>MAY</td><td>Yes (optional)</td></tr>
-          <tr><td>POP</td><td>Reset delete marks</td><td>MUST</td><td>Yes (ClearDeletedMarks)</td></tr>
-          <tr><td>IMAP</td><td>Capability discovery</td><td>MUST</td><td>Yes (SupportedActions)</td></tr>
-          <tr><td>IMAP</td><td>Quota: get limit and use</td><td>MUST</td><td>Yes (QuotaLimit and QuotaUsed)</td></tr>
-          <tr><td>IMAP</td><td>Shared store access rights: get and set rights per participant</td><td>MUST</td><td>Yes (GetStoreAccess and SetStoreAccess)</td></tr>
-          <tr><td>POP</td><td>Capability list</td><td>MUST</td><td>Yes (SupportedActions)</td></tr>
-          <tr><td>RFC 5321</td><td>Message size and recipient limits discovery</td><td>SHOULD</td><td>Yes (MaxMessageSize and MaxRecipients)</td></tr>
+          <tr><td>Add missing Date and Message-ID header fields on submission</td><td>The server adds either header field when the submitted message does not carry it, and never alters signed or encrypted content.</td></tr>
+          <tr><td>Append a message to a store</td><td>File a complete message directly in a store, with flags and internal date, without delivering it.</td></tr>
+          <tr><td>Authenticated submission</td><td>A submission is accepted only from an authenticated participant, and unauthenticated submission is rejected.</td></tr>
+          <tr><td>Capability discovery</td><td>Learn the actions a server supports, in SupportedActions, before using them.</td></tr>
+          <tr><td>Change notification without full poll</td><td>Learn that a store or a message changed through a notification, without listing the whole store.</td></tr>
+          <tr><td>Copy messages between stores</td><td>Copy one message or a set into another store, keeping the same message identifier.</td></tr>
+          <tr><td>Create, delete, and rename stores</td><td>Manage named stores, including nested names.</td></tr>
+          <tr><td>Delete a message after retrieval</td><td>Delete a retrieved message, only when the participant explicitly asks.</td></tr>
+          <tr><td>Delete messages immediately</td><td>Remove one message or a set from a store at once.</td></tr>
+          <tr><td>Delivery reports</td><td>Ask for delay, failure, and success reports, with return content and an envelope identifier, and receive an acknowledgement report for an explicit acknowledgement.</td></tr>
+          <tr><td>Duplicate submission protection on retry</td><td>Retry a submission with the same ClientSubmissionID without delivering the message twice.</td></tr>
+          <tr><td>Envelope sender</td><td>Supply the responsible sender identity with each submission.</td></tr>
+          <tr><td>Examine a store read-only</td><td>Learn from StoreStatus that a store is read-only for the participant, and read it without changing it.</td></tr>
+          <tr><td>Flags and keywords</td><td>Record seen, read, acknowledged, answered, deleted, draft, flagged, and recent state, plus client keywords, per store entry.</td></tr>
+          <tr><td>Full message fetch</td><td>Retrieve the complete message, including all headers and body parts.</td></tr>
+          <tr><td>Limits discovery</td><td>Learn the message size, recipient, and store limits a server accepts.</td></tr>
+          <tr><td>List message identifiers</td><td>List the entries in a store, with flags, size, internal date, and deletable indication, filtered and ordered as asked.</td></tr>
+          <tr><td>List stores</td><td>List authorized stores, with owner, special use, and subscribed indication.</td></tr>
+          <tr><td>Mark messages deleted, expunge, and clear marks</td><td>Mark messages Deleted, expunge the marked messages, or clear the deleted marks, with marks persisting across sessions.</td></tr>
+          <tr><td>Message content transfer</td><td>Transfer the complete message content with the submission.</td></tr>
+          <tr><td>Message information</td><td>Get envelope, part list, size, dates, flags, retention, and threading information without transferring content.</td></tr>
+          <tr><td>Message priority</td><td>State a High, Low, or Normal priority, advisory only.</td></tr>
+          <tr><td>Move messages between stores</td><td>Move one message or a set into another store, including archiving by moving to the archive store.</td></tr>
+          <tr><td>Name a store in each request</td><td>Every store request names its store; there is no selected-store session state.</td></tr>
+          <tr><td>One or more recipients</td><td>Submit one message to one or more recipients, with per-recipient acceptance and refusal.</td></tr>
+          <tr><td>Partial fetch</td><td>Retrieve named header fields, headers with first body lines, one MIME body part, or an octet range, without transferring the whole message.</td></tr>
+          <tr><td>Quota</td><td>Get the quota limit and the quota used.</td></tr>
+          <tr><td>Require protected delivery</td><td>Refuse a recipient rather than deliver over an unprotected path, when the submitter asks.</td></tr>
+          <tr><td>Responsibility handoff on success</td><td>On success the server accepts responsibility for delivery to the accepted recipients or for reporting failure for each.</td></tr>
+          <tr><td>Search a store</td><td>Search by flags, dates, headers, text, keyword, and size, with an unknown term refusing the whole search.</td></tr>
+          <tr><td>Separate submission from relay</td><td>Submission by a participant is distinct from relay between messaging systems, which is out of scope for this version.</td></tr>
+          <tr><td>Shared-store access rights</td><td>Get and set access rights per participant on a store, with the owner always keeping every right.</td></tr>
+          <tr><td>Size declared with the content</td><td>Declare the size with the content so the receiver can check that the content is complete.</td></tr>
+          <tr><td>Sort listed and searched messages</td><td>Sort by arrival, date, sender, size, or subject, in either direction.</td></tr>
+          <tr><td>Stable message identifiers</td><td>A message identifier remains the same across sessions.</td></tr>
+          <tr><td>Store status</td><td>Get counts, total size, generation, and next message number for a store.</td></tr>
+          <tr><td>Subscribe and unsubscribe stores</td><td>Subscribe to and unsubscribe from stores, and list subscribed stores.</td></tr>
         </tbody>
       </table>
     </section>
@@ -312,7 +309,7 @@
           <thead><tr><th>Variable</th><th>Type</th><th>Meaning</th></tr></thead>
           <tbody>
             <tr><td>ClientSubmissionID</td><td>String</td><td>A client-chosen identifier for this submission, unique for the participant, 1 to 128 octets. Empty means no duplicate protection. See <xref target="SubmissionCompletion"/>.</td></tr>
-            <tr><td>Content</td><td>Blob</td><td>The complete message in RFC 5322 format, including headers and body. MIME parts follow RFC 2045. Signed or encrypted S/MIME (RFC 8551) and PGP/MIME (RFC 3156) messages are carried as ordinary MIME content; the system does not inspect or modify them. MUST be exactly Size octets long.</td></tr>
+            <tr><td>Content</td><td>Blob</td><td>The complete message in RFC 5322 <xref target="RFC5322"/> format, including headers and body. MIME parts follow RFC 2045 <xref target="RFC2045"/>. Signed or encrypted S/MIME (RFC 8551 <xref target="RFC8551"/>) and PGP/MIME (RFC 3156 <xref target="RFC3156"/>) messages are carried as ordinary MIME content; the system does not inspect or modify them. MUST be exactly Size octets long.</td></tr>
             <tr><td>EnvelopeID</td><td>String</td><td>A client-chosen correlation identifier, echoed in delivery reports for this submission. Empty means none was chosen. Maximum 128 octets.</td></tr>
             <tr><td>Notify</td><td>String array</td><td>Delivery reports wanted: any of Delay, Failure, and Success, at most one of each. Empty with NotifySet false means Failure only. Empty with NotifySet true means no delivery reports. See <xref target="SubmissionCompletion"/>.</td></tr>
             <tr><td>NotifySet</td><td>Bool</td><td>True when Notify was deliberately set, so that an empty Notify means no delivery reports at all rather than the Failure-only default.</td></tr>
@@ -456,7 +453,7 @@
       <t>ClientSubmissionID protects a retry. When it is not empty and the server has already accepted a submission with that identifier from this participant, the server MUST return the original result, with the original MessageID, AcceptedRecipients, RefusedRecipients, and RefusedReasons, and MUST NOT deliver the message again, whatever Content the retry carries. The identifier is scoped to the participant: the same identifier from a different participant is a different submission. A submission that was not accepted is not recorded, so a corrected retry with the same identifier is considered on its own merits. An identifier longer than 128 octets refuses the submission as a whole with Reason "rejected".</t>
       <t>Notify says which delivery reports the sender wants, following the delivery status notification mechanism of RFC 3461 <xref target="RFC3461"/>: Delay, Failure, and Success, at most one of each, in any order. An empty Notify with NotifySet false means Failure only, the usual expectation. An empty Notify with NotifySet true means no delivery reports at all. A non-empty Notify means exactly the reports named, whether or not NotifySet is true. Any other Notify value, or the same value twice, refuses the submission as a whole with Reason "rejected". EnvelopeID is a correlation identifier chosen by the client and echoed in delivery reports for the submission; empty means none was chosen, and an EnvelopeID longer than 128 octets refuses the submission as a whole with Reason "rejected". ReturnContent true asks that a failure report include the full message content; false asks that it include the header fields only.</t>
       <t>When delivery to an accepted recipient succeeds, fails finally, or is delayed beyond the server's threshold, and the corresponding Notify value was asked for, the server submits a delivery report message to the Sender address. The report is in the multipart/report form of RFC 3464 <xref target="RFC3464"/>, with a machine-readable delivery-status part naming the EnvelopeID, the original recipient, and the outcome, and with content included as ReturnContent asked. A delivery report is an ordinary message in the sender's Inbox, so no new Record is needed, and the store notification defined in <xref target="MessageNotifications"/> already tells the client it arrived. The server MUST NOT generate a delivery report for a delivery report, so that an unreachable Sender address does not cause reports about reports.</t>
-      <t>Acknowledgement is reported the same way. When a recipient explicitly acknowledges a message, as defined in <xref target="MessageState"/>, and the submission of that message asked for Success reports, the server submits an acknowledgement report message to the Sender address, naming the MessageID, the acknowledging recipient, and the time of acknowledgement. The report is sent when acknowledgement is first recorded; acknowledging again does not send another. Acknowledgement reporting is triggered only by the recipient's explicit act, never by listing, fetching, or reading the message, so it is not an automatic read receipt. When the submission did not ask for Success reports, no acknowledgement report is sent.</t>
+      <t>Acknowledgement is reported the same way. When a recipient explicitly acknowledges a message, as defined in <xref target="MessageState"/>, and the submission of that message asked for Success reports, the server submits an acknowledgement report message to the Sender address, naming the MessageID, the acknowledging recipient, and the time of acknowledgement. The report is sent when acknowledgement is first recorded; acknowledging again does not send another. Acknowledgement reporting is triggered only by the recipient's explicit act, never by listing, fetching, or reading the message, so it is not an automatic read receipt. It is a disposition report in the sense of RFC 8098 <xref target="RFC8098"/>, sent only on that explicit act. When the submission did not ask for Success reports, no acknowledgement report is sent.</t>
       <t>Priority is one of High, Low, and Normal, and empty means Normal. It is advisory only: it may affect the order in which a server attempts delivery, and it never changes authorization, delivery-report choices, or the equal treatment of participants. Any other Priority value refuses the submission as a whole with Reason "rejected". RequireProtected true asks the server to refuse a recipient rather than deliver to that recipient over an unprotected path; such a recipient is refused with reason "rejected" and the message is not delivered to that recipient. ReleaseAt is a date-time before which the server should not deliver the message, and empty means deliver at once. ReleaseAt is reserved for delayed release: a server that does not support it MUST refuse the submission as a whole with Reason "rejected" rather than deliver early, and a ReleaseAt that is not a valid date-time is refused the same way.</t>
       <t>On acceptance, the server adds a Date header field and a Message-ID header field when the content lacks them, as submission services do. The server MUST NOT alter signed or encrypted content, so content that is signed or encrypted is stored and delivered exactly as submitted, with no header fields added.</t>
       <t>These choices are available to every authenticated participant on the same terms, applied equally whatever method authenticated the participant, and no credential appears in a messaging Record.</t>
@@ -715,7 +712,7 @@
     </section>
 
     <section title="Message State and Flags" anchor="MessageState">
-      <t>Each message in a store carries flags. Seen means the participant has been shown the message or its headers. Read means the participant has opened the full content, and implies Seen. Acknowledged means the participant has explicitly acknowledged the message, and implies Read and Seen. Acknowledgement happens only when the participant asks for it with AcknowledgeMessage; listing or fetching a message never acknowledges it. Answered, Deleted, Draft, and Flagged record what the participant has done with the message. Recent is set by the server on arrival and cleared by the server; a client cannot set or clear it. Any other flag name is a keyword, a label the client chooses. Flags belong to the message in one store: the same message in another store has its own flags.</t>
+      <t>Each message in a store carries flags. Seen means the participant has been shown the message or its headers. Read means the participant has opened the full content, and implies Seen. Acknowledged means the participant has explicitly acknowledged the message, and implies Read and Seen. Acknowledgement happens only when the participant asks for it with AcknowledgeMessage; listing or fetching a message never acknowledges it. Answered, Deleted, Draft, and Flagged record what the participant has done with the message. Recent is set by the server on arrival and cleared by the server; a client cannot set or clear it. Any other flag name is a keyword, a label the client chooses. Flags belong to the message in one store: the same message in another store has its own flags. The flag names follow the usage of RFC 9051 <xref target="RFC9051"/>.</t>
       <table>
         <thead><tr><th>Flag</th><th>Set by</th><th>Meaning</th></tr></thead>
         <tbody>
@@ -769,7 +766,7 @@
     </section>
 
     <section title="Copy, Move, Archive, and Retention" anchor="CopyMove">
-      <t>CopyMessage copies one message or a set of messages from Store to DestinationStore. The copy is a new store entry in the destination store. It has the same message identifier as the source entry, and the same flags and keywords, except that Recent is set by the server on arrival in the destination store. Acknowledged, Read, and Seen are copied as they stand, and the recorded time of acknowledgement is preserved, so filing a message does not reset the participant's state with it. The source entry is unchanged.</t>
+      <t>CopyMessage copies one message or a set of messages from Store to DestinationStore. The copy is a new store entry in the destination store. It has the same message identifier as the source entry, and the same flags and keywords, except that Recent is set by the server on arrival in the destination store. Acknowledged, Read, and Seen are copied as they stand, and the recorded time of acknowledgement is preserved, so filing a message does not reset the participant's state with it. The source entry is unchanged. Moving a message as one operation, rather than as a separate copy and delete, follows the approach of RFC 6851 <xref target="RFC6851"/>.</t>
       <t>If DestinationStore already holds an entry with that message identifier, that message fails with Reason "already-exists" and the source entry is unchanged. Copying is therefore safe to retry: a retry after a lost result reports "already-exists" for the copies that already landed, and the client can treat that as success.</t>
       <t>MoveMessage copies each named message to DestinationStore and then removes it from Store, as one step for each message. For each message, either the entry is in the destination store and gone from the source store, or it is still in the source store and not in the destination store; a failed move never leaves a message in neither store, and never leaves it in both. A set move is performed message by message, with per-message failure reporting in FailedIdentifiers and FailedReasons; it is not all-or-nothing across the set. Move preserves the flags, keywords, and recorded time of acknowledgement exactly, except that Recent is set by the server in the destination store. When DestinationStore is the same store as Store, each named message fails with Reason "already-exists" and is unchanged.</t>
       <t>DestinationIdentifiers holds the message identifier of each copied or moved message in the destination store, in request order, for the messages that succeeded. The participant MUST be authorized to access Store and to write DestinationStore. A request naming a destination store that does not exist is refused with Reason "invalid-store", unless CreateDestination is true, in which case the server creates it as a personal store of the participant and then performs the copy or move. CreateDestination has no effect when DestinationStore already exists. An empty DestinationStore, or one longer than 64 octets, is refused with Reason "invalid-store" whether or not CreateDestination is true. A participant not authorized to access Store or to write DestinationStore is refused with Reason "unauthorized", and no message is copied or moved.</t>
@@ -1071,11 +1068,11 @@
     </section>
 
     <section title="Delete After Retrieval">
-      <t>A participant MAY request that a message be deleted from the store after it has been successfully retrieved. The delete is optional and is performed only when the participant explicitly requests it, either at once with DeleteMessage or in two steps by marking it Deleted and expunging, as defined in <xref target="TwoStepDelete"/>.</t>
+      <t>A participant MAY request that a message be deleted from the store after it has been successfully retrieved. The delete is optional and is performed only when the participant explicitly requests it, either at once with DeleteMessage or in two steps by marking it Deleted and expunging, as defined in <xref target="TwoStepDelete"/>. Retrieving a message and then deleting it, and clearing delete marks before they take effect, follow the usage of RFC 1939 <xref target="RFC1939"/> and its extension mechanism in RFC 2449 <xref target="RFC2449"/>.</t>
     </section>
 
     <section title="Message Address" anchor="MessageAddress">
-      <t>A message address is a CBOR text string (major type 3). The format of a message address is the same as the format of an email address defined in RFC 5321 and RFC 5322: a local part and a domain part separated by "@".</t>
+      <t>A message address is a CBOR text string (major type 3). The format of a message address is the same as the format of an email address defined in RFC 5321 <xref target="RFC5321"/> and RFC 5322 <xref target="RFC5322"/>: a local part and a domain part separated by "@".</t>
       <t>Compatible applications MAY use message addresses that are not valid email addresses. Compatible applications MAY define their own application domains for this purpose. An application domain MUST NOT be the same as any domain that is valid for ordinary email delivery.</t>
       <t>The domain part MUST be known to the receiving peer that accepts the address for delivery. Intermediate relay systems, if any, are not required to recognize the domain; they forward the address unchanged.</t>
       <t>When comparing two message addresses for equality or for authorization, the comparison MUST be performed without regard to the case of the characters. The original case of every character in a stored or transmitted address MUST NOT be altered. An implementation MUST preserve the case exactly as it was supplied by the submitter or as it is stored.</t>
@@ -1175,8 +1172,11 @@
     <section title="Out of Scope for This Version">
       <t>The following are explicitly out of scope for this version and will be addressed in later revisions if needed:</t>
       <ul>
-        <li>Server-side threading</li>
-        <li>Setting quota</li>
+        <li>Metadata and annotations</li>
+        <li>Quota setting</li>
+        <li>Referrals</li>
+        <li>Relay routing between systems</li>
+        <li>Server-side thread computation</li>
       </ul>
     </section>
 
@@ -1184,13 +1184,13 @@
       <t>Message notifications use the mechanism defined in the notification specification <xref target="I-D.royer-coop-notify"/>. A client registers interest in a message store or in a specific message, and the server sets Notify.Notice when messages arrive or change.</t>
 
       <section title="Targets for messaging">
-        <t>The following target forms are used:</t>
+        <t>The following target forms are used. A registration is accepted only for a target the registrant is authorized for: a store the registrant may access, a message in such a store or sent or received by the registrant, and Msg.Submitted only for submissions the registrant sent or received.</t>
         <table>
           <thead><tr><th>Target</th><th>Meaning</th></tr></thead>
           <tbody>
             <tr><td>store:inbox</td><td>Any change in the store named inbox.</td></tr>
             <tr><td>msg:abc123</td><td>Changes to the single message whose identifier is abc123.</td></tr>
-            <tr><td>Msg.Submitted</td><td>Every successful message submission.</td></tr>
+            <tr><td>Msg.Submitted</td><td>A successful message submission that the registrant sent or received. It never reports a submission between other participants.</td></tr>
           </tbody>
         </table>
       </section>
@@ -1231,7 +1231,12 @@
     <section title="Security Considerations">
       <t>Authentication and authorization are required for both submit and fetch. CO-OP does not authenticate participants; the client is authenticated as defined in <xref target="I-D.royer-coop-auth"/>. A server MUST know the authenticated identity of the client before it accepts a request.</t>
       <t>Every participant in a session receives its shared Records. The rule in <xref target="Session"/> that a session has only one client and one server is what keeps one client's messages from being seen by another.</t>
-      <t>The transport MUST provide confidentiality and integrity. Applications MUST NOT send message content over an unprotected channel.</t>
+      <t>The transport MUST provide confidentiality and integrity. Applications MUST NOT send message content over an unprotected channel. How CO-OP runs over a transport is defined by the transport companions, for example the use of QUIC as a transport <xref target="I-D.royer-coop-quic"/> and transport use in general <xref target="draft-royer-coop-transport"/>.</t>
+      <t>A server MUST check that the authenticated identity of the submitter is authorized to use the Sender address of a submission, and MUST refuse a submission whose Sender address the submitter is not authorized to use. That check is application policy, applied equally to every authenticated participant whatever method authenticated that participant, as stated in the Introduction. Without it, a participant could submit messages that appear to come from another participant.</t>
+      <t>Store and message existence MUST NOT leak to a participant who is not authorized for them. A request naming a store or message the participant may not access and a request naming one that does not exist MUST NOT be distinguishable through differing Reason values, differing notification behaviour, or listing results, except where this specification states the distinction for a store or message the participant is authorized for.</t>
+      <t>The Msg.Submitted notification target reports only submissions the registrant sent or received, as defined in <xref target="MessageNotifications"/>. It MUST NOT report every submission on the server, which would leak other participants' activity.</t>
+      <t>Acknowledgement is explicit and consent-based. A client MUST NOT acknowledge a message automatically, on listing, fetching, or reading it, or on any other event, without the participant's agreement to acknowledge that message.</t>
+      <t>Rate limiting, retention, metadata privacy, and malicious content are responsibilities of the server and the client, and are not fully defined by this specification. A server should limit submission and fetch rates so that one participant cannot exhaust the service or flood recipients. Retention policy decides how long messages and reports are kept, and a retained message that cannot yet be deleted is reported as such rather than silently kept. Message metadata, such as recipients, timing, and size, can reveal who communicates with whom and when, even when content is protected; implementations should expose metadata only to participants authorized for the message or store. Message content can carry malicious attachments and other harmful material; a client should treat fetched content as untrusted until the participant chooses to open it, and a server may refuse content it knows to be harmful, reporting the refusal rather than silently altering the message.</t>
     </section>
 
     <section title="IANA Considerations">
@@ -1349,6 +1354,34 @@
         </front>
         <seriesInfo name="RFC" value="9553"/>
       </reference>
+      <reference anchor="RFC3156">
+        <front>
+          <title>MIME Security with OpenPGP</title>
+          <author fullname="M. Elkins" initials="M." surname="Elkins"/>
+          <author fullname="D. Del Torto" initials="D." surname="Del Torto"/>
+          <author fullname="R. Levien" initials="R." surname="Levien"/>
+          <author fullname="T. Roessler" initials="T." surname="Roessler"/>
+          <date month="August" year="2001"/>
+        </front>
+        <seriesInfo name="RFC" value="3156"/>
+      </reference>
+      <reference anchor="RFC5322">
+        <front>
+          <title>Internet Message Format</title>
+          <author fullname="P. Resnick" initials="P." surname="Resnick"/>
+          <date month="October" year="2008"/>
+        </front>
+        <seriesInfo name="RFC" value="5322"/>
+      </reference>
+      <reference anchor="RFC8551">
+        <front>
+          <title>Secure/Multipurpose Internet Mail Extensions (S/MIME) Version 4.0 Message Specification</title>
+          <author fullname="B. Ramsdell" initials="B." surname="Ramsdell"/>
+          <author fullname="S. Turner" initials="S." surname="Turner"/>
+          <date month="April" year="2019"/>
+        </front>
+        <seriesInfo name="RFC" value="8551"/>
+      </reference>
       <reference anchor="RFC2045">
         <front>
           <title>Multipurpose Internet Mail Extensions (MIME) Part One: Format of Internet Message Bodies</title>
@@ -1357,6 +1390,74 @@
           <date month="November" year="1996"/>
         </front>
         <seriesInfo name="RFC" value="2045"/>
+      </reference>
+    </references>
+    <references title="Informative References">
+      <reference anchor="I-D.royer-coop-quic">
+        <front>
+          <title>Internet Coordination Protocol (CO-OP) over QUIC</title>
+          <author fullname="Doug Royer" initials="D." surname="Royer">
+            <organization>RiverExplorer LLC</organization>
+          </author>
+          <date year="2026"/>
+        </front>
+        <seriesInfo name="Internet-Draft" value="draft-royer-coop-quic-00"/>
+      </reference>
+      <reference anchor="draft-royer-coop-transport">
+        <front>
+          <title>Internet Coordination Protocol (CO-OP) Transport</title>
+          <author fullname="Doug Royer" initials="D." surname="Royer">
+            <organization>RiverExplorer LLC</organization>
+          </author>
+          <date year="2026"/>
+        </front>
+        <seriesInfo name="Internet-Draft" value="draft-royer-coop-transport-00"/>
+      </reference>
+      <reference anchor="RFC1939">
+        <front>
+          <title>Post Office Protocol - Version 3</title>
+          <author fullname="J. Myers" initials="J." surname="Myers"/>
+          <author fullname="M. Rose" initials="M." surname="Rose"/>
+          <date month="May" year="1996"/>
+        </front>
+        <seriesInfo name="STD" value="53"/>
+        <seriesInfo name="RFC" value="1939"/>
+      </reference>
+      <reference anchor="RFC2449">
+        <front>
+          <title>POP3 Extension Mechanism</title>
+          <author fullname="R. Gellens" initials="R." surname="Gellens"/>
+          <author fullname="C. Newman" initials="C." surname="Newman"/>
+          <author fullname="L. Lundblade" initials="L." surname="Lundblade"/>
+          <date month="November" year="1998"/>
+        </front>
+        <seriesInfo name="RFC" value="2449"/>
+      </reference>
+      <reference anchor="RFC6851">
+        <front>
+          <title>Internet Message Access Protocol (IMAP) - MOVE Extension</title>
+          <author fullname="A. Gulbrandsen" initials="A." surname="Gulbrandsen"/>
+          <date month="January" year="2013"/>
+        </front>
+        <seriesInfo name="RFC" value="6851"/>
+      </reference>
+      <reference anchor="RFC8098">
+        <front>
+          <title>Message Disposition Notification</title>
+          <author fullname="A. Melnikov" initials="A." surname="Melnikov"/>
+          <author fullname="I. Zeilenga" initials="I." surname="Zeilenga"/>
+          <date month="February" year="2017"/>
+        </front>
+        <seriesInfo name="RFC" value="8098"/>
+      </reference>
+      <reference anchor="RFC9051">
+        <front>
+          <title>Internet Message Access Protocol (IMAP) - Version 6</title>
+          <author fullname="A. Melnikov" initials="A." surname="Melnikov"/>
+          <author fullname="B. Leiba" initials="B." surname="Leiba"/>
+          <date month="August" year="2021"/>
+        </front>
+        <seriesInfo name="RFC" value="9051"/>
       </reference>
     </references>
   </back>
