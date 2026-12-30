@@ -14,7 +14,7 @@
         <email>see CoOp.RiverExplorerCDN.com for current contact</email>
       </address>
     </author>
-    <date day="11" month="December" year="2026"/>
+    <date day="30" month="December" year="2026"/>
     <area>Applications</area>
     <workgroup>Individual Submission</workgroup>
     <keyword>CO-OP</keyword>
@@ -48,6 +48,37 @@
         <li>Applications register interest in specific records or collections via the mechanisms defined in the companion notification specification (active push or polling).</li>
       </ul>
       <t>Late-joining participants obtain current state via the CO-OP join and snapshot mechanisms. All security properties of the underlying CO-OP transport apply.</t>
+    </section>
+
+    <section title="Authentication and Object Authority" anchor="CalendaringAuthority">
+      <t>Organizer and participant keep the meaning they have in iCalendar <xref target="RFC5545"/> and iTIP <xref target="RFC5546"/>. This specification does not change that meaning. Authentication is not part of iCalendar or iTIP. When a calendar object is sent by iMIP and object authentication is wanted, the object is signed, with S/MIME or PGP, as iMIP provides.</t>
+      <t>A CO-OP session is authenticated as defined in the authentication companion <xref target="I-D.royer-coop-auth"/>, for access to that session only. Any authentication method may be used. Providers are defined by the application; Meta and Epic are examples, not a fixed list. A provider device or anonymous identity that the application and peer applications agree to accept stands equally with every other authenticated identity, the certificate method is available for interoperability but need not be the method used, and the host treats all authenticated participants equally. No credential enters Flow, and no credential appears in a calendaring record. Session authentication does not make a participant the organizer, a participant in an event, or the owner of a calendar object.</t>
+      <t>Whether the organizer is the Object Authority owner is stated explicitly in the CO-OP calendaring wrapper that carries the calendar object. The statement is in the wrapper, not inside the iCalendar or JSCalendar object, so the object itself is unchanged. There is no default. A receiver MUST NOT assume that the organizer is the owner when the statement is absent.</t>
+      <t>The wrapper carries these fields:</t>
+      <table>
+        <thead>
+          <tr><th>Field</th><th>Meaning</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>AuthorityOwner</td><td>String. The participant who is the Object Authority owner. Present only when ObjectAuthority is Named, and empty otherwise.</td></tr>
+          <tr><td>ObjectAuthority</td><td>String. Who the Object Authority owner of this copy is: Creator, Holder, Named, None, or Organizer. Always stated explicitly.</td></tr>
+        </tbody>
+      </table>
+      <t>The ObjectAuthority values are:</t>
+      <table>
+        <thead>
+          <tr><th>Value</th><th>Meaning</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Creator</td><td>The creator of the object is the Object Authority owner.</td></tr>
+          <tr><td>Holder</td><td>The participant holding this copy is the Object Authority owner of this copy.</td></tr>
+          <tr><td>Named</td><td>The participant named in AuthorityOwner is the Object Authority owner.</td></tr>
+          <tr><td>None</td><td>This copy has no Object Authority owner. It is held for information, as a forwarded public meeting may be.</td></tr>
+          <tr><td>Organizer</td><td>The organizer named in the object is the Object Authority owner.</td></tr>
+        </tbody>
+      </table>
+      <t>When ObjectAuthority is Organizer, the organizer, or a delegate the organizer has granted, changes the authoritative event. Participants reply and propose changes as iTIP provides, and the organizer accepts or rejects a proposal. When ObjectAuthority is Creator, Holder, Named, or None, the organizer field keeps its iCalendar meaning, but the organizer is not the authority for that copy.</t>
+      <t>A holder may forward a calendar object that the holder does not own and is not listed as a participant in. A public meeting is an example. Forwarding does not make the forwarder the organizer, a participant, or the owner, and it does not change the object. A forwarded copy carries its own ObjectAuthority statement, which may be Holder or None while the original copy is Organizer.</t>
     </section>
 
     <section title="CBOR Object Conversion">
@@ -125,7 +156,7 @@ A2
       <section title="Calendar Event">
         <t>A CalendarEvent record carries a JSCalendar Event (or equivalent iCalendar VEVENT after conversion). The record variables are a direct projection of the object properties into CO-OP Variables.</t>
         <t>Required / common variables: uid, title, start, duration or end, status, sequence, updated, organizer, participants.</t>
-        <t>Ownership: Object-owned by the organizer or creator. Ownership MAY be transferred.</t>
+        <t>Ownership: stated by the ObjectAuthority field in the CO-OP calendaring wrapper, as defined in <xref target="CalendaringAuthority"/>. The organizer is the Object Authority owner only when ObjectAuthority is Organizer. Ownership MAY be transferred, and a transfer is stated by a new ObjectAuthority value.</t>
       </section>
       <section title="Participant and Attendee">
         <t>Participant and attendee information MAY be embedded in a CalendarEvent or represented by nested records or references to shared Contact records. The structure aligns with the JSContact data model and JSCalendar participant objects.</t>
@@ -1247,7 +1278,7 @@ D9 0100
 
     <section title="Relationship to WebDAV and CalDAV">
       <t>CalDAV <xref target="RFC4791"/> is a WebDAV-based protocol for accessing and managing calendar data. It uses HTTP methods (PROPFIND, REPORT, PUT, etc.) and stores iCalendar objects as WebDAV resources. Many existing clients (including Outlook and Thunderbird via add-ons) speak CalDAV.</t>
-      <t>This specification does not replace CalDAV. It defines a CO-OP-based synchronization transport for the same calendar object models. Implementations that need to interoperate with CalDAV servers or clients MUST provide a converter:</t>
+      <t>This specification defines a CO-OP-based synchronization transport for the same calendar object models that CalDAV accesses over WebDAV. Implementations that need to interoperate with CalDAV servers or clients MUST provide a converter:</t>
       <ul>
         <li>From CalDAV/iCalendar resources to CO-OP CalendarEvent records (and vice versa).</li>
         <li>From CalDAV scheduling (iTIP over HTTP) to CO-OP record updates (and vice versa).</li>
@@ -1571,7 +1602,7 @@ A2
     </section>
 
     <section title="Ownership and Authority">
-      <t>Private calendars: Client-owned or Object-owned by the owning participant. Shared calendars: Object-owned or Host-owned. Individual events: Object-owned by the organizer or creator. Ownership transfer is available for delegation scenarios.</t>
+      <t>Private calendars: Client-owned or Object-owned by the owning participant. Shared calendars: Object-owned or Host-owned. Individual events: the Object Authority owner is the one named by the ObjectAuthority field in the CO-OP calendaring wrapper, as defined in <xref target="CalendaringAuthority"/>; the organizer is that owner only when ObjectAuthority is Organizer, and at other times the organizer is not the authority for that copy. Ownership transfer is available for delegation scenarios, and is stated by a new ObjectAuthority value.</t>
       <t>When a participant proposes a change to a record for which it is not the authority, the change is sent to the authority via the normal CO-OP SYNC mechanism. The authority accepts or rejects the change and propagates the result.</t>
     </section>
 
@@ -1599,7 +1630,7 @@ A2
 
     <section title="Security Considerations">
       <t>Calendar data often contains sensitive personal and organizational information (meeting titles, participant lists, locations, and free/busy status). Implementations MUST rely on the security properties of the underlying CO-OP transport for confidentiality and integrity of the CBOR-encoded objects.</t>
-      <t>Authorization is an application responsibility. The CO-OP ownership model provides the mechanism for determining who may update a record; the application MUST enforce that only the current owner (or an entity the owner has authorized) can commit changes to high-care properties such as start, status, and participationStatus.</t>
+      <t>Authorization is an application responsibility. The CO-OP ownership model provides the mechanism for determining who may update a record; the application MUST enforce that only the current owner (or an entity the owner has authorized) can commit changes to high-care properties such as start, status, and participationStatus. For a calendar object, that owner is the one stated by ObjectAuthority, as defined in <xref target="CalendaringAuthority"/>. Holding or forwarding a copy, and being authenticated for a CO-OP session, grant no authority over the object, and no credential appears in a calendaring record.</t>
       <t>Ownership transfer MUST be authenticated and authorized by the current owner. A participant that is not the owner MUST NOT be able to seize ownership of a calendar or event record.</t>
       <t>String reference indices (CBOR tag 25) that are out of range MUST cause the entire object to be rejected. An implementation MUST NOT attempt to guess or substitute a string for an invalid index.</t>
       <t>When bridging to iMIP, CalDAV, or JMAP, the implementation MUST NOT leak information from CO-OP records into external messages beyond what the sender is authorized to disclose.</t>
@@ -1716,6 +1747,16 @@ A2
           <date year="2026"/>
         </front>
         <seriesInfo name="Internet-Draft" value="draft-ietf-calext-jscalendar-icalendar"/>
+      </reference>
+      <reference anchor="I-D.royer-coop-auth">
+        <front>
+          <title>Internet Coordination Protocol (CO-OP) Authentication</title>
+          <author fullname="Doug Royer" initials="D." surname="Royer">
+            <organization>RiverExplorer LLC</organization>
+          </author>
+          <date month="December" year="2026"/>
+        </front>
+        <seriesInfo name="Internet-Draft" value="draft-royer-coop-auth-00"/>
       </reference>
     </references>
 
