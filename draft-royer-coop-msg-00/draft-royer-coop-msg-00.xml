@@ -15,13 +15,13 @@
     <keyword>CO-OP</keyword>
     <keyword>messaging</keyword>
     <abstract>
-      <t>This specification defines a messaging system: submission of messages, storage of messages in named stores, and retrieval and management of stored messages, using the Internet Coordination Protocol (CO-OP) as the transport. It lists the features required to submit a message, to fetch messages, to copy and move messages between stores, to manage stores, to append messages to stores, to search and sort stored messages, and to record the state of stored messages, derived from the operations commonly performed by widely deployed clients.</t>
+      <t>This specification defines a messaging system: submission of messages, storage of messages in named stores, and retrieval and management of stored messages, using the Internet Coordination Protocol (CO-OP) as the transport. It lists the features required to submit a message, to fetch messages, to copy and move messages between stores, to manage stores, to append messages to stores, to search and sort stored messages, to delete messages immediately or by marking and expunging them, and to record the state of stored messages, derived from the operations commonly performed by widely deployed clients.</t>
     </abstract>
   </front>
   <middle>
     <section title="Introduction">
       <t>This specification defines a messaging system. Participants submit messages and fetch messages using the Internet Coordination Protocol (CO-OP) <xref target="I-D.royer-coop"/> as the sole transport. Message objects are carried in shared Records, declared in the Flow Definition Language (FDL) <xref target="I-D.royer-coop-fdl"/>. A participant sets the variables of a Record, and CO-OP synchronizes them to the other participant, encoded in CBOR.</t>
-      <t>The feature set in this version is limited to the operations required to submit a message, to fetch messages, to copy and move messages between stores, to manage stores, to append messages to stores, to search and sort stored messages, and to record the state of stored messages. Later versions may add other capabilities.</t>
+      <t>The feature set in this version is limited to the operations required to submit a message, to fetch messages, to copy and move messages between stores, to manage stores, to append messages to stores, to search and sort stored messages, to delete messages immediately or by marking and expunging them, and to record the state of stored messages. Later versions may add other capabilities.</t>
     </section>
 
     <section title="Terminology and Conventions">
@@ -100,8 +100,10 @@
           <tr><td>IMAP</td><td>Append a message to a store, with flags and internal date</td><td>MUST</td><td>Yes</td></tr>
           <tr><td>IMAP</td><td>Search a store by flags, dates, headers, text, keyword, and size</td><td>MUST</td><td>Yes</td></tr>
           <tr><td>IMAP</td><td>Sort listed and searched messages</td><td>MUST</td><td>Yes</td></tr>
+          <tr><td>IMAP</td><td>Mark messages deleted, expunge marked messages, and clear deleted marks</td><td>MUST</td><td>Yes</td></tr>
           <tr><td>POP</td><td>Retrieve complete message</td><td>MUST</td><td>Yes</td></tr>
           <tr><td>POP</td><td>Delete after retrieval</td><td>MAY</td><td>Yes (optional)</td></tr>
+          <tr><td>POP</td><td>Reset delete marks</td><td>MUST</td><td>Yes (ClearDeletedMarks)</td></tr>
         </tbody>
       </table>
     </section>
@@ -121,7 +123,7 @@
           <tbody>
             <tr><td>Msg.Submission</td><td>Client</td><td>Submits a message.</td></tr>
             <tr><td>Msg.SubmitResult</td><td>Server</td><td>Says whether the submission was accepted.</td></tr>
-            <tr><td>Msg.FetchRequest</td><td>Client</td><td>Acknowledges, appends, copies, creates, deletes, gets, gets information about, lists, marks, moves, renames, searches, and subscribes to stores and messages, and reports store status.</td></tr>
+            <tr><td>Msg.FetchRequest</td><td>Client</td><td>Acknowledges, appends, clears deleted marks, copies, creates, deletes, expunges, gets, gets information about, lists, marks, moves, renames, searches, and subscribes to stores and messages, and reports store status.</td></tr>
             <tr><td>Msg.FetchResult</td><td>Server</td><td>Answers the fetch request.</td></tr>
           </tbody>
         </table>
@@ -165,6 +167,8 @@
     &lt;Member Name="UnsubscribeStore" Value="14"/&gt;
     &lt;Member Name="AppendMessage" Value="15"/&gt;
     &lt;Member Name="SearchMessages" Value="16"/&gt;
+    &lt;Member Name="ClearDeletedMarks" Value="17"/&gt;
+    &lt;Member Name="ExpungeMessages" Value="18"/&gt;
   &lt;/Enum&gt;
 
   &lt;Enum Name="FlagMode" Type="UInt8"&gt;
@@ -415,17 +419,19 @@
     </section>
 
     <section title="Fetch" anchor="Fetch">
-      <t>A client acknowledges, appends, copies, creates, deletes, gets, gets information about, lists, marks, moves, renames, searches, and subscribes to stores and messages, and obtains store status, by setting Msg.FetchRequest. The server answers by setting Msg.FetchResult. The rules in <xref target="Requests"/> apply. Message state and flags are defined in <xref target="MessageState"/>. Copy, move, archive, and retention are defined in <xref target="CopyMove"/>. Partial retrieval and message information are defined in <xref target="PartialRetrieval"/>. Store management and status are defined in <xref target="StoreManagement"/>. Append is defined in <xref target="Append"/>. Search and sort are defined in <xref target="SearchSort"/>.</t>
+      <t>A client acknowledges, appends, clears deleted marks, copies, creates, deletes, expunges, gets, gets information about, lists, marks, moves, renames, searches, and subscribes to stores and messages, and obtains store status, by setting Msg.FetchRequest. The server answers by setting Msg.FetchResult. The rules in <xref target="Requests"/> apply. Message state and flags are defined in <xref target="MessageState"/>. Copy, move, archive, and retention are defined in <xref target="CopyMove"/>. Partial retrieval and message information are defined in <xref target="PartialRetrieval"/>. Store management and status are defined in <xref target="StoreManagement"/>. Append is defined in <xref target="Append"/>. Search and sort are defined in <xref target="SearchSort"/>. Two-step delete is defined in <xref target="TwoStepDelete"/>.</t>
 
       <section title="Msg.FetchRequest">
         <t>Set by the client. Action says what is wanted:</t>
         <ul>
           <li>AcknowledgeMessage: explicitly acknowledge one message or a set of messages.</li>
           <li>AppendMessage: file one complete message directly in a store, without delivery to its recipients.</li>
+          <li>ClearDeletedMarks: clear the Deleted flag from every message in a store, or from one message or a set of messages.</li>
           <li>CopyMessage: copy one message or a set of messages to another store.</li>
           <li>CreateStore: create a store.</li>
           <li>DeleteMessage: remove one message or a set of messages from a store.</li>
           <li>DeleteStore: delete a store and its entries.</li>
+          <li>ExpungeMessages: remove every message in a store marked Deleted, or only the named messages marked Deleted.</li>
           <li>GetMessage: one message, or a selected portion of it.</li>
           <li>GetMessageInfo: information about one message, without its content.</li>
           <li>ListMessages: the identifiers and state of the messages in a store.</li>
@@ -441,7 +447,7 @@
         <table>
           <thead><tr><th>Variable</th><th>Type</th><th>Meaning</th></tr></thead>
           <tbody>
-            <tr><td>Action</td><td>FetchAction</td><td>One of AcknowledgeMessage (3), AppendMessage (15), CopyMessage (5), CreateStore (8), DeleteMessage (2), DeleteStore (9), GetMessage (1), GetMessageInfo (7), ListMessages (0), ListStores (10), MarkMessage (4), MoveMessage (6), RenameStore (11), SearchMessages (16), StoreStatus (12), SubscribeStore (13), and UnsubscribeStore (14).</td></tr>
+            <tr><td>Action</td><td>FetchAction</td><td>One of AcknowledgeMessage (3), AppendMessage (15), ClearDeletedMarks (17), CopyMessage (5), CreateStore (8), DeleteMessage (2), DeleteStore (9), ExpungeMessages (18), GetMessage (1), GetMessageInfo (7), ListMessages (0), ListStores (10), MarkMessage (4), MoveMessage (6), RenameStore (11), SearchMessages (16), StoreStatus (12), SubscribeStore (13), and UnsubscribeStore (14).</td></tr>
             <tr><td>Content</td><td>Blob</td><td>For AppendMessage, the complete RFC 5322 message to file in Store. Maximum 50,000,000 octets. It is filed as given and is not delivered to its recipients, as defined in <xref target="Append"/>.</td></tr>
             <tr><td>CreateDestination</td><td>Bool</td><td>For CopyMessage and MoveMessage, true to create DestinationStore as a personal store of the participant if it does not exist. Default false. When false and DestinationStore does not exist, the request is refused with Reason "invalid-store".</td></tr>
             <tr><td>Cursor</td><td>String</td><td>Empty to list from the start. To continue a listing, the Cursor from the previous Msg.FetchResult, with the same Store, Filter, and Sort for ListMessages, the same Store, Search, and Sort for SearchMessages, or the same SubscribedOnly for ListStores. Used only by ListMessages, ListStores, and SearchMessages.</td></tr>
@@ -454,8 +460,8 @@
             <tr><td>HeadersOnly</td><td>Bool</td><td>True to get the headers only, false to get the full message or the part named by Part. Used only by GetMessage.</td></tr>
             <tr><td>Length</td><td>UInt32</td><td>For GetMessage, the number of octets to return from Offset. Zero returns to the end of the selected content. Default 0.</td></tr>
             <tr><td>LineCount</td><td>UInt32</td><td>For GetMessage with HeadersOnly true, also return the first LineCount lines of the body. Zero returns headers only. Default 0. Ignored otherwise.</td></tr>
-            <tr><td>MessageID</td><td>String</td><td>The identifier of one message, 1 to 128 octets. Used by GetMessage and GetMessageInfo, and by AcknowledgeMessage, CopyMessage, DeleteMessage, MarkMessage, and MoveMessage when one message is named. Not used by ListMessages or SearchMessages.</td></tr>
-            <tr><td>MessageIDs</td><td>String array</td><td>The identifiers of a set of messages, 1 to 128 octets each, maximum 1000. Used by AcknowledgeMessage, CopyMessage, DeleteMessage, MarkMessage, and MoveMessage when more than one message is named.</td></tr>
+            <tr><td>MessageID</td><td>String</td><td>The identifier of one message, 1 to 128 octets. Used by GetMessage and GetMessageInfo, and by AcknowledgeMessage, ClearDeletedMarks, CopyMessage, DeleteMessage, ExpungeMessages, MarkMessage, and MoveMessage when one message is named. Not used by ListMessages or SearchMessages. For ClearDeletedMarks and ExpungeMessages, naming no message acts on the whole store, as defined in <xref target="TwoStepDelete"/>.</td></tr>
+            <tr><td>MessageIDs</td><td>String array</td><td>The identifiers of a set of messages, 1 to 128 octets each, maximum 1000. Used by AcknowledgeMessage, ClearDeletedMarks, CopyMessage, DeleteMessage, ExpungeMessages, MarkMessage, and MoveMessage when more than one message is named.</td></tr>
             <tr><td>NewStore</td><td>String</td><td>For RenameStore, the new store name, 1 to 64 octets, as defined in <xref target="StoreManagement"/>. Renaming to an existing store name is refused with Reason "already-exists".</td></tr>
             <tr><td>Offset</td><td>UInt32</td><td>For GetMessage, the first octet of the selected content to return, counting from 0. Default 0.</td></tr>
             <tr><td>Part</td><td>String</td><td>For GetMessage, the MIME body part to return, named by its part number, for example "1", "1.2", or "2". Empty returns the whole message, or the headers when HeadersOnly is true. A part that does not exist is refused with Reason "invalid-part".</td></tr>
@@ -469,7 +475,7 @@
             <tr><td>SubscribedOnly</td><td>Bool</td><td>For ListStores, true to list only stores the participant is subscribed to. Default false.</td></tr>
           </tbody>
         </table>
-        <t>The server MUST ignore a variable that the Action does not use. For AcknowledgeMessage, CopyMessage, DeleteMessage, MarkMessage, and MoveMessage, exactly one of MessageID and MessageIDs MUST name the messages: MessageID for one message, MessageIDs for a set. A request that names both, or neither, or that continues a listing with a different Store, Filter, Search, or Sort, or a different SubscribedOnly, from the one its Cursor came from, is refused with Reason "invalid-request". A message identifier named more than once in MessageIDs is acted on once.</t>
+        <t>The server MUST ignore a variable that the Action does not use. For AcknowledgeMessage, CopyMessage, DeleteMessage, MarkMessage, and MoveMessage, exactly one of MessageID and MessageIDs MUST name the messages: MessageID for one message, MessageIDs for a set. For ClearDeletedMarks and ExpungeMessages, at most one of MessageID and MessageIDs names the messages, and naming neither acts on the whole store. A request that names both, or that names neither where one is required, or that continues a listing with a different Store, Filter, Search, or Sort, or a different SubscribedOnly, from the one its Cursor came from, is refused with Reason "invalid-request". A message identifier named more than once in MessageIDs is acted on once.</t>
       </section>
 
       <section title="Msg.FetchResult">
@@ -491,7 +497,7 @@
             <tr><td>EnvelopeMessageID</td><td>String</td><td>For GetMessageInfo, the Message-ID header field, as written. This is the RFC 5322 identifier inside the content, distinct from the CO-OP message identifier in Msg.FetchRequest.MessageID. Empty if absent.</td></tr>
             <tr><td>EnvelopeSubject</td><td>String</td><td>For GetMessageInfo, the Subject header field, decoded for display. Empty if absent.</td></tr>
             <tr><td>EnvelopeTo</td><td>String array</td><td>For GetMessageInfo, the To and Cc addresses, as written, maximum 100. Empty if there are none.</td></tr>
-            <tr><td>FailedIdentifiers</td><td>String array</td><td>For AcknowledgeMessage, CopyMessage, DeleteMessage, MarkMessage, and MoveMessage, the identifiers the request could not be performed for, in request order, whether one message or a set was named. Empty when it was performed for every named message.</td></tr>
+            <tr><td>FailedIdentifiers</td><td>String array</td><td>For AcknowledgeMessage, ClearDeletedMarks, CopyMessage, DeleteMessage, ExpungeMessages, MarkMessage, and MoveMessage, the identifiers the request could not be performed for, in request order, whether one message or a set was named. Empty when it was performed for every named message.</td></tr>
             <tr><td>FailedReasons</td><td>String array</td><td>The Reason for each entry in FailedIdentifiers, in the same order. FailedReasons has the same number of entries as FailedIdentifiers.</td></tr>
             <tr><td>Flags</td><td>String array</td><td>For ListMessages and SearchMessages, the flags and keywords of each listed store entry, as one string of names separated by one space, in alphabetical order, with the same number of entries as Identifiers, in the same order. For GetMessageInfo, Flags holds one string, the flags and keywords of that store entry. An empty string means no flags.</td></tr>
             <tr><td>Identifiers</td><td>String array</td><td>For ListMessages and SearchMessages, the message identifiers, 1 to 128 octets each. Maximum 1000 in one result. Empty if no store entry matches.</td></tr>
@@ -522,7 +528,7 @@
             <tr><td>UnseenCount</td><td>UInt32</td><td>For StoreStatus, the number of entries not seen.</td></tr>
           </tbody>
         </table>
-        <t>For AppendMessage, DestinationIdentifiers holds the one new message identifier when the message was filed. For DeleteMessage, a named message that is not in FailedIdentifiers has been removed from the store. For CopyMessage and MoveMessage, DestinationIdentifiers names the messages that arrived in DestinationStore, and FailedIdentifiers names the messages that did not, each with its reason in FailedReasons.</t>
+        <t>For AppendMessage, DestinationIdentifiers holds the one new message identifier when the message was filed. For DeleteMessage, a named message that is not in FailedIdentifiers has been removed from the store. For ExpungeMessages, a named message that is not in FailedIdentifiers has been removed, and a whole-store expunge reports in FailedIdentifiers each marked entry it could not remove, as defined in <xref target="TwoStepDelete"/>. For CopyMessage and MoveMessage, DestinationIdentifiers names the messages that arrived in DestinationStore, and FailedIdentifiers names the messages that did not, each with its reason in FailedReasons.</t>
       </section>
 
       <section title="Example: list a store">
@@ -631,7 +637,7 @@
         <tbody>
           <tr><td>Acknowledged</td><td>AcknowledgeMessage only</td><td>Explicitly acknowledged. Implies Read and Seen. Cannot be cleared.</td></tr>
           <tr><td>Answered</td><td>Client marking</td><td>The participant has replied to the message.</td></tr>
-          <tr><td>Deleted</td><td>Client marking</td><td>Marked for deletion. Marking a message Deleted does not remove it from the store; DeleteMessage removes it. An entry held under retention cannot be marked Deleted, as defined in <xref target="CopyMove"/>.</td></tr>
+          <tr><td>Deleted</td><td>Client marking</td><td>Marked for deletion. Marking a message Deleted does not remove it from the store. DeleteMessage removes it at once, and ExpungeMessages removes marked messages, as defined in <xref target="TwoStepDelete"/>. An entry held under retention cannot be marked Deleted, as defined in <xref target="CopyMove"/>.</td></tr>
           <tr><td>Draft</td><td>Client marking</td><td>The message is a draft being composed.</td></tr>
           <tr><td>Flagged</td><td>Client marking</td><td>Marked for attention.</td></tr>
           <tr><td>Read</td><td>Full GetMessage, whole-body part, or client marking</td><td>Full content opened. Implies Seen.</td></tr>
@@ -684,7 +690,7 @@
       <t>MoveMessage copies each named message to DestinationStore and then removes it from Store, as one step for each message. For each message, either the entry is in the destination store and gone from the source store, or it is still in the source store and not in the destination store; a failed move never leaves a message in neither store, and never leaves it in both. A set move is performed message by message, with per-message failure reporting in FailedIdentifiers and FailedReasons; it is not all-or-nothing across the set. Move preserves the flags, keywords, and recorded time of acknowledgement exactly, except that Recent is set by the server in the destination store. When DestinationStore is the same store as Store, each named message fails with Reason "already-exists" and is unchanged.</t>
       <t>DestinationIdentifiers holds the message identifier of each copied or moved message in the destination store, in request order, for the messages that succeeded. The participant MUST be authorized to access Store and to write DestinationStore. A request naming a destination store that does not exist is refused with Reason "invalid-store", unless CreateDestination is true, in which case the server creates it as a personal store of the participant and then performs the copy or move. CreateDestination has no effect when DestinationStore already exists. An empty DestinationStore, or one longer than 64 octets, is refused with Reason "invalid-store" whether or not CreateDestination is true. A participant not authorized to access Store or to write DestinationStore is refused with Reason "unauthorized", and no message is copied or moved.</t>
       <t>Archiving a message is moving it to the participant's archive store, the store designated for archiving. There is no separate archive action; a client archives by MoveMessage to that store, and unarchives by moving the message back.</t>
-      <t>A store entry may be held under retention by the server. Retention is server policy: a client cannot set or clear it. The entry carries a retention time, RetainUntil, which is reported with the message information for the entry. While the retention time has not passed, the entry cannot be deleted: DeleteMessage and MoveMessage fail for that entry with Reason "not-deletable", marking it Deleted is refused as defined in <xref target="MessageState"/>, and any later operation that removes entries from a store is refused in the same way for that entry. Copying a retained entry is allowed, and the copy in the destination store is a new entry under the retention policy of that store. When the retention time passes, the entry becomes deletable without any client action. ListMessages reports Deletable for each listed entry, so a client can show which entries cannot be deleted without trying.</t>
+      <t>A store entry may be held under retention by the server. Retention is server policy: a client cannot set or clear it. The entry carries a retention time, RetainUntil, which is reported with the message information for the entry. While the retention time has not passed, the entry cannot be deleted: DeleteMessage, ExpungeMessages, and MoveMessage fail for that entry with Reason "not-deletable", and marking it Deleted is refused as defined in <xref target="MessageState"/>. Copying a retained entry is allowed, and the copy in the destination store is a new entry under the retention policy of that store. When the retention time passes, the entry becomes deletable without any client action. ListMessages reports Deletable for each listed entry, so a client can show which entries cannot be deleted without trying.</t>
       <t>These operations are available to every authenticated participant on the same terms. Authorization is per store, applied equally whatever method authenticated the participant, and no credential appears in a messaging Record.</t>
 
       <section title="Example: archive a message">
@@ -721,7 +727,7 @@
       <t>A special use is one of, in alphabetical order, Archive, Drafts, Inbox, Junk, Sent, and Trash, or empty when the store has none. A store has at most one special use, designated by the server. Archiving is a move to the store whose special use is Archive, as defined in <xref target="CopyMove"/>.</t>
       <t>SubscribeStore adds the store named by Store to the participant's subscribed stores, and UnsubscribeStore removes it. Subscribing to a store that does not exist, or that the participant is not authorized to access, is refused with Reason "invalid-store" or "unauthorized" respectively. Subscribing to a store already subscribed, and unsubscribing a store not subscribed, succeed and change nothing, so both are safe to retry. A subscription is a per-participant list of stores of interest. It changes nothing about delivery, and it does not by itself grant access to a store.</t>
       <t>StoreStatus reports one store named by Store: AcknowledgedCount, DeletedCount, NextMessageNumber, ReadCount, ReadOnly, RecentCount, StoreGeneration, TotalCount, TotalSize, UnreadCount, and UnseenCount, as defined in Msg.FetchResult. TotalCount and TotalSize together give the number of entries and their total content size. NextMessageNumber is greater than any number the server has used in this store generation, so a client can tell whether new entries have arrived since it last looked. StoreGeneration is opaque: it changes if the store identifiers are ever reassigned, and a client that sees a new generation MUST list the store again and discard cached state for it. Deleting a store and creating it again MAY give it a new generation.</t>
-      <t>A store the participant may read but not write is read-only for that participant. StoreStatus reports ReadOnly true for such a store whether or not ReadOnly was true in the request, and ListStores reports it in StoreReadOnly. A write action on a read-only store is refused with Reason "read-only", and nothing is changed: that covers AcknowledgeMessage, AppendMessage into the store, DeleteMessage, DeleteStore, MarkMessage, MoveMessage from the store, RenameStore, and CopyMessage or MoveMessage into the store as DestinationStore. Reading, listing, getting information, and subscribing or unsubscribing are not write actions on the store.</t>
+      <t>A store the participant may read but not write is read-only for that participant. StoreStatus reports ReadOnly true for such a store whether or not ReadOnly was true in the request, and ListStores reports it in StoreReadOnly. A write action on a read-only store is refused with Reason "read-only", and nothing is changed: that covers AcknowledgeMessage, AppendMessage into the store, ClearDeletedMarks, DeleteMessage, DeleteStore, ExpungeMessages, MarkMessage, MoveMessage from the store, RenameStore, and CopyMessage or MoveMessage into the store as DestinationStore. Reading, listing, getting information, and subscribing or unsubscribing are not write actions on the store.</t>
       <t>These operations are available to every authenticated participant on the same terms. Authorization is per store, applied equally whatever method authenticated the participant, and no credential appears in a messaging Record.</t>
 
       <section title="Example: list stores and get status">
@@ -836,6 +842,58 @@
       </section>
     </section>
 
+    <section title="Two-Step Delete" anchor="TwoStepDelete">
+      <t>There are two ways to delete a message from a store. DeleteMessage removes one message or a set of messages at once. The two-step way marks messages Deleted with MarkMessage, as defined in <xref target="MessageState"/>, and then removes the marked messages with ExpungeMessages. Marking a message Deleted removes nothing by itself, so a client can mark many messages, change its mind, and then commit the deletion with one expunge. ClearDeletedMarks is how it changes its mind: it clears the Deleted flag without removing anything.</t>
+      <t>ExpungeMessages removes every entry in the store named by Store that is marked Deleted. When MessageID or MessageIDs names messages, it removes only the named entries that are marked Deleted; a named entry that is not marked Deleted is not removed and is reported in FailedIdentifiers with Reason "invalid-request", and a named entry that is not in the store is reported with Reason "not-found". The other named marked entries are still removed, with per-message failure reporting in FailedIdentifiers and FailedReasons; expunge is not all-or-nothing across a set.</t>
+      <t>ClearDeletedMarks clears the Deleted flag from every entry in the store named by Store. When MessageID or MessageIDs names messages, it clears the flag only from the named entries; a named entry that is not in the store is reported in FailedIdentifiers with Reason "not-found", and clearing an entry that is not marked Deleted succeeds and changes nothing, so clearing is safe to retry. ClearDeletedMarks removes no entry and changes no other flag.</t>
+      <t>Deleted marks persist across sessions until the entry is expunged or the mark is cleared. Ending a session, disconnecting, or closing a client neither removes marked entries nor clears their marks, and it does not undo a deletion already performed. A client that reconnects sees the marks as it left them, in listings and in StoreStatus DeletedCount.</t>
+      <t>An entry held under retention cannot be deleted by either way while its retention time has not passed, as defined in <xref target="CopyMove"/>. Marking it Deleted is refused, DeleteMessage fails for it with Reason "not-deletable", and ExpungeMessages leaves it in the store and reports it in FailedIdentifiers with Reason "not-deletable". That expunge case arises when retention began after the entry was marked. The entry keeps its Deleted flag, so a later expunge removes it once the retention time has passed, unless the mark is cleared first. Clearing the Deleted flag from a retained entry is allowed. The other marked entries in the same expunge are still removed.</t>
+      <t>A store that does not exist is refused with Reason "invalid-store", a store the participant is not authorized to access is refused with Reason "unauthorized", and a read-only store is refused with Reason "read-only", as defined in <xref target="StoreManagement"/>; in each case nothing is removed and no mark is cleared. These operations are available to every authenticated participant on the same terms. Authorization is per store, applied equally whatever method authenticated the participant, and no credential appears in a messaging Record.</t>
+
+      <section title="Example: mark, expunge, and clear marks">
+        <t>The client marks two messages Deleted, then expunges the marked messages in the store. A separate Task clears every deleted mark in the store instead, for a client that changes its mind before expunging:</t>
+        <sourcecode type="xml">
+&lt;Task Name="MarkDeleted"&gt;
+  &lt;Begin/&gt;
+  &lt;Set VarRef="Msg.FetchRequest.Action" Value="MarkMessage"/&gt;
+  &lt;Set VarRef="Msg.FetchRequest.Store" Value="inbox"/&gt;
+  &lt;Set VarRef="Msg.FetchRequest.MessageID" Remove="true"/&gt;
+  &lt;Set VarRef="Msg.FetchRequest.MessageIDs" Remove="true"/&gt;
+  &lt;Append VarRef="Msg.FetchRequest.MessageIDs" Value="abc123"/&gt;
+  &lt;Append VarRef="Msg.FetchRequest.MessageIDs" Value="def456"/&gt;
+  &lt;Set VarRef="Msg.FetchRequest.Flags" Remove="true"/&gt;
+  &lt;Append VarRef="Msg.FetchRequest.Flags" Value="Deleted"/&gt;
+  &lt;Set VarRef="Msg.FetchRequest.FlagMode" Value="Add"/&gt;
+  &lt;Set VarRef="Msg.FetchRequest.RequestID" Value="++"/&gt;
+  &lt;Commit/&gt;
+&lt;/Task&gt;
+
+&lt;Task Name="ExpungeMarked"&gt;
+  &lt;Begin/&gt;
+  &lt;Set VarRef="Msg.FetchRequest.Action"
+       Value="ExpungeMessages"/&gt;
+  &lt;Set VarRef="Msg.FetchRequest.Store" Value="inbox"/&gt;
+  &lt;Set VarRef="Msg.FetchRequest.MessageID" Remove="true"/&gt;
+  &lt;Set VarRef="Msg.FetchRequest.MessageIDs" Remove="true"/&gt;
+  &lt;Set VarRef="Msg.FetchRequest.RequestID" Value="++"/&gt;
+  &lt;Commit/&gt;
+&lt;/Task&gt;
+
+&lt;Task Name="ClearMarks"&gt;
+  &lt;Begin/&gt;
+  &lt;Set VarRef="Msg.FetchRequest.Action"
+       Value="ClearDeletedMarks"/&gt;
+  &lt;Set VarRef="Msg.FetchRequest.Store" Value="inbox"/&gt;
+  &lt;Set VarRef="Msg.FetchRequest.MessageID" Remove="true"/&gt;
+  &lt;Set VarRef="Msg.FetchRequest.MessageIDs" Remove="true"/&gt;
+  &lt;Set VarRef="Msg.FetchRequest.RequestID" Value="++"/&gt;
+  &lt;Commit/&gt;
+&lt;/Task&gt;
+        </sourcecode>
+        <t>Each Task then waits for Msg.FetchResult with the same RequestID, as in the examples above. MarkDeleted removes nothing. ExpungeMarked removes every entry in the inbox marked Deleted, and FailedIdentifiers names any marked entry held under retention, with Reason "not-deletable" in FailedReasons. ClearMarks removes nothing and clears every Deleted flag in the inbox.</t>
+      </section>
+    </section>
+
     <section title="Store Selection">
       <t>A participant MUST be able to name a message store in each request, as defined in <xref target="StoreManagement"/>. The store name is an identifier that resolves to a collection of messages the participant is authorized to access. There is no selected-store session state to set or to lose.</t>
     </section>
@@ -865,7 +923,7 @@
     </section>
 
     <section title="Delete After Retrieval">
-      <t>A participant MAY request that a message be deleted from the store after it has been successfully retrieved. The delete is optional and is performed only when the participant explicitly requests it.</t>
+      <t>A participant MAY request that a message be deleted from the store after it has been successfully retrieved. The delete is optional and is performed only when the participant explicitly requests it, either at once with DeleteMessage or in two steps by marking it Deleted and expunging, as defined in <xref target="TwoStepDelete"/>.</t>
     </section>
 
     <section title="Message Address" anchor="MessageAddress">
@@ -880,7 +938,7 @@
     </section>
 
     <section title="Goals">
-      <t>This version of the specification has seven goals:</t>
+      <t>This version of the specification has eight goals:</t>
       <ul>
         <li>Enable a participant to submit a message to one or more recipients.</li>
         <li>Enable a participant to fetch messages from a store, including partial retrieval of message content.</li>
@@ -889,6 +947,7 @@
         <li>Enable a participant to create, delete, list, rename, and subscribe to stores, and to obtain the status of a store.</li>
         <li>Enable a participant to append a message directly to a store, for drafts, sent copies, and imported messages, without delivering it.</li>
         <li>Enable a participant to search a store by flags, dates, headers, text, keyword, and size, and to sort listed and searched messages.</li>
+        <li>Enable a participant to delete messages at once, or in two steps by marking them Deleted, clearing the marks, and expunging the marked messages.</li>
       </ul>
       <t>All other messaging operations are out of scope for this version.</t>
     </section>
@@ -943,6 +1002,7 @@
           <tr><td>Message listing</td><td>The fetcher MUST be able to obtain the set of message identifiers present in the store, with flags, size, and internal date, filtered by state or keyword.</td></tr>
           <tr><td>Search and sort</td><td>The fetcher MUST be able to search a store by flags, dates, headers, text, keyword, and size, with an unknown term refusing the whole search, and to sort listed and searched messages by arrival, date, sender, size, or subject, in either direction, as defined in <xref target="SearchSort"/>.</td></tr>
           <tr><td>Append</td><td>The fetcher MUST be able to file a complete message directly in a store it can write, with flags and internal date, for drafts, sent copies, and imported messages, without delivering it to its recipients, as defined in <xref target="Append"/>.</td></tr>
+          <tr><td>Delete</td><td>The fetcher MUST be able to delete messages at once, and to mark messages Deleted, clear deleted marks, and expunge marked messages, with marks persisting across sessions, as defined in <xref target="TwoStepDelete"/>.</td></tr>
           <tr><td>Copy and move</td><td>The fetcher MUST be able to copy and move messages between stores, including archiving by moving to the archive store, and to learn which listed entries cannot be deleted, as defined in <xref target="CopyMove"/>.</td></tr>
           <tr><td>Message state</td><td>The fetcher MUST be able to mark flags and keywords, and to acknowledge a message explicitly. Seen, read, and acknowledged are distinct states, as defined in <xref target="MessageState"/>.</td></tr>
           <tr><td>Partial retrieval</td><td>The fetcher MUST be able to retrieve only selected portions of a message, for example named header fields, headers with the first body lines, a single MIME body part, or an octet range of any of these, without transferring the entire message, as defined in <xref target="PartialRetrieval"/>.</td></tr>
