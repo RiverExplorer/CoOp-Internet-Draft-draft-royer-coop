@@ -113,7 +113,7 @@
           <tbody>
             <tr><td>Msg.Submission</td><td>Client</td><td>Submits a message.</td></tr>
             <tr><td>Msg.SubmitResult</td><td>Server</td><td>Says whether the submission was accepted.</td></tr>
-            <tr><td>Msg.FetchRequest</td><td>Client</td><td>Acknowledges, copies, deletes, gets, lists, marks, or moves messages.</td></tr>
+            <tr><td>Msg.FetchRequest</td><td>Client</td><td>Acknowledges, copies, deletes, gets, gets information about, lists, marks, or moves messages.</td></tr>
             <tr><td>Msg.FetchResult</td><td>Server</td><td>Answers the fetch request.</td></tr>
           </tbody>
         </table>
@@ -147,6 +147,7 @@
     &lt;Member Name="MarkMessage" Value="4"/&gt;
     &lt;Member Name="CopyMessage" Value="5"/&gt;
     &lt;Member Name="MoveMessage" Value="6"/&gt;
+    &lt;Member Name="GetMessageInfo" Value="7"/&gt;
   &lt;/Enum&gt;
 
   &lt;Enum Name="FlagMode" Type="UInt8"&gt;
@@ -169,6 +170,11 @@
     &lt;V Name="Peek" Type="Bool" Default="false"/&gt;
     &lt;V Name="CreateDestination" Type="Bool" Default="false"/&gt;
     &lt;V Name="DestinationStore" Type="String"/&gt;
+    &lt;V Name="HeaderFields" Type="String" MaxSize="100"/&gt;
+    &lt;V Name="Length" Type="UInt32" Default="0"/&gt;
+    &lt;V Name="LineCount" Type="UInt32" Default="0"/&gt;
+    &lt;V Name="Offset" Type="UInt32" Default="0"/&gt;
+    &lt;V Name="Part" Type="String"/&gt;
     &lt;V Name="RequestID" Type="UInt32" Default="0"
        BroadcastOnChange="true"/&gt;
   &lt;/Record&gt;
@@ -188,6 +194,18 @@
     &lt;V Name="Sizes" Type="UInt32" MaxSize="1000"/&gt;
     &lt;V Name="Deletable" Type="Bool" MaxSize="1000"/&gt;
     &lt;V Name="DestinationIdentifiers" Type="String" MaxSize="1000"/&gt;
+    &lt;V Name="AcknowledgedAt" Type="String"/&gt;
+    &lt;V Name="Date" Type="String"/&gt;
+    &lt;V Name="EnvelopeDate" Type="String"/&gt;
+    &lt;V Name="EnvelopeFrom" Type="String"/&gt;
+    &lt;V Name="EnvelopeMessageID" Type="String"/&gt;
+    &lt;V Name="EnvelopeSubject" Type="String"/&gt;
+    &lt;V Name="EnvelopeTo" Type="String" MaxSize="100"/&gt;
+    &lt;V Name="InReplyTo" Type="String"/&gt;
+    &lt;V Name="PartList" Type="String" MaxSize="1000"/&gt;
+    &lt;V Name="References" Type="String" MaxSize="100"/&gt;
+    &lt;V Name="RetainUntil" Type="String"/&gt;
+    &lt;V Name="Size" Type="UInt32"/&gt;
     &lt;V Name="RequestID" Type="UInt32" Default="0"/&gt;
   &lt;/Record&gt;
 
@@ -355,7 +373,7 @@
     </section>
 
     <section title="Fetch" anchor="Fetch">
-      <t>A client acknowledges, copies, deletes, gets, lists, marks, and moves messages by setting Msg.FetchRequest. The server answers by setting Msg.FetchResult. The rules in <xref target="Requests"/> apply. Message state and flags are defined in <xref target="MessageState"/>. Copy, move, archive, and retention are defined in <xref target="CopyMove"/>.</t>
+      <t>A client acknowledges, copies, deletes, gets, gets information about, lists, marks, and moves messages by setting Msg.FetchRequest. The server answers by setting Msg.FetchResult. The rules in <xref target="Requests"/> apply. Message state and flags are defined in <xref target="MessageState"/>. Copy, move, archive, and retention are defined in <xref target="CopyMove"/>. Partial retrieval and message information are defined in <xref target="PartialRetrieval"/>.</t>
 
       <section title="Msg.FetchRequest">
         <t>Set by the client. Action says what is wanted:</t>
@@ -363,7 +381,8 @@
           <li>AcknowledgeMessage: explicitly acknowledge one message or a set of messages.</li>
           <li>CopyMessage: copy one message or a set of messages to another store.</li>
           <li>DeleteMessage: remove one message or a set of messages from a store.</li>
-          <li>GetMessage: one message.</li>
+          <li>GetMessage: one message, or a selected portion of it.</li>
+          <li>GetMessageInfo: information about one message, without its content.</li>
           <li>ListMessages: the identifiers and state of the messages in a store.</li>
           <li>MarkMessage: add, remove, or set flags on one message or a set of messages.</li>
           <li>MoveMessage: move one message or a set of messages to another store.</li>
@@ -371,17 +390,22 @@
         <table>
           <thead><tr><th>Variable</th><th>Type</th><th>Meaning</th></tr></thead>
           <tbody>
-            <tr><td>Action</td><td>FetchAction</td><td>One of AcknowledgeMessage (3), CopyMessage (5), DeleteMessage (2), GetMessage (1), ListMessages (0), MarkMessage (4), and MoveMessage (6).</td></tr>
+            <tr><td>Action</td><td>FetchAction</td><td>One of AcknowledgeMessage (3), CopyMessage (5), DeleteMessage (2), GetMessage (1), GetMessageInfo (7), ListMessages (0), MarkMessage (4), and MoveMessage (6).</td></tr>
             <tr><td>CreateDestination</td><td>Bool</td><td>For CopyMessage and MoveMessage, true to create DestinationStore as a personal store of the participant if it does not exist. Default false. When false and DestinationStore does not exist, the request is refused with Reason "invalid-store".</td></tr>
             <tr><td>Cursor</td><td>String</td><td>Empty to list from the start. To continue a listing, the Cursor from the previous Msg.FetchResult, with the same Store and Filter. Used only by ListMessages.</td></tr>
             <tr><td>DestinationStore</td><td>String</td><td>For CopyMessage and MoveMessage, the store to copy or move to, 1 to 64 octets. It MUST be a store the participant is authorized to write, or a store created as described for CreateDestination.</td></tr>
             <tr><td>Filter</td><td>String</td><td>For ListMessages, which store entries to list. One of, in alphabetical order: Acknowledged, All, Answered, Deleted, Draft, Flagged, NotDeleted, Read, Recent, Seen, Unacknowledged, Unread, and Unseen. Empty means All. A keyword name, as defined in <xref target="MessageState"/>, lists the entries carrying that keyword. Filter names are compared without regard to case. Any other value is refused with Reason "invalid-filter".</td></tr>
             <tr><td>FlagMode</td><td>FlagMode</td><td>For MarkMessage, one of Add (0), Remove (1), and Set (2): add the named flags, remove them, or replace the flags of each named store entry with exactly the named set, subject to <xref target="MessageState"/>.</td></tr>
             <tr><td>Flags</td><td>String array</td><td>For MarkMessage, the flag and keyword names to add, remove, or set. Maximum 32 names. An invalid name is refused with Reason "invalid-flag".</td></tr>
-            <tr><td>HeadersOnly</td><td>Bool</td><td>True to get the headers only, false to get the full message. Used only by GetMessage.</td></tr>
-            <tr><td>MessageID</td><td>String</td><td>The identifier of one message, 1 to 128 octets. Used by GetMessage, and by AcknowledgeMessage, CopyMessage, DeleteMessage, MarkMessage, and MoveMessage when one message is named. Not used by ListMessages.</td></tr>
+            <tr><td>HeaderFields</td><td>String array</td><td>For GetMessage with HeadersOnly true, the header fields to return, maximum 100 names. Only these fields are returned, in message order. Empty returns all headers. Ignored otherwise.</td></tr>
+            <tr><td>HeadersOnly</td><td>Bool</td><td>True to get the headers only, false to get the full message or the part named by Part. Used only by GetMessage.</td></tr>
+            <tr><td>Length</td><td>UInt32</td><td>For GetMessage, the number of octets to return from Offset. Zero returns to the end of the selected content. Default 0.</td></tr>
+            <tr><td>LineCount</td><td>UInt32</td><td>For GetMessage with HeadersOnly true, also return the first LineCount lines of the body. Zero returns headers only. Default 0. Ignored otherwise.</td></tr>
+            <tr><td>MessageID</td><td>String</td><td>The identifier of one message, 1 to 128 octets. Used by GetMessage and GetMessageInfo, and by AcknowledgeMessage, CopyMessage, DeleteMessage, MarkMessage, and MoveMessage when one message is named. Not used by ListMessages.</td></tr>
             <tr><td>MessageIDs</td><td>String array</td><td>The identifiers of a set of messages, 1 to 128 octets each, maximum 1000. Used by AcknowledgeMessage, CopyMessage, DeleteMessage, MarkMessage, and MoveMessage when more than one message is named.</td></tr>
-            <tr><td>Peek</td><td>Bool</td><td>For GetMessage, true to fetch without setting Seen or Read. Default false.</td></tr>
+            <tr><td>Offset</td><td>UInt32</td><td>For GetMessage, the first octet of the selected content to return, counting from 0. Default 0.</td></tr>
+            <tr><td>Part</td><td>String</td><td>For GetMessage, the MIME body part to return, named by its part number, for example "1", "1.2", or "2". Empty returns the whole message, or the headers when HeadersOnly is true. A part that does not exist is refused with Reason "invalid-part".</td></tr>
+            <tr><td>Peek</td><td>Bool</td><td>For GetMessage and GetMessageInfo, true to fetch without setting Seen or Read. Default false.</td></tr>
             <tr><td>RequestID</td><td>UInt32</td><td>Identifies the request.</td></tr>
             <tr><td>Store</td><td>String</td><td>The store name, 1 to 64 octets. For CopyMessage and MoveMessage, the source store. MUST be a store the participant is authorized to access.</td></tr>
           </tbody>
@@ -394,18 +418,30 @@
         <table>
           <thead><tr><th>Variable</th><th>Type</th><th>Meaning</th></tr></thead>
           <tbody>
-            <tr><td>Content</td><td>Blob</td><td>For GetMessage, the headers only if HeadersOnly was true; otherwise the full RFC 5322 message. Maximum 50,000,000 octets.</td></tr>
+            <tr><td>AcknowledgedAt</td><td>String</td><td>For GetMessageInfo, when the store entry was acknowledged, as a date-time string in UTC. Empty if it has not been acknowledged.</td></tr>
+            <tr><td>Content</td><td>Blob</td><td>For GetMessage, the selected content: the headers, the named header fields, the headers and first body lines, one MIME body part, or the full RFC 5322 message, narrowed by Offset and Length when given, as defined in <xref target="PartialRetrieval"/>. Maximum 50,000,000 octets.</td></tr>
             <tr><td>Cursor</td><td>String</td><td>When More is true, an opaque token, 1 to 128 octets, that the client puts in its next request to get the identifiers that follow. Otherwise empty.</td></tr>
+            <tr><td>Date</td><td>String</td><td>For GetMessageInfo, the internal date of the message, when it entered the store, as a date-time string in UTC.</td></tr>
             <tr><td>Dates</td><td>String array</td><td>For ListMessages, the internal date of each listed message, when it entered the store, as a date-time string in UTC. Dates has the same number of entries as Identifiers, in the same order.</td></tr>
-            <tr><td>Deletable</td><td>Bool array</td><td>For ListMessages, whether each listed store entry can be deleted, as defined in <xref target="CopyMove"/>. Deletable has the same number of entries as Identifiers, in the same order.</td></tr>
+            <tr><td>Deletable</td><td>Bool array</td><td>For ListMessages, whether each listed store entry can be deleted, as defined in <xref target="CopyMove"/>, with the same number of entries as Identifiers, in the same order. For GetMessageInfo, Deletable holds one entry, whether that store entry can be deleted.</td></tr>
             <tr><td>DestinationIdentifiers</td><td>String array</td><td>For CopyMessage and MoveMessage, the message identifier of each message copied or moved into DestinationStore, in request order, for the messages that succeeded. Maximum 1000.</td></tr>
+            <tr><td>EnvelopeDate</td><td>String</td><td>For GetMessageInfo, the Date header field, as written. Empty if absent.</td></tr>
+            <tr><td>EnvelopeFrom</td><td>String</td><td>For GetMessageInfo, the From header field, as written. Empty if absent.</td></tr>
+            <tr><td>EnvelopeMessageID</td><td>String</td><td>For GetMessageInfo, the Message-ID header field, as written. This is the RFC 5322 identifier inside the content, distinct from the CO-OP message identifier in Msg.FetchRequest.MessageID. Empty if absent.</td></tr>
+            <tr><td>EnvelopeSubject</td><td>String</td><td>For GetMessageInfo, the Subject header field, decoded for display. Empty if absent.</td></tr>
+            <tr><td>EnvelopeTo</td><td>String array</td><td>For GetMessageInfo, the To and Cc addresses, as written, maximum 100. Empty if there are none.</td></tr>
             <tr><td>FailedIdentifiers</td><td>String array</td><td>For AcknowledgeMessage, CopyMessage, DeleteMessage, MarkMessage, and MoveMessage, the identifiers the request could not be performed for, in request order, whether one message or a set was named. Empty when it was performed for every named message.</td></tr>
             <tr><td>FailedReasons</td><td>String array</td><td>The Reason for each entry in FailedIdentifiers, in the same order. FailedReasons has the same number of entries as FailedIdentifiers.</td></tr>
-            <tr><td>Flags</td><td>String array</td><td>For ListMessages, the flags and keywords of each listed store entry, as one string of names separated by one space, in alphabetical order. An empty string means no flags. Flags has the same number of entries as Identifiers, in the same order.</td></tr>
+            <tr><td>Flags</td><td>String array</td><td>For ListMessages, the flags and keywords of each listed store entry, as one string of names separated by one space, in alphabetical order, with the same number of entries as Identifiers, in the same order. For GetMessageInfo, Flags holds one string, the flags and keywords of that store entry. An empty string means no flags.</td></tr>
             <tr><td>Identifiers</td><td>String array</td><td>For ListMessages, the message identifiers, 1 to 128 octets each. Maximum 1000 in one result. Empty if no store entry matches.</td></tr>
+            <tr><td>InReplyTo</td><td>String</td><td>For GetMessageInfo, the In-Reply-To header field, as written. Empty if absent. With References, it lets a client thread messages locally.</td></tr>
             <tr><td>More</td><td>Bool</td><td>For ListMessages, true if there are more identifiers after these.</td></tr>
-            <tr><td>Reason</td><td>String</td><td>When Success is false, one of, in alphabetical order: "already-exists", "invalid-filter", "invalid-flag", "invalid-request", "invalid-store", "not-deletable", "not-found", and "unauthorized". Maximum 256 octets. Otherwise empty. The values in FailedReasons are from the same list.</td></tr>
+            <tr><td>PartList</td><td>String array</td><td>For GetMessageInfo, one entry for each MIME body part, in part-number order, maximum 1000. Each entry is the part number, the content type, and the size in octets, separated by one space, for example "1.2 text/plain 4812". A message with no MIME parts has one entry, for the body.</td></tr>
+            <tr><td>Reason</td><td>String</td><td>When Success is false, one of, in alphabetical order: "already-exists", "invalid-filter", "invalid-flag", "invalid-part", "invalid-request", "invalid-store", "not-deletable", "not-found", and "unauthorized". Maximum 256 octets. Otherwise empty. The values in FailedReasons are from the same list.</td></tr>
+            <tr><td>References</td><td>String array</td><td>For GetMessageInfo, the message identifiers in the References header field, in the order written, maximum 100. Empty if absent. With InReplyTo, it lets a client thread messages locally.</td></tr>
             <tr><td>RequestID</td><td>UInt32</td><td>The RequestID of the request being answered.</td></tr>
+            <tr><td>RetainUntil</td><td>String</td><td>For GetMessageInfo, the retention time of the store entry, as a date-time string in UTC. Empty when the entry is not held under retention, as defined in <xref target="CopyMove"/>.</td></tr>
+            <tr><td>Size</td><td>UInt32</td><td>For GetMessageInfo, the content size of the message in octets.</td></tr>
             <tr><td>Sizes</td><td>UInt32 array</td><td>For ListMessages, the content size in octets of each listed message. Sizes has the same number of entries as Identifiers, in the same order.</td></tr>
             <tr><td>Success</td><td>Bool</td><td>True if the request was performed. For a set of messages, Success is true when the request was performed, and FailedIdentifiers names any messages it could not be performed for. Success is false only when the request itself was refused.</td></tr>
           </tbody>
@@ -522,13 +558,13 @@
           <tr><td>Deleted</td><td>Client marking</td><td>Marked for deletion. Marking a message Deleted does not remove it from the store; DeleteMessage removes it. An entry held under retention cannot be marked Deleted, as defined in <xref target="CopyMove"/>.</td></tr>
           <tr><td>Draft</td><td>Client marking</td><td>The message is a draft being composed.</td></tr>
           <tr><td>Flagged</td><td>Client marking</td><td>Marked for attention.</td></tr>
-          <tr><td>Read</td><td>Full GetMessage, or client marking</td><td>Full content opened. Implies Seen.</td></tr>
+          <tr><td>Read</td><td>Full GetMessage, whole-body part, or client marking</td><td>Full content opened. Implies Seen.</td></tr>
           <tr><td>Recent</td><td>Server only</td><td>Arrived since the participant last listed the store. The server clears Recent after the final result of a listing that included the entry. Client marking of Recent is ignored.</td></tr>
-          <tr><td>Seen</td><td>Headers GetMessage, or client marking</td><td>Shown to the participant.</td></tr>
+          <tr><td>Seen</td><td>GetMessage, GetMessageInfo, or client marking</td><td>Shown to the participant.</td></tr>
         </tbody>
       </table>
       <t>A keyword is a flag name other than the names above: letters, digits, and hyphen, 1 to 32 octets. Flag and keyword names are compared without regard to case. The server reports the flag names above in the spelling shown, and a keyword in the spelling first written for that store entry. A Flags name that is neither a flag name above nor a valid keyword is refused with Reason "invalid-flag", and no named message is marked.</t>
-      <t>ListMessages alone sets no flag, so a client that lists a store in the background does not mark its messages Seen. A client that displays a listing marks the displayed entries Seen with MarkMessage. GetMessage with HeadersOnly true sets Seen, unless Peek is true. GetMessage with HeadersOnly false sets Seen and Read, unless Peek is true. A fetch with Peek true sets neither Seen nor Read.</t>
+      <t>ListMessages alone sets no flag, so a client that lists a store in the background does not mark its messages Seen. A client that displays a listing marks the displayed entries Seen with MarkMessage. GetMessage with HeadersOnly true sets Seen, unless Peek is true. GetMessage with HeadersOnly false and no Part named sets Seen and Read, unless Peek is true. GetMessage of a named Part sets Seen, and sets Read only when that part is the whole body, unless Peek is true; fetching one attachment does not by itself mark the message Read. GetMessageInfo sets Seen, unless Peek is true, and never sets Read or Acknowledged. A fetch with Peek true sets neither Seen nor Read.</t>
       <t>MarkMessage with FlagMode Add adds the named flags. Adding Read also adds Seen. MarkMessage with FlagMode Remove removes the named flags. Removing Seen also removes Read, unless Read is named in the same request, in which case Seen stays. MarkMessage with FlagMode Set replaces the flags of each named store entry with exactly the named set, except that Acknowledged and Recent are kept as they were; a Set that names Read and not Seen also sets Seen. Acknowledged and Recent named in Flags are ignored by MarkMessage in every mode, and are not an error, so a client can send back a flag set it read from a listing. MarkMessage with no names in Flags adds and removes nothing in Add and Remove modes, and clears every flag except Acknowledged and Recent in Set mode. A MarkMessage request that would set Deleted on an entry held under retention fails for that entry with Reason "not-deletable", and changes no flag of that entry; removing Deleted from such an entry is allowed.</t>
       <t>AcknowledgeMessage sets Acknowledged, Read, and Seen on each named store entry, and the server records the time of acknowledgement. Acknowledging an entry that is already acknowledged succeeds and does not change the recorded time. There is no action that clears Acknowledged. When acknowledgement is recorded, the server sends a notification for the message, with Change "acknowledged", as defined in <xref target="MessageNotifications"/>, to registrants authorized for that store.</t>
       <t>These operations are available to every authenticated participant on the same terms. Authorization is per store, applied equally whatever method authenticated the participant, and no credential appears in a messaging Record.</t>
@@ -606,8 +642,12 @@
       <t>A participant MUST be able to obtain the set of message identifiers present in a selected store, with the flags, size, internal date, and deletable indication of each listed entry. The listing is filtered by Filter, for example Unseen for only unseen messages, or a keyword for only the entries carrying that keyword. The identifiers are stable. Listing alone sets no flag, as defined in <xref target="MessageState"/>.</t>
     </section>
 
-    <section title="Partial Retrieval">
-      <t>A participant MUST be able to retrieve selected portions of a message without transferring the entire message. Portions include the header section and individual MIME body parts. The request identifies the message and the desired portions. Retrieving the headers sets Seen, unless Peek is true, as defined in <xref target="MessageState"/>.</t>
+    <section title="Partial Retrieval and Message Information" anchor="PartialRetrieval">
+      <t>A participant MUST be able to retrieve selected portions of a message without transferring the entire message, and to get information about a message without transferring its content.</t>
+      <t>GetMessage selects the content to return. With Part empty and HeadersOnly false, it returns the full message. With Part empty and HeadersOnly true, it returns the header section; HeaderFields, when given, limits it to the named header fields, in message order, and LineCount, when more than zero, adds the first that many lines of the body after the headers. With Part naming a MIME body part by its part number, for example "1", "1.2", or "2", it returns that part; a part that does not exist is refused with Reason "invalid-part". Offset and Length then narrow whatever content was selected, whole message, headers, or part: Offset is the first octet to return and Length is the number of octets, with Length zero returning to the end, so a large part can be fetched in pieces across requests, each piece identified by its Offset. An Offset at or past the end of the selected content returns empty Content and succeeds.</t>
+      <t>Header field names in HeaderFields are compared without regard to case. A named field that the message does not have contributes nothing; it is not an error. The returned header fields keep the spelling and order they have in the message.</t>
+      <t>GetMessageInfo returns information about the one message named by MessageID, without its content: AcknowledgedAt, Date, Deletable, EnvelopeDate, EnvelopeFrom, EnvelopeMessageID, EnvelopeSubject, EnvelopeTo, Flags, InReplyTo, PartList, References, RetainUntil, and Size, as defined in Msg.FetchResult. A client uses it to show a message list with subjects, senders, dates, sizes, flags, and parts, and to thread messages locally from InReplyTo and References, without downloading bodies. GetMessageInfo sets Seen unless Peek is true, and never sets Read or Acknowledged, as defined in <xref target="MessageState"/>.</t>
+      <t>Fetching a portion sets flags as defined in <xref target="MessageState"/>: headers, a named part that is not the whole body, and message information set Seen; the full message and a whole-body part set Seen and Read; Peek sets neither.</t>
     </section>
 
     <section title="Full Retrieval">
@@ -697,7 +737,8 @@
           <tr><td>Message listing</td><td>The fetcher MUST be able to obtain the set of message identifiers present in the store, with flags, size, and internal date, filtered by state or keyword.</td></tr>
           <tr><td>Copy and move</td><td>The fetcher MUST be able to copy and move messages between stores, including archiving by moving to the archive store, and to learn which listed entries cannot be deleted, as defined in <xref target="CopyMove"/>.</td></tr>
           <tr><td>Message state</td><td>The fetcher MUST be able to mark flags and keywords, and to acknowledge a message explicitly. Seen, read, and acknowledged are distinct states, as defined in <xref target="MessageState"/>.</td></tr>
-          <tr><td>Partial retrieval</td><td>The fetcher MUST be able to retrieve only selected portions of a message (for example headers, or a single body part) without transferring the entire message.</td></tr>
+          <tr><td>Partial retrieval</td><td>The fetcher MUST be able to retrieve only selected portions of a message, for example named header fields, headers with the first body lines, a single MIME body part, or an octet range of any of these, without transferring the entire message, as defined in <xref target="PartialRetrieval"/>.</td></tr>
+          <tr><td>Message information</td><td>The fetcher MUST be able to get envelope, part list, size, dates, flags, retention, and threading information about a message without transferring its content, as defined in <xref target="PartialRetrieval"/>.</td></tr>
           <tr><td>Full retrieval</td><td>The fetcher MUST be able to retrieve the complete message.</td></tr>
           <tr><td>Stable identifiers</td><td>Each message MUST have an identifier that remains stable across sessions so that a client can avoid re-fetching content it already holds.</td></tr>
           <tr><td>Change notification</td><td>The fetcher MUST be able to learn that new messages have arrived or that existing messages have changed, without polling the entire store.</td></tr>
