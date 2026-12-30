@@ -23,7 +23,7 @@
     <keyword>JSCalendar</keyword>
     <keyword>MIME</keyword>
     <abstract>
-      <t>This specification defines how calendar objects are carried using the Internet Coordination Protocol (CO-OP). A calendar object is transmitted as a MIME object, unchanged: an iCalendar object <xref target="RFC5545"/> as text/calendar, or a JSCalendar object <xref target="RFC8984"/> as application/jscalendar+json. CO-OP adds a wrapper around the object that carries metadata, including who the Object Authority owner of that copy is. This specification does not define a Record type that mirrors calendar properties, and it does not change the meaning of organizer or participant. Property mapping material in this specification is conversion guidance between iCalendar and JSCalendar for a participant that holds one form and needs the other; it is not the transmitted form. A companion notification specification will address active push and polling of changes.</t>
+      <t>This specification defines how calendar objects are carried using the Internet Coordination Protocol (CO-OP). A calendar object is transmitted as a MIME object, unchanged: an iCalendar object <xref target="RFC5545"/> as text/calendar, or a JSCalendar object <xref target="RFC8984"/> as application/jscalendar+json. CO-OP adds a wrapper around the object that carries metadata, including who the Object Authority owner of that copy is. This specification does not define a Record type that mirrors calendar properties, and it does not change the meaning of organizer or participant. Property mapping material in this specification is conversion guidance between iCalendar and JSCalendar for a participant that holds one form and needs the other; it is not the transmitted form. Change notification uses the notifications companion <xref target="I-D.royer-coop-notify"/>.</t>
     </abstract>
   </front>
 
@@ -31,7 +31,7 @@
     <section title="Introduction">
       <t>Traditional calendaring protocols such as CalDAV <xref target="RFC4791"/> and the iCalendar object model <xref target="RFC5545"/> provide mechanisms for accessing and synchronizing calendar data. These protocols typically rely on explicit client-server request/response exchanges and HTTP-based transports. More recent work in the CALEXT working group (whose mailing list is historically known as calsify) has produced JSCalendar <xref target="RFC8984"/>, a JSON data model for calendar data, along with conversion mappings <xref target="I-D.ietf-calext-jscalendar-icalendar"/> and related JMAP calendar protocols. Parallel efforts produced jCal <xref target="RFC7265"/> (a direct JSON mapping of iCalendar) and jCard <xref target="RFC7095"/> (JSON for vCard).</t>
       <t>This specification defines how calendar objects are carried over the Internet Coordination Protocol (CO-OP) <xref target="I-D.royer-coop"/>. The object is a MIME object and its bytes are transmitted unchanged. An iCalendar object is carried as text/calendar. A JSCalendar object is carried as application/jscalendar+json, with the type parameter naming the object type: event, group, or task. The CO-OP part is the wrapper around the object. The wrapper carries metadata only, including the ObjectAuthority statement defined in <xref target="CalendaringAuthority"/>. No Record type in this specification mirrors calendar properties.</t>
-      <t>Conversion between iCalendar and JSCalendar is a local matter for a participant that holds one form and needs the other. The property mapping material in this specification is guidance for that conversion. It is not a transmitted form, and converting an object does not change what CO-OP carries. Scheduling continues to follow iTIP <xref target="RFC5546"/> semantics, and an iTIP object is carried as the MIME object it already is, as iMIP <xref target="RFC6047"/> carries it in a message. A separate notification specification will define registration of interest, active push, and polling of changes.</t>
+      <t>Conversion between iCalendar and JSCalendar is a local matter for a participant that holds one form and needs the other. The property mapping material in this specification is guidance for that conversion. It is not a transmitted form, and converting an object does not change what CO-OP carries. Scheduling continues to follow iTIP <xref target="RFC5546"/> semantics, and an iTIP object is carried as the MIME object it already is, as iMIP <xref target="RFC6047"/> carries it in a message. Registration of interest, active push, and polling of changes are defined in the notifications companion <xref target="I-D.royer-coop-notify"/>.</t>
     </section>
 
     <section title="Terminology and Conventions">
@@ -43,12 +43,12 @@
       <t>The architecture separates the data model from the synchronization transport:</t>
       <ul>
         <li>A calendar object is transmitted as a MIME object, and its bytes are unchanged in transit.</li>
-        <li>Applications register interest in specific collections via the mechanisms defined in the companion notification specification (active push or polling).</li>
+        <li>Applications register interest in specific collections via the mechanisms defined in the notifications companion <xref target="I-D.royer-coop-notify"/> (active push or polling).</li>
         <li>Calendar objects remain those defined by existing standards: iCalendar <xref target="RFC5545"/> and JSCalendar <xref target="RFC8984"/>.</li>
         <li>CO-OP <xref target="I-D.royer-coop"/> carries the object in a wrapper. The wrapper carries metadata only, including the ObjectAuthority statement for that copy.</li>
         <li>Conversion between iCalendar and JSCalendar happens locally, where a participant needs the other form. The mapping material in this specification guides that conversion and is not transmitted.</li>
       </ul>
-      <t>Late-joining participants obtain current state via the CO-OP join and snapshot mechanisms. All security properties of the underlying CO-OP transport apply.</t>
+      <t>Late-joining participants obtain current state via the CO-OP join and snapshot mechanisms. All security properties of the underlying CO-OP transport apply, whether CO-OP runs over QUIC <xref target="I-D.royer-coop-quic"/> or over another transport, as defined in the transport companion <xref target="draft-royer-coop-transport"/>.</t>
     </section>
 
     <section title="Authentication and Object Authority" anchor="CalendaringAuthority">
@@ -108,6 +108,7 @@
           <tr><td>ObjectAuthority</td><td>String. Who the Object Authority owner of this copy is: Creator, Holder, Named, None, or Organizer. Always stated explicitly.</td></tr>
         </tbody>
       </table>
+      <t>The wrapper fields need no fixed dictionary numbers in this specification. Before two participants can talk, they compare application identity and version in the HELLO, as defined in <xref target="I-D.royer-coop"/>. Participants whose application identity and version agree already agree on the dictionary numbers in that application definition, including the calendaring wrapper fields. Participants whose application identity or version does not agree do not proceed to a calendaring exchange. Calendar properties inside the MIME object are not CO-OP keys. They have no dictionary numbers, they are not renamed or numbered by the wrapper agreement, and organizer and participant keep the meaning they have inside the object.</t>
       <t>A holder may forward the wrapper and its object without owning the object and without being listed as a participant in it. A public meeting is an example. Forwarding changes neither the object bytes nor the organizer or participants named inside the object. The forwarded copy carries its own ObjectAuthority statement, as defined in <xref target="CalendaringAuthority"/>.</t>
       <t>Conversion between iCalendar and JSCalendar is not part of transmission. A participant that holds one form and needs the other converts locally, using the mapping guidance in this specification. The converted object is a new MIME object, and if it is then carried by CO-OP it is carried unchanged, in its own wrapper.</t>
     </section>
@@ -124,7 +125,7 @@
       </ul>
       <t>Internal representation rules for a converter using this guidance:</t>
       <ul>
-        <li>Top-level objects are encoded as CBOR maps (Major Type 5). Keys are either stable unsigned integer dictionary identifiers assigned by the FDL or CBOR text strings.</li>
+        <li>Top-level objects are encoded as CBOR maps (Major Type 5). Keys are either stable unsigned integer dictionary identifiers assigned under the Flow Definition Language <xref target="I-D.royer-coop-fdl"/> or CBOR text strings. These keys exist only inside a converter. They are not calendaring wrapper fields, and calendar properties inside a transmitted MIME object are not CO-OP keys.</li>
         <li>Date-time values use the CO-OP DateTime type, and duration values use the CO-OP Duration type, as defined in <xref target="I-D.royer-coop"/>. Each is encoded as one CBOR array that holds the fields of the type in the order given there: seven integers for a DateTime, and eight for a Duration. The array is needed because each key in a CBOR map has exactly one value.</li>
         <li>Every date-time value is in UTC, as defined in <xref target="TimesUTC"/>.</li>
         <li>Strings use CBOR text strings (UTF-8).</li>
@@ -1795,6 +1796,46 @@ A2
           <date month="December" year="2026"/>
         </front>
         <seriesInfo name="Internet-Draft" value="draft-royer-coop-auth-00"/>
+      </reference>
+      <reference anchor="I-D.royer-coop-fdl">
+        <front>
+          <title>Internet Coordination Protocol (CO-OP) Flow Definition Language</title>
+          <author fullname="Doug Royer" initials="D." surname="Royer">
+            <organization>RiverExplorer LLC</organization>
+          </author>
+          <date month="December" year="2026"/>
+        </front>
+        <seriesInfo name="Internet-Draft" value="draft-royer-coop-fdl-00"/>
+      </reference>
+      <reference anchor="I-D.royer-coop-notify">
+        <front>
+          <title>Internet Coordination Protocol (CO-OP) Notifications</title>
+          <author fullname="Doug Royer" initials="D." surname="Royer">
+            <organization>RiverExplorer LLC</organization>
+          </author>
+          <date month="December" year="2026"/>
+        </front>
+        <seriesInfo name="Internet-Draft" value="draft-royer-coop-notify-00"/>
+      </reference>
+      <reference anchor="I-D.royer-coop-quic">
+        <front>
+          <title>Internet Coordination Protocol (CO-OP) over QUIC</title>
+          <author fullname="Doug Royer" initials="D." surname="Royer">
+            <organization>RiverExplorer LLC</organization>
+          </author>
+          <date month="December" year="2026"/>
+        </front>
+        <seriesInfo name="Internet-Draft" value="draft-royer-coop-quic-00"/>
+      </reference>
+      <reference anchor="draft-royer-coop-transport">
+        <front>
+          <title>Internet Coordination Protocol (CO-OP) Transport</title>
+          <author fullname="Doug Royer" initials="D." surname="Royer">
+            <organization>RiverExplorer LLC</organization>
+          </author>
+          <date month="December" year="2026"/>
+        </front>
+        <seriesInfo name="Internet-Draft" value="draft-royer-coop-transport-00"/>
       </reference>
     </references>
 
