@@ -21,39 +21,39 @@
   <middle>
     <section title="Introduction">
       <t>This specification defines the notification mechanism for CO-OP <xref target="I-D.royer-coop"/>. It uses shared Records, declared in the Flow Definition Language (FDL) <xref target="I-D.royer-coop-fdl"/>. A participant sets the variables of a Record, and CO-OP synchronizes them to the other participant. No separate notification transport is required.</t>
-      <t>Other specifications define what can be watched. For example, the CO-OP messaging specification <xref target="I-D.royer-coop-msg"/> defines targets for messages and message stores.</t>
+      <t>Other specifications define what can be watched. The CO-OP messaging specification <xref target="I-D.royer-coop-msg"/> defines targets for messages and message stores. The CO-OP calendaring specification <xref target="I-D.royer-coop-calendaring"/> defines registration of interest in calendar collections and objects; the exact calendaring target form is defined there, not here, and until it is defined no calendaring target form is implied by this specification. In every case the authorization restriction in the companion that defines a target is part of that target's definition. Registering interest never broadens it. For example, the messaging target "Msg.Submitted" reports only submissions the registrant sent or received, never submissions between other participants.</t>
     </section>
 
     <section title="Terminology and Conventions">
       <t>The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT", "RECOMMENDED", "MAY", and "OPTIONAL" in this specification are to be interpreted as described in BCP 14 <xref target="RFC2119"/> <xref target="RFC8174"/> when, and only when, they appear in all capitals, as shown here.</t>
       <t>The terms Record, Event, Task, and Callable are used as defined in <xref target="I-D.royer-coop-fdl"/>.</t>
       <t>Client: the participant that registers interest and receives notifications.</t>
-      <t>Server: the participant that accepts interest and sends notifications.</t>
       <t>Interest: a declaration by a client that it wishes to receive notifications about a target.</t>
-      <t>Target: the object, collection, or kind of occurrence that an interest is about.</t>
-      <t>Push: the server sends a notification without the client having asked for that one.</t>
       <t>Poll: the client asks for the notifications that are outstanding.</t>
+      <t>Push: the server sends a notification without the client having asked for that one.</t>
+      <t>Server: the participant that accepts interest and sends notifications.</t>
+      <t>Target: the object, collection, or kind of occurrence that an interest is about.</t>
     </section>
 
     <section title="Time Coordination">
-      <t>Notification delivery timing relies on the time coordination mechanism defined in the CO-OP core specification <xref target="I-D.royer-coop"/>. Participants SHOULD keep system clocks synchronized with NTP. When interpreting notification timestamps from a peer, an implementation SHOULD use the offset computed for that peer as described in the core specification.</t>
+      <t>Notification delivery timing relies on the time coordination mechanism defined in the CO-OP core specification <xref target="I-D.royer-coop"/>. Participants SHOULD keep system clocks synchronized with NTP <xref target="RFC5905"/>. Notice.Timestamp is the time the change happened, on the UTC basis of that time coordination. When interpreting notification timestamps from a peer, an implementation SHOULD use the offset computed for that peer as described in the core specification.</t>
     </section>
 
     <section title="Overview">
       <t>A client registers interest in one or more targets. When a target changes, the server produces a notification. It reaches the client in one of two ways:</t>
       <ul>
-        <li>Push: the server sends the notification as soon as it knows of the change.</li>
         <li>Poll: the server keeps the notification until the client asks for it.</li>
+        <li>Push: the server sends the notification as soon as it knows of the change.</li>
       </ul>
       <t>A client MAY use either or both. A client MAY drop an interest at any time.</t>
       <t>Everything travels in four shared Records. Each is set by one side and read by the other:</t>
         <table>
           <thead><tr><th>Record</th><th>Set by</th><th>Purpose</th></tr></thead>
           <tbody>
-            <tr><td>Notify.Request</td><td>Client</td><td>Registers or drops an interest, or polls.</td></tr>
-            <tr><td>Notify.Reply</td><td>Server</td><td>Accepts or refuses the request.</td></tr>
             <tr><td>Notify.Notice</td><td>Server</td><td>One notification.</td></tr>
             <tr><td>Notify.Received</td><td>Client</td><td>Says which notification the client has handled.</td></tr>
+            <tr><td>Notify.Reply</td><td>Server</td><td>Accepts or refuses the request.</td></tr>
+            <tr><td>Notify.Request</td><td>Client</td><td>Registers or drops an interest, or polls.</td></tr>
           </tbody>
         </table>
       <t>An Event never crosses the network, as defined in <xref target="I-D.royer-coop-fdl"/>. When a change to one of these Records arrives, the receiver's own Flow implementation fires a VariableChanged Event, and a Task waiting for it runs.</t>
@@ -67,7 +67,14 @@
     <section title="Session" anchor="Session">
       <t>CO-OP sends a shared change to every participant in a session. Notifications are private to one client, so the Records in this specification MUST be used only in a session that has exactly two participants: one client and one server. The server is the host of that session. The server MUST NOT admit a third participant to it.</t>
       <t>A server that serves several clients has a separate session, with its own copy of these Records, for each of them.</t>
-      <t>RequestID and Number start at 0 in each session and have no meaning outside it. An interest belongs to the client, not to the session: it continues in the client's next session until the client drops it or until an implementation-defined timeout expires.</t>
+      <t>RequestID and Number start at 0 in each session and have no meaning outside it. Each is added to by 1 for each use, wrapping from the UInt32 maximum to 0; a value still outstanding MUST NOT be reused. An interest belongs to the authenticated participant identity, not to the session and not to a connection: it continues in that identity's next session until the client drops it or until an implementation-defined timeout expires. A later session under a different authenticated identity does not inherit it and must register its own interest. What happens to an interest when two provider identities are linked into one participant identity is open; this specification does not merge interests by itself.</t>
+    </section>
+
+    <section title="Interest, Identity, and Object Authority" anchor="InterestAuthority">
+      <t>Registering interest grants no authority over a target and does not change who its Object Authority owner is, as defined in the CO-OP core specification <xref target="I-D.royer-coop"/>. Watching a thing is not owning it, and being told that it changed gives the watcher no right to change it.</t>
+      <t>A holder of a copy may watch that copy without owning the original and without being a participant in it, if the companion that defines the target accepts that registration. A forwarded public calendar object is the example: holding it can be enough to register interest in it, and registering makes the holder neither organizer, participant, nor owner.</t>
+      <t>Notices follow the authorized copy or entry. A notice about one store entry, calendar copy, or other owned copy goes to registrants authorized for that copy. The owner of another copy of the same message or object receives nothing from this copy's change merely because the copies share an identifier. An acknowledgement notice likewise follows the entry that was acknowledged, to registrants authorized for that entry or its store.</t>
+      <t>If a registrant later loses permission to observe a target, the server MUST stop sending notifications for that target, discard its outstanding notifications for that registrant, and remove the interest. It is not merely muted: if permission is granted again, the client registers again. An unacknowledged Notice already set is not redelivered after permission is lost.</t>
     </section>
 
     <section title="Target" anchor="Target">
@@ -77,34 +84,35 @@
         <li>A collection name: the name of a store or other collection (for example a message store name).</li>
         <li>An occurrence name: a name the application defines for something that happens, such as "Msg.Submitted", when the client wants to know each time it does.</li>
       </ul>
+      <t>A target string is not empty, is at most 1024 octets of UTF-8, and contains no control character. An empty, overlong, or control-containing target string is malformed and is refused with Reason "invalid-target". A prefix before a colon, where a form uses one, is a namespace the defining companion owns, so forms from different companions do not collide as bare strings. Target strings are compared exactly, octet for octet, unless the companion that defines the form states a case-folding or other equivalence rule for it. This specification reserves no target form of its own; every form is companion-defined, with its syntax, case rule, and authorization restriction stated by that companion.</t>
       <t>The application defines which forms it accepts and how a target string is resolved. A registration or poll is accepted only for a target the registrant is authorized to observe, under the authorization restriction of the companion that defines the target. A target the registrant may not observe and a target that does not exist MUST NOT be distinguishable through Reason, timing, or notification behaviour. The refusal reasons are defined in <xref target="Reply"/>.</t>
     </section>
 
     <section title="Record Definitions" anchor="Records">
-      <t>Both participants use these declarations, with these exact names and types:</t>
+      <t>Both participants use these declarations, with these exact names and types. The Notify Records need no fixed dictionary numbers in this specification. Before two participants can talk, they compare application identity and version in the HELLO, as defined in the CO-OP core specification <xref target="I-D.royer-coop"/>. Participants whose application identity and version agree already agree on dictionary numbers in that application definition, including the Notify Records. Participants whose application identity or version does not agree do not proceed to a notification exchange. Target strings are not dictionary keys and are not renamed or numbered by that agreement.</t>
         <sourcecode type="xml">
 &lt;Namespace Name="Notify"&gt;
 
-  &lt;Enum Name="RequestKind" Type="UInt8"&gt;
-    &lt;Member Name="Register" Value="0"/&gt;
-    &lt;Member Name="Drop" Value="1"/&gt;
-    &lt;Member Name="Poll" Value="2"/&gt;
+  &lt;Enum Name="DeliveryMode" Type="UInt8"&gt;
+    &lt;Member Name="Both" Value="2"/&gt;
+    &lt;Member Name="Poll" Value="1"/&gt;
+    &lt;Member Name="Push" Value="0"/&gt;
   &lt;/Enum&gt;
 
-  &lt;Enum Name="DeliveryMode" Type="UInt8"&gt;
-    &lt;Member Name="Push" Value="0"/&gt;
-    &lt;Member Name="Poll" Value="1"/&gt;
-    &lt;Member Name="Both" Value="2"/&gt;
+  &lt;Enum Name="RequestKind" Type="UInt8"&gt;
+    &lt;Member Name="Drop" Value="1"/&gt;
+    &lt;Member Name="Poll" Value="2"/&gt;
+    &lt;Member Name="Register" Value="0"/&gt;
   &lt;/Enum&gt;
 
   &lt;!-- Set by the client --&gt;
   &lt;Record Name="Request" Authority="Client" DefaultCare="100"&gt;
     &lt;V Name="Action" Type="RequestKind" Default="Register"/&gt;
-    &lt;V Name="Target" Type="String"/&gt;
     &lt;V Name="Mode" Type="DeliveryMode" Default="Push"/&gt;
-    &lt;V Name="Since" Type="DateTime"/&gt;
     &lt;V Name="RequestID" Type="UInt32" Default="0"
        BroadcastOnChange="true"/&gt;
+    &lt;V Name="Since" Type="DateTime"/&gt;
+    &lt;V Name="Target" Type="String"/&gt;
   &lt;/Record&gt;
 
   &lt;!-- Set by the server --&gt;
@@ -116,12 +124,12 @@
 
   &lt;!-- Set by the server --&gt;
   &lt;Record Name="Notice" Authority="Host" DefaultCare="100"&gt;
-    &lt;V Name="Target" Type="String"/&gt;
+    &lt;V Name="Body" Type="Blob" MaxSize="65536"/&gt;
     &lt;V Name="Change" Type="String"/&gt;
-    &lt;V Name="Timestamp" Type="DateTime"/&gt;
-    &lt;V Name="Body" Type="Blob"/&gt;
     &lt;V Name="Number" Type="UInt32" Default="0"
        BroadcastOnChange="true"/&gt;
+    &lt;V Name="Target" Type="String"/&gt;
+    &lt;V Name="Timestamp" Type="DateTime"/&gt;
   &lt;/Record&gt;
 
   &lt;!-- Set by the client --&gt;
@@ -138,20 +146,20 @@
         <table>
           <thead><tr><th>Variable</th><th>Meaning</th></tr></thead>
           <tbody>
-            <tr><td>Action</td><td>Register, Drop, or Poll.</td></tr>
+            <tr><td>Action</td><td>Drop, Poll, or Register.</td></tr>
+            <tr><td>Mode</td><td>How notifications are to be delivered: Both, Poll, or Push. Used only when Action is Register.</td></tr>
+            <tr><td>RequestID</td><td>Identifies the request. The client adds 1 to it for each request, wrapping as stated in <xref target="Session"/>.</td></tr>
+            <tr><td>Since</td><td>Asks only for outstanding notifications of changes made after this time. Used only when Action is Poll. See <xref target="Delivery"/>.</td></tr>
             <tr><td>Target</td><td>The target, as defined in <xref target="Target"/>.</td></tr>
-            <tr><td>Mode</td><td>How notifications are to be delivered: Push, Poll, or Both. Used only when Action is Register.</td></tr>
-            <tr><td>Since</td><td>Asks for notifications of changes made after this time. Used only when Action is Poll.</td></tr>
-            <tr><td>RequestID</td><td>Identifies the request. The client adds 1 to it for each request.</td></tr>
           </tbody>
         </table>
         <t>The client MUST set every variable that its Action uses, and add 1 to RequestID, between one Begin and Commit, so that the server receives the request as one set. Because RequestID changes each time, the server sees a new request even when it repeats the one before.</t>
-        <t>The client MUST NOT make another request until the reply to this one has arrived or the client has stopped waiting for it.</t>
+        <t>The client MUST NOT make another request until the reply to this one has arrived or the client has stopped waiting for it. Stopping waiting does not cancel a request: a Register or Drop the server processes late still takes effect, in the order requests arrive, and only its reply is ignored by RequestID. A client MUST NOT assume a timed-out request had no effect.</t>
         <t>What each Action does:</t>
         <ul>
-          <li>Register: the server starts producing notifications for the target. Registering a target again replaces its Mode.</li>
-          <li>Drop: the server stops producing notifications for the target, and discards any outstanding ones. After it accepts a Drop, the server MUST NOT send a notification for that target.</li>
-          <li>Poll: the server sends a Notify.Notice for each outstanding notification for the target, oldest first. There may be none.</li>
+          <li>Drop: the server stops producing notifications for the target, and discards any outstanding ones. After it accepts a Drop, the server MUST NOT set a new notification for that target. A Notice already set before the Drop was accepted may still be in flight; the client handles it or ignores it, and setting Notify.Received for it is harmless.</li>
+          <li>Poll: the server sends a Notify.Notice for each outstanding notification for the target, oldest first, filtered by Since as stated in <xref target="Delivery"/>. There may be none.</li>
+          <li>Register: the server starts producing notifications for the target. Registering a target again replaces its Mode, renews its timeout, and keeps its outstanding notifications.</li>
         </ul>
       </section>
 
@@ -179,32 +187,43 @@
         <table>
           <thead><tr><th>Variable</th><th>Meaning</th></tr></thead>
           <tbody>
-            <tr><td>Target</td><td>The target that changed, as the client registered it.</td></tr>
+            <tr><td>Body</td><td>Optional content whose meaning the companion that defines the target states. At most 65536 octets. It MUST NOT contain a credential, as stated in <xref target="Authentication"/>.</td></tr>
             <tr><td>Change</td><td>The nature of the change, from <xref target="ChangeValues"/>.</td></tr>
-            <tr><td>Timestamp</td><td>When the change happened.</td></tr>
-            <tr><td>Body</td><td>Optional application-specific content. It MUST NOT contain a credential, as stated in <xref target="Authentication"/>.</td></tr>
-            <tr><td>Number</td><td>Identifies the notification. The server adds 1 to it for each one.</td></tr>
+            <tr><td>Number</td><td>Identifies the notification within this session. The server adds 1 to it for each one, wrapping as stated in <xref target="Session"/>.</td></tr>
+            <tr><td>Target</td><td>The target that changed, as the client registered it.</td></tr>
+            <tr><td>Timestamp</td><td>When the change happened, on the UTC basis stated in Time Coordination.</td></tr>
           </tbody>
         </table>
         <table anchor="ChangeValues">
           <name>Change values</name>
           <thead><tr><th>Value</th><th>Meaning</th></tr></thead>
           <tbody>
+            <tr><td>acknowledged</td><td>The target, or an entry in it, was explicitly acknowledged. Acknowledgement is an explicit act, never a side effect of listing or fetching, as the messaging companion defines it for a message entry.</td></tr>
             <tr><td>created</td><td>The target, or something in it, was created.</td></tr>
-            <tr><td>updated</td><td>The target was modified.</td></tr>
             <tr><td>deleted</td><td>The target was removed.</td></tr>
-            <tr><td>status</td><td>A status change that is not a create, update, or delete.</td></tr>
+            <tr><td>gap</td><td>Notifications for this target were discarded under a server limit and will not be delivered. The client re-reads the target's current state instead of trusting its notification history. Body is empty.</td></tr>
+            <tr><td>status</td><td>A status change that is not one of the other values in this table.</td></tr>
+            <tr><td>updated</td><td>The target was modified.</td></tr>
           </tbody>
         </table>
-        <t>An application MAY define additional change values. A client that does not recognize a change value MUST treat it as "status".</t>
+        <t>An application or companion MAY define additional change values, and a client registering for a companion-defined target must understand that companion's values. A client that does not recognize a change value MUST treat it as "status".</t>
+        <t>Body is opaque to this specification and carries no content type of its own; the companion that defines the target states what Body means for that target. Where Body carries an identifier as text, as a message identifier does for a message-store target, it is the UTF-8 octets of that identifier with no terminator and no surrounding quoting. A server MUST NOT put a whole message, calendar object, or other large content in Body merely because it changed; Body names or summarizes the change, and the client fetches content through the companion that defines the target.</t>
         <t>The server MUST set all five variables between one Begin and Commit. When there is no body, it clears Body.</t>
         <t>A Notice holds one notification at a time. The server MUST NOT set the next one until the client has set Notify.Received.Number to the Number of this one. It keeps later notifications, in order, until then. One notification therefore never overwrites another, even when many changes happen at once.</t>
       </section>
 
       <section title="Notify.Received" anchor="Received">
         <t>Set by the client to say that it has handled a notification. It has one variable, Number: the Number of the Notice the client has handled.</t>
-        <t>If the session ends before the client has done this, the server MUST treat the notification as outstanding. It sends it again in the next session if the interest's Mode is Push or Both, and when polled if the Mode is Poll or Both. A client can therefore receive the same notification twice, and MUST be able to handle that.</t>
+        <t>Only setting Number to the exact Number of the Notice currently outstanding acknowledges that Notice and lets the server set the next one. Repeating an old Number, skipping ahead, or going backwards acknowledges nothing else and MUST NOT be treated by the server as acknowledgement of any other Notice.</t>
+        <t>If the session ends before the client has done this, the server MUST treat the notification as outstanding. It sends it again in the next session if the interest's Mode is Push or Both, and when polled if the Mode is Poll or Both. The redelivered Notice carries a new Number in the new session, because Number has no meaning outside its session. A client can therefore receive the same notification twice, and MUST be able to handle that: an exact repeat of Target, Change, Timestamp, and Body is the same notification redelivered, not a second change.</t>
       </section>
+    </section>
+
+    <section title="Delivery Semantics" anchor="Delivery">
+      <t>Each interest has one outstanding queue, oldest first, whatever its Mode. Push and Poll draw on the same queue. A notification the client has acknowledged is gone from the queue and is never sent again, in either mode. A notification not yet acknowledged stays outstanding.</t>
+      <t>Poll sends the outstanding notifications for the named target, oldest first, through the same one-Notice-at-a-time rule as Push. Since filters that queue: only notifications whose Timestamp is after Since are sent, and an unset Since asks for every outstanding notification. Poll does not regenerate notifications from history, and does not resurrect a notification that was acknowledged, discarded, dropped, or expired. A client that was offline therefore recovers what the server still holds outstanding for it, and re-reads the target's current state for anything older. In Both mode, Poll sends the same outstanding queue Push would send; it does not resend acknowledged Push notifications. A Poll accepted while a Notice is still unacknowledged does not overtake it: its notifications follow in order after that Notice is acknowledged.</t>
+      <t>An interest expires when its implementation-defined timeout passes without renewal. Re-registering the same target renews it, replaces its Mode, and keeps its outstanding queue. On expiry the interest is removed and its outstanding notifications are discarded. This specification defines no expiry notice and no way for a client to learn the timeout value; both are open. A client that wants an interest to continue re-registers it.</t>
+      <t>When a server discards outstanding notifications under a limit, it discards the oldest first and MUST tell the client: the next notification delivered for that target is preceded by, or replaced by, a Notice with Change "gap", the same Target, empty Body, and Timestamp set to when the discard happened, as defined in <xref target="ChangeValues"/>, so the client knows its history has a hole and re-reads the target. Discarding silently, with no gap indication, is not permitted. Recovery after a gap is by re-reading current state through the defining companion, then polling with Since set to the last Timestamp the client trusts.</t>
     </section>
 
     <section title="Examples" anchor="Examples">
@@ -274,7 +293,7 @@
       </section>
 
       <section title="Server: send a notification">
-        <t>The application calls SendNotice for each notification. It returns when the client has handled the notification, and the application calls it again only then:</t>
+        <t>The application calls SendNotice for each notification. It returns when the client has handled that notification, matching its Number exactly, and the application calls it again only then. A stale or wrong Received.Number does not wake it:</t>
         <sourcecode type="xml">
 &lt;Event Name="VariableChanged:Notify.Received.Number"&gt;
   &lt;Param Name="Value" Type="UInt32"/&gt;
@@ -293,7 +312,8 @@
   &lt;Set VarRef="Notify.Notice.Body" Value="${Body}"/&gt;
   &lt;Set VarRef="Notify.Notice.Number" Value="++"/&gt;
   &lt;Commit/&gt;
-  &lt;Wait EventRef="VariableChanged:Notify.Received.Number"/&gt;
+  &lt;Wait VarRef="Notify.Received.Number"
+        Op="=${Notify.Notice.Number}"/&gt;
 &lt;/Callable&gt;
         </sourcecode>
       </section>
@@ -320,13 +340,41 @@
 &lt;/Task&gt;
         </sourcecode>
       </section>
+
+      <section title="Client: poll and drop">
+        <t>A client whose interest is in Poll mode, or that was offline, asks for what is outstanding after the last Timestamp it saw, then drops the interest when it no longer wants it. Each request is one Begin and Commit with a new RequestID, as in the register example:</t>
+        <sourcecode type="xml">
+&lt;Begin/&gt;
+&lt;Set VarRef="Notify.Request.Action" Value="Poll"/&gt;
+&lt;Set VarRef="Notify.Request.Target" Value="store:inbox"/&gt;
+&lt;Set VarRef="Notify.Request.Since"
+     Value="${LastSeenTimestamp}"/&gt;
+&lt;Set VarRef="Notify.Request.RequestID" Value="++"/&gt;
+&lt;Commit/&gt;
+        </sourcecode>
+        <t>Accepted true means the outstanding notifications after that time follow as Notify.Notice values, oldest first, each waiting for Notify.Received. There may be none. Dropping is the same shape with Action Drop and the same Target; after the Drop is accepted, no new Notice for that target is set, though one already set may still arrive.</t>
+      </section>
+
+      <section title="Client: a refused registration">
+        <t>A registration for a target that does not exist and a registration for a target the client may not observe are refused the same way, so the client cannot tell which case it was:</t>
+        <sourcecode type="xml">
+&lt;Set VarRef="Notify.Reply.Accepted" Value="false"/&gt;
+&lt;Set VarRef="Notify.Reply.Reason" Value="unauthorized"/&gt;
+        </sourcecode>
+        <t>Only a malformed target string, such as an empty Target, is refused with Reason "invalid-target".</t>
+      </section>
+
+      <section title="Client: a duplicate notification">
+        <t>If a session ends before the client sets Notify.Received, the same notification is sent again in the next session with a new Number. The client compares Target, Change, Timestamp, and Body with the last notification it handled; an exact repeat is the same change redelivered, so the client sets Notify.Received for the new Number and does not handle the change a second time.</t>
+      </section>
     </section>
 
     <section title="Security Considerations">
       <t>CO-OP does not authenticate participants; the client is authenticated as defined in <xref target="I-D.royer-coop-auth"/> and <xref target="Authentication"/>. A server MUST know the authenticated identity of the client before it accepts a request. A registration or poll is accepted only for a target the registrant is authorized to observe, under the authorization restriction of the companion that defines the target. A target the registrant may not observe and a target that does not exist MUST NOT be distinguishable through Reason, timing, or notification behaviour: both are refused with Reason "unauthorized", and "invalid-target" is used only for a malformed target string. If the client later loses permission to observe a target, the server MUST stop sending notifications for the target.</t>
       <t>Every participant in a session receives its shared Records. The rule in <xref target="Session"/> that a session has only one client and one server is what keeps one client's interests and notifications from being seen by another.</t>
-      <t>The transport MUST provide confidentiality and integrity.</t>
-      <t>A client that registers many targets, or that never sets Notify.Received, causes the server to store notifications. A server SHOULD limit the number of interests and outstanding notifications it holds for each client. When it discards notifications because of such a limit, it SHOULD discard the oldest first.</t>
+      <t>The transport MUST provide confidentiality and integrity, as defined by the transport companions, for example CO-OP over QUIC <xref target="I-D.royer-coop-quic"/> and transport use in general <xref target="draft-royer-coop-transport"/>.</t>
+      <t>A client that registers many targets, or that never sets Notify.Received, causes the server to store notifications. A server SHOULD limit the number of interests and outstanding notifications it holds for each client. When it discards notifications because of such a limit, it discards the oldest first and reports a gap, as stated in <xref target="Delivery"/>.</t>
+      <t>This section is not complete. The following topics are open and are named here so they are not mistaken for settled: authorization revocation timing for a Notice already set; Body content as untrusted input that a client must not execute, fetch, or render merely because it arrived; existence leak through timing or notification behaviour beyond the refusal rule already stated; identity binding of a persistent interest when provider identities are linked; interest enumeration and registration spam limits; metadata privacy, since Target, Change, Timestamp, and Body reveal what changed, when, and how often even when Body is empty; queue exhaustion and head-of-line blocking by a client that never acknowledges; and replay or duplicate notices beyond the redelivery rule already stated. Limit values, metadata-minimization rules, and revocation timing are not defined in this version.</t>
     </section>
 
     <section title="IANA Considerations">
@@ -385,6 +433,16 @@
       </reference>
     </references>
     <references title="Informative References">
+      <reference anchor="I-D.royer-coop-calendaring">
+        <front>
+          <title>CO-OP Calendaring</title>
+          <author fullname="Doug Royer" initials="D." surname="Royer">
+            <organization>RiverExplorer LLC</organization>
+          </author>
+          <date year="2026"/>
+        </front>
+        <seriesInfo name="Internet-Draft" value="draft-royer-coop-calendaring-00"/>
+      </reference>
       <reference anchor="I-D.royer-coop-msg">
         <front>
           <title>Internet Coordination Protocol (CO-OP) Messaging</title>
@@ -394,6 +452,37 @@
           <date year="2026"/>
         </front>
         <seriesInfo name="Internet-Draft" value="draft-royer-coop-msg-00"/>
+      </reference>
+      <reference anchor="I-D.royer-coop-quic">
+        <front>
+          <title>Internet Coordination Protocol (CO-OP) over QUIC</title>
+          <author fullname="Doug Royer" initials="D." surname="Royer">
+            <organization>RiverExplorer LLC</organization>
+          </author>
+          <date year="2026"/>
+        </front>
+        <seriesInfo name="Internet-Draft" value="draft-royer-coop-quic-00"/>
+      </reference>
+      <reference anchor="draft-royer-coop-transport">
+        <front>
+          <title>Internet Coordination Protocol (CO-OP) Transport</title>
+          <author fullname="Doug Royer" initials="D." surname="Royer">
+            <organization>RiverExplorer LLC</organization>
+          </author>
+          <date year="2026"/>
+        </front>
+        <seriesInfo name="Internet-Draft" value="draft-royer-coop-transport-00"/>
+      </reference>
+      <reference anchor="RFC5905">
+        <front>
+          <title>Network Time Protocol Version 4: Protocol and Algorithms Specification</title>
+          <author fullname="D. Mills" initials="D." surname="Mills"/>
+          <author fullname="J. Martin" initials="J." surname="Martin"/>
+          <author fullname="J. Burbank" initials="J." surname="Burbank"/>
+          <author fullname="W. Kasch" initials="W." surname="Kasch"/>
+          <date month="June" year="2010"/>
+        </front>
+        <seriesInfo name="RFC" value="5905"/>
       </reference>
     </references>
   </back>
