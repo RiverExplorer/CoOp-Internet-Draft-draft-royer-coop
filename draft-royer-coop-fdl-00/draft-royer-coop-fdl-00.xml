@@ -5930,6 +5930,34 @@ to fit, and never wrapped around: 500 into a variable declared
                 <t>Stance, Item, movement, and actions are independent. A character can crouch, hold a pistol, walk backward, and reload, all at the same time. Where an action and a movement cannot be shown together, the application decides which is seen.</t>
                 <t>To sit on a chair or another seat, use SitOn (<xref target="CharacterLibrary-Sitting"/>).</t>
             </section>
+            <section anchor="CharacterLibrary-Speaking">
+                <name>Speaking</name>
+                <table anchor="CharacterLibrary-SpeakTable">
+                    <name>Flow.Character speaking Callables</name>
+                    <thead>
+                        <tr>
+                            <th align="left">Callable</th>
+                            <th align="left">Params, with defaults</th>
+                            <th align="left">What it does</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Speak</td>
+                            <td>Object; Media; Volume = 1.0; Show = true; Wait = false</td>
+                            <td>Plays Media, a loaded voice line, positioned at Object. With Wait true, the Call returns when the line ends.</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <t>Media names a Loadable that holds a voice line, a Tone or Audio record. A Media that is not loaded, or that holds something else, is an error, and nothing is spoken. Volume is from 0.0 to 1.0. With Show true, Speak also shows the character, making its object active; with Show false, it is an off-screen voice. Where the character has a face the application can move, its mouth moves with the voice; a character with no face is positioned audio only.</t>
+                <t>Speaking again on the same Object replaces the line that is playing. The replaced line does not fire Flow.Media.Finished, and a Wait on the replaced Call completes. A line that ends by reaching its end fires Flow.Media.Finished, with the Param Media, before a Wait on the Speak Call completes, as Media.Play does (<xref target="MediaLibrary"/>).</t>
+                <t>Speak is not Say. Say, in the Speech library (<xref target="SpeechLibrary-Say"/>), speaks Text through a speech provider. Speak plays a recorded Media line at a named character.</t>
+                <sourcecode>&lt;Call CallableRef="Character.Speak"&gt;
+    &lt;Param Name="Object" Value="Guard1"/&gt;
+    &lt;Param Name="Media" Value="GuardWarning"/&gt;
+    &lt;Param Name="Wait" Value="true"/&gt;
+&lt;/Call&gt;</sourcecode>
+            </section>
             <section anchor="CharacterLibrary-Sitting">
                 <name>Sitting</name>
                 <table anchor="CharacterLibrary-SitTable">
