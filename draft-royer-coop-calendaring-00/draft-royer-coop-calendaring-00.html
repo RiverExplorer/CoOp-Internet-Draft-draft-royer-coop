@@ -7,7 +7,7 @@
 <title>CO-OP Calendaring</title>
 <meta content="Doug Royer" name="author">
 <meta content="
-       This specification defines how calendar objects are carried using the Internet Coordination Protocol (CO-OP). A calendar object is transmitted as a MIME object, unchanged: an iCalendar object   as text/calendar, or a JSCalendar object   as application/jscalendar+json. CO-OP adds a wrapper around the object that carries metadata, including who the Object Authority owner of that copy is. This specification does not define a Record type that mirrors calendar properties, and it does not change the meaning of organizer or participant. Property mapping material in this specification is conversion guidance between iCalendar and JSCalendar for a participant that holds one form and needs the other; it is not the transmitted form. Change notification uses the notifications companion  . 
+       This specification defines calendaring over the Internet Coordination Protocol (CO-OP). Between CO-OP participants, a calendar is CO-OP data: calendar collections, events, tasks, groups, and participants are Records, identified by dictionary identifiers and synchronized with the ownership, proposal, Care, and atomic set mechanisms of CO-OP. iCalendar   and JSCalendar   are import and export forms at the edge, where a participant exchanges calendar data with existing calendar software. This specification defines the CO-OP calendar Records and the mapping between those Records and the import and export forms. Calendar times follow the JSCalendar model: a start or due time is a local date-time anchored by a timeZone Variable, and true instants such as created and updated are in UTC. It does not change the meaning of organizer or participant. Change notification uses the notifications companion  . 
     " name="description">
 <meta content="xml2rfc 3.35.0" name="generator">
 <meta content="calendaring" name="keyword">
@@ -1231,7 +1231,7 @@ li > p:last-of-type:only-child {
 </tr></thead>
 <tfoot><tr>
 <td class="left">Royer</td>
-<td class="center">Expires 3 July 2027</td>
+<td class="center">Expires 4 July 2027</td>
 <td class="right">[Page]</td>
 </tr></tfoot>
 </table>
@@ -1244,12 +1244,12 @@ li > p:last-of-type:only-child {
 <dd class="internet-draft">draft-royer-coop-calendaring-00</dd>
 <dt class="label-published">Published:</dt>
 <dd class="published">
-<time datetime="2026-12-30" class="published">30 December 2026</time>
+<time datetime="2026-12-31" class="published">31 December 2026</time>
     </dd>
 <dt class="label-intended-status">Intended Status:</dt>
 <dd class="intended-status">Standards Track</dd>
 <dt class="label-expires">Expires:</dt>
-<dd class="expires"><time datetime="2027-07-03">3 July 2027</time></dd>
+<dd class="expires"><time datetime="2027-07-04">4 July 2027</time></dd>
 <dt class="label-authors">Author:</dt>
 <dd class="authors">
 <div class="author">
@@ -1262,7 +1262,7 @@ li > p:last-of-type:only-child {
 <h1 id="title">CO-OP Calendaring</h1>
 <section id="section-abstract">
       <h2 id="abstract"><a href="#abstract" class="selfRef">Abstract</a></h2>
-<p id="section-abstract-1">This specification defines how calendar objects are carried using the Internet Coordination Protocol (CO-OP). A calendar object is transmitted as a MIME object, unchanged: an iCalendar object <span>[<a href="#RFC5545" class="cite xref">RFC5545</a>]</span> as text/calendar, or a JSCalendar object <span>[<a href="#RFC8984" class="cite xref">RFC8984</a>]</span> as application/jscalendar+json. CO-OP adds a wrapper around the object that carries metadata, including who the Object Authority owner of that copy is. This specification does not define a Record type that mirrors calendar properties, and it does not change the meaning of organizer or participant. Property mapping material in this specification is conversion guidance between iCalendar and JSCalendar for a participant that holds one form and needs the other; it is not the transmitted form. Change notification uses the notifications companion <span>[<a href="#I-D.royer-coop-notify" class="cite xref">I-D.royer-coop-notify</a>]</span>.<a href="#section-abstract-1" class="pilcrow">¶</a></p>
+<p id="section-abstract-1">This specification defines calendaring over the Internet Coordination Protocol (CO-OP). Between CO-OP participants, a calendar is CO-OP data: calendar collections, events, tasks, groups, and participants are Records, identified by dictionary identifiers and synchronized with the ownership, proposal, Care, and atomic set mechanisms of CO-OP. iCalendar <span>[<a href="#RFC5545" class="cite xref">RFC5545</a>]</span> and JSCalendar <span>[<a href="#RFC8984" class="cite xref">RFC8984</a>]</span> are import and export forms at the edge, where a participant exchanges calendar data with existing calendar software. This specification defines the CO-OP calendar Records and the mapping between those Records and the import and export forms. Calendar times follow the JSCalendar model: a start or due time is a local date-time anchored by a timeZone Variable, and true instants such as created and updated are in UTC. It does not change the meaning of organizer or participant. Change notification uses the notifications companion <span>[<a href="#I-D.royer-coop-notify" class="cite xref">I-D.royer-coop-notify</a>]</span>.<a href="#section-abstract-1" class="pilcrow">¶</a></p>
 </section>
 <div id="status-of-memo">
 <section id="section-boilerplate.1">
@@ -1283,7 +1283,7 @@ li > p:last-of-type:only-child {
         time. It is inappropriate to use Internet-Drafts as reference
         material or to cite them other than as "work in progress."<a href="#section-boilerplate.1-3" class="pilcrow">¶</a></p>
 <p id="section-boilerplate.1-4">
-        This Internet-Draft will expire on 3 July 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
+        This Internet-Draft will expire on 4 July 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="copyright">
@@ -1325,10 +1325,10 @@ li > p:last-of-type:only-child {
             <p id="section-toc.1-1.4.1"><a href="#section-4" class="auto internal xref">4</a>.  <a href="#name-authentication-and-object-a" class="internal xref">Authentication and Object Authority</a></p>
 </li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5">
-            <p id="section-toc.1-1.5.1"><a href="#section-5" class="auto internal xref">5</a>.  <a href="#name-calendar-objects-as-mime-ob" class="internal xref">Calendar Objects as MIME Objects</a></p>
+            <p id="section-toc.1-1.5.1"><a href="#section-5" class="auto internal xref">5</a>.  <a href="#name-calendar-data-as-co-op-reco" class="internal xref">Calendar Data as CO-OP Records</a></p>
 </li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6">
-            <p id="section-toc.1-1.6.1"><a href="#section-6" class="auto internal xref">6</a>.  <a href="#name-conversion-guidance-between" class="internal xref">Conversion Guidance Between iCalendar and JSCalendar</a></p>
+            <p id="section-toc.1-1.6.1"><a href="#section-6" class="auto internal xref">6</a>.  <a href="#name-import-and-export-mapping" class="internal xref">Import and Export Mapping</a></p>
 </li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7">
             <p id="section-toc.1-1.7.1"><a href="#section-7" class="auto internal xref">7</a>.  <a href="#name-times" class="internal xref">Times</a></p>
@@ -1408,22 +1408,28 @@ li > p:last-of-type:only-child {
                 <p id="section-toc.1-1.9.2.18.1"><a href="#section-9.18" class="auto internal xref">9.18</a>. <a href="#name-sequence-sequence" class="internal xref">sequence / SEQUENCE</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.9.2.19">
-                <p id="section-toc.1-1.9.2.19.1"><a href="#section-9.19" class="auto internal xref">9.19</a>. <a href="#name-start-dtstart" class="internal xref">start / DTSTART</a></p>
+                <p id="section-toc.1-1.9.2.19.1"><a href="#section-9.19" class="auto internal xref">9.19</a>. <a href="#name-showwithouttime" class="internal xref">showWithoutTime</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.9.2.20">
-                <p id="section-toc.1-1.9.2.20.1"><a href="#section-9.20" class="auto internal xref">9.20</a>. <a href="#name-status-status" class="internal xref">status / STATUS</a></p>
+                <p id="section-toc.1-1.9.2.20.1"><a href="#section-9.20" class="auto internal xref">9.20</a>. <a href="#name-start-dtstart" class="internal xref">start / DTSTART</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.9.2.21">
-                <p id="section-toc.1-1.9.2.21.1"><a href="#section-9.21" class="auto internal xref">9.21</a>. <a href="#name-title-summary" class="internal xref">title / SUMMARY</a></p>
+                <p id="section-toc.1-1.9.2.21.1"><a href="#section-9.21" class="auto internal xref">9.21</a>. <a href="#name-status-status" class="internal xref">status / STATUS</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.9.2.22">
-                <p id="section-toc.1-1.9.2.22.1"><a href="#section-9.22" class="auto internal xref">9.22</a>. <a href="#name-uid-uid" class="internal xref">uid / UID</a></p>
+                <p id="section-toc.1-1.9.2.22.1"><a href="#section-9.22" class="auto internal xref">9.22</a>. <a href="#name-title-summary" class="internal xref">title / SUMMARY</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.9.2.23">
-                <p id="section-toc.1-1.9.2.23.1"><a href="#section-9.23" class="auto internal xref">9.23</a>. <a href="#name-updated-last-modified" class="internal xref">updated / LAST-MODIFIED</a></p>
+                <p id="section-toc.1-1.9.2.23.1"><a href="#section-9.23" class="auto internal xref">9.23</a>. <a href="#name-timezone" class="internal xref">timeZone</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.9.2.24">
-                <p id="section-toc.1-1.9.2.24.1"><a href="#section-9.24" class="auto internal xref">9.24</a>. <a href="#name-other-properties" class="internal xref">Other Properties</a></p>
+                <p id="section-toc.1-1.9.2.24.1"><a href="#section-9.24" class="auto internal xref">9.24</a>. <a href="#name-uid-uid" class="internal xref">uid / UID</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.9.2.25">
+                <p id="section-toc.1-1.9.2.25.1"><a href="#section-9.25" class="auto internal xref">9.25</a>. <a href="#name-updated-last-modified" class="internal xref">updated / LAST-MODIFIED</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.9.2.26">
+                <p id="section-toc.1-1.9.2.26.1"><a href="#section-9.26" class="auto internal xref">9.26</a>. <a href="#name-other-properties" class="internal xref">Other Properties</a></p>
 </li>
             </ul>
 </li>
@@ -1442,13 +1448,13 @@ li > p:last-of-type:only-child {
             </ul>
 </li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.11">
-            <p id="section-toc.1-1.11.1"><a href="#section-11" class="auto internal xref">11</a>. <a href="#name-string-references-in-the-in" class="internal xref">String References in the Internal Representation (CBOR Tags 25 and 256)</a></p>
+            <p id="section-toc.1-1.11.1"><a href="#section-11" class="auto internal xref">11</a>. <a href="#name-string-references-in-co-op-" class="internal xref">String References in CO-OP Calendar Data (CBOR Tags 25 and 256)</a></p>
 <ul class="compact toc ulBare ulEmpty">
 <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.11.2.1">
                 <p id="section-toc.1-1.11.2.1.1"><a href="#section-11.1" class="auto internal xref">11.1</a>.  <a href="#name-mechanism" class="internal xref">Mechanism</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.11.2.2">
-                <p id="section-toc.1-1.11.2.2.1"><a href="#section-11.2" class="auto internal xref">11.2</a>.  <a href="#name-conversion-example" class="internal xref">Conversion example</a></p>
+                <p id="section-toc.1-1.11.2.2.1"><a href="#section-11.2" class="auto internal xref">11.2</a>.  <a href="#name-example" class="internal xref">Example</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.11.2.3">
                 <p id="section-toc.1-1.11.2.3.1"><a href="#section-11.3" class="auto internal xref">11.3</a>.  <a href="#name-rules" class="internal xref">Rules</a></p>
@@ -1467,7 +1473,7 @@ li > p:last-of-type:only-child {
             </ul>
 </li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.14">
-            <p id="section-toc.1-1.14.1"><a href="#section-14" class="auto internal xref">14</a>. <a href="#name-complete-conversion-example" class="internal xref">Complete Conversion Examples by Container</a></p>
+            <p id="section-toc.1-1.14.1"><a href="#section-14" class="auto internal xref">14</a>. <a href="#name-complete-record-examples-by" class="internal xref">Complete Record Examples by Container</a></p>
 <ul class="compact toc ulBare ulEmpty">
 <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.14.2.1">
                 <p id="section-toc.1-1.14.2.1.1"><a href="#section-14.1" class="auto internal xref">14.1</a>.  <a href="#name-event" class="internal xref">Event</a></p>
@@ -1531,7 +1537,7 @@ li > p:last-of-type:only-child {
             </ul>
 </li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.21">
-            <p id="section-toc.1-1.21.1"><a href="#appendix-A" class="auto internal xref">Appendix A</a>.  <a href="#name-property-by-property-conver" class="internal xref">Property-by-Property Conversion Mappings</a></p>
+            <p id="section-toc.1-1.21.1"><a href="#appendix-A" class="auto internal xref">Appendix A</a>.  <a href="#name-property-by-property-record" class="internal xref">Property-by-Property Record Mappings</a></p>
 <ul class="compact toc ulBare ulEmpty">
 <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.21.2.1">
                 <p id="section-toc.1-1.21.2.1.1"><a href="#appendix-A.1" class="auto internal xref">A.1</a>.  <a href="#name-event-object" class="internal xref">Event Object</a></p>
@@ -1553,8 +1559,9 @@ li > p:last-of-type:only-child {
 <a href="#section-1" class="section-number selfRef">1. </a><a href="#name-introduction" class="section-name selfRef">Introduction</a>
       </h2>
 <p id="section-1-1">Traditional calendaring protocols such as CalDAV <span>[<a href="#RFC4791" class="cite xref">RFC4791</a>]</span> and the iCalendar object model <span>[<a href="#RFC5545" class="cite xref">RFC5545</a>]</span> provide mechanisms for accessing and synchronizing calendar data. These protocols typically rely on explicit client-server request/response exchanges and HTTP-based transports. More recent work in the CALEXT working group (whose mailing list is historically known as calsify) has produced JSCalendar <span>[<a href="#RFC8984" class="cite xref">RFC8984</a>]</span>, a JSON data model for calendar data, along with conversion mappings <span>[<a href="#I-D.ietf-calext-jscalendar-icalendar" class="cite xref">I-D.ietf-calext-jscalendar-icalendar</a>]</span> and related JMAP <span>[<a href="#RFC8620" class="cite xref">RFC8620</a>]</span> calendar protocols. Parallel efforts produced jCal <span>[<a href="#RFC7265" class="cite xref">RFC7265</a>]</span> (a direct JSON mapping of iCalendar) and jCard <span>[<a href="#RFC7095" class="cite xref">RFC7095</a>]</span> (JSON for vCard <span>[<a href="#RFC6350" class="cite xref">RFC6350</a>]</span>).<a href="#section-1-1" class="pilcrow">¶</a></p>
-<p id="section-1-2">This specification defines how calendar objects are carried over the Internet Coordination Protocol (CO-OP) <span>[<a href="#I-D.royer-coop" class="cite xref">I-D.royer-coop</a>]</span>. The object is a MIME object and its bytes are transmitted unchanged. An iCalendar object is carried as text/calendar. A JSCalendar object is carried as application/jscalendar+json, with the type parameter naming the object type: event, group, or task. The CO-OP part is the wrapper around the object. The wrapper carries metadata only, including the ObjectAuthority statement defined in <a href="#CalendaringAuthority" class="auto internal xref">Section 4</a>. No Record type in this specification mirrors calendar properties.<a href="#section-1-2" class="pilcrow">¶</a></p>
-<p id="section-1-3">Conversion between iCalendar and JSCalendar is a local matter for a participant that holds one form and needs the other. The property mapping material in this specification is guidance for that conversion. It is not a transmitted form, and converting an object does not change what CO-OP carries. Scheduling continues to follow iTIP <span>[<a href="#RFC5546" class="cite xref">RFC5546</a>]</span> semantics, and an iTIP object is carried as the MIME object it already is, as iMIP <span>[<a href="#RFC6047" class="cite xref">RFC6047</a>]</span> carries it in a message. Registration of interest, active push, and polling of changes are defined in the notifications companion <span>[<a href="#I-D.royer-coop-notify" class="cite xref">I-D.royer-coop-notify</a>]</span>.<a href="#section-1-3" class="pilcrow">¶</a></p>
+<p id="section-1-2">This specification defines calendaring over the Internet Coordination Protocol (CO-OP) <span>[<a href="#I-D.royer-coop" class="cite xref">I-D.royer-coop</a>]</span>. Between CO-OP participants, calendar data is CO-OP data. A calendar collection, an event, a task, a group, and a participant are Records. Their properties are Variables, identified by dictionary identifiers, and they synchronize as CO-OP data synchronizes: a change to one property is sent as a change to that property, ownership decides who may write, a participant who is not the owner proposes, Care states how reliably and promptly a change is delivered, and a set of related changes can be made atomic.<a href="#section-1-2" class="pilcrow">¶</a></p>
+<p id="section-1-3">Yes, this is a third format, beside iCalendar and JSCalendar. iCalendar was supposed to be an import and export standard, a form for exchanging calendar data between programs, not a wire protocol for keeping copies synchronized between participants. CO-OP calendaring is the wire and synchronization form. iCalendar, as text/calendar, and JSCalendar, as application/jscalendar+json, are the import and export forms at the edge, where a participant meets existing calendar software, a message, a CalDAV server, or a file. The property mapping material in this specification defines the CO-OP Records and how they map to and from those edge forms, so that importing and exporting preserve the meaning of the calendar data, including the meaning of organizer and participant.<a href="#section-1-3" class="pilcrow">¶</a></p>
+<p id="section-1-4">Times follow the JSCalendar model, as defined in the Times section: start, due, and the other anchored times are local date-times, a timeZone Variable names the zone they are anchored in, and recurrence expands in that zone. iCalendar and JSCalendar are import and export forms at the edge. Scheduling follows iTIP <span>[<a href="#RFC5546" class="cite xref">RFC5546</a>]</span> semantics, realized as CO-OP operations and proposals on the calendar Records. At the edge, an iTIP object is imported and exported as the MIME object it is, as iMIP <span>[<a href="#RFC6047" class="cite xref">RFC6047</a>]</span> carries it in a message. Registration of interest, active push, and polling of changes are defined in the notifications companion <span>[<a href="#I-D.royer-coop-notify" class="cite xref">I-D.royer-coop-notify</a>]</span>.<a href="#section-1-4" class="pilcrow">¶</a></p>
 </section>
 <section id="section-2">
       <h2 id="name-terminology-and-conventions">
@@ -1567,17 +1574,17 @@ li > p:last-of-type:only-child {
       <h2 id="name-architecture-overview">
 <a href="#section-3" class="section-number selfRef">3. </a><a href="#name-architecture-overview" class="section-name selfRef">Architecture Overview</a>
       </h2>
-<p id="section-3-1">The architecture separates the data model from the synchronization transport:<a href="#section-3-1" class="pilcrow">¶</a></p>
+<p id="section-3-1">The architecture separates synchronization between participants from import and export at the edge:<a href="#section-3-1" class="pilcrow">¶</a></p>
 <ul class="normal">
-<li class="normal" id="section-3-2.1">A calendar object is transmitted as a MIME object, and its bytes are unchanged in transit.<a href="#section-3-2.1" class="pilcrow">¶</a>
+<li class="normal" id="section-3-2.1">Between participants, calendar data is CO-OP data: Records with dictionary identifiers, synchronized property by property.<a href="#section-3-2.1" class="pilcrow">¶</a>
 </li>
         <li class="normal" id="section-3-2.2">Applications register interest in specific collections via the mechanisms defined in the notifications companion <span>[<a href="#I-D.royer-coop-notify" class="cite xref">I-D.royer-coop-notify</a>]</span> (active push or polling).<a href="#section-3-2.2" class="pilcrow">¶</a>
 </li>
-        <li class="normal" id="section-3-2.3">Calendar objects remain those defined by existing standards: iCalendar <span>[<a href="#RFC5545" class="cite xref">RFC5545</a>]</span> and JSCalendar <span>[<a href="#RFC8984" class="cite xref">RFC8984</a>]</span>.<a href="#section-3-2.3" class="pilcrow">¶</a>
+        <li class="normal" id="section-3-2.3">Ownership, proposals, Care, and atomic sets apply to calendar Records as they apply to any CO-OP data, including the ObjectAuthority statement defined in <a href="#CalendaringAuthority" class="auto internal xref">Section 4</a>.<a href="#section-3-2.3" class="pilcrow">¶</a>
 </li>
-        <li class="normal" id="section-3-2.4">CO-OP <span>[<a href="#I-D.royer-coop" class="cite xref">I-D.royer-coop</a>]</span> carries the object in a wrapper. The wrapper carries metadata only, including the ObjectAuthority statement for that copy.<a href="#section-3-2.4" class="pilcrow">¶</a>
+        <li class="normal" id="section-3-2.4">At the edge, a participant imports and exports iCalendar <span>[<a href="#RFC5545" class="cite xref">RFC5545</a>]</span> and JSCalendar <span>[<a href="#RFC8984" class="cite xref">RFC8984</a>]</span> MIME objects. Those forms do not travel between CO-OP participants.<a href="#section-3-2.4" class="pilcrow">¶</a>
 </li>
-        <li class="normal" id="section-3-2.5">Conversion between iCalendar and JSCalendar happens locally, where a participant needs the other form. The mapping material in this specification guides that conversion and is not transmitted.<a href="#section-3-2.5" class="pilcrow">¶</a>
+        <li class="normal" id="section-3-2.5">The mapping between the CO-OP Records and the edge forms preserves calendar meaning, including organizer and participant.<a href="#section-3-2.5" class="pilcrow">¶</a>
 </li>
       </ul>
 <p id="section-3-3">Late-joining participants obtain current state via the CO-OP join and snapshot mechanisms. All security properties of the underlying CO-OP transport apply, whether CO-OP runs over QUIC <span>[<a href="#I-D.royer-coop-quic" class="cite xref">I-D.royer-coop-quic</a>]</span> or over another transport, as defined in the transport companion <span>[<a href="#draft-royer-coop-transport" class="cite xref">draft-royer-coop-transport</a>]</span>.<a href="#section-3-3" class="pilcrow">¶</a></p>
@@ -1588,9 +1595,9 @@ li > p:last-of-type:only-child {
 <a href="#section-4" class="section-number selfRef">4. </a><a href="#name-authentication-and-object-a" class="section-name selfRef">Authentication and Object Authority</a>
       </h2>
 <p id="section-4-1">Organizer and participant keep the meaning they have in iCalendar <span>[<a href="#RFC5545" class="cite xref">RFC5545</a>]</span> and iTIP <span>[<a href="#RFC5546" class="cite xref">RFC5546</a>]</span>. This specification does not change that meaning. Authentication is not part of iCalendar or iTIP. When a calendar object is sent by iMIP <span>[<a href="#RFC6047" class="cite xref">RFC6047</a>]</span> and object authentication is wanted, the object is signed, with S/MIME or PGP, as iMIP provides.<a href="#section-4-1" class="pilcrow">¶</a></p>
-<p id="section-4-2">A CO-OP session is authenticated as defined in the authentication companion <span>[<a href="#I-D.royer-coop-auth" class="cite xref">I-D.royer-coop-auth</a>]</span>, for access to that session only. Any authentication method may be used. Providers are defined by the application; Meta and Epic are examples, not a fixed list. A provider device or anonymous identity that the application and peer applications agree to accept stands equally with every other authenticated identity, the certificate method is available for interoperability but need not be the method used, and the host treats all authenticated participants equally. No credential enters Flow, and no credential appears in the calendaring wrapper. Session authentication does not make a participant the organizer, a participant in an event, or the owner of a calendar object.<a href="#section-4-2" class="pilcrow">¶</a></p>
-<p id="section-4-3">Whether the organizer is the Object Authority owner is stated explicitly in the CO-OP calendaring wrapper that carries the calendar object. The statement is in the wrapper, not inside the iCalendar or JSCalendar object, so the object itself is unchanged. There is no default. A receiver MUST NOT assume that the organizer is the owner when the statement is absent.<a href="#section-4-3" class="pilcrow">¶</a></p>
-<p id="section-4-4">The wrapper carries these fields:<a href="#section-4-4" class="pilcrow">¶</a></p>
+<p id="section-4-2">A CO-OP session is authenticated as defined in the authentication companion <span>[<a href="#I-D.royer-coop-auth" class="cite xref">I-D.royer-coop-auth</a>]</span>, for access to that session only. Any authentication method may be used. Providers are defined by the application; Meta and Epic are examples, not a fixed list. A provider device or anonymous identity that the application and peer applications agree to accept stands equally with every other authenticated identity, the certificate method is available for interoperability but need not be the method used, and the host treats all authenticated participants equally. No credential enters Flow, and no credential appears in calendar data. Session authentication does not make a participant the organizer, a participant in an event, or the owner of a calendar Record.<a href="#section-4-2" class="pilcrow">¶</a></p>
+<p id="section-4-3">Whether the organizer is the Object Authority owner is stated explicitly by the ObjectAuthority Variable of the calendar Record instance. There is no default. A receiver MUST NOT assume that the organizer is the owner when the statement is absent.<a href="#section-4-3" class="pilcrow">¶</a></p>
+<p id="section-4-4">Every calendar Record instance carries these Variables:<a href="#section-4-4" class="pilcrow">¶</a></p>
 <table class="center" id="table-1">
         <caption><a href="#table-1" class="selfRef">Table 1</a></caption>
 <thead>
@@ -1606,7 +1613,7 @@ li > p:last-of-type:only-child {
           </tr>
           <tr>
             <td class="text-left" rowspan="1" colspan="1">ObjectAuthority</td>
-            <td class="text-left" rowspan="1" colspan="1">String. Who the Object Authority owner of this copy is: Creator, Holder, Named, None, or Organizer. Always stated explicitly.</td>
+            <td class="text-left" rowspan="1" colspan="1">String. Who the Object Authority owner of this instance is: Creator, Holder, Named, None, or Organizer. Always stated explicitly.</td>
           </tr>
         </tbody>
       </table>
@@ -1626,7 +1633,7 @@ li > p:last-of-type:only-child {
           </tr>
           <tr>
             <td class="text-left" rowspan="1" colspan="1">Holder</td>
-            <td class="text-left" rowspan="1" colspan="1">The participant holding this copy is the Object Authority owner of this copy.</td>
+            <td class="text-left" rowspan="1" colspan="1">The participant holding this instance is the Object Authority owner of this instance.</td>
           </tr>
           <tr>
             <td class="text-left" rowspan="1" colspan="1">Named</td>
@@ -1634,7 +1641,7 @@ li > p:last-of-type:only-child {
           </tr>
           <tr>
             <td class="text-left" rowspan="1" colspan="1">None</td>
-            <td class="text-left" rowspan="1" colspan="1">This copy has no Object Authority owner. It is held for information, as a forwarded public meeting may be.</td>
+            <td class="text-left" rowspan="1" colspan="1">This instance has no Object Authority owner. It is held for information, as a shared public meeting may be.</td>
           </tr>
           <tr>
             <td class="text-left" rowspan="1" colspan="1">Organizer</td>
@@ -1642,21 +1649,24 @@ li > p:last-of-type:only-child {
           </tr>
         </tbody>
       </table>
-<p id="section-4-8">When ObjectAuthority is Organizer, the organizer, or a delegate the organizer has granted, changes the authoritative event. Participants reply and propose changes as iTIP provides, and the organizer accepts or rejects a proposal. When ObjectAuthority is Creator, Holder, Named, or None, the organizer field keeps its iCalendar meaning, but the organizer is not the authority for that copy.<a href="#section-4-8" class="pilcrow">¶</a></p>
-<p id="section-4-9">A holder may forward a calendar object that the holder does not own and is not listed as a participant in. A public meeting is an example. Forwarding does not make the forwarder the organizer, a participant, or the owner, and it does not change the object. A forwarded copy carries its own ObjectAuthority statement, which may be Holder or None while the original copy is Organizer.<a href="#section-4-9" class="pilcrow">¶</a></p>
+<p id="section-4-8">When ObjectAuthority is Organizer, the organizer, or a delegate the organizer has granted, writes the authoritative Record instance. Participants reply and propose changes with the scheduling semantics of iTIP <span>[<a href="#RFC5546" class="cite xref">RFC5546</a>]</span>, realized as CO-OP proposals, and the owner accepts or rejects a proposal. When ObjectAuthority is Creator, Holder, Named, or None, the organizer Variable keeps its iCalendar meaning, but the organizer is not the authority for that instance.<a href="#section-4-8" class="pilcrow">¶</a></p>
+<p id="section-4-9">A holder may share a calendar Record instance that the holder does not own and is not listed as a participant in. A public meeting is an example. Sharing does not make the holder the organizer, a participant, or the owner, and it does not change the calendar data. A shared copy is its own instance and carries its own ObjectAuthority statement, which may be Holder or None while the original instance is Organizer.<a href="#section-4-9" class="pilcrow">¶</a></p>
 </section>
 </div>
-<div id="MimeObjects">
+<div id="CoopCalendarData">
 <section id="section-5">
-      <h2 id="name-calendar-objects-as-mime-ob">
-<a href="#section-5" class="section-number selfRef">5. </a><a href="#name-calendar-objects-as-mime-ob" class="section-name selfRef">Calendar Objects as MIME Objects</a>
+      <h2 id="name-calendar-data-as-co-op-reco">
+<a href="#section-5" class="section-number selfRef">5. </a><a href="#name-calendar-data-as-co-op-reco" class="section-name selfRef">Calendar Data as CO-OP Records</a>
       </h2>
-<p id="section-5-1">A calendar object is transmitted as a MIME object. The bytes of the object are unchanged. CO-OP does not re-encode the object, does not project its properties into Record variables, and does not add fields inside it. Organizer and participant keep the meaning they have in iCalendar <span>[<a href="#RFC5545" class="cite xref">RFC5545</a>]</span> and iTIP <span>[<a href="#RFC5546" class="cite xref">RFC5546</a>]</span>.<a href="#section-5-1" class="pilcrow">¶</a></p>
+<p id="section-5-1">Between CO-OP participants, calendar data is CO-OP data. Calendar collections, events, tasks, groups, participants, locations, virtual locations, recurrence rules, alerts, links, and relations are Records. Each Record type and each Variable has a dictionary identifier, assigned under the Flow Definition Language <span>[<a href="#I-D.royer-coop-fdl" class="cite xref">I-D.royer-coop-fdl</a>]</span>. Before two participants can talk, they compare application identity and version in the HELLO, as defined in <span>[<a href="#I-D.royer-coop" class="cite xref">I-D.royer-coop</a>]</span>. Participants whose application identity and version agree already agree on the dictionary identifiers in that application definition, including the calendaring Records. Participants whose application identity or version does not agree do not proceed to a calendaring exchange.<a href="#section-5-1" class="pilcrow">¶</a></p>
+<p id="section-5-2">Calendar properties are Variables of those Records. A change to a title, a start time, a status, or a participation status synchronizes as a change to that Variable, under the ownership, proposal, Care, and atomic set rules of CO-OP. Organizer and participant keep the meaning they have in iCalendar <span>[<a href="#RFC5545" class="cite xref">RFC5545</a>]</span> and iTIP <span>[<a href="#RFC5546" class="cite xref">RFC5546</a>]</span>. Being the organizer, being a participant, being authenticated for a session, and being the Object Authority owner are four different things, and none of them implies another except where ObjectAuthority states it explicitly, as defined in <a href="#CalendaringAuthority" class="auto internal xref">Section 4</a>.<a href="#section-5-2" class="pilcrow">¶</a></p>
+<p id="section-5-3">Nested calendar objects are nested Records or referenced Record instances, as the property definitions state. Unknown and extension properties are held in the extensions map of the Record, so that they synchronize with the Record and survive import and export, as defined in the Calendar Extensions section.<a href="#section-5-3" class="pilcrow">¶</a></p>
+<p id="section-5-4">iCalendar and JSCalendar MIME objects exist at the edge, for import and export:<a href="#section-5-4" class="pilcrow">¶</a></p>
 <table class="center" id="table-3">
         <caption><a href="#table-3" class="selfRef">Table 3</a></caption>
 <thead>
           <tr>
-            <th class="text-left" rowspan="1" colspan="1">Object</th>
+            <th class="text-left" rowspan="1" colspan="1">Edge form</th>
             <th class="text-left" rowspan="1" colspan="1">Media type</th>
           </tr>
         </thead>
@@ -1679,46 +1689,15 @@ li > p:last-of-type:only-child {
           </tr>
         </tbody>
       </table>
-<p id="section-5-3">JSCalendar is defined in <span>[<a href="#RFC8984" class="cite xref">RFC8984</a>]</span>, including its media type. An iTIP scheduling object is carried in the same way, as the MIME object it already is. When object authentication is wanted, the object is signed with S/MIME or PGP, as iMIP <span>[<a href="#RFC6047" class="cite xref">RFC6047</a>]</span> provides. Signing is a property of the object, not of the wrapper.<a href="#section-5-3" class="pilcrow">¶</a></p>
-<p id="section-5-4">The CO-OP calendaring wrapper around the object carries metadata only. Its fields are:<a href="#section-5-4" class="pilcrow">¶</a></p>
-<table class="center" id="table-4">
-        <caption><a href="#table-4" class="selfRef">Table 4</a></caption>
-<thead>
-          <tr>
-            <th class="text-left" rowspan="1" colspan="1">Field</th>
-            <th class="text-left" rowspan="1" colspan="1">Meaning</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td class="text-left" rowspan="1" colspan="1">AuthorityOwner</td>
-            <td class="text-left" rowspan="1" colspan="1">String. The participant who is the Object Authority owner. Present only when ObjectAuthority is Named, and empty otherwise.</td>
-          </tr>
-          <tr>
-            <td class="text-left" rowspan="1" colspan="1">Content</td>
-            <td class="text-left" rowspan="1" colspan="1">Blob. The MIME object bytes, unchanged.</td>
-          </tr>
-          <tr>
-            <td class="text-left" rowspan="1" colspan="1">ContentType</td>
-            <td class="text-left" rowspan="1" colspan="1">String. The media type of Content, from the table above.</td>
-          </tr>
-          <tr>
-            <td class="text-left" rowspan="1" colspan="1">ObjectAuthority</td>
-            <td class="text-left" rowspan="1" colspan="1">String. Who the Object Authority owner of this copy is: Creator, Holder, Named, None, or Organizer. Always stated explicitly.</td>
-          </tr>
-        </tbody>
-      </table>
-<p id="section-5-6">The wrapper fields need no fixed dictionary numbers in this specification. Before two participants can talk, they compare application identity and version in the HELLO, as defined in <span>[<a href="#I-D.royer-coop" class="cite xref">I-D.royer-coop</a>]</span>. Participants whose application identity and version agree already agree on the dictionary numbers in that application definition, including the calendaring wrapper fields. Participants whose application identity or version does not agree do not proceed to a calendaring exchange. Calendar properties inside the MIME object are not CO-OP keys. They have no dictionary numbers, they are not renamed or numbered by the wrapper agreement, and organizer and participant keep the meaning they have inside the object.<a href="#section-5-6" class="pilcrow">¶</a></p>
-<p id="section-5-7">A holder may forward the wrapper and its object without owning the object and without being listed as a participant in it. A public meeting is an example. Forwarding changes neither the object bytes nor the organizer or participants named inside the object. The forwarded copy carries its own ObjectAuthority statement, as defined in <a href="#CalendaringAuthority" class="auto internal xref">Section 4</a>.<a href="#section-5-7" class="pilcrow">¶</a></p>
-<p id="section-5-8">Conversion between iCalendar and JSCalendar is not part of transmission. A participant that holds one form and needs the other converts locally, using the mapping guidance in this specification. The converted object is a new MIME object, and if it is then carried by CO-OP it is carried unchanged, in its own wrapper.<a href="#section-5-8" class="pilcrow">¶</a></p>
+<p id="section-5-6">Importing reads such an object and creates or updates the corresponding CO-OP Records. Exporting writes the Records as such an object. An iTIP scheduling object at the edge is imported and exported in the same way, as iMIP <span>[<a href="#RFC6047" class="cite xref">RFC6047</a>]</span> carries it in a message. When object authentication is wanted at the edge, the exported object is signed with S/MIME or PGP, as iMIP provides. Signing is a property of the exported object, not of the CO-OP Records.<a href="#section-5-6" class="pilcrow">¶</a></p>
 </section>
 </div>
 <section id="section-6">
-      <h2 id="name-conversion-guidance-between">
-<a href="#section-6" class="section-number selfRef">6. </a><a href="#name-conversion-guidance-between" class="section-name selfRef">Conversion Guidance Between iCalendar and JSCalendar</a>
+      <h2 id="name-import-and-export-mapping">
+<a href="#section-6" class="section-number selfRef">6. </a><a href="#name-import-and-export-mapping" class="section-name selfRef">Import and Export Mapping</a>
       </h2>
-<p id="section-6-1">This section and the property mapping material that follows are conversion guidance between iCalendar and JSCalendar. They describe an internal representation a converter may use while converting one form to the other. That internal representation is not transmitted, is not a CO-OP Record type, and does not mirror calendar properties on the wire. What CO-OP transmits is the MIME object, unchanged, as defined in <a href="#MimeObjects" class="auto internal xref">Section 5</a>. A conversion MUST preserve the semantic model of the original object, including the meaning of organizer and participant.<a href="#section-6-1" class="pilcrow">¶</a></p>
-<p id="section-6-2">The conversion guidance covers the following object types:<a href="#section-6-2" class="pilcrow">¶</a></p>
+<p id="section-6-1">This section and the property mapping material that follows define the CO-OP calendar Records and their mapping to and from the iCalendar and JSCalendar edge forms. The Record form is the form that synchronizes between participants, as defined in <a href="#CoopCalendarData" class="auto internal xref">Section 5</a>. Import and export MUST preserve the semantic model of the calendar data, including the meaning of organizer and participant.<a href="#section-6-1" class="pilcrow">¶</a></p>
+<p id="section-6-2">The mapping covers the following object types:<a href="#section-6-2" class="pilcrow">¶</a></p>
 <ul class="normal">
 <li class="normal" id="section-6-3.1">iCalendar VEVENT and VTODO <span>[<a href="#RFC5545" class="cite xref">RFC5545</a>]</span><a href="#section-6-3.1" class="pilcrow">¶</a>
 </li>
@@ -1729,14 +1708,14 @@ li > p:last-of-type:only-child {
         <li class="normal" id="section-6-3.4">Nested objects (alerts, locations, participants, recurrence rules, and the like)<a href="#section-6-3.4" class="pilcrow">¶</a>
 </li>
       </ul>
-<p id="section-6-4">iCalendar VJOURNAL and VFREEBUSY components, and JSContact Card objects <span>[<a href="#RFC9553" class="cite xref">RFC9553</a>]</span>, are carried unchanged as MIME objects like any other calendar object. Conversion guidance for them is open in this version: no container or property definitions for Journal, FreeBusy, or Card are given yet, and a converter MUST NOT invent a mapping for them from this specification. Whether contact conversion belongs in this specification or in a companion is likewise open. The Task object type is covered above without qualification.<a href="#section-6-4" class="pilcrow">¶</a></p>
-<p id="section-6-5">Internal representation rules for a converter using this guidance:<a href="#section-6-5" class="pilcrow">¶</a></p>
+<p id="section-6-4">Record definitions for Journal, FreeBusy, and Card are open in this version: no container or property definitions for iCalendar VJOURNAL and VFREEBUSY components, or for JSContact Card objects <span>[<a href="#RFC9553" class="cite xref">RFC9553</a>]</span>, are given yet, and an implementation MUST NOT invent a mapping for them from this specification. Whether contacts belong in this specification or in a companion is likewise open. The Task Record type is covered above without qualification.<a href="#section-6-4" class="pilcrow">¶</a></p>
+<p id="section-6-5">Record encoding rules:<a href="#section-6-5" class="pilcrow">¶</a></p>
 <ul class="normal">
-<li class="normal" id="section-6-6.1">Top-level objects are encoded as CBOR maps (Major Type 5). Keys are either stable unsigned integer dictionary identifiers assigned under the Flow Definition Language <span>[<a href="#I-D.royer-coop-fdl" class="cite xref">I-D.royer-coop-fdl</a>]</span> or CBOR text strings. These keys exist only inside a converter. They are not calendaring wrapper fields, and calendar properties inside a transmitted MIME object are not CO-OP keys.<a href="#section-6-6.1" class="pilcrow">¶</a>
+<li class="normal" id="section-6-6.1">Top-level Records are encoded as CBOR maps (Major Type 5). Keys are stable unsigned integer dictionary identifiers assigned under the Flow Definition Language <span>[<a href="#I-D.royer-coop-fdl" class="cite xref">I-D.royer-coop-fdl</a>]</span>. In examples in this specification, a key may be shown as its name in a CBOR text string for readability; the dictionary identifier is the key on the wire.<a href="#section-6-6.1" class="pilcrow">¶</a>
 </li>
-        <li class="normal" id="section-6-6.2">Date-time values use the CO-OP DateTime type, and duration values use the CO-OP Duration type, as defined in <span>[<a href="#I-D.royer-coop" class="cite xref">I-D.royer-coop</a>]</span>. Each is encoded as one CBOR array that holds the fields of the type in the order given there: seven integers for a DateTime, and eight for a Duration. The array is needed because each key in a CBOR map has exactly one value.<a href="#section-6-6.2" class="pilcrow">¶</a>
+        <li class="normal" id="section-6-6.2">Date-time values use the seven-integer field array of the CO-OP DateTime type, and duration values use the CO-OP Duration type, as defined in <span>[<a href="#I-D.royer-coop" class="cite xref">I-D.royer-coop</a>]</span>: seven integers for a date-time, and eight for a Duration. The array is needed because each key in a CBOR map has exactly one value.<a href="#section-6-6.2" class="pilcrow">¶</a>
 </li>
-        <li class="normal" id="section-6-6.3">Every date-time value is in UTC, as defined in <a href="#TimesUTC" class="auto internal xref">Section 7</a>.<a href="#section-6-6.3" class="pilcrow">¶</a>
+        <li class="normal" id="section-6-6.3">Anchored date-time values (start, due, end, until, recurrenceId, excluded, and included) are local date-times: their fields state the local time, and the timeZone Variable of the Record names the zone they are anchored in, as defined in <a href="#Times" class="auto internal xref">Section 7</a>. True instants (created, updated, and completed) are CO-OP DateTime values in UTC.<a href="#section-6-6.3" class="pilcrow">¶</a>
 </li>
         <li class="normal" id="section-6-6.4">Strings use CBOR text strings (UTF-8).<a href="#section-6-6.4" class="pilcrow">¶</a>
 </li>
@@ -1751,56 +1730,82 @@ li > p:last-of-type:only-child {
         <li class="normal" id="section-6-6.9">Optional parameter keys MUST be omitted (never encoded as null) when the corresponding parameter is absent.<a href="#section-6-6.9" class="pilcrow">¶</a>
 </li>
       </ul>
-<p id="section-6-7">A converter between JSCalendar and iCalendar follows <span>[<a href="#I-D.ietf-calext-jscalendar-icalendar" class="cite xref">I-D.ietf-calext-jscalendar-icalendar</a>]</span>, and a converter between JSContact and vCard <span>[<a href="#RFC6350" class="cite xref">RFC6350</a>]</span> or jCard <span>[<a href="#RFC7095" class="cite xref">RFC7095</a>]</span> follows <span>[<a href="#RFC9555" class="cite xref">RFC9555</a>]</span>. Those conversions are local. The internal representation described here exists only inside such a converter, while it works. It is never the form CO-OP carries.<a href="#section-6-7" class="pilcrow">¶</a></p>
+<p id="section-6-7">Import and export between the CO-OP Records and JSCalendar or iCalendar follow <span>[<a href="#I-D.ietf-calext-jscalendar-icalendar" class="cite xref">I-D.ietf-calext-jscalendar-icalendar</a>]</span> where that mapping applies, and contact import and export between JSContact and vCard <span>[<a href="#RFC6350" class="cite xref">RFC6350</a>]</span> or jCard <span>[<a href="#RFC7095" class="cite xref">RFC7095</a>]</span> follow <span>[<a href="#RFC9555" class="cite xref">RFC9555</a>]</span>. Import and export happen at the edge. Between participants, the Records synchronize as CO-OP data.<a href="#section-6-7" class="pilcrow">¶</a></p>
 </section>
-<div id="TimesUTC">
+<div id="Times">
 <section id="section-7">
       <h2 id="name-times">
 <a href="#section-7" class="section-number selfRef">7. </a><a href="#name-times" class="section-name selfRef">Times</a>
       </h2>
-<p id="section-7-1">Times inside a transmitted MIME object are exactly as the object states them. CO-OP does not rewrite them. The UTC rules in this section apply only inside a converter using the internal representation described in this specification: there, every date-time value is held in UTC, including start, due, end, until, recurrenceId, excluded, and included, as well as created and updated.<a href="#section-7-1" class="pilcrow">¶</a></p>
-<p id="section-7-2">Time zones in a transmitted object are preserved, because the object bytes are unchanged. The internal representation has no place for the JSCalendar properties timeZone, timeZones, and recurrenceIdTimeZone, or for the iCalendar VTIMEZONE component and TZID parameter, so a converter that passes through that representation writes the resulting object with its times in UTC. A participant that must preserve time zone information forwards or carries the original MIME object instead of converting it.<a href="#section-7-2" class="pilcrow">¶</a></p>
-<p id="section-7-3">Inside the internal representation, recurrence rules are held for use with times in UTC.<a href="#section-7-3" class="pilcrow">¶</a></p>
-<p id="section-7-4">A recurrence rule keeps the same time in UTC, so its local time changes when daylight saving time begins or ends. When a repeating event must stay at the same local time and a converter passes it through the internal representation, the converter does not carry a recurrence rule past such a change. Instead, it converts each occurrence to UTC, using the offset in effect on that date, and lists them: the first occurrence in start, and the others in included. When the event has no last occurrence, the converter lists the occurrences for a period that it chooses. Carrying the original MIME object unchanged avoids this entirely, because its recurrence rule and time zone information stay as written.<a href="#section-7-4" class="pilcrow">¶</a></p>
-<p id="section-7-5">All-day values have a date and no time. An iCalendar DATE value, and a JSCalendar value with showWithoutTime, name a calendar date; they are not midnight in any time zone. A converter MUST NOT invent a time or a time zone for such a value, and MUST NOT convert it to a UTC date-time. How a date-only value is held in the internal representation is open in this version. Carrying the original MIME object unchanged preserves it exactly.<a href="#section-7-5" class="pilcrow">¶</a></p>
-<p id="section-7-6">Floating times have a date and time and no time zone. A converter MUST NOT read a floating time as UTC and MUST NOT read it in the converter local time zone. Conversion of a floating time through the UTC internal representation is open in this version. Carrying the original MIME object unchanged preserves it exactly.<a href="#section-7-6" class="pilcrow">¶</a></p>
-<p id="section-7-7">The keys of JSCalendar recurrenceOverrides are local date-time strings naming an occurrence in the event time zone. They are not UTC instants. A converter MUST NOT rewrite such a key as a UTC time without the time zone context that gives it meaning. How recurrenceOverrides are held in the internal representation is open in this version. Carrying the original MIME object unchanged preserves them exactly.<a href="#section-7-7" class="pilcrow">¶</a></p>
-<p id="section-7-8">For example, a meeting is held every Tuesday at 10:00 in Los Angeles, where daylight saving time begins on 14 March 2027. The meeting on 9 March is at 18:00 UTC, and the meeting on 16 March is at 17:00 UTC. The internal representation example is:<a href="#section-7-8" class="pilcrow">¶</a></p>
-<div class="lang-cbor-hex sourcecode" id="section-7-9">
+<p id="section-7-1">Calendar times follow the JSCalendar model <span>[<a href="#RFC8984" class="cite xref">RFC8984</a>]</span>. An anchored time is a local date-time together with the zone it is anchored in. The local date-time is held in the seven-integer field array of the CO-OP DateTime type, with the fields stating the local year, month, day, hour, minute, second, and millisecond. The zone is held in the timeZone Variable of the Record, a text string holding an IANA time zone name, such as "America/Los_Angeles". The instant an anchored time names is derived from the local date-time and the zone, using the offset in effect in that zone at that local time. The anchored times are start, due, end, until, recurrenceId, excluded, and included. Duration values use the CO-OP Duration type, as defined in <span>[<a href="#I-D.royer-coop" class="cite xref">I-D.royer-coop</a>]</span>.<a href="#section-7-1" class="pilcrow">¶</a></p>
+<p id="section-7-2">True instants are not anchored. Created, updated, and completed state when something happened, and they are CO-OP DateTime values in UTC, with no timeZone. An AbsoluteTrigger when value is likewise an instant in UTC. A receiver MUST NOT apply the Record timeZone to an instant, and MUST NOT read an anchored local date-time as UTC.<a href="#section-7-2" class="pilcrow">¶</a></p>
+<p id="section-7-3">The timeZone Variable is present when the anchored times of the Record are anchored in a zone. Its value is an IANA time zone name. The value "Etc/UTC" anchors the times in UTC; the local fields then state the UTC time. Custom zone definitions, for a zone that has no IANA name or whose rules the sender must state, are held in the timeZones Variable, a map from zone name to a TimeZone Record holding the zone rules, following the JSCalendar timeZones property. A timeZone name that is a key of timeZones refers to that definition; any other timeZone name is an IANA name.<a href="#section-7-3" class="pilcrow">¶</a></p>
+<p id="section-7-4">Importing preserves anchored times. An iCalendar DATE-TIME with a TZID parameter, and the VTIMEZONE component that defines that TZID when one is present, import as the same local date-time fields in the anchored Variable and the TZID name in timeZone, with the VTIMEZONE rules in timeZones when the zone is not an IANA zone or its rules must be stated. A JSCalendar timeZone imports as the timeZone Variable, and a JSCalendar timeZones map imports as the timeZones Variable. An iCalendar DATE-TIME in UTC form (ending in Z) imports as the same fields with timeZone "Etc/UTC". Exporting writes them back: to JSCalendar as the local date-time and timeZone, and to iCalendar as a DATE-TIME with that TZID and a VTIMEZONE for the zone when the edge form needs one, or in UTC form when timeZone is "Etc/UTC". Importing MUST NOT convert an anchored local time to UTC, and exporting MUST NOT convert it either; the local time and its zone are the data.<a href="#section-7-4" class="pilcrow">¶</a></p>
+<p id="section-7-5">Recurrence expands in the zone of the Record. A recurrence rule repeats the local time, so a meeting every Tuesday at 10:00 in Los Angeles is at 10:00 local time before and after daylight saving time begins or ends; its UTC instant shifts by the offset change, and that shift is correct. The until value of a recurrence rule is a local date-time in the same zone. The excluded and included values are local date-times in the same zone. An unbounded recurrence is held as the rule itself; an importer MUST NOT expand it into a list of occurrences.<a href="#section-7-5" class="pilcrow">¶</a></p>
+<p id="section-7-6">The keys of recurrenceOverrides are local date-times naming an occurrence in the zone of the Record. Each key is held as the local date-time text form used by JSCalendar, such as "2027-03-16T10:00:00", in a map whose values are the override Records for that occurrence. A key names the occurrence by its local time in the Record zone, before any override is applied. Importing a JSCalendar recurrenceOverrides map holds its keys unchanged, and exporting writes them unchanged. An iCalendar override component (a VEVENT with the same UID and a RECURRENCE-ID) imports as an entry in recurrenceOverrides keyed by the RECURRENCE-ID local date-time, and exports back as such a component.<a href="#section-7-6" class="pilcrow">¶</a></p>
+<p id="section-7-7">An override instance that stands as its own Record states the occurrence it overrides in recurrenceId, a local date-time, and the zone of that occurrence in recurrenceIdTimeZone, following the JSCalendar recurrenceId and recurrenceIdTimeZone properties. When recurrenceIdTimeZone is absent, recurrenceId is in the zone of the Record timeZone. Importing an iCalendar RECURRENCE-ID with a TZID holds the local fields in recurrenceId and the TZID name in recurrenceIdTimeZone; a RECURRENCE-ID in UTC form holds the fields with recurrenceIdTimeZone "Etc/UTC". Exporting writes them back in the same forms.<a href="#section-7-7" class="pilcrow">¶</a></p>
+<p id="section-7-8">All-day values use showWithoutTime. When showWithoutTime is true, the anchored date-time names a calendar date and its time fields are not shown and carry no meaning beyond naming that date; it is not midnight in any zone. An iCalendar DATE value imports as that date with showWithoutTime true, and exports back as a DATE value. A JSCalendar value with showWithoutTime true imports and exports unchanged. An importer MUST NOT invent a time or a zone for an all-day value, and a receiver MUST NOT read it as midnight UTC or midnight in the Record zone.<a href="#section-7-8" class="pilcrow">¶</a></p>
+<p id="section-7-9">Floating times have a local date-time and no zone. A Record whose anchored times are floating has no timeZone Variable. An iCalendar DATE-TIME with no TZID and no Z imports as the same local fields with no timeZone, and exports back in that form. A JSCalendar object with no timeZone imports and exports the same way. A receiver MUST NOT read a floating time as UTC and MUST NOT read it in the receiver local zone; it names the same wall-clock time wherever it is read.<a href="#section-7-9" class="pilcrow">¶</a></p>
+<p id="section-7-10">For example, a meeting is held every Tuesday at 10:00 in Los Angeles, where daylight saving time begins on 14 March 2027. The meeting on 9 March is at 18:00 UTC, and the meeting on 16 March is at 17:00 UTC, and both are at 10:00 local time. The CO-OP Record holds the local start, the zone, and the weekly rule, and expansion in America/Los_Angeles gives both occurrences at 10:00 local time:<a href="#section-7-10" class="pilcrow">¶</a></p>
+<div class="breakable lang-cbor-hex sourcecode" id="section-7-11">
 <pre>
-# map(2)
-A2
+# map(3)
+A3
 # text(5)
    65
 # "start"
       7374617274
-# array(7) - DateTime: Year Month Day Hour Minute Second Millisecond
+# array(7) - local date-time fields
    87
-# 2027-03-09 18:00:00.000 UTC
+# 2027-03-09 10:00:00.000 local time
       19 07EB
       03
       09
-      12
+      0A
       00
       00
       00
 # text(8)
    68
-# "included"
-      696E636C75646564
-# array(1) - one more occurrence
+# "timeZone"
+      74696D655A6F6E65
+# text(19)
+   73
+# "America/Los_Angeles"
+      416D65726963612F4C6F735F416E67656C6573
+# text(15)
+   6F
+# "recurrenceRules"
+      726563757272656E636552756C6573
+# array(1) - one RecurrenceRule
    81
-# array(7) - DateTime: Year Month Day Hour Minute Second Millisecond
-      87
-# 2027-03-16 17:00:00.000 UTC
-         19 07EB
-         03
-         10
-         11
-         00
-         00
-         00
-</pre><a href="#section-7-9" class="pilcrow">¶</a>
+# map(2) - RecurrenceRule
+      A2
+# text(9)
+         69
+# "frequency"
+            6672657175656E6379
+# text(6)
+         66
+# "weekly"
+            7765656B6C79
+# text(5)
+         65
+# "byDay"
+            6279446179
+# array(1)
+         81
+# map(1)
+            A1
+# text(3)
+               63
+# "day"
+                  646179
+# text(2)
+               62
+# "tu"
+                  7475
+</pre><a href="#section-7-11" class="pilcrow">¶</a>
 </div>
 </section>
 </div>
@@ -1812,35 +1817,35 @@ A2
         <h3 id="name-calendar-collection">
 <a href="#section-8.1" class="section-number selfRef">8.1. </a><a href="#name-calendar-collection" class="section-name selfRef">Calendar Collection</a>
         </h3>
-<p id="section-8.1-1">A calendar collection is a container of calendar objects. Collection metadata, such as its color, description, display name, identifier, owner, and sharing policy, is CO-OP wrapper and collection metadata. It is not inside the calendar objects the collection holds, and this specification defines no Record type mirroring calendar properties. The CalendarCollection conversion example later in this specification shows only an @type and a name, where name is the display name. The other collection metadata is not shown in that example, and its exact internal representation keys are open in this version.<a href="#section-8.1-1" class="pilcrow">¶</a></p>
+<p id="section-8.1-1">A calendar collection is a Record that holds calendar Record instances. Its metadata, such as its color, description, display name, identifier, owner, and sharing policy, are Variables of the collection Record. The CalendarCollection example later in this specification shows only an @type and a name, where name is the display name. The other collection metadata is not shown in that example, and its exact Variable definitions are open in this version.<a href="#section-8.1-1" class="pilcrow">¶</a></p>
 <p id="section-8.1-2">Ownership: Typically Object-owned or Host-owned for shared calendars.<a href="#section-8.1-2" class="pilcrow">¶</a></p>
 </section>
 <section id="section-8.2">
         <h3 id="name-calendar-event">
 <a href="#section-8.2" class="section-number selfRef">8.2. </a><a href="#name-calendar-event" class="section-name selfRef">Calendar Event</a>
         </h3>
-<p id="section-8.2-1">A calendar event is carried as a MIME object: a JSCalendar Event as application/jscalendar+json;type=event, or an iCalendar object containing a VEVENT as text/calendar. Its properties, including uid, title, start, organizer, and participants, stay inside the object, with the meaning those standards give them. They are not projected into CO-OP Variables.<a href="#section-8.2-1" class="pilcrow">¶</a></p>
-<p id="section-8.2-2">Ownership: stated by the ObjectAuthority field in the CO-OP calendaring wrapper, as defined in <a href="#CalendaringAuthority" class="auto internal xref">Section 4</a>. The organizer is the Object Authority owner only when ObjectAuthority is Organizer. Ownership MAY be transferred, and a transfer is stated by a new ObjectAuthority value.<a href="#section-8.2-2" class="pilcrow">¶</a></p>
+<p id="section-8.2-1">A calendar event is an Event Record instance. Its properties, including uid, title, start, organizer, and participants, are Variables of that instance, with the meaning those properties have in iCalendar and JSCalendar. Importing a JSCalendar Event or an iCalendar VEVENT creates or updates such an instance; exporting writes it back in either edge form.<a href="#section-8.2-1" class="pilcrow">¶</a></p>
+<p id="section-8.2-2">Ownership: stated by the ObjectAuthority Variable of the instance, as defined in <a href="#CalendaringAuthority" class="auto internal xref">Section 4</a>. The organizer is the Object Authority owner only when ObjectAuthority is Organizer. Ownership MAY be transferred, and a transfer is stated by a new ObjectAuthority value.<a href="#section-8.2-2" class="pilcrow">¶</a></p>
 </section>
 <section id="section-8.3">
         <h3 id="name-participant-and-attendee">
 <a href="#section-8.3" class="section-number selfRef">8.3. </a><a href="#name-participant-and-attendee" class="section-name selfRef">Participant and Attendee</a>
         </h3>
-<p id="section-8.3-1">Participant and attendee information is inside the calendar object, as iCalendar ATTENDEE and ORGANIZER properties or as JSCalendar participant objects. CO-OP does not extract it into separate records, and carrying or forwarding an object does not change who its organizer or participants are.<a href="#section-8.3-1" class="pilcrow">¶</a></p>
+<p id="section-8.3-1">Participant and attendee information is held in Participant Records, corresponding to iCalendar ATTENDEE and ORGANIZER properties and to JSCalendar participant objects at the edge. Sharing an instance does not change who its organizer or participants are.<a href="#section-8.3-1" class="pilcrow">¶</a></p>
 </section>
 <section id="section-8.4">
         <h3 id="name-scheduling-and-invitations">
 <a href="#section-8.4" class="section-number selfRef">8.4. </a><a href="#name-scheduling-and-invitations" class="section-name selfRef">Scheduling and Invitations</a>
         </h3>
-<p id="section-8.4-1">Scheduling continues to follow iTIP <span>[<a href="#RFC5546" class="cite xref">RFC5546</a>]</span> semantics. An iTIP REQUEST, REPLY, or CANCEL is a calendar object with that method, carried as a MIME object in the wrapper. CO-OP does not realize scheduling methods as updates to shared property records.<a href="#section-8.4-1" class="pilcrow">¶</a></p>
-<p id="section-8.4-2">When bridging to email (iMIP <span>[<a href="#RFC6047" class="cite xref">RFC6047</a>]</span>), CalDAV <span>[<a href="#RFC4791" class="cite xref">RFC4791</a>]</span>, or JMAP <span>[<a href="#RFC8620" class="cite xref">RFC8620</a>]</span>, the same MIME object is used. A signed object stays signed, with S/MIME or PGP, because its bytes are unchanged.<a href="#section-8.4-2" class="pilcrow">¶</a></p>
+<p id="section-8.4-1">Scheduling follows iTIP <span>[<a href="#RFC5546" class="cite xref">RFC5546</a>]</span> semantics, realized as CO-OP operations and proposals on the calendar Records. An invitation is an Event instance offered to its participants. A reply is a proposal that changes the replying participant participation status, and any other proposed change, for the owner to accept or reject. A cancellation is a change of status by the owner. No scheduling method is a separate object between participants.<a href="#section-8.4-1" class="pilcrow">¶</a></p>
+<p id="section-8.4-2">At the edge, bridging to email (iMIP <span>[<a href="#RFC6047" class="cite xref">RFC6047</a>]</span>), CalDAV <span>[<a href="#RFC4791" class="cite xref">RFC4791</a>]</span>, or JMAP <span>[<a href="#RFC8620" class="cite xref">RFC8620</a>]</span>, the Records are exported as the iCalendar or JSCalendar object those systems carry, and objects received from them are imported. A signed exported object stays a signed object at the edge; the signature does not travel between CO-OP participants.<a href="#section-8.4-2" class="pilcrow">¶</a></p>
 </section>
 </section>
 <section id="section-9">
       <h2 id="name-alphabetized-property-defin">
 <a href="#section-9" class="section-number selfRef">9. </a><a href="#name-alphabetized-property-defin" class="section-name selfRef">Alphabetized Property Definitions</a>
       </h2>
-<p id="section-9-1">This section is conversion guidance. It defines each supported property and its parameters in alphabetical order, for a converter between iCalendar and JSCalendar. Where a JSCalendar property and an iCalendar property have the same meaning, they are described together. The CBOR types and examples are the internal representation a converter may use while converting. They are not transmitted, and they are not a Record type. Optional parameter keys are omitted (never null) when the parameter is absent, in that internal representation. Title and description each have two internal forms: text when no parameters are present, and a map when parameters are present. A converter reading the internal representation MUST accept both forms for both properties. A Care number given with a property is the exact recommended care for that property; the ranges in Care Factors are a summary and do not override a property number.<a href="#section-9-1" class="pilcrow">¶</a></p>
+<p id="section-9-1">This section defines each supported calendar property and its parameters in alphabetical order. Each property is a Variable of a calendar Record, and its definition states how it maps to and from the iCalendar and JSCalendar edge forms. Where a JSCalendar property and an iCalendar property have the same meaning, they are described together. The CBOR types and examples are the CO-OP Record form. Optional parameter keys are omitted (never null) when the parameter is absent. Title and description each have two forms: text when no parameters are present, and a map when parameters are present. A receiver MUST accept both forms for both properties. A Care number given with a property is the exact recommended care for that property; the ranges in Care Factors are a summary and do not override a property number.<a href="#section-9-1" class="pilcrow">¶</a></p>
 <section id="section-9.1">
         <h3 id="name-alerts-valarm">
 <a href="#section-9.1" class="section-number selfRef">9.1. </a><a href="#name-alerts-valarm" class="section-name selfRef">alerts / VALARM</a>
@@ -1873,8 +1878,8 @@ END:VALARM
 </pre><a href="#section-9.1-4" class="pilcrow">¶</a>
 </div>
 <p id="section-9.1-5">Mapping table:<a href="#section-9.1-5" class="pilcrow">¶</a></p>
-<table class="center" id="table-5">
-          <caption><a href="#table-5" class="selfRef">Table 5</a></caption>
+<table class="center" id="table-4">
+          <caption><a href="#table-4" class="selfRef">Table 4</a></caption>
 <thead>
             <tr>
               <th class="text-left" rowspan="1" colspan="1">CBOR key</th>
@@ -1910,7 +1915,7 @@ END:VALARM
             </tr>
           </tbody>
         </table>
-<p id="section-9.1-7">Internal representation example (CBOR binary, hex; not transmitted):<a href="#section-9.1-7" class="pilcrow">¶</a></p>
+<p id="section-9.1-7">CO-OP Record example (CBOR binary, hex):<a href="#section-9.1-7" class="pilcrow">¶</a></p>
 <div class="lang-cbor-hex sourcecode" id="section-9.1-8">
 <pre>
 # map(1) - alerts
@@ -1961,7 +1966,7 @@ A1
          646973706C6179
 </pre><a href="#section-9.1-8" class="pilcrow">¶</a>
 </div>
-<p id="section-9.1-9">The offset of an OffsetTrigger is held in the internal representation as a duration text string, such as "-PT15M", preserving its sign and its relation to the start or end of the event. That is an exception to the duration property, which uses the CO-OP Duration type; the two forms MUST NOT be confused. An AbsoluteTrigger is a trigger map whose @type is "AbsoluteTrigger" and whose when value is a CO-OP DateTime in UTC, converted from an iCalendar TRIGGER with VALUE=DATE-TIME. Care: 80.<a href="#section-9.1-9" class="pilcrow">¶</a></p>
+<p id="section-9.1-9">The offset of an OffsetTrigger is held in the Record as a duration text string, such as "-PT15M", preserving its sign and its relation to the start or end of the event. That is an exception to the duration property, which uses the CO-OP Duration type; the two forms MUST NOT be confused. An AbsoluteTrigger is a trigger map whose @type is "AbsoluteTrigger" and whose when value is a CO-OP DateTime in UTC, converted from an iCalendar TRIGGER with VALUE=DATE-TIME. Care: 80.<a href="#section-9.1-9" class="pilcrow">¶</a></p>
 </section>
 <section id="section-9.2">
         <h3 id="name-categories-categories">
@@ -1982,7 +1987,7 @@ CATEGORIES:MEETING,PROJECT,URGENT
 </pre><a href="#section-9.2-4" class="pilcrow">¶</a>
 </div>
 <p id="section-9.2-5">Mapping: CBOR key "categories", type array of text. Parameters: none.<a href="#section-9.2-5" class="pilcrow">¶</a></p>
-<p id="section-9.2-6">Internal representation example (CBOR binary, hex; not transmitted):<a href="#section-9.2-6" class="pilcrow">¶</a></p>
+<p id="section-9.2-6">CO-OP Record example (CBOR binary, hex):<a href="#section-9.2-6" class="pilcrow">¶</a></p>
 <div class="lang-cbor-hex sourcecode" id="section-9.2-7">
 <pre>
 # array(3) - three category strings
@@ -2013,15 +2018,15 @@ CATEGORIES:MEETING,PROJECT,URGENT
         <h3 id="name-completed-completed">
 <a href="#section-9.4" class="section-number selfRef">9.4. </a><a href="#name-completed-completed" class="section-name selfRef">completed / COMPLETED</a>
         </h3>
-<p id="section-9.4-1">iCalendar: COMPLETED. JSCalendar: (derived from progress). CBOR: DateTime. Care: 90.<a href="#section-9.4-1" class="pilcrow">¶</a></p>
+<p id="section-9.4-1">iCalendar: COMPLETED. JSCalendar: (derived from progress). CBOR: DateTime. Care: 90. Completed is a true instant, in UTC, as defined in <a href="#Times" class="auto internal xref">Section 7</a>; the Record timeZone does not apply to it.<a href="#section-9.4-1" class="pilcrow">¶</a></p>
 </section>
 <section id="section-9.5">
         <h3 id="name-description-description">
 <a href="#section-9.5" class="section-number selfRef">9.5. </a><a href="#name-description-description" class="section-name selfRef">description / DESCRIPTION</a>
         </h3>
 <p id="section-9.5-1">JSCalendar: description, descriptionContentType. iCalendar: DESCRIPTION.<a href="#section-9.5-1" class="pilcrow">¶</a></p>
-<table class="center" id="table-6">
-          <caption><a href="#table-6" class="selfRef">Table 6</a></caption>
+<table class="center" id="table-5">
+          <caption><a href="#table-5" class="selfRef">Table 5</a></caption>
 <thead>
             <tr>
               <th class="text-left" rowspan="1" colspan="1">CBOR key</th>
@@ -2057,14 +2062,14 @@ CATEGORIES:MEETING,PROJECT,URGENT
             </tr>
           </tbody>
         </table>
-<p id="section-9.5-3">CBOR: text when no parameters are present; otherwise a map. A converter MUST accept both forms. Care: 80.<a href="#section-9.5-3" class="pilcrow">¶</a></p>
+<p id="section-9.5-3">CBOR: text when no parameters are present; otherwise a map. A receiver MUST accept both forms. Care: 80.<a href="#section-9.5-3" class="pilcrow">¶</a></p>
 </section>
 <section id="section-9.6">
         <h3 id="name-due-due">
 <a href="#section-9.6" class="section-number selfRef">9.6. </a><a href="#name-due-due" class="section-name selfRef">due / DUE</a>
         </h3>
 <p id="section-9.6-1">iCalendar: DUE. JSCalendar: due. CBOR: DateTime. Parameters: VALUE. Care: 100.<a href="#section-9.6-1" class="pilcrow">¶</a></p>
-<p id="section-9.6-2">The internal representation follows the same DateTime encoding as start / DTSTART.<a href="#section-9.6-2" class="pilcrow">¶</a></p>
+<p id="section-9.6-2">Due is an anchored local date-time, in the zone named by the timeZone Variable of the Record, as defined in <a href="#Times" class="auto internal xref">Section 7</a>. The Record form follows the same local date-time encoding as start / DTSTART. With showWithoutTime true, due names a calendar date. With no timeZone, due is floating.<a href="#section-9.6-2" class="pilcrow">¶</a></p>
 </section>
 <section id="section-9.7">
         <h3 id="name-duration-duration">
@@ -2097,7 +2102,7 @@ TRANSP:OPAQUE
 </pre><a href="#section-9.9-4" class="pilcrow">¶</a>
 </div>
 <p id="section-9.9-5">Mapping: CBOR key "freeBusyStatus", type text. Allowed values: "free", "busy". Maps from TRANSP (OPAQUE = busy, TRANSPARENT = free).<a href="#section-9.9-5" class="pilcrow">¶</a></p>
-<p id="section-9.9-6">Internal representation example (CBOR binary, hex; not transmitted):<a href="#section-9.9-6" class="pilcrow">¶</a></p>
+<p id="section-9.9-6">CO-OP Record example (CBOR binary, hex):<a href="#section-9.9-6" class="pilcrow">¶</a></p>
 <div class="lang-cbor-hex sourcecode" id="section-9.9-7">
 <pre>
 # text(4)
@@ -2134,8 +2139,8 @@ URL:https://example.com/event
 </pre><a href="#section-9.10-4" class="pilcrow">¶</a>
 </div>
 <p id="section-9.10-5">Mapping table:<a href="#section-9.10-5" class="pilcrow">¶</a></p>
-<table class="center" id="table-7">
-          <caption><a href="#table-7" class="selfRef">Table 7</a></caption>
+<table class="center" id="table-6">
+          <caption><a href="#table-6" class="selfRef">Table 6</a></caption>
 <thead>
             <tr>
               <th class="text-left" rowspan="1" colspan="1">CBOR key</th>
@@ -2177,7 +2182,7 @@ URL:https://example.com/event
             </tr>
           </tbody>
         </table>
-<p id="section-9.10-7">Internal representation example (CBOR binary, hex; not transmitted):<a href="#section-9.10-7" class="pilcrow">¶</a></p>
+<p id="section-9.10-7">CO-OP Record example (CBOR binary, hex):<a href="#section-9.10-7" class="pilcrow">¶</a></p>
 <div class="lang-cbor-hex sourcecode" id="section-9.10-8">
 <pre>
 # map(1)
@@ -2245,8 +2250,8 @@ LOCATION:https://meet.example.com/room
 </pre><a href="#section-9.11-4" class="pilcrow">¶</a>
 </div>
 <p id="section-9.11-5">Mapping table:<a href="#section-9.11-5" class="pilcrow">¶</a></p>
-<table class="center" id="table-8">
-          <caption><a href="#table-8" class="selfRef">Table 8</a></caption>
+<table class="center" id="table-7">
+          <caption><a href="#table-7" class="selfRef">Table 7</a></caption>
 <thead>
             <tr>
               <th class="text-left" rowspan="1" colspan="1">CBOR key</th>
@@ -2297,7 +2302,7 @@ LOCATION:https://meet.example.com/room
             </tr>
           </tbody>
         </table>
-<p id="section-9.11-7">Internal representation example (CBOR binary, hex; not transmitted) showing two locations:<a href="#section-9.11-7" class="pilcrow">¶</a></p>
+<p id="section-9.11-7">CO-OP Record example (CBOR binary, hex) showing two locations:<a href="#section-9.11-7" class="pilcrow">¶</a></p>
 <div class="lang-cbor-hex sourcecode" id="section-9.11-8">
 <pre>
 # map(2) - two Location entries
@@ -2393,8 +2398,8 @@ END:VEVENT
 </pre><a href="#section-9.12-4" class="pilcrow">¶</a>
 </div>
 <p id="section-9.12-5">Mapping table:<a href="#section-9.12-5" class="pilcrow">¶</a></p>
-<table class="center" id="table-9">
-          <caption><a href="#table-9" class="selfRef">Table 9</a></caption>
+<table class="center" id="table-8">
+          <caption><a href="#table-8" class="selfRef">Table 8</a></caption>
 <thead>
             <tr>
               <th class="text-left" rowspan="1" colspan="1">CBOR key</th>
@@ -2466,7 +2471,7 @@ END:VEVENT
             </tr>
           </tbody>
         </table>
-<p id="section-9.12-7">Internal representation example (CBOR binary, hex; not transmitted). The roles field is one map containing two entries (chair and required):<a href="#section-9.12-7" class="pilcrow">¶</a></p>
+<p id="section-9.12-7">CO-OP Record example (CBOR binary, hex). The roles field is one map containing two entries (chair and required):<a href="#section-9.12-7" class="pilcrow">¶</a></p>
 <div class="breakable lang-cbor-hex sourcecode" id="section-9.12-8">
 <pre>
 # map(5) - Participant object
@@ -2521,8 +2526,8 @@ A5
    F5
 </pre><a href="#section-9.12-8" class="pilcrow">¶</a>
 </div>
-<p id="section-9.12-9">An iCalendar ATTENDEE carries at most one ROLE parameter; a converter MUST NOT repeat ROLE to express more than one JSCalendar role. How a participant holding several JSCalendar roles, such as chair and required together, is written in iCalendar is open in this version. The example above therefore shows ROLE=CHAIR in iCalendar and the chair and required roles in JSCalendar, and the two are not claimed to be exact conversions of each other.<a href="#section-9.12-9" class="pilcrow">¶</a></p>
-<p id="section-9.12-10">ORGANIZER is represented in the internal representation as a Participant whose roles map contains "owner": true. The value "owner" is not a JSCalendar participant role in <span>[<a href="#RFC8984" class="cite xref">RFC8984</a>]</span>; it is an internal marker for the organizer in this conversion guidance. Whether that marker is ever written into a converted JSCalendar object is open in this version. The marker does not state Object Authority: who the Object Authority owner is is stated only by the wrapper ObjectAuthority field, and the organizer is that owner only when ObjectAuthority is Organizer. The full participants property is a CBOR map of these Participant maps. Care: 95 (participationStatus: 100).<a href="#section-9.12-10" class="pilcrow">¶</a></p>
+<p id="section-9.12-9">An iCalendar ATTENDEE carries at most one ROLE parameter; an exporter MUST NOT repeat ROLE to express more than one JSCalendar role. How a participant holding several JSCalendar roles, such as chair and required together, is written in iCalendar is open in this version. The example above therefore shows ROLE=CHAIR in iCalendar and the chair and required roles in JSCalendar, and the two are not claimed to be exact conversions of each other.<a href="#section-9.12-9" class="pilcrow">¶</a></p>
+<p id="section-9.12-10">ORGANIZER is represented in the Record as a Participant whose roles map contains "owner": true. The value "owner" is not a JSCalendar participant role in <span>[<a href="#RFC8984" class="cite xref">RFC8984</a>]</span>; it is a marker for the organizer in the Record. Whether that marker is ever written into an exported JSCalendar object is open in this version. The marker does not state Object Authority: who the Object Authority owner is is stated only by the ObjectAuthority Variable, and the organizer is that owner only when ObjectAuthority is Organizer. The full participants property is a CBOR map of these Participant maps. Care: 95 (participationStatus: 100).<a href="#section-9.12-10" class="pilcrow">¶</a></p>
 </section>
 <section id="section-9.13">
         <h3 id="name-percentcomplete-percent-com">
@@ -2549,21 +2554,21 @@ A5
 <p id="section-9.15-1">iCalendar object (example):<a href="#section-9.15-1" class="pilcrow">¶</a></p>
 <div class="lang-icalendar sourcecode" id="section-9.15-2">
 <pre>
-RECURRENCE-ID:20261215T180000Z
+RECURRENCE-ID;TZID=America/Los_Angeles:20261215T100000
 </pre><a href="#section-9.15-2" class="pilcrow">¶</a>
 </div>
 <p id="section-9.15-3">JSCalendar object (example):<a href="#section-9.15-3" class="pilcrow">¶</a></p>
 <div class="lang-json sourcecode" id="section-9.15-4">
 <pre>
 {
-  "recurrenceId": "2026-12-15T18:00:00",
-  "recurrenceIdTimeZone": "Etc/UTC"
+  "recurrenceId": "2026-12-15T10:00:00",
+  "recurrenceIdTimeZone": "America/Los_Angeles"
 }
 </pre><a href="#section-9.15-4" class="pilcrow">¶</a>
 </div>
 <p id="section-9.15-5">Mapping table:<a href="#section-9.15-5" class="pilcrow">¶</a></p>
-<table class="center" id="table-10">
-          <caption><a href="#table-10" class="selfRef">Table 10</a></caption>
+<table class="center" id="table-9">
+          <caption><a href="#table-9" class="selfRef">Table 9</a></caption>
 <thead>
             <tr>
               <th class="text-left" rowspan="1" colspan="1">CBOR key</th>
@@ -2575,34 +2580,48 @@ RECURRENCE-ID:20261215T180000Z
           <tbody>
             <tr>
               <td class="text-left" rowspan="1" colspan="1">recurrenceId</td>
-              <td class="text-left" rowspan="1" colspan="1">DateTime</td>
-              <td class="text-left" rowspan="1" colspan="1">RECURRENCE-ID</td>
-              <td class="text-left" rowspan="1" colspan="1">mandatory for override; in UTC</td>
+              <td class="text-left" rowspan="1" colspan="1">local date-time</td>
+              <td class="text-left" rowspan="1" colspan="1">RECURRENCE-ID value</td>
+              <td class="text-left" rowspan="1" colspan="1">mandatory for override; local time of the occurrence</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">recurrenceIdTimeZone</td>
+              <td class="text-left" rowspan="1" colspan="1">text</td>
+              <td class="text-left" rowspan="1" colspan="1">RECURRENCE-ID TZID</td>
+              <td class="text-left" rowspan="1" colspan="1">IANA zone name; omit when the occurrence is in the Record timeZone</td>
             </tr>
           </tbody>
         </table>
-<p id="section-9.15-7">Internal representation example (CBOR binary, hex; not transmitted):<a href="#section-9.15-7" class="pilcrow">¶</a></p>
+<p id="section-9.15-7">CO-OP Record example (CBOR binary, hex):<a href="#section-9.15-7" class="pilcrow">¶</a></p>
 <div class="lang-cbor-hex sourcecode" id="section-9.15-8">
 <pre>
-# map(1)
-A1
+# map(2)
+A2
 # text(12)
    6C
 # "recurrenceId"
       726563757272656E63654964
-# array(7) - DateTime: Year Month Day Hour Minute Second Millisecond
+# array(7) - local date-time fields
    87
-# 2026-12-15 18:00:00.000 UTC
+# 2026-12-15 10:00:00.000 local time
       19 07EA
       0C
       0F
-      12
+      0A
       00
       00
       00
+# text(20)
+   74
+# "recurrenceIdTimeZone"
+      726563757272656E6365496454696D655A6F6E65
+# text(19)
+   73
+# "America/Los_Angeles"
+      416D65726963612F4C6F735F416E67656C6573
 </pre><a href="#section-9.15-8" class="pilcrow">¶</a>
 </div>
-<p id="section-9.15-9">Care: 100.<a href="#section-9.15-9" class="pilcrow">¶</a></p>
+<p id="section-9.15-9">RecurrenceId is the local date-time of the occurrence being overridden, and recurrenceIdTimeZone names its zone, as defined in <a href="#Times" class="auto internal xref">Section 7</a>. Care: 100.<a href="#section-9.15-9" class="pilcrow">¶</a></p>
 </section>
 <section id="section-9.16">
         <h3 id="name-recurrencerules-rrule">
@@ -2631,8 +2650,8 @@ RRULE:FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,WE,FR;COUNT=10
 </pre><a href="#section-9.16-4" class="pilcrow">¶</a>
 </div>
 <p id="section-9.16-5">Mapping table:<a href="#section-9.16-5" class="pilcrow">¶</a></p>
-<table class="center" id="table-11">
-          <caption><a href="#table-11" class="selfRef">Table 11</a></caption>
+<table class="center" id="table-10">
+          <caption><a href="#table-10" class="selfRef">Table 10</a></caption>
 <thead>
             <tr>
               <th class="text-left" rowspan="1" colspan="1">CBOR key</th>
@@ -2683,12 +2702,12 @@ RRULE:FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,WE,FR;COUNT=10
             </tr>
             <tr>
               <td class="text-left" rowspan="1" colspan="1">until</td>
-              <td class="text-left" rowspan="1" colspan="1">DateTime</td>
+              <td class="text-left" rowspan="1" colspan="1">local date-time in the Record timeZone</td>
               <td class="text-left" rowspan="1" colspan="1">UNTIL</td>
             </tr>
           </tbody>
         </table>
-<p id="section-9.16-7">Internal representation example (CBOR binary, hex; not transmitted):<a href="#section-9.16-7" class="pilcrow">¶</a></p>
+<p id="section-9.16-7">CO-OP Record example (CBOR binary, hex):<a href="#section-9.16-7" class="pilcrow">¶</a></p>
 <div class="breakable lang-cbor-hex sourcecode" id="section-9.16-8">
 <pre>
 # array(1) - one RecurrenceRule
@@ -2753,7 +2772,7 @@ RRULE:FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,WE,FR;COUNT=10
       0A
 </pre><a href="#section-9.16-8" class="pilcrow">¶</a>
 </div>
-<p id="section-9.16-9">CBOR: array of RecurrenceRule maps. Care: 100.<a href="#section-9.16-9" class="pilcrow">¶</a></p>
+<p id="section-9.16-9">CBOR: array of RecurrenceRule maps. Care: 100. A rule expands in the zone named by the timeZone Variable of the Record, repeating the local time across daylight saving changes, and until is a local date-time in that zone, as defined in <a href="#Times" class="auto internal xref">Section 7</a>. An unbounded rule is held as the rule; it is not expanded into occurrences.<a href="#section-9.16-9" class="pilcrow">¶</a></p>
 </section>
 <section id="section-9.17">
         <h3 id="name-relatedto-related-to">
@@ -2779,8 +2798,8 @@ RELATED-TO;RELTYPE=CHILD:event-456@example.com
 </pre><a href="#section-9.17-4" class="pilcrow">¶</a>
 </div>
 <p id="section-9.17-5">Mapping table:<a href="#section-9.17-5" class="pilcrow">¶</a></p>
-<table class="center" id="table-12">
-          <caption><a href="#table-12" class="selfRef">Table 12</a></caption>
+<table class="center" id="table-11">
+          <caption><a href="#table-11" class="selfRef">Table 11</a></caption>
 <thead>
             <tr>
               <th class="text-left" rowspan="1" colspan="1">CBOR key</th>
@@ -2798,7 +2817,7 @@ RELATED-TO;RELTYPE=CHILD:event-456@example.com
             </tr>
           </tbody>
         </table>
-<p id="section-9.17-7">Internal representation example (CBOR binary, hex; not transmitted):<a href="#section-9.17-7" class="pilcrow">¶</a></p>
+<p id="section-9.17-7">CO-OP Record example (CBOR binary, hex):<a href="#section-9.17-7" class="pilcrow">¶</a></p>
 <div class="lang-cbor-hex sourcecode" id="section-9.17-8">
 <pre>
 # map(1)
@@ -2852,7 +2871,7 @@ SEQUENCE:2
 </pre><a href="#section-9.18-4" class="pilcrow">¶</a>
 </div>
 <p id="section-9.18-5">Mapping: CBOR key "sequence", type unsigned integer. Parameters: none.<a href="#section-9.18-5" class="pilcrow">¶</a></p>
-<p id="section-9.18-6">Internal representation example (CBOR binary, hex; not transmitted):<a href="#section-9.18-6" class="pilcrow">¶</a></p>
+<p id="section-9.18-6">CO-OP Record example (CBOR binary, hex):<a href="#section-9.18-6" class="pilcrow">¶</a></p>
 <div class="lang-cbor-hex sourcecode" id="section-9.18-7">
 <pre>
 # unsigned(2) - sequence value
@@ -2862,27 +2881,34 @@ SEQUENCE:2
 <p id="section-9.18-8">Care: 100.<a href="#section-9.18-8" class="pilcrow">¶</a></p>
 </section>
 <section id="section-9.19">
-        <h3 id="name-start-dtstart">
-<a href="#section-9.19" class="section-number selfRef">9.19. </a><a href="#name-start-dtstart" class="section-name selfRef">start / DTSTART</a>
+        <h3 id="name-showwithouttime">
+<a href="#section-9.19" class="section-number selfRef">9.19. </a><a href="#name-showwithouttime" class="section-name selfRef">showWithoutTime</a>
         </h3>
-<p id="section-9.19-1">iCalendar object (example):<a href="#section-9.19-1" class="pilcrow">¶</a></p>
-<div class="lang-icalendar sourcecode" id="section-9.19-2">
+<p id="section-9.19-1">JSCalendar: showWithoutTime. iCalendar: a DATE value (VALUE=DATE) on start, due, or end. CBOR: bool. Care: 100.<a href="#section-9.19-1" class="pilcrow">¶</a></p>
+<p id="section-9.19-2">When showWithoutTime is true, the anchored date-time of the Record names a calendar date, an all-day value, and its time fields carry no meaning beyond naming that date, as defined in <a href="#Times" class="auto internal xref">Section 7</a>. It is not midnight in any zone. When showWithoutTime is false or absent, the anchored date-time names a local time of day. An iCalendar DATE value imports with showWithoutTime true and exports back as a DATE value.<a href="#section-9.19-2" class="pilcrow">¶</a></p>
+</section>
+<section id="section-9.20">
+        <h3 id="name-start-dtstart">
+<a href="#section-9.20" class="section-number selfRef">9.20. </a><a href="#name-start-dtstart" class="section-name selfRef">start / DTSTART</a>
+        </h3>
+<p id="section-9.20-1">iCalendar object (example):<a href="#section-9.20-1" class="pilcrow">¶</a></p>
+<div class="lang-icalendar sourcecode" id="section-9.20-2">
 <pre>
-DTSTART:20261215T180000Z
-</pre><a href="#section-9.19-2" class="pilcrow">¶</a>
+DTSTART;TZID=America/Los_Angeles:20261215T100000
+</pre><a href="#section-9.20-2" class="pilcrow">¶</a>
 </div>
-<p id="section-9.19-3">JSCalendar object (example):<a href="#section-9.19-3" class="pilcrow">¶</a></p>
-<div class="lang-json sourcecode" id="section-9.19-4">
+<p id="section-9.20-3">JSCalendar object (example):<a href="#section-9.20-3" class="pilcrow">¶</a></p>
+<div class="lang-json sourcecode" id="section-9.20-4">
 <pre>
 {
-  "start": "2026-12-15T18:00:00",
-  "timeZone": "Etc/UTC"
+  "start": "2026-12-15T10:00:00",
+  "timeZone": "America/Los_Angeles"
 }
-</pre><a href="#section-9.19-4" class="pilcrow">¶</a>
+</pre><a href="#section-9.20-4" class="pilcrow">¶</a>
 </div>
-<p id="section-9.19-5">Mapping table:<a href="#section-9.19-5" class="pilcrow">¶</a></p>
-<table class="center" id="table-13">
-          <caption><a href="#table-13" class="selfRef">Table 13</a></caption>
+<p id="section-9.20-5">Mapping table:<a href="#section-9.20-5" class="pilcrow">¶</a></p>
+<table class="center" id="table-12">
+          <caption><a href="#table-12" class="selfRef">Table 12</a></caption>
 <thead>
             <tr>
               <th class="text-left" rowspan="1" colspan="1">CBOR key</th>
@@ -2893,10 +2919,22 @@ DTSTART:20261215T180000Z
           </thead>
           <tbody>
             <tr>
+              <td class="text-left" rowspan="1" colspan="1">showWithoutTime</td>
+              <td class="text-left" rowspan="1" colspan="1">bool</td>
+              <td class="text-left" rowspan="1" colspan="1">VALUE=DATE</td>
+              <td class="text-left" rowspan="1" colspan="1">true when start names a calendar date; omit when false</td>
+            </tr>
+            <tr>
               <td class="text-left" rowspan="1" colspan="1">start</td>
-              <td class="text-left" rowspan="1" colspan="1">DateTime</td>
+              <td class="text-left" rowspan="1" colspan="1">local date-time</td>
               <td class="text-left" rowspan="1" colspan="1">DTSTART value</td>
-              <td class="text-left" rowspan="1" colspan="1">mandatory; in UTC</td>
+              <td class="text-left" rowspan="1" colspan="1">mandatory; local time, anchored by timeZone</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">timeZone</td>
+              <td class="text-left" rowspan="1" colspan="1">text</td>
+              <td class="text-left" rowspan="1" colspan="1">DTSTART TZID</td>
+              <td class="text-left" rowspan="1" colspan="1">IANA zone name; omit for a floating start</td>
             </tr>
             <tr>
               <td class="text-left" rowspan="1" colspan="1">valueType</td>
@@ -2906,80 +2944,88 @@ DTSTART:20261215T180000Z
             </tr>
           </tbody>
         </table>
-<p id="section-9.19-7">Internal representation example (CBOR binary, hex; not transmitted):<a href="#section-9.19-7" class="pilcrow">¶</a></p>
-<div class="lang-cbor-hex sourcecode" id="section-9.19-8">
+<p id="section-9.20-7">CO-OP Record example (CBOR binary, hex):<a href="#section-9.20-7" class="pilcrow">¶</a></p>
+<div class="lang-cbor-hex sourcecode" id="section-9.20-8">
 <pre>
-# map(1) - start
-A1
+# map(2) - start and timeZone
+A2
 # text(5) - key length
    65
 # "start"
       7374617274
-# array(7) - DateTime: Year Month Day Hour Minute Second Millisecond
+# array(7) - local date-time fields
    87
-# 2026-12-15 18:00:00.000 UTC
+# 2026-12-15 10:00:00.000 local time
       19 07EA
       0C
       0F
-      12
+      0A
       00
       00
       00
-</pre><a href="#section-9.19-8" class="pilcrow">¶</a>
+# text(8) - key length
+   68
+# "timeZone"
+      74696D655A6F6E65
+# text(19) - value length
+   73
+# "America/Los_Angeles"
+      416D65726963612F4C6F735F416E67656C6573
+</pre><a href="#section-9.20-8" class="pilcrow">¶</a>
 </div>
-<p id="section-9.19-9">Care: 100. (DateTime encoding follows the CO-OP core DateTime type.)<a href="#section-9.19-9" class="pilcrow">¶</a></p>
-</section>
-<section id="section-9.20">
-        <h3 id="name-status-status">
-<a href="#section-9.20" class="section-number selfRef">9.20. </a><a href="#name-status-status" class="section-name selfRef">status / STATUS</a>
-        </h3>
-<p id="section-9.20-1">iCalendar object (example):<a href="#section-9.20-1" class="pilcrow">¶</a></p>
-<div class="lang-icalendar sourcecode" id="section-9.20-2">
-<pre>
-STATUS:CONFIRMED
-</pre><a href="#section-9.20-2" class="pilcrow">¶</a>
-</div>
-<p id="section-9.20-3">JSCalendar object (example):<a href="#section-9.20-3" class="pilcrow">¶</a></p>
-<div class="lang-json sourcecode" id="section-9.20-4">
-<pre>
-{
-  "status": "confirmed"
-}
-</pre><a href="#section-9.20-4" class="pilcrow">¶</a>
-</div>
-<p id="section-9.20-5">Mapping: CBOR key "status", type text. Allowed values: "confirmed", "cancelled", "tentative". Parameters: none.<a href="#section-9.20-5" class="pilcrow">¶</a></p>
-<p id="section-9.20-6">Internal representation example (CBOR binary, hex; not transmitted):<a href="#section-9.20-6" class="pilcrow">¶</a></p>
-<div class="lang-cbor-hex sourcecode" id="section-9.20-7">
-<pre>
-# text(9) - length of status string
-69
-# "confirmed"
-   636F6E6669726D6564
-</pre><a href="#section-9.20-7" class="pilcrow">¶</a>
-</div>
-<p id="section-9.20-8">Care: 100.<a href="#section-9.20-8" class="pilcrow">¶</a></p>
+<p id="section-9.20-9">Care: 100. Start is a local date-time anchored by timeZone, as defined in <a href="#Times" class="auto internal xref">Section 7</a>. With no timeZone, start is floating. With showWithoutTime true, start names a calendar date. A DTSTART in UTC form imports with timeZone "Etc/UTC".<a href="#section-9.20-9" class="pilcrow">¶</a></p>
 </section>
 <section id="section-9.21">
-        <h3 id="name-title-summary">
-<a href="#section-9.21" class="section-number selfRef">9.21. </a><a href="#name-title-summary" class="section-name selfRef">title / SUMMARY</a>
+        <h3 id="name-status-status">
+<a href="#section-9.21" class="section-number selfRef">9.21. </a><a href="#name-status-status" class="section-name selfRef">status / STATUS</a>
         </h3>
 <p id="section-9.21-1">iCalendar object (example):<a href="#section-9.21-1" class="pilcrow">¶</a></p>
 <div class="lang-icalendar sourcecode" id="section-9.21-2">
 <pre>
-SUMMARY;LANGUAGE=en:Team Sync
+STATUS:CONFIRMED
 </pre><a href="#section-9.21-2" class="pilcrow">¶</a>
 </div>
 <p id="section-9.21-3">JSCalendar object (example):<a href="#section-9.21-3" class="pilcrow">¶</a></p>
 <div class="lang-json sourcecode" id="section-9.21-4">
 <pre>
 {
-  "title": "Team Sync"
+  "status": "confirmed"
 }
 </pre><a href="#section-9.21-4" class="pilcrow">¶</a>
 </div>
-<p id="section-9.21-5">Mapping table:<a href="#section-9.21-5" class="pilcrow">¶</a></p>
-<table class="center" id="table-14">
-          <caption><a href="#table-14" class="selfRef">Table 14</a></caption>
+<p id="section-9.21-5">Mapping: CBOR key "status", type text. Allowed values: "confirmed", "cancelled", "tentative". Parameters: none.<a href="#section-9.21-5" class="pilcrow">¶</a></p>
+<p id="section-9.21-6">CO-OP Record example (CBOR binary, hex):<a href="#section-9.21-6" class="pilcrow">¶</a></p>
+<div class="lang-cbor-hex sourcecode" id="section-9.21-7">
+<pre>
+# text(9) - length of status string
+69
+# "confirmed"
+   636F6E6669726D6564
+</pre><a href="#section-9.21-7" class="pilcrow">¶</a>
+</div>
+<p id="section-9.21-8">Care: 100.<a href="#section-9.21-8" class="pilcrow">¶</a></p>
+</section>
+<section id="section-9.22">
+        <h3 id="name-title-summary">
+<a href="#section-9.22" class="section-number selfRef">9.22. </a><a href="#name-title-summary" class="section-name selfRef">title / SUMMARY</a>
+        </h3>
+<p id="section-9.22-1">iCalendar object (example):<a href="#section-9.22-1" class="pilcrow">¶</a></p>
+<div class="lang-icalendar sourcecode" id="section-9.22-2">
+<pre>
+SUMMARY;LANGUAGE=en:Team Sync
+</pre><a href="#section-9.22-2" class="pilcrow">¶</a>
+</div>
+<p id="section-9.22-3">JSCalendar object (example):<a href="#section-9.22-3" class="pilcrow">¶</a></p>
+<div class="lang-json sourcecode" id="section-9.22-4">
+<pre>
+{
+  "title": "Team Sync"
+}
+</pre><a href="#section-9.22-4" class="pilcrow">¶</a>
+</div>
+<p id="section-9.22-5">Mapping table:<a href="#section-9.22-5" class="pilcrow">¶</a></p>
+<table class="center" id="table-13">
+          <caption><a href="#table-13" class="selfRef">Table 13</a></caption>
 <thead>
             <tr>
               <th class="text-left" rowspan="1" colspan="1">CBOR key</th>
@@ -3009,8 +3055,8 @@ SUMMARY;LANGUAGE=en:Team Sync
             </tr>
           </tbody>
         </table>
-<p id="section-9.21-7">Internal representation example (CBOR binary, hex; not transmitted) for the title map:<a href="#section-9.21-7" class="pilcrow">¶</a></p>
-<div class="lang-cbor-hex sourcecode" id="section-9.21-8">
+<p id="section-9.22-7">CO-OP Record example (CBOR binary, hex) for the title map:<a href="#section-9.22-7" class="pilcrow">¶</a></p>
+<div class="lang-cbor-hex sourcecode" id="section-9.22-8">
 <pre>
 # map(2) - value + language
 A2
@@ -3030,61 +3076,68 @@ A2
    62
 # "en"
       656E
-</pre><a href="#section-9.21-8" class="pilcrow">¶</a>
+</pre><a href="#section-9.22-8" class="pilcrow">¶</a>
 </div>
-<p id="section-9.21-9">CBOR: text when no parameters are present; otherwise a map. A converter MUST accept both forms. Care: 90.<a href="#section-9.21-9" class="pilcrow">¶</a></p>
+<p id="section-9.22-9">CBOR: text when no parameters are present; otherwise a map. A receiver MUST accept both forms. Care: 90.<a href="#section-9.22-9" class="pilcrow">¶</a></p>
 </section>
-<section id="section-9.22">
-        <h3 id="name-uid-uid">
-<a href="#section-9.22" class="section-number selfRef">9.22. </a><a href="#name-uid-uid" class="section-name selfRef">uid / UID</a>
+<section id="section-9.23">
+        <h3 id="name-timezone">
+<a href="#section-9.23" class="section-number selfRef">9.23. </a><a href="#name-timezone" class="section-name selfRef">timeZone</a>
         </h3>
-<p id="section-9.22-1">iCalendar object (example):<a href="#section-9.22-1" class="pilcrow">¶</a></p>
-<div class="lang-icalendar sourcecode" id="section-9.22-2">
+<p id="section-9.23-1">JSCalendar: timeZone, and timeZones for custom zone definitions. iCalendar: the TZID parameter and the VTIMEZONE component. CBOR: text for timeZone; map of TimeZone Records for timeZones. Care: 100.<a href="#section-9.23-1" class="pilcrow">¶</a></p>
+<p id="section-9.23-2">TimeZone names the IANA zone the anchored local date-times of the Record are anchored in, such as "America/Los_Angeles", as defined in <a href="#Times" class="auto internal xref">Section 7</a>. The value "Etc/UTC" anchors them in UTC. No timeZone means the anchored times are floating. Custom zone definitions are held in timeZones, a map from zone name to a TimeZone Record holding the zone rules; a timeZone name that is a key of timeZones refers to that definition. Importing an iCalendar TZID holds its name in timeZone and its VTIMEZONE rules in timeZones when the zone is not an IANA zone or its rules must be stated, and exporting writes the TZID and VTIMEZONE back.<a href="#section-9.23-2" class="pilcrow">¶</a></p>
+</section>
+<section id="section-9.24">
+        <h3 id="name-uid-uid">
+<a href="#section-9.24" class="section-number selfRef">9.24. </a><a href="#name-uid-uid" class="section-name selfRef">uid / UID</a>
+        </h3>
+<p id="section-9.24-1">iCalendar object (example):<a href="#section-9.24-1" class="pilcrow">¶</a></p>
+<div class="lang-icalendar sourcecode" id="section-9.24-2">
 <pre>
 UID:event-123@example.com
-</pre><a href="#section-9.22-2" class="pilcrow">¶</a>
+</pre><a href="#section-9.24-2" class="pilcrow">¶</a>
 </div>
-<p id="section-9.22-3">JSCalendar object (example):<a href="#section-9.22-3" class="pilcrow">¶</a></p>
-<div class="lang-json sourcecode" id="section-9.22-4">
+<p id="section-9.24-3">JSCalendar object (example):<a href="#section-9.24-3" class="pilcrow">¶</a></p>
+<div class="lang-json sourcecode" id="section-9.24-4">
 <pre>
 {
   "uid": "event-123@example.com"
 }
-</pre><a href="#section-9.22-4" class="pilcrow">¶</a>
+</pre><a href="#section-9.24-4" class="pilcrow">¶</a>
 </div>
-<p id="section-9.22-5">Mapping: CBOR key "uid", type text. Parameters: none. Exact octet sequence MUST be preserved.<a href="#section-9.22-5" class="pilcrow">¶</a></p>
-<p id="section-9.22-6">Internal representation example (CBOR binary, hex; not transmitted):<a href="#section-9.22-6" class="pilcrow">¶</a></p>
-<div class="lang-cbor-hex sourcecode" id="section-9.22-7">
+<p id="section-9.24-5">Mapping: CBOR key "uid", type text. Parameters: none. Exact octet sequence MUST be preserved.<a href="#section-9.24-5" class="pilcrow">¶</a></p>
+<p id="section-9.24-6">CO-OP Record example (CBOR binary, hex):<a href="#section-9.24-6" class="pilcrow">¶</a></p>
+<div class="lang-cbor-hex sourcecode" id="section-9.24-7">
 <pre>
 # text(21) - length of UID string
 75
 # "event-123@example.com"
    6576656E742D313233406578616D706C652E636F6D
-</pre><a href="#section-9.22-7" class="pilcrow">¶</a>
+</pre><a href="#section-9.24-7" class="pilcrow">¶</a>
 </div>
-<p id="section-9.22-8">Care: 100.<a href="#section-9.22-8" class="pilcrow">¶</a></p>
+<p id="section-9.24-8">Care: 100.<a href="#section-9.24-8" class="pilcrow">¶</a></p>
 </section>
-<section id="section-9.23">
+<section id="section-9.25">
         <h3 id="name-updated-last-modified">
-<a href="#section-9.23" class="section-number selfRef">9.23. </a><a href="#name-updated-last-modified" class="section-name selfRef">updated / LAST-MODIFIED</a>
+<a href="#section-9.25" class="section-number selfRef">9.25. </a><a href="#name-updated-last-modified" class="section-name selfRef">updated / LAST-MODIFIED</a>
         </h3>
-<p id="section-9.23-1">iCalendar object (example):<a href="#section-9.23-1" class="pilcrow">¶</a></p>
-<div class="lang-icalendar sourcecode" id="section-9.23-2">
+<p id="section-9.25-1">iCalendar object (example):<a href="#section-9.25-1" class="pilcrow">¶</a></p>
+<div class="lang-icalendar sourcecode" id="section-9.25-2">
 <pre>
 LAST-MODIFIED:20261211T180000Z
-</pre><a href="#section-9.23-2" class="pilcrow">¶</a>
+</pre><a href="#section-9.25-2" class="pilcrow">¶</a>
 </div>
-<p id="section-9.23-3">JSCalendar object (example):<a href="#section-9.23-3" class="pilcrow">¶</a></p>
-<div class="lang-json sourcecode" id="section-9.23-4">
+<p id="section-9.25-3">JSCalendar object (example):<a href="#section-9.25-3" class="pilcrow">¶</a></p>
+<div class="lang-json sourcecode" id="section-9.25-4">
 <pre>
 {
   "updated": "2026-12-11T18:00:00Z"
 }
-</pre><a href="#section-9.23-4" class="pilcrow">¶</a>
+</pre><a href="#section-9.25-4" class="pilcrow">¶</a>
 </div>
-<p id="section-9.23-5">Mapping: CBOR key "updated", type CO-OP DateTime (UTC). Parameters: none.<a href="#section-9.23-5" class="pilcrow">¶</a></p>
-<p id="section-9.23-6">Internal representation example (CBOR binary, hex; not transmitted):<a href="#section-9.23-6" class="pilcrow">¶</a></p>
-<div class="lang-cbor-hex sourcecode" id="section-9.23-7">
+<p id="section-9.25-5">Mapping: CBOR key "updated", type CO-OP DateTime (UTC). Parameters: none. Updated is a true instant, as defined in <a href="#Times" class="auto internal xref">Section 7</a>; the Record timeZone does not apply to it. Created is likewise an instant in UTC.<a href="#section-9.25-5" class="pilcrow">¶</a></p>
+<p id="section-9.25-6">CO-OP Record example (CBOR binary, hex):<a href="#section-9.25-6" class="pilcrow">¶</a></p>
+<div class="lang-cbor-hex sourcecode" id="section-9.25-7">
 <pre>
 # array(7) - DateTime: Year Month Day Hour Minute Second Millisecond
 87
@@ -3096,17 +3149,17 @@ LAST-MODIFIED:20261211T180000Z
    00
    00
    00
-</pre><a href="#section-9.23-7" class="pilcrow">¶</a>
+</pre><a href="#section-9.25-7" class="pilcrow">¶</a>
 </div>
-<p id="section-9.23-8">Care: 95.<a href="#section-9.23-8" class="pilcrow">¶</a></p>
+<p id="section-9.25-8">Care: 95.<a href="#section-9.25-8" class="pilcrow">¶</a></p>
 </section>
-<section id="section-9.24">
+<section id="section-9.26">
         <h3 id="name-other-properties">
-<a href="#section-9.24" class="section-number selfRef">9.24. </a><a href="#name-other-properties" class="section-name selfRef">Other Properties</a>
+<a href="#section-9.26" class="section-number selfRef">9.26. </a><a href="#name-other-properties" class="section-name selfRef">Other Properties</a>
         </h3>
-<p id="section-9.24-1">The following properties appear in the Complete Inventory but do not yet have their own subsection. They follow the same rules as the properties defined above: every parameter has a named CBOR key, an exact major type, and the key is omitted (never null) when the parameter is absent.<a href="#section-9.24-1" class="pilcrow">¶</a></p>
-<table class="center" id="table-15">
-          <caption><a href="#table-15" class="selfRef">Table 15</a></caption>
+<p id="section-9.26-1">The following properties appear in the Complete Inventory but do not yet have their own subsection. They follow the same rules as the properties defined above: every parameter has a named CBOR key, an exact major type, and the key is omitted (never null) when the parameter is absent.<a href="#section-9.26-1" class="pilcrow">¶</a></p>
+<table class="center" id="table-14">
+          <caption><a href="#table-14" class="selfRef">Table 14</a></caption>
 <thead>
             <tr>
               <th class="text-left" rowspan="1" colspan="1">JSCalendar</th>
@@ -3123,7 +3176,7 @@ LAST-MODIFIED:20261211T180000Z
             <tr>
               <td class="text-left" rowspan="1" colspan="1">created</td>
               <td class="text-left" rowspan="1" colspan="1">CREATED</td>
-              <td class="text-left" rowspan="1" colspan="1">DateTime</td>
+              <td class="text-left" rowspan="1" colspan="1">DateTime instant in UTC</td>
             </tr>
             <tr>
               <td class="text-left" rowspan="1" colspan="1">descriptionContentType</td>
@@ -3133,7 +3186,7 @@ LAST-MODIFIED:20261211T180000Z
             <tr>
               <td class="text-left" rowspan="1" colspan="1">end</td>
               <td class="text-left" rowspan="1" colspan="1">DTEND</td>
-              <td class="text-left" rowspan="1" colspan="1">DateTime</td>
+              <td class="text-left" rowspan="1" colspan="1">local date-time in the Record timeZone</td>
             </tr>
             <tr>
               <td class="text-left" rowspan="1" colspan="1">entries</td>
@@ -3143,7 +3196,7 @@ LAST-MODIFIED:20261211T180000Z
             <tr>
               <td class="text-left" rowspan="1" colspan="1">excluded</td>
               <td class="text-left" rowspan="1" colspan="1">EXDATE</td>
-              <td class="text-left" rowspan="1" colspan="1">array of DateTime</td>
+              <td class="text-left" rowspan="1" colspan="1">array of local date-time in the Record timeZone</td>
             </tr>
             <tr>
               <td class="text-left" rowspan="1" colspan="1">excludedRecurrenceRules</td>
@@ -3158,7 +3211,7 @@ LAST-MODIFIED:20261211T180000Z
             <tr>
               <td class="text-left" rowspan="1" colspan="1">included</td>
               <td class="text-left" rowspan="1" colspan="1">RDATE</td>
-              <td class="text-left" rowspan="1" colspan="1">array of DateTime</td>
+              <td class="text-left" rowspan="1" colspan="1">array of local date-time in the Record timeZone</td>
             </tr>
             <tr>
               <td class="text-left" rowspan="1" colspan="1">keywords</td>
@@ -3191,9 +3244,14 @@ LAST-MODIFIED:20261211T180000Z
               <td class="text-left" rowspan="1" colspan="1">text</td>
             </tr>
             <tr>
+              <td class="text-left" rowspan="1" colspan="1">recurrenceIdTimeZone</td>
+              <td class="text-left" rowspan="1" colspan="1">RECURRENCE-ID TZID</td>
+              <td class="text-left" rowspan="1" colspan="1">text, IANA zone name</td>
+            </tr>
+            <tr>
               <td class="text-left" rowspan="1" colspan="1">recurrenceOverrides</td>
-              <td class="text-left" rowspan="1" colspan="1">-</td>
-              <td class="text-left" rowspan="1" colspan="1">map</td>
+              <td class="text-left" rowspan="1" colspan="1">override components</td>
+              <td class="text-left" rowspan="1" colspan="1">map from local date-time text key to override Record</td>
             </tr>
             <tr>
               <td class="text-left" rowspan="1" colspan="1">replyTo</td>
@@ -3207,13 +3265,23 @@ LAST-MODIFIED:20261211T180000Z
             </tr>
             <tr>
               <td class="text-left" rowspan="1" colspan="1">showWithoutTime</td>
-              <td class="text-left" rowspan="1" colspan="1">-</td>
+              <td class="text-left" rowspan="1" colspan="1">VALUE=DATE</td>
               <td class="text-left" rowspan="1" colspan="1">bool</td>
             </tr>
             <tr>
               <td class="text-left" rowspan="1" colspan="1">source</td>
               <td class="text-left" rowspan="1" colspan="1">-</td>
               <td class="text-left" rowspan="1" colspan="1">text</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">timeZone</td>
+              <td class="text-left" rowspan="1" colspan="1">TZID</td>
+              <td class="text-left" rowspan="1" colspan="1">text, IANA zone name</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">timeZones</td>
+              <td class="text-left" rowspan="1" colspan="1">VTIMEZONE</td>
+              <td class="text-left" rowspan="1" colspan="1">map of TimeZone Records</td>
             </tr>
             <tr>
               <td class="text-left" rowspan="1" colspan="1">useDefaultAlerts</td>
@@ -3227,21 +3295,21 @@ LAST-MODIFIED:20261211T180000Z
             </tr>
           </tbody>
         </table>
-<p id="section-9.24-3">Each of these will receive a full subsection (iCalendar example, JSCalendar example, mapping table, and internal representation example) in a subsequent revision. Until then the types above are the conversion guidance.<a href="#section-9.24-3" class="pilcrow">¶</a></p>
+<p id="section-9.26-3">Each of these will receive a full subsection (iCalendar example, JSCalendar example, mapping table, and CO-OP Record example) in a subsequent revision. Until then the types above are the Record definitions.<a href="#section-9.26-3" class="pilcrow">¶</a></p>
 </section>
 </section>
 <section id="section-10">
       <h2 id="name-complete-inventory-of-conta">
 <a href="#section-10" class="section-number selfRef">10. </a><a href="#name-complete-inventory-of-conta" class="section-name selfRef">Complete Inventory of Containers, Properties, and Parameters</a>
       </h2>
-<p id="section-10-1">This section enumerates every container, property, and parameter that the conversion guidance in this specification covers. The set is closed for that guidance. It does not limit what a transmitted MIME object may contain, because the object is carried unchanged. A converter identifies the type of each object by the mandatory @type (or equivalent) field and identifies each property by its fixed internal key.<a href="#section-10-1" class="pilcrow">¶</a></p>
+<p id="section-10-1">This section enumerates every container, property, and parameter that the CO-OP calendar Records in this specification cover. The set is closed for this version. A receiver identifies the type of each Record by its dictionary identifier and each Variable by its dictionary identifier. An importer identifies an edge object by its @type field or iCalendar component name, and each property by its name in that form.<a href="#section-10-1" class="pilcrow">¶</a></p>
 <section id="section-10.1">
         <h3 id="name-containers-object-types">
 <a href="#section-10.1" class="section-number selfRef">10.1. </a><a href="#name-containers-object-types" class="section-name selfRef">Containers (Object Types)</a>
         </h3>
-<p id="section-10.1-1">The conversion guidance covers the following containers. Card, FreeBusy, and Journal are named here so the inventory is complete; their conversion guidance is open in this version, as stated in the conversion guidance section, and no property definitions for them are given yet:<a href="#section-10.1-1" class="pilcrow">¶</a></p>
-<table class="center" id="table-16">
-          <caption><a href="#table-16" class="selfRef">Table 16</a></caption>
+<p id="section-10.1-1">The calendaring Records cover the following containers. Card, FreeBusy, and Journal are named here so the inventory is complete; their Record definitions are open in this version, as stated in the import and export mapping section, and no property definitions for them are given yet:<a href="#section-10.1-1" class="pilcrow">¶</a></p>
+<table class="center" id="table-15">
+          <caption><a href="#table-15" class="selfRef">Table 15</a></caption>
 <thead>
             <tr>
               <th class="text-left" rowspan="1" colspan="1">Container</th>
@@ -3327,9 +3395,9 @@ LAST-MODIFIED:20261211T180000Z
         <h3 id="name-properties">
 <a href="#section-10.2" class="section-number selfRef">10.2. </a><a href="#name-properties" class="section-name selfRef">Properties</a>
         </h3>
-<p id="section-10.2-1">The conversion guidance covers the following properties. Each will receive exact internal representation rules:<a href="#section-10.2-1" class="pilcrow">¶</a></p>
-<table class="center" id="table-17">
-          <caption><a href="#table-17" class="selfRef">Table 17</a></caption>
+<p id="section-10.2-1">The calendaring Records cover the following properties. Each will receive exact Record rules:<a href="#section-10.2-1" class="pilcrow">¶</a></p>
+<table class="center" id="table-16">
+          <caption><a href="#table-16" class="selfRef">Table 16</a></caption>
 <thead>
             <tr>
               <th class="text-left" rowspan="1" colspan="1">JSCalendar</th>
@@ -3458,8 +3526,12 @@ LAST-MODIFIED:20261211T180000Z
               <td class="text-left" rowspan="1" colspan="1">RECURRENCE-ID</td>
             </tr>
             <tr>
+              <td class="text-left" rowspan="1" colspan="1">recurrenceIdTimeZone</td>
+              <td class="text-left" rowspan="1" colspan="1">RECURRENCE-ID TZID</td>
+            </tr>
+            <tr>
               <td class="text-left" rowspan="1" colspan="1">recurrenceOverrides</td>
-              <td class="text-left" rowspan="1" colspan="1">-</td>
+              <td class="text-left" rowspan="1" colspan="1">override components</td>
             </tr>
             <tr>
               <td class="text-left" rowspan="1" colspan="1">recurrenceRules</td>
@@ -3483,7 +3555,7 @@ LAST-MODIFIED:20261211T180000Z
             </tr>
             <tr>
               <td class="text-left" rowspan="1" colspan="1">showWithoutTime</td>
-              <td class="text-left" rowspan="1" colspan="1">-</td>
+              <td class="text-left" rowspan="1" colspan="1">VALUE=DATE</td>
             </tr>
             <tr>
               <td class="text-left" rowspan="1" colspan="1">source</td>
@@ -3496,6 +3568,14 @@ LAST-MODIFIED:20261211T180000Z
             <tr>
               <td class="text-left" rowspan="1" colspan="1">status</td>
               <td class="text-left" rowspan="1" colspan="1">STATUS</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">timeZone</td>
+              <td class="text-left" rowspan="1" colspan="1">TZID</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">timeZones</td>
+              <td class="text-left" rowspan="1" colspan="1">VTIMEZONE</td>
             </tr>
             <tr>
               <td class="text-left" rowspan="1" colspan="1">title</td>
@@ -3524,9 +3604,9 @@ LAST-MODIFIED:20261211T180000Z
         <h3 id="name-parameters">
 <a href="#section-10.3" class="section-number selfRef">10.3. </a><a href="#name-parameters" class="section-name selfRef">Parameters</a>
         </h3>
-<p id="section-10.3-1">The conversion guidance covers the following iCalendar parameters, mapped to fixed internal keys (omit key when absent):<a href="#section-10.3-1" class="pilcrow">¶</a></p>
-<table class="center" id="table-18">
-          <caption><a href="#table-18" class="selfRef">Table 18</a></caption>
+<p id="section-10.3-1">The mapping covers the following iCalendar parameters, mapped to fixed Record keys (omit key when absent):<a href="#section-10.3-1" class="pilcrow">¶</a></p>
+<table class="center" id="table-17">
+          <caption><a href="#table-17" class="selfRef">Table 17</a></caption>
 <thead>
             <tr>
               <th class="text-left" rowspan="1" colspan="1">Parameter</th>
@@ -3607,25 +3687,29 @@ LAST-MODIFIED:20261211T180000Z
               <td class="text-left" rowspan="1" colspan="1">Sent-by address</td>
             </tr>
             <tr>
+              <td class="text-left" rowspan="1" colspan="1">TZID</td>
+              <td class="text-left" rowspan="1" colspan="1">Time zone identifier; imports as timeZone or recurrenceIdTimeZone</td>
+            </tr>
+            <tr>
               <td class="text-left" rowspan="1" colspan="1">VALUE</td>
               <td class="text-left" rowspan="1" colspan="1">Value data type</td>
             </tr>
           </tbody>
         </table>
-<p id="section-10.3-3">Each parameter listed above will be given an exact internal key name, major type, and allowed values in the conversion sections that follow.<a href="#section-10.3-3" class="pilcrow">¶</a></p>
-<p id="section-10.3-4">A converter identifies the type of each object by the mandatory @type text field, or by the iCalendar component name. It identifies each property by its fixed internal key. No property is identified by position alone. None of this is visible in transmission, where the object is the MIME object and its media type is in the wrapper ContentType field.<a href="#section-10.3-4" class="pilcrow">¶</a></p>
+<p id="section-10.3-3">Each parameter listed above will be given an exact Record key name, major type, and allowed values in the sections that follow.<a href="#section-10.3-3" class="pilcrow">¶</a></p>
+<p id="section-10.3-4">An importer identifies the type of each edge object by the mandatory @type text field, or by the iCalendar component name. It identifies each property by its fixed Record key. No property is identified by position alone.<a href="#section-10.3-4" class="pilcrow">¶</a></p>
 </section>
 </section>
 <section id="section-11">
-      <h2 id="name-string-references-in-the-in">
-<a href="#section-11" class="section-number selfRef">11. </a><a href="#name-string-references-in-the-in" class="section-name selfRef">String References in the Internal Representation (CBOR Tags 25 and 256)</a>
+      <h2 id="name-string-references-in-co-op-">
+<a href="#section-11" class="section-number selfRef">11. </a><a href="#name-string-references-in-co-op-" class="section-name selfRef">String References in CO-OP Calendar Data (CBOR Tags 25 and 256)</a>
       </h2>
-<p id="section-11-1">Large calendars frequently repeat the same strings (status values, location names, participant addresses, and others). A converter using the internal representation may use the standard CBOR string reference mechanism (tags 25 and 256) defined in <span>[<a href="#STRINGREF" class="cite xref">STRINGREF</a>]</span> to share those strings inside that representation. String references are never transmitted. The transmitted form is the MIME object, unchanged.<a href="#section-11-1" class="pilcrow">¶</a></p>
+<p id="section-11-1">Large calendars frequently repeat the same strings (status values, location names, participant addresses, and others). An encoder of CO-OP calendar data may use the standard CBOR string reference mechanism (tags 25 and 256) defined in <span>[<a href="#STRINGREF" class="cite xref">STRINGREF</a>]</span> to share those strings inside one encoded value. String references are an encoding choice; they do not change the calendar data, and they never appear in an exported iCalendar or JSCalendar object.<a href="#section-11-1" class="pilcrow">¶</a></p>
 <section id="section-11.1">
         <h3 id="name-mechanism">
 <a href="#section-11.1" class="section-number selfRef">11.1. </a><a href="#name-mechanism" class="section-name selfRef">Mechanism</a>
         </h3>
-<p id="section-11.1-1">An internal representation that benefits from string sharing is wrapped in CBOR tag 256 (stringref-namespace). Inside that namespace:<a href="#section-11.1-1" class="pilcrow">¶</a></p>
+<p id="section-11.1-1">An encoded value that benefits from string sharing is wrapped in CBOR tag 256 (stringref-namespace). Inside that namespace:<a href="#section-11.1-1" class="pilcrow">¶</a></p>
 <ul class="normal">
 <li class="normal" id="section-11.1-2.1">Every definite-length text string that meets the minimum length for the next index is automatically assigned the next index, starting at 0.<a href="#section-11.1-2.1" class="pilcrow">¶</a>
 </li>
@@ -3639,8 +3723,8 @@ LAST-MODIFIED:20261211T180000Z
 <p id="section-11.1-3">The minimum string length required to receive an index follows the rules in <span>[<a href="#STRINGREF" class="cite xref">STRINGREF</a>]</span> (3 octets for indices 0-23, 4 octets for 24-255, and so on) so that a reference is never longer than the string it replaces.<a href="#section-11.1-3" class="pilcrow">¶</a></p>
 </section>
 <section id="section-11.2">
-        <h3 id="name-conversion-example">
-<a href="#section-11.2" class="section-number selfRef">11.2. </a><a href="#name-conversion-example" class="section-name selfRef">Conversion example</a>
+        <h3 id="name-example">
+<a href="#section-11.2" class="section-number selfRef">11.2. </a><a href="#name-example" class="section-name selfRef">Example</a>
         </h3>
 <p id="section-11.2-1">A participant whose email address is repeated in sentBy:<a href="#section-11.2-1" class="pilcrow">¶</a></p>
 <div class="lang-cbor-hex sourcecode" id="section-11.2-2">
@@ -3666,7 +3750,7 @@ D9 0100
          01
 </pre><a href="#section-11.2-2" class="pilcrow">¶</a>
 </div>
-<p id="section-11.2-3">A converter that encounters tag 256 in an internal representation MUST maintain the string table for the duration of the tagged value and MUST expand every tag 25 back to the referenced string before writing the converted object. An out-of-range index MUST cause the conversion to be rejected. It does not affect a transmitted MIME object, which contains no string references.<a href="#section-11.2-3" class="pilcrow">¶</a></p>
+<p id="section-11.2-3">A receiver that encounters tag 256 MUST maintain the string table for the duration of the tagged value and MUST expand every tag 25 back to the referenced string. An out-of-range index MUST cause the value to be rejected.<a href="#section-11.2-3" class="pilcrow">¶</a></p>
 </section>
 <section id="section-11.3">
         <h3 id="name-rules">
@@ -3679,7 +3763,7 @@ D9 0100
 </li>
           <li class="normal" id="section-11.3-1.3">Indefinite-length strings are never assigned an index.<a href="#section-11.3-1.3" class="pilcrow">¶</a>
 </li>
-          <li class="normal" id="section-11.3-1.4">The namespace applies only to the tagged value; it does not persist across separate conversions.<a href="#section-11.3-1.4" class="pilcrow">¶</a>
+          <li class="normal" id="section-11.3-1.4">The namespace applies only to the tagged value; it does not persist across separate encoded values.<a href="#section-11.3-1.4" class="pilcrow">¶</a>
 </li>
           <li class="normal" id="section-11.3-1.5">Implementations MAY choose not to emit string references for strings that occur only once.<a href="#section-11.3-1.5" class="pilcrow">¶</a>
 </li>
@@ -3691,14 +3775,14 @@ D9 0100
 <a href="#section-12" class="section-number selfRef">12. </a><a href="#name-relationship-to-webdav-and-" class="section-name selfRef">Relationship to WebDAV and CalDAV</a>
       </h2>
 <p id="section-12-1">CalDAV <span>[<a href="#RFC4791" class="cite xref">RFC4791</a>]</span> is a WebDAV <span>[<a href="#RFC4918" class="cite xref">RFC4918</a>]</span>-based protocol for accessing and managing calendar data. It uses HTTP methods (PROPFIND, REPORT, PUT, etc.) and stores iCalendar objects as WebDAV resources. Many existing clients (including Outlook and Thunderbird via add-ons) speak CalDAV.<a href="#section-12-1" class="pilcrow">¶</a></p>
-<p id="section-12-2">This specification defines a CO-OP-based transport for the same calendar objects that CalDAV accesses over WebDAV. The objects are the same MIME objects in both cases. An implementation that interoperates with CalDAV servers or clients converts only the carrying mechanism:<a href="#section-12-2" class="pilcrow">¶</a></p>
+<p id="section-12-2">Between CO-OP participants, the calendar data that CalDAV accesses as iCalendar resources over WebDAV is held and synchronized as CO-OP Records. An implementation that interoperates with CalDAV servers or clients imports and exports at that edge:<a href="#section-12-2" class="pilcrow">¶</a></p>
 <ul class="normal">
-<li class="normal" id="section-12-3.1">From a CalDAV iCalendar resource to the same object as text/calendar in a CO-OP calendaring wrapper, and back.<a href="#section-12-3.1" class="pilcrow">¶</a>
+<li class="normal" id="section-12-3.1">From a CalDAV iCalendar resource, imported into CO-OP Records, and exported back to the same resource form.<a href="#section-12-3.1" class="pilcrow">¶</a>
 </li>
-        <li class="normal" id="section-12-3.2">From CalDAV scheduling (iTIP over HTTP) to the same iTIP object carried by CO-OP, and back.<a href="#section-12-3.2" class="pilcrow">¶</a>
+        <li class="normal" id="section-12-3.2">From CalDAV scheduling (iTIP over HTTP), imported as CO-OP scheduling operations and proposals, and exported back.<a href="#section-12-3.2" class="pilcrow">¶</a>
 </li>
       </ul>
-<p id="section-12-4">CO-OP itself does not carry WebDAV methods or HTTP headers. The calendar object bytes do not change between the two. When a CO-OP participant is also a CalDAV client, it MAY use CalDAV for legacy servers and CO-OP for peers that support this specification.<a href="#section-12-4" class="pilcrow">¶</a></p>
+<p id="section-12-4">CO-OP itself does not carry WebDAV methods or HTTP headers. When a CO-OP participant is also a CalDAV client, it MAY use CalDAV for legacy servers and CO-OP for peers that support this specification.<a href="#section-12-4" class="pilcrow">¶</a></p>
 </section>
 <section id="section-13">
       <h2 id="name-calendar-extensions">
@@ -3706,16 +3790,16 @@ D9 0100
       </h2>
 <p id="section-13-1">Both iCalendar and JSCalendar allow extensions (X- properties, vendor-specific properties, and IANA-registered extensions). This specification preserves unknown and extension properties so that round-tripping is possible.<a href="#section-13-1" class="pilcrow">¶</a></p>
 <ul class="normal">
-<li class="normal" id="section-13-2.1">Unknown iCalendar properties and parameters stay in the transmitted object, unchanged. In a converter internal representation they are placed in the extensions map, using the original property name as the key and a text or binary representation of the value.<a href="#section-13-2.1" class="pilcrow">¶</a>
+<li class="normal" id="section-13-2.1">Unknown iCalendar properties and parameters are placed in the extensions map of the Record on import, using the original property name as the key and a text or binary representation of the value, and are written back on export.<a href="#section-13-2.1" class="pilcrow">¶</a>
 </li>
         <li class="normal" id="section-13-2.2">Unknown JSCalendar properties MUST likewise be preserved in the extensions map.<a href="#section-13-2.2" class="pilcrow">¶</a>
 </li>
-        <li class="normal" id="section-13-2.3">A participant that does not understand an extension retains it by carrying the object bytes unchanged. A converter MUST include it in the object it produces.<a href="#section-13-2.3" class="pilcrow">¶</a>
+        <li class="normal" id="section-13-2.3">A participant that does not understand an extension retains it in the extensions map and synchronizes it with the Record. An exporter MUST include it in the object it produces.<a href="#section-13-2.3" class="pilcrow">¶</a>
 </li>
-        <li class="normal" id="section-13-2.4">Extensions that have been standardized (for example, new JSCalendar properties registered with IANA) SHOULD be given explicit conversion mappings in a future revision of this specification. Until that occurs a converter carries them in the extensions map, and transmission carries them inside the object, unchanged.<a href="#section-13-2.4" class="pilcrow">¶</a>
+        <li class="normal" id="section-13-2.4">Extensions that have been standardized (for example, new JSCalendar properties registered with IANA) SHOULD be given explicit Record definitions in a future revision of this specification. Until that occurs they are carried in the extensions map.<a href="#section-13-2.4" class="pilcrow">¶</a>
 </li>
       </ul>
-<p id="section-13-3">CalDAV extensions (for example, calendar-availability, calendar-auto-schedule, or managed attachments) are handled by the CalDAV converter layer. They do not appear as CO-OP protocol elements unless an explicit mapping is defined.<a href="#section-13-3" class="pilcrow">¶</a></p>
+<p id="section-13-3">CalDAV extensions (for example, calendar-availability, calendar-auto-schedule, or managed attachments) are handled at the CalDAV edge. They do not appear as CO-OP protocol elements unless an explicit mapping is defined.<a href="#section-13-3" class="pilcrow">¶</a></p>
 <section id="section-13.1">
         <h3 id="name-extension-examples">
 <a href="#section-13.1" class="section-number selfRef">13.1. </a><a href="#name-extension-examples" class="section-name selfRef">Extension examples</a>
@@ -3754,11 +3838,11 @@ END:VCALENDAR
 }
 </pre><a href="#section-13.1-4" class="pilcrow">¶</a>
 </div>
-<p id="section-13.1-5">Complete internal representation example (CBOR binary, hex; not transmitted) for the VEVENT above. A converter identifies the object as an Event from the @type field:<a href="#section-13.1-5" class="pilcrow">¶</a></p>
+<p id="section-13.1-5">Complete CO-OP Record example (CBOR binary, hex) for the VEVENT above. The @type field names the Record type in the example; on the wire the dictionary identifier does:<a href="#section-13.1-5" class="pilcrow">¶</a></p>
 <div class="breakable lang-cbor-hex sourcecode" id="section-13.1-6">
 <pre>
-# map(5) - Event object
-A5
+# map(6) - Event object
+A6
 # text(5)
    65
 # "@type"
@@ -3787,9 +3871,9 @@ A5
    65
 # "start"
       7374617274
-# array(7) - DateTime: Year Month Day Hour Minute Second Millisecond
+# array(7) - local date-time fields
    87
-# 2026-12-15 18:00:00.000 UTC
+# 2026-12-15 18:00:00.000 local time in Etc/UTC
       19 07EA
       0C
       0F
@@ -3797,6 +3881,14 @@ A5
       00
       00
       00
+# text(8)
+   68
+# "timeZone"
+      74696D655A6F6E65
+# text(7)
+   67
+# "Etc/UTC"
+      4574632F555443
 # text(10)
    6A
 # "extensions"
@@ -3833,14 +3925,14 @@ A5
             656E67696E656572696E67
 </pre><a href="#section-13.1-6" class="pilcrow">¶</a>
 </div>
-<p id="section-13.1-7">Property names and parameter names are always text strings. The value may be any CBOR type that preserves the original data (integer, text, map, array, or byte string). A converter MUST retain unrecognized extensions and MUST write them unchanged into the object it produces. A participant that does not convert retains them by carrying the original object bytes unchanged.<a href="#section-13.1-7" class="pilcrow">¶</a></p>
+<p id="section-13.1-7">Extension property names and parameter names are always text strings. The value may be any CBOR type that preserves the original data (integer, text, map, array, or byte string). An implementation MUST retain unrecognized extensions, synchronize them with the Record, and write them unchanged into an exported object.<a href="#section-13.1-7" class="pilcrow">¶</a></p>
 </section>
 </section>
 <section id="section-14">
-      <h2 id="name-complete-conversion-example">
-<a href="#section-14" class="section-number selfRef">14. </a><a href="#name-complete-conversion-example" class="section-name selfRef">Complete Conversion Examples by Container</a>
+      <h2 id="name-complete-record-examples-by">
+<a href="#section-14" class="section-number selfRef">14. </a><a href="#name-complete-record-examples-by" class="section-name selfRef">Complete Record Examples by Container</a>
       </h2>
-<p id="section-14-1">Each container type is identified by its @type field. The following are short, complete internal representation examples for a converter. None of them is transmitted. What is transmitted is the MIME object, unchanged, in the wrapper defined in <a href="#MimeObjects" class="auto internal xref">Section 5</a>.<a href="#section-14-1" class="pilcrow">¶</a></p>
+<p id="section-14-1">Each container type is identified by its @type field in these examples; on the wire its dictionary identifier identifies it, as defined in <a href="#CoopCalendarData" class="auto internal xref">Section 5</a>. The following are short, complete CO-OP Record examples.<a href="#section-14-1" class="pilcrow">¶</a></p>
 <section id="section-14.1">
         <h3 id="name-event">
 <a href="#section-14.1" class="section-number selfRef">14.1. </a><a href="#name-event" class="section-name selfRef">Event</a>
@@ -4079,16 +4171,16 @@ A2
       <h2 id="name-ownership-and-authority">
 <a href="#section-15" class="section-number selfRef">15. </a><a href="#name-ownership-and-authority" class="section-name selfRef">Ownership and Authority</a>
       </h2>
-<p id="section-15-1">Private calendars: Client-owned or Object-owned by the owning participant. Shared calendars: Object-owned or Host-owned. Individual events: the Object Authority owner is the one named by the ObjectAuthority field in the CO-OP calendaring wrapper, as defined in <a href="#CalendaringAuthority" class="auto internal xref">Section 4</a>; the organizer is that owner only when ObjectAuthority is Organizer, and at other times the organizer is not the authority for that copy. Ownership transfer is available for delegation scenarios, and is stated by a new ObjectAuthority value.<a href="#section-15-1" class="pilcrow">¶</a></p>
-<p id="section-15-2">When a participant proposes a change to an object for which it is not the authority, the proposal is an iTIP object carried to the authority in the same way as any other calendar object. The authority accepts or rejects the proposal. Accepting it produces a new object from the authority; it does not edit the proposer copy in place.<a href="#section-15-2" class="pilcrow">¶</a></p>
+<p id="section-15-1">Private calendars: Client-owned or Object-owned by the owning participant. Shared calendars: Object-owned or Host-owned. Individual events: the Object Authority owner is the one named by the ObjectAuthority Variable of the Event instance, as defined in <a href="#CalendaringAuthority" class="auto internal xref">Section 4</a>; the organizer is that owner only when ObjectAuthority is Organizer, and at other times the organizer is not the authority for that instance. Ownership transfer is available for delegation scenarios, and is stated by a new ObjectAuthority value.<a href="#section-15-1" class="pilcrow">¶</a></p>
+<p id="section-15-2">When a participant proposes a change to a Record instance for which it is not the authority, the proposal is a CO-OP proposal against that instance, with iTIP scheduling semantics where the change is a scheduling change. The owner accepts or rejects the proposal. Accepting it writes the change as the owner; it does not edit a proposer copy in place.<a href="#section-15-2" class="pilcrow">¶</a></p>
 </section>
 <section id="section-16">
       <h2 id="name-care-factors">
 <a href="#section-16" class="section-number selfRef">16. </a><a href="#name-care-factors" class="section-name selfRef">Care Factors</a>
       </h2>
-<p id="section-16-1">Care factors apply to CO-OP wrapper and collection metadata, and to how carefully a participant treats a change to an object it holds. They do not turn calendar properties into Record variables. A Care number given with a property in the property definitions is the exact recommended care for that property and governs over these ranges, which are a summary. Recommended care factors:<a href="#section-16-1" class="pilcrow">¶</a></p>
-<table class="center" id="table-19">
-        <caption><a href="#table-19" class="selfRef">Table 19</a></caption>
+<p id="section-16-1">Care factors apply to calendar Record Variables, including collection metadata. A Care number given with a property in the property definitions is the exact recommended care for that property and governs over these ranges, which are a summary. Recommended care factors:<a href="#section-16-1" class="pilcrow">¶</a></p>
+<table class="center" id="table-18">
+        <caption><a href="#table-18" class="selfRef">Table 18</a></caption>
 <thead>
           <tr>
             <th class="text-left" rowspan="1" colspan="1">Care range</th>
@@ -4098,7 +4190,7 @@ A2
         <tbody>
           <tr>
             <td class="text-left" rowspan="1" colspan="1">90-100 (high)</td>
-            <td class="text-left" rowspan="1" colspan="1">completed, duration, end, event creation and deletion, organizer, participationStatus, recurrenceRules, sequence, start, status, title, uid, updated</td>
+            <td class="text-left" rowspan="1" colspan="1">completed, duration, end, event creation and deletion, organizer, participationStatus, recurrenceRules, sequence, showWithoutTime, start, status, timeZone, title, uid, updated</td>
           </tr>
           <tr>
             <td class="text-left" rowspan="1" colspan="1">75-90 (medium-high)</td>
@@ -4119,16 +4211,16 @@ A2
       <h2 id="name-interoperability-considerat">
 <a href="#section-17" class="section-number selfRef">17. </a><a href="#name-interoperability-considerat" class="section-name selfRef">Interoperability Considerations</a>
       </h2>
-<p id="section-17-1">Implementations SHOULD be able to import and export both iCalendar and JSCalendar data, as MIME objects. Conversion between them, where a participant needs the other form, MUST follow <span>[<a href="#I-D.ietf-calext-jscalendar-icalendar" class="cite xref">I-D.ietf-calext-jscalendar-icalendar</a>]</span> and the guidance in this specification. Contact information SHOULD be interoperable with JSContact <span>[<a href="#RFC9553" class="cite xref">RFC9553</a>]</span> and convertible via <span>[<a href="#RFC9555" class="cite xref">RFC9555</a>]</span>. Neither form is preferred on the wire; the form the sender holds is the form CO-OP carries.<a href="#section-17-1" class="pilcrow">¶</a></p>
+<p id="section-17-1">Implementations SHOULD be able to import and export both iCalendar and JSCalendar data, as MIME objects at the edge. Import and export MUST follow <span>[<a href="#I-D.ietf-calext-jscalendar-icalendar" class="cite xref">I-D.ietf-calext-jscalendar-icalendar</a>]</span> where that mapping applies, and the mapping in this specification. Contact information SHOULD be interoperable with JSContact <span>[<a href="#RFC9553" class="cite xref">RFC9553</a>]</span> and convertible via <span>[<a href="#RFC9555" class="cite xref">RFC9555</a>]</span>. Between CO-OP participants, neither edge form is used; the calendar Records synchronize as CO-OP data. Import and export preserve anchored local times and their timeZone, all-day showWithoutTime values, and floating times, as defined in <a href="#Times" class="auto internal xref">Section 7</a>.<a href="#section-17-1" class="pilcrow">¶</a></p>
 </section>
 <section id="section-18">
       <h2 id="name-security-considerations">
 <a href="#section-18" class="section-number selfRef">18. </a><a href="#name-security-considerations" class="section-name selfRef">Security Considerations</a>
       </h2>
-<p id="section-18-1">Calendar data often contains sensitive personal and organizational information (meeting titles, participant lists, locations, and free/busy status). Implementations MUST rely on the security properties of the underlying CO-OP transport for confidentiality and integrity of the MIME objects and their wrappers.<a href="#section-18-1" class="pilcrow">¶</a></p>
-<p id="section-18-2">Authorization is an application responsibility. The CO-OP ownership model provides the mechanism for determining who may issue a new version of an object; the application MUST enforce that only the current owner (or an entity the owner has authorized) can commit changes to high-care properties such as start, status, and participationStatus. For a calendar object, that owner is the one stated by ObjectAuthority, as defined in <a href="#CalendaringAuthority" class="auto internal xref">Section 4</a>. Holding or forwarding a copy, and being authenticated for a CO-OP session, grant no authority over the object, and no credential appears in the calendaring wrapper.<a href="#section-18-2" class="pilcrow">¶</a></p>
-<p id="section-18-3">Ownership transfer MUST be authenticated and authorized by the current owner, and is stated by a new ObjectAuthority value in the wrapper. A participant that is not the owner MUST NOT be able to seize ownership of a calendar or an event copy. Forwarding a copy, including a public meeting object the forwarder does not own and is not a participant in, transfers no ownership and changes no organizer or participant.<a href="#section-18-3" class="pilcrow">¶</a></p>
-<p id="section-18-4">String reference indices (CBOR tag 25) exist only in a converter internal representation. An out-of-range index MUST cause that conversion to be rejected. An implementation MUST NOT attempt to guess or substitute a string for an invalid index. A transmitted MIME object contains no string references.<a href="#section-18-4" class="pilcrow">¶</a></p>
+<p id="section-18-1">Calendar data often contains sensitive personal and organizational information (meeting titles, participant lists, locations, and free/busy status). Implementations MUST rely on the security properties of the underlying CO-OP transport for confidentiality and integrity of the calendar Records.<a href="#section-18-1" class="pilcrow">¶</a></p>
+<p id="section-18-2">Authorization is an application responsibility. The CO-OP ownership model provides the mechanism for determining who may write a Record instance; the application MUST enforce that only the current owner (or an entity the owner has authorized) can commit changes to high-care properties such as start, status, and participationStatus. For a calendar instance, that owner is the one stated by ObjectAuthority, as defined in <a href="#CalendaringAuthority" class="auto internal xref">Section 4</a>. Holding or sharing a copy, and being authenticated for a CO-OP session, grant no authority over the instance, and no credential appears in calendar data.<a href="#section-18-2" class="pilcrow">¶</a></p>
+<p id="section-18-3">Ownership transfer MUST be authenticated and authorized by the current owner, and is stated by a new ObjectAuthority value on the instance. A participant that is not the owner MUST NOT be able to seize ownership of a calendar or an event instance. Sharing a copy, including a public meeting the holder does not own and is not a participant in, transfers no ownership and changes no organizer or participant.<a href="#section-18-3" class="pilcrow">¶</a></p>
+<p id="section-18-4">String reference indices (CBOR tag 25) are an encoding choice inside one encoded value. An out-of-range index MUST cause that value to be rejected. An implementation MUST NOT attempt to guess or substitute a string for an invalid index.<a href="#section-18-4" class="pilcrow">¶</a></p>
 <p id="section-18-5">When bridging to iMIP <span>[<a href="#RFC6047" class="cite xref">RFC6047</a>]</span>, CalDAV <span>[<a href="#RFC4791" class="cite xref">RFC4791</a>]</span>, or JMAP <span>[<a href="#RFC8620" class="cite xref">RFC8620</a>]</span>, the implementation MUST NOT leak information from CO-OP calendaring into external messages beyond what the sender is authorized to disclose.<a href="#section-18-5" class="pilcrow">¶</a></p>
 <p id="section-18-6">This section is not complete. The following topics are open and are named here so they are not read as settled by silence:<a href="#section-18-6" class="pilcrow">¶</a></p>
 <ul class="normal">
@@ -4138,13 +4230,13 @@ A2
 </li>
         <li class="normal" id="section-18-7.3">Identity spoofing. Organizer and participant keep their iCalendar and iTIP meaning, and an address written in an object is not proof that the authenticated session participant is that organizer or participant. Session authentication is for session access only, as defined in <a href="#CalendaringAuthority" class="auto internal xref">Section 4</a>. Object authentication, when wanted, is signing with S/MIME or PGP, as iMIP <span>[<a href="#RFC6047" class="cite xref">RFC6047</a>]</span> provides. How an application decides that a reply, a delegation, or a sentBy claim comes from the participant it names, without changing organizer or participant meaning, is open. A delegation or sentBy value inside an object grants no Object Authority by itself.<a href="#section-18-7.3" class="pilcrow">¶</a>
 </li>
-        <li class="normal" id="section-18-7.4">Invitation spam. Unsolicited invitations and objects can be sent to a participant who never asked for them. Acceptance policy, rate limits, and holding unsolicited objects apart from a participant calendar are open.<a href="#section-18-7.4" class="pilcrow">¶</a>
+        <li class="normal" id="section-18-7.4">Invitation spam. Unsolicited invitations and calendar instances can be sent to a participant who never asked for them. Acceptance policy, rate limits, and holding unsolicited instances apart from a participant calendar are open.<a href="#section-18-7.4" class="pilcrow">¶</a>
 </li>
-        <li class="normal" id="section-18-7.5">Malicious content. Links, attachments, HTML descriptions, and extension properties inside an object are untrusted content from whoever produced the object. An implementation MUST NOT fetch a link, open an attachment, or render HTML merely because an object arrived. Safe handling rules beyond that are open.<a href="#section-18-7.5" class="pilcrow">¶</a>
+        <li class="normal" id="section-18-7.5">Malicious content. Links, attachments, HTML descriptions, and extension properties in a calendar Record are untrusted content from whoever produced it. An implementation MUST NOT fetch a link, open an attachment, or render HTML merely because an instance arrived. Safe handling rules beyond that are open.<a href="#section-18-7.5" class="pilcrow">¶</a>
 </li>
-        <li class="normal" id="section-18-7.6">Notification metadata. A change notification can reveal that a calendar changed, when, and how often, even when it carries no object. Who may register for notifications about a calendar, and what a notification may state, is open.<a href="#section-18-7.6" class="pilcrow">¶</a>
+        <li class="normal" id="section-18-7.6">Notification metadata. A change notification can reveal that a calendar changed, when, and how often, even when it carries no calendar data. Who may register for notifications about a calendar, and what a notification may state, is open.<a href="#section-18-7.6" class="pilcrow">¶</a>
 </li>
-        <li class="normal" id="section-18-7.7">Resource exhaustion. Recurrence expansion, string reference expansion in a converter, very large collections, long participant lists, and many alerts can each consume unbounded work or storage. An implementation MUST place limits on expansion and on object and collection size, and MUST reject work past those limits rather than exhaust itself. The limit values are open.<a href="#section-18-7.7" class="pilcrow">¶</a>
+        <li class="normal" id="section-18-7.7">Resource exhaustion. Recurrence expansion, string reference expansion, very large collections, long participant lists, and many alerts can each consume unbounded work or storage. An implementation MUST place limits on expansion and on Record and collection size, and MUST reject work past those limits rather than exhaust itself. The limit values are open.<a href="#section-18-7.7" class="pilcrow">¶</a>
 </li>
       </ul>
 </section>
@@ -4152,7 +4244,7 @@ A2
       <h2 id="name-iana-considerations">
 <a href="#section-19" class="section-number selfRef">19. </a><a href="#name-iana-considerations" class="section-name selfRef">IANA Considerations</a>
       </h2>
-<p id="section-19-1">This specification does not require any IANA actions at this time. It uses the existing text/calendar and application/jscalendar+json media types, and defines no new media type and no dictionary namespace for calendar properties.<a href="#section-19-1" class="pilcrow">¶</a></p>
+<p id="section-19-1">This specification does not require any IANA actions at this time. It uses the existing text/calendar and application/jscalendar+json media types for import and export at the edge, and defines no new media type. Calendar Record and Variable dictionary identifiers are assigned under the Flow Definition Language <span>[<a href="#I-D.royer-coop-fdl" class="cite xref">I-D.royer-coop-fdl</a>]</span> and the HELLO application identity and version agreement, as defined in <a href="#CoopCalendarData" class="auto internal xref">Section 5</a>.<a href="#section-19-1" class="pilcrow">¶</a></p>
 </section>
 <section id="section-20">
       <h2 id="name-references">
@@ -4263,15 +4355,15 @@ A2
 </section>
 <div id="appendix-a">
 <section id="appendix-A">
-      <h2 id="name-property-by-property-conver">
-<a href="#appendix-A" class="section-number selfRef">Appendix A. </a><a href="#name-property-by-property-conver" class="section-name selfRef">Property-by-Property Conversion Mappings</a>
+      <h2 id="name-property-by-property-record">
+<a href="#appendix-A" class="section-number selfRef">Appendix A. </a><a href="#name-property-by-property-record" class="section-name selfRef">Property-by-Property Record Mappings</a>
       </h2>
-<p id="appendix-A-1">This appendix provides a compact quick-reference for the major conversion mappings, in the internal representation a converter may use. It is not a transmitted form. The definitive guidance is in the Alphabetized Property Definitions section.<a href="#appendix-A-1" class="pilcrow">¶</a></p>
+<p id="appendix-A-1">This appendix provides a compact quick-reference for the major Record mappings. The definitive definitions are in the Alphabetized Property Definitions section.<a href="#appendix-A-1" class="pilcrow">¶</a></p>
 <section id="appendix-A.1">
         <h3 id="name-event-object">
 <a href="#appendix-A.1" class="section-number selfRef">A.1. </a><a href="#name-event-object" class="section-name selfRef">Event Object</a>
         </h3>
-<p id="appendix-A.1-1">Internal representation map. Key properties and types, alphabetical: @type (text "Event"), description (text or map), duration (Duration), extensions (map), locations (map of maps), participants (map of maps), recurrenceRules (array of maps), sequence (uint), start (DateTime), status (text), title (text or map), uid (text).<a href="#appendix-A.1-1" class="pilcrow">¶</a></p>
+<p id="appendix-A.1-1">Event Record map. Key properties and types, alphabetical: @type (text "Event"), description (text or map), duration (Duration), extensions (map), locations (map of maps), participants (map of maps), recurrenceRules (array of maps), sequence (uint), showWithoutTime (bool), start (local date-time), status (text), timeZone (text, IANA zone name), title (text or map), uid (text). Start is anchored by timeZone, as defined in the Times section; created and updated are instants in UTC.<a href="#appendix-A.1-1" class="pilcrow">¶</a></p>
 </section>
 <section id="appendix-A.2">
         <h3 id="name-participant-object">
